@@ -5,7 +5,7 @@ const VERB: Record<Task, { running: string; done: string; noun: string }> = {
   build: { running: "Building…", done: "Build succeeded", noun: "Build" },
   report: { running: "Building the report…", done: "Build succeeded", noun: "Build" },
   upload: { running: "Uploading…", done: "Upload succeeded", noun: "Upload" },
-  debug: { running: "Starting the debugger…", done: "Debugger ready", noun: "Debug" },
+  debug: { running: "Uploading and starting the debugger…", done: "Debugger ready", noun: "Debug" },
   test: { running: "Running tests…", done: "Tests passed", noun: "Test" },
   simulate: {
     running: "Simulating…",

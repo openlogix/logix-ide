@@ -323,6 +323,7 @@
             {/if}
           </section>
           <section aria-label="All nets">
+            <h3>All nets</h3>
             <div class="find">
               <input
                 type="search"
@@ -447,6 +448,12 @@
   .primary {
     font-weight: 600;
   }
+  /* Blue once there's something to debug, as other dialogs' main buttons. */
+  .primary:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
   .close {
     border: none;
   }
@@ -520,8 +527,11 @@
     font-weight: 600;
     color: var(--muted);
   }
+  /* A line and space between the choice and the list with its filter. */
   section + section {
-    margin-top: 10px;
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 2px solid var(--border);
   }
   .twist {
     display: inline-flex;
