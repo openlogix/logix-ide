@@ -309,12 +309,13 @@
             {:else}
               <table>
                 <thead>
-                  <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                  <tr><th>Net</th><th>Kind</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
                 </thead>
                 <tbody>
                   {#each chosenNets as n (n.path)}
                     <tr>
-                      <td class="name">{n.path}<span class="kind">{n.kind}</span></td>
+                      <td class="name">{n.path}</td>
+                      <td class="kind">{n.kind}</td>
                       {@render boxes(n)}
                     </tr>
                   {/each}
@@ -336,20 +337,21 @@
             </div>
             <table>
               <thead>
-                <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                <tr><th>Net</th><th>Kind</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
               </thead>
               <tbody>
                 {#each rows as r ("net" in r ? r.net.path : r.branch.key)}
                   {#if "net" in r}
                     <tr class:chosen={isChosen(r.net)}>
                       <td class="name" style:padding-left={`${6 + 18 * r.depth + 16}px`} title={r.net.path}>
-                        {leaf(r.net.path)}<span class="kind">{r.net.kind}</span>
+                        {leaf(r.net.path)}
                       </td>
+                      <td class="kind">{r.net.kind}</td>
                       {@render boxes(r.net)}
                     </tr>
                   {:else}
                     <tr class="branch">
-                      <td colspan="4" style:padding-left={`${6 + 18 * r.depth}px`}>
+                      <td colspan="5" style:padding-left={`${6 + 18 * r.depth}px`}>
                         <button
                           class="twist"
                           aria-expanded={r.open}
@@ -358,7 +360,7 @@
                         >
                           <span class="arrow" aria-hidden="true">{r.open ? "▾" : "▸"}</span>{r.branch.label}
                         </button>
-                        {#if !r.open}<span class="kind">{r.count}</span>{/if}
+                        {#if !r.open}<span class="count-n">{r.count}</span>{/if}
                       </td>
                     </tr>
                   {/if}
@@ -493,10 +495,14 @@
     border-collapse: collapse;
     table-layout: fixed;
   }
-  /* Bits, Watch and Drive: the same widths in both tables. */
+  /* Kind, Bits, Watch and Drive: the same widths in both tables. */
   th:nth-child(n + 2),
   td:nth-child(n + 2) {
     width: 56px;
+  }
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 68px;
   }
   .name {
     overflow-wrap: anywhere;
@@ -551,9 +557,12 @@
     margin: 10px 6px;
   }
   .kind {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .count-n {
     margin-left: 8px;
     color: var(--muted);
-    font-family: inherit;
     font-size: 11px;
   }
   .muted {
