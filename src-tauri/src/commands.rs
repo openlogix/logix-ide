@@ -832,10 +832,11 @@ pub async fn run_task(
             (Some(session), Some(url)) => {
                 *state.debug.lock().unwrap() = Some((key_kept.clone(), session));
                 let name = project_name(project_dir_kept.as_deref());
+                let board_name = info.description.clone();
                 on_main_thread(&app, {
                     let (app, key) = (app.clone(), key_kept.clone());
                     move || {
-                        debug_window::show(&app, &key, &format!("Logix Debugger · {name}"), &url)
+                        debug_window::show(&app, &key, &format!("Logix Debugger · {name} · {board_name}"), &url)
                     }
                 })
                 .await
