@@ -836,7 +836,12 @@ pub async fn run_task(
                 on_main_thread(&app, {
                     let (app, key) = (app.clone(), key_kept.clone());
                     move || {
-                        debug_window::show(&app, &key, &format!("Logix Debugger · {name} · {board_name}"), &url)
+                        debug_window::show(
+                            &app,
+                            &key,
+                            &format!("Logix Debugger · {name} · {board_name}"),
+                            &url,
+                        )
                     }
                 })
                 .await
