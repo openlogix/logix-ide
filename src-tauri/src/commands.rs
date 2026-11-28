@@ -1448,7 +1448,7 @@ pub fn update_debug_config(
 }
 
 /// The project's `debug.toml` with the Debugger window's layout written in
-/// (its rows' order, read rate and chart span; `debug_window`'s
+/// (its rows' order, formats and colors, read rate and chart span; `debug_window`'s
 /// `debug-layout` event), or null when that changes nothing. The UI takes
 /// it in as an edit, saved with the project.
 #[tauri::command]
@@ -1462,6 +1462,8 @@ pub fn update_debug_layout(
         &layout.drive,
         layout.refresh_ms,
         layout.window_s,
+        layout.formats.as_ref(),
+        layout.colors.as_ref(),
     )
     .map_err(|e| anyhow!(e))?)
 }

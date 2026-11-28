@@ -2450,10 +2450,24 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
   expect((await fake()).updates.at(-1)).toEqual({ clock: "clk", watch: ["main.count", "main.led"], drive: [] });
-  // The Debugger window's layout (rows dragged, read rate, chart span)
-  // goes into debug.toml; another project's is ignored.
-  type Layout = { watch: string[]; drive: string[]; refreshMs: number | null; windowS: number | null };
-  const layout = { watch: ["main.led", "main.count"], drive: [], refreshMs: 500, windowS: 30 };
+  // The Debugger window's layout (rows dragged, formats, colors, read rate,
+  // chart span) goes into debug.toml; another project's is ignored.
+  type Layout = {
+    watch: string[];
+    drive: string[];
+    refreshMs: number | null;
+    windowS: number | null;
+    formats?: Record<string, string>;
+    colors?: Record<string, string>;
+  };
+  const layout = {
+    watch: ["main.led", "main.count"],
+    drive: [],
+    refreshMs: 500,
+    windowS: 30,
+    formats: { "main.led": "bin" },
+    colors: { "main.led": "magenta" },
+  };
   const send = (key: string | null) =>
     page.evaluate(
       ([key, layout]) => {

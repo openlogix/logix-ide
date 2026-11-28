@@ -303,12 +303,17 @@ export interface Example {
 export type Task = "build" | "upload" | "test" | "simulate" | "diagram" | "report" | "debug";
 
 /** What the net picker needs from the project's debug.toml (`debug_config`). */
-/** The Debugger window's layout: its rows' names in order (an entry's name, else its net), read rate and chart span. */
+/**
+ * The Debugger window's layout: its rows' names in order (an entry's name, else its net), read rate and chart span,
+ * and (panels since 2026-11-28) each row's format and color by name, absent when the panel gives none.
+ */
 export interface DebugLayout {
   watch: string[];
   drive: string[];
   refreshMs: number | null;
   windowS: number | null;
+  formats?: Record<string, string> | null;
+  colors?: Record<string, string> | null;
 }
 
 export interface DebugConfig {

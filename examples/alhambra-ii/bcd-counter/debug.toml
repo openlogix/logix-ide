@@ -1,0 +1,33 @@
+#:schema https://www.openlogix.org/schemas/logix-debug-v1.json
+# What Debug shows for this example: Project > Debug (the bug button) asks
+# which nets to debug, with these ticked. The Debugger window saves its
+# layout here (the rows' order, formats and colors, the read rate and the
+# chart span), so it opens the same way next time.
+clock = "sys_clk"
+uplink = { kind = "uart", resource = "uart" }
+
+# Drive a tick to count one by hand.
+[[drive]]
+net = "main.tick_tens"
+format = "dec"
+
+[[drive]]
+net = "main.tick_units"
+format = "dec"
+
+[[watch]]
+net = "main.tens.count"
+format = "dec"
+
+[[watch]]
+net = "main.units.count"
+format = "dec"
+
+[[watch]]
+net = "main.leds"
+format = "bin"
+color = "magenta"
+
+[panel]
+refresh_ms = 100
+window_s = 30

@@ -20,6 +20,7 @@
 //! (`debug-choose-nets`, `debug-layout`); the engine answers such an
 //! address with nothing, should one get through.
 
+use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
 use serde::{Deserialize, Serialize};
@@ -58,7 +59,8 @@ const HOST_CALL_PATH: &str = "/__logix-host/";
 
 /// The panel's layout, as `saveDebugLayout` gives it: its rows' names in
 /// order (an entry's `name`, else its net), the read rate and the chart
-/// span.
+/// span, and, from panels since 2026-11-28, each row's format and color by
+/// name (those not at their default); absent, the file's stay as they are.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DebugLayout {
@@ -70,6 +72,10 @@ pub struct DebugLayout {
     pub refresh_ms: Option<u32>,
     #[serde(default, alias = "window_s")]
     pub window_s: Option<u32>,
+    #[serde(default)]
+    pub formats: Option<BTreeMap<String, String>>,
+    #[serde(default)]
+    pub colors: Option<BTreeMap<String, String>>,
 }
 
 /// A host call the page made.
@@ -209,7 +215,7 @@ mod tests {
             call("http://127.0.0.1:4321/__logix-host/choose-nets"),
             Some(HostCall::ChooseNets)
         );
-        let data = r#"{"watch":["b","a"],"drive":["d"],"refresh_ms":500,"window_s":30}"#;
+        let data = r#"{"watch":["b","a"],"drive":["d"],"refresh_ms":500,"window_s":30,"formats":{"b":"bin"},"colors":{}}"#;
         let mut u: Url = "http://127.0.0.1:4321/__logix-host/debug-layout"
             .parse()
             .unwrap();
@@ -221,6 +227,8 @@ mod tests {
                 drive: vec!["d".into()],
                 refresh_ms: Some(500),
                 window_s: Some(30),
+                formats: Some([("b".to_string(), "bin".to_string())].into()),
+                colors: Some(BTreeMap::new()),
             }))
         );
         assert_eq!(

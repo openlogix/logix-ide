@@ -9,8 +9,11 @@
 //! `[[watch]]` and `[[drive]]` entries), with `toml_edit`, so the user's
 //! comments and other settings (triggers, counters, formats, names) stay.
 //! The Debugger window's layout (its rows dragged into a new order, its
-//! read rate and chart span) is written the same way (`set_layout`): it
-//! reorders the entries, as they are, and sets `[panel]`.
+//! read rate and chart span, and the formats and colors chosen for its rows)
+//! is written the same way (`set_layout`): it reorders the entries, sets
+//! their `format` and `color`, and sets `[panel]`.
+
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 use toml_edit::{value, ArrayOfTables, DocumentMut, InlineTable, Item, Table};
@@ -140,7 +143,11 @@ fn set_nets(doc: &mut DocumentMut, key: &str, chosen: &[String]) {
 /// the `[[watch]]` and `[[drive]]` entries in the panel's order (by their
 /// `name`, else their net; entries it didn't list keep their place after
 /// the listed ones), each kept as it is, and `[panel]`'s `refresh_ms` and
-/// `window_s` (the read rate and the chart span). None when nothing
+/// `window_s` (the read rate and the chart span). With `formats` or
+/// `colors` (the panel's rows by name, each with its `format` or `color`),
+/// each listed entry gets that value and the other entries the panel shows
+/// lose theirs (the panel lists every row whose value isn't the default);
+/// without them, formats and colors stay as they are. None when nothing
 /// changes, so an unchanged layout isn't an edit.
 pub fn set_layout(
     old: &str,
@@ -148,12 +155,21 @@ pub fn set_layout(
     drive: &[String],
     refresh_ms: Option<u32>,
     window_s: Option<u32>,
+    formats: Option<&BTreeMap<String, String>>,
+    colors: Option<&BTreeMap<String, String>>,
 ) -> Result<Option<String>, String> {
     let mut doc: DocumentMut = old
         .parse()
         .map_err(|e| format!("{DEBUG_FILE} isn't valid TOML: {e}"))?;
     reorder(&mut doc, "watch", watch);
     reorder(&mut doc, "drive", drive);
+    for (key, shown) in [("watch", watch), ("drive", drive)] {
+        for (field, values) in [("format", formats), ("color", colors)] {
+            if let Some(values) = values {
+                set_field(&mut doc, key, shown, field, values);
+            }
+        }
+    }
     for (key, v) in [("refresh_ms", refresh_ms), ("window_s", window_s)] {
         let Some(v) = v else { continue };
         if !doc.contains_table("panel") {
@@ -173,6 +189,37 @@ fn entry_name(t: &Table) -> Option<&str> {
     t.get("name")
         .and_then(Item::as_str)
         .or_else(|| t.get("net").and_then(Item::as_str))
+}
+
+/// Sets `field` on the entries of `key` the panel shows (by name, in
+/// `shown`) to their value in `values`, removing it from those without one.
+fn set_field(
+    doc: &mut DocumentMut,
+    key: &str,
+    shown: &[String],
+    field: &str,
+    values: &BTreeMap<String, String>,
+) {
+    let Some(arr) = doc.get_mut(key).and_then(Item::as_array_of_tables_mut) else {
+        return;
+    };
+    for t in arr.iter_mut() {
+        let Some(name) = entry_name(t).map(str::to_string) else {
+            continue;
+        };
+        if !shown.contains(&name) {
+            continue;
+        }
+        match values.get(&name) {
+            Some(v) if t.get(field).and_then(Item::as_str) != Some(v.as_str()) => {
+                t[field] = value(v.as_str());
+            }
+            Some(_) => {}
+            None => {
+                t.remove(field);
+            }
+        }
+    }
 }
 
 /// Puts the entries of `key` in the order of `names`.
@@ -290,6 +337,8 @@ net = "main.b"
             &s(&["main.b", "main.a"]),
             None,
             None,
+            None,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -303,7 +352,7 @@ net = "main.b"
 
     #[test]
     fn the_layout_sets_the_rate_and_span() {
-        let text = set_layout(LAID_OUT, &[], &[], Some(500), Some(30))
+        let text = set_layout(LAID_OUT, &[], &[], Some(500), Some(30), None, None)
             .unwrap()
             .unwrap();
         assert!(
@@ -317,10 +366,10 @@ net = "main.b"
         );
         // The same again changes nothing.
         assert_eq!(
-            set_layout(&text, &[], &[], Some(500), Some(30)).unwrap(),
+            set_layout(&text, &[], &[], Some(500), Some(30), None, None).unwrap(),
             None
         );
-        let text = set_layout(&text, &[], &[], Some(250), None)
+        let text = set_layout(&text, &[], &[], Some(250), None, None, None)
             .unwrap()
             .unwrap();
         assert!(text.contains("refresh_ms = 250\nwindow_s = 30"), "{text}");
@@ -330,8 +379,57 @@ net = "main.b"
     fn an_unchanged_layout_is_no_edit() {
         let names = s(&["main.count", "LED", "main.btn"]);
         assert_eq!(
-            set_layout(LAID_OUT, &names, &s(&["main.a"]), None, None).unwrap(),
+            set_layout(LAID_OUT, &names, &s(&["main.a"]), None, None, None, None).unwrap(),
             None
         );
+    }
+
+    fn map(v: &[(&str, &str)]) -> BTreeMap<String, String> {
+        v.iter()
+            .map(|(k, x)| (k.to_string(), x.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn the_layout_sets_formats_and_colors() {
+        let names = s(&["main.count", "LED", "main.btn"]);
+        let text = set_layout(
+            LAID_OUT,
+            &names,
+            &s(&["main.a"]),
+            None,
+            None,
+            Some(&map(&[("LED", "bin"), ("main.a", "dec")])),
+            Some(&map(&[("LED", "magenta")])),
+        )
+        .unwrap()
+        .unwrap();
+        // The counter's hex is gone (not listed), the LED's set, the
+        // comment kept, and main.b (not shown) untouched.
+        assert!(
+            text.contains("# The counter.\n[[watch]]\nnet = \"main.count\"\n\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "name = \"LED\"\nnet = \"main.led\"\nformat = \"bin\"\ncolor = \"magenta\""
+            ),
+            "{text}"
+        );
+        assert!(
+            text.contains("[[drive]]\nnet = \"main.a\"\nformat = \"dec\""),
+            "{text}"
+        );
+        assert!(text.contains("[[drive]]\nnet = \"main.b\"\n"), "{text}");
+        // The same again changes nothing; without the maps, nothing moves.
+        let (formats, colors) = (
+            map(&[("LED", "bin"), ("main.a", "dec")]),
+            map(&[("LED", "magenta")]),
+        );
+        let again = |f: Option<&BTreeMap<String, String>>, c: Option<&BTreeMap<String, String>>| {
+            set_layout(&text, &names, &s(&["main.a"]), None, None, f, c).unwrap()
+        };
+        assert_eq!(again(Some(&formats), Some(&colors)), None);
+        assert_eq!(again(None, None), None);
     }
 }
