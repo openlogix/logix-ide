@@ -2357,44 +2357,47 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   // debug too. No nets chosen yet: the net picker, from list_nets.
   await page.getByTitle(/^Debug: build with the debugger/).click();
   const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  // The Chosen section lists the choice; All nets, every net.
+  const picked = picker.getByRole("region", { name: "Chosen nets" });
+  const all = picker.getByRole("region", { name: "All nets" });
   await expect(picker.getByLabel("Clock")).toHaveValue("clk");
   // The filter box has the focus, to find a net among many.
   const filter = picker.getByLabel("Filter nets");
   await expect(filter).toBeFocused();
   // The clock isn't offered as a net, and inputs can't be driven.
   await expect(picker).not.toContainText("main.clk");
-  await expect(picker.getByLabel("Drive main.count")).toBeVisible();
+  await expect(picked).toContainText("No nets chosen yet.");
+  await expect(all.getByLabel("Drive main.count")).toBeVisible();
   // Nor the top module's outputs: the engine drives internal nets only.
   // What can't be chosen is grayed out, and its cell says why.
-  await expect(picker.getByLabel("Drive main.led")).toBeDisabled();
-  await expect(picker.getByTitle(/^It is a port of the top module/)).toHaveCount(1);
+  await expect(all.getByLabel("Drive main.led")).toBeDisabled();
+  await expect(all.getByTitle(/^It is a port of the top module/)).toHaveCount(1);
   // A net only the FPGA's pin may take can be neither watched nor driven.
-  await expect(picker.getByLabel("Watch main.rgb")).toBeDisabled();
-  await expect(picker.getByLabel("Drive main.rgb")).toBeDisabled();
-  await expect(picker.getByTitle(/RGB0PWM \(main\.count\)/)).toHaveCount(2);
+  await expect(all.getByLabel("Watch main.rgb")).toBeDisabled();
+  await expect(all.getByLabel("Drive main.rgb")).toBeDisabled();
+  await expect(all.getByTitle(/RGB0PWM \(main\.count\)/)).toHaveCount(2);
   const go = picker.getByRole("button", { name: "Debug", exact: true });
   await expect(go).toBeDisabled();
-  await picker.getByLabel("Watch main.led").check();
-  await picker.getByLabel("Drive main.count").check();
+  await all.getByLabel("Watch main.led").check();
+  await all.getByLabel("Drive main.count").check();
+  // The Chosen section lists them; the footer counts them.
+  await expect(picked.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picked.getByLabel("Drive main.count")).toBeChecked();
+  await expect(picked.getByLabel("Watch main.rgb")).toHaveCount(0);
+  await expect(picker).toContainText("1 watched, 1 driven · 3 nets");
   // Finding nets: the filter keeps the nets whose path has every word, in
-  // any case; Chosen only lists the chosen ones; the footer counts them.
-  await expect(picker).toContainText("1 watched, 1 driven · 3 of 3 nets shown");
+  // any case; the Chosen section stays as it is.
   await filter.fill("COU");
-  await expect(picker.getByLabel("Watch main.count")).toBeVisible();
-  await expect(picker.getByLabel("Watch main.led")).toHaveCount(0);
-  await expect(picker).toContainText("1 of 3 nets shown");
+  await expect(all.getByLabel("Watch main.count")).toBeVisible();
+  await expect(all.getByLabel("Watch main.led")).toHaveCount(0);
+  await expect(picked.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picker).toContainText("1 of 3 nets match");
   await filter.fill("main nothing");
-  await expect(picker).toContainText("No nets match.");
+  await expect(all).toContainText("No nets match.");
   // Escape clears the filter before it closes the picker.
   await filter.press("Escape");
   await expect(filter).toHaveValue("");
   await expect(picker).toBeVisible();
-  await picker.getByLabel("Chosen only").check();
-  await expect(picker.getByLabel("Watch main.rgb")).toHaveCount(0);
-  await expect(picker.getByLabel("Watch main.led")).toBeChecked();
-  await expect(picker.getByLabel("Drive main.count")).toBeChecked();
-  await expect(picker).toContainText("2 of 3 nets shown");
-  await picker.getByLabel("Chosen only").uncheck();
   await go.click();
   await expect(picker).toBeHidden();
   await expect(output(page)).toContainText("Opened the debug session");
@@ -2413,11 +2416,8 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   // in-memory debug.toml ticked; Enter in the filter box debugs with it as
   // it is. Closing its window ends it.
   await menu(page, "debug");
-  await expect(picker.getByLabel("Watch main.led")).toBeChecked();
-  await expect(picker.getByLabel("Drive main.count")).toBeChecked();
-  // It opens with Chosen only on, so the current choice is in sight.
-  await expect(picker.getByLabel("Chosen only")).toBeChecked();
-  await expect(picker.getByLabel("Watch main.rgb")).toHaveCount(0);
+  await expect(picked.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picked.getByLabel("Drive main.count")).toBeChecked();
   await expect(filter).toBeFocused();
   await filter.press("Enter");
   await expect(picker).toBeHidden();
@@ -2438,11 +2438,14 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await menu(page, "debug");
   await expect(picker).toBeVisible();
   await expect(picker.getByLabel("Clock")).toHaveValue("clk");
-  await expect(picker.getByLabel("Watch main.led")).toBeChecked();
-  await expect(picker.getByLabel("Drive main.count")).toBeChecked();
-  await picker.getByLabel("Chosen only").uncheck();
-  await picker.getByLabel("Drive main.count").uncheck();
-  await picker.getByLabel("Watch main.count").check();
+  await expect(picked.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picked.getByLabel("Drive main.count")).toBeChecked();
+  // Unchecking a net in the Chosen section drops it from there; it stays
+  // in All nets.
+  await picked.getByLabel("Drive main.count").click();
+  await expect(picked.getByLabel("Drive main.count")).toHaveCount(0);
+  await expect(all.getByLabel("Drive main.count")).not.toBeChecked();
+  await all.getByLabel("Watch main.count").check();
   await go.click();
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
@@ -2471,5 +2474,71 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
     f.debugChooseNets(f.lastRun.key);
   });
   await expect(picker).toBeVisible();
-  await expect(picker.getByLabel("Watch main.count")).toBeChecked();
+  await expect(picked.getByLabel("Watch main.count")).toBeChecked();
+});
+
+test("The net picker shows the design's hierarchy, and the filter opens the branches with matches", async ({ page }) => {
+  await start(page);
+  const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
+  await page.evaluate(
+    (nets) => ((window as unknown as { __fake: { debugNets: unknown[] } }).__fake.debugNets = nets),
+    [
+      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false },
+      net("main.bram_array[0].bram_inst.addr", 8),
+      net("main.bram_array[0].bram_inst.data", 8),
+      net("main.bram_array[1].bram_inst.addr", 8),
+      net("main.bram_array[1].bram_inst.data", 8),
+      net("main.led"),
+      net("main.uart.baud.tick"),
+      net("main.uart.tx_busy"),
+    ],
+  );
+  await menu(page, "debug");
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  const picked = picker.getByRole("region", { name: "Chosen nets" });
+  const all = picker.getByRole("region", { name: "All nets" });
+  const branch = (name: string) => all.getByRole("button", { name, exact: true });
+  const row = (name: string) =>
+    all.locator("tr", { has: page.getByRole("button", { name, exact: true }) });
+  const filter = picker.getByLabel("Filter nets");
+  // The top module's nets first, then its instances, closed, with counts;
+  // a generate array is one branch.
+  await expect(all.getByLabel("Watch main.led")).toBeVisible();
+  await expect(branch("bram_array[0..1]")).toHaveAttribute("aria-expanded", "false");
+  await expect(row("bram_array[0..1]")).toContainText("4 nets");
+  await expect(all.getByLabel("Watch main.uart.tx_busy")).toHaveCount(0);
+  await branch("uart").click();
+  await expect(branch("uart")).toHaveAttribute("aria-expanded", "true");
+  await expect(all.getByLabel("Watch main.uart.tx_busy")).toBeVisible();
+  await expect(row("baud")).toContainText("1 net");
+  // Enter on a branch opens it too.
+  await branch("bram_array[0..1]").press("Enter");
+  await expect(branch("[1]")).toBeVisible();
+  await branch("bram_array[0..1]").press("Enter");
+  await expect(branch("[1]")).toHaveCount(0);
+  // The filter keeps only the branches with matches, opened.
+  await filter.fill("bram 1 ADDR");
+  await expect(all.getByLabel("Watch main.bram_array[1].bram_inst.addr")).toBeVisible();
+  await expect(all.getByLabel("Watch main.bram_array[0].bram_inst.addr")).toHaveCount(0);
+  await expect(branch("uart")).toHaveCount(0);
+  await expect(picker).toContainText("1 of 7 nets match");
+  // A branch closed while filtering stays closed, with its matches counted.
+  await branch("bram_array[0..1]").click();
+  await expect(row("bram_array[0..1]")).toContainText("1 match");
+  // A branch whose own name matches stays closed, with its nets counted.
+  await filter.fill("uart");
+  await expect(branch("uart")).toHaveAttribute("aria-expanded", "false");
+  await expect(row("uart")).toContainText("2 nets");
+  await expect(all.getByLabel("Watch main.led")).toHaveCount(0);
+  // Clearing the filter brings back the branches as the user left them.
+  await filter.fill("");
+  await expect(branch("uart")).toHaveAttribute("aria-expanded", "true");
+  await expect(branch("bram_array[0..1]")).toHaveAttribute("aria-expanded", "false");
+  // A chosen net is in the Chosen section, and its closed branch counts it.
+  await all.getByLabel("Watch main.uart.tx_busy").check();
+  await expect(picked.getByLabel("Watch main.uart.tx_busy")).toBeChecked();
+  await branch("uart").click();
+  await expect(row("uart")).toContainText("2 nets · 1 chosen");
+  await picker.getByRole("button", { name: "Debug", exact: true }).click();
+  await expect(picker).toBeHidden();
 });

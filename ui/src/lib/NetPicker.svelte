@@ -1,11 +1,12 @@
 <!-- Debug: choose the nets to watch and drive, at every Debug, with the
      file's choice ticked (the user's request, 2026-11-28, so changing the
-     nets is in plain sight; Enter in the filter box debugs as they are). The nets are Logix Engine's
-     list_nets; the choice is saved in debug.toml (debug_file.rs), which
-     keeps whatever else the file says. A design may have hundreds of nets
-     (the user's request, 2026-11-28, with Alhambra II's test-area example):
-     a filter box finds them, "Chosen only" lists just the chosen ones,
-     chosen rows are highlighted, and the footer counts them. -->
+     nets is in plain sight; Enter in the filter box debugs as they are). The
+     nets are Logix Engine's list_nets; the choice is saved in debug.toml
+     (debug_file.rs), which keeps whatever else the file says. A design may
+     have hundreds of nets (the user's requests, 2026-11-28): the Chosen
+     section lists the current choice, whatever the filter; below it, the
+     design's hierarchy as a tree (instances closed at first, with counts),
+     and a filter box that keeps only the branches with matches, opened. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
   import type { DebugConfig, DebugNet } from "./backend";
@@ -62,32 +63,151 @@
 
   /** The filter box's text: every word must be in the net's path. */
   let filter = $state("");
-  /** List only the nets that are watched or driven: on when the picker
-   *  opens with nets already chosen, so the current choice is in sight
-   *  (the user's request, 2026-11-28). */
-  // svelte-ignore state_referenced_locally
-  let chosenOnly = $state(config.watch.length + config.drive.length > 0);
+  const words = $derived(filter.toLowerCase().split(/\s+/).filter(Boolean));
+  const filtering = $derived(words.length > 0);
 
   function isChosen(n: DebugNet): boolean {
     return (n.can_watch && watch.has(n.path)) || (n.can_drive && drive.has(n.path));
   }
 
-  function matches(n: DebugNet, words: string[]): boolean {
-    const path = n.path.toLowerCase();
-    return words.every((w) => path.includes(w));
+  function hasWords(path: string): boolean {
+    const p = path.toLowerCase();
+    return words.every((w) => p.includes(w));
   }
 
   /** The nets the clock leaves: the clock isn't offered as a net. */
   const offered = $derived(nets.filter((n) => portName(n.path) !== clock));
-  const shown = $derived.by(() => {
-    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-    return offered.filter((n) => (!chosenOnly || isChosen(n)) && matches(n, words));
-  });
   // Counted from the nets offered, so a stale name in debug.toml (a net
   // the design no longer has) isn't counted.
   const watched = $derived(offered.filter((n) => n.can_watch && watch.has(n.path)).length);
   const driven = $derived(offered.filter((n) => n.can_drive && drive.has(n.path)).length);
   const chosen = $derived(watch.size + drive.size > 0);
+  /** The Chosen section: the current choice, flat, whatever the filter. */
+  const chosenNets = $derived(offered.filter(isChosen));
+  const matchCount = $derived(filtering ? offered.filter((n) => hasWords(n.path)).length : offered.length);
+
+  /** The design's hierarchy, from the nets' paths (the user's request,
+   *  2026-11-28, to make a large design easy to explore): a branch per
+   *  instance, its nets first, then its instances. Instances of a generate
+   *  array (`bram_array[0]`, `bram_array[1]`, ...) are one branch,
+   *  `bram_array[0..31]`, with one child per index. The top module isn't a
+   *  branch of its own: its nets and instances are the tree's first level,
+   *  so a design with everything in its top module is a plain list. */
+  type Branch = { key: string; label: string; prefix: string; nets: DebugNet[]; kids: Branch[]; all: DebugNet[] };
+
+  function newBranch(key: string, label: string, prefix: string): Branch {
+    return { key, label, prefix, nets: [], kids: [], all: [] };
+  }
+
+  const tree = $derived.by(() => {
+    const root = newBranch("", "", "");
+    const byKey = new Map<string, Branch>([["", root]]);
+    for (const n of offered) {
+      const segs = n.path.split(".");
+      let at = root;
+      at.all.push(n);
+      for (let i = 0; i < segs.length - 1; i++) {
+        const prefix = segs.slice(0, i + 1).join(".");
+        let next = byKey.get(prefix);
+        if (!next) {
+          next = newBranch(prefix, segs[i], prefix);
+          byKey.set(prefix, next);
+          at.kids.push(next);
+        }
+        next.all.push(n);
+        at = next;
+      }
+      at.nets.push(n);
+    }
+    // The top module: the one branch every path starts with.
+    let top = root;
+    if (root.nets.length === 0 && root.kids.length === 1) top = root.kids[0];
+    groupArrays(top);
+    return top;
+  });
+
+  /** Groups each branch's `name[i]` instances into one `name[a..b]` branch. */
+  function groupArrays(b: Branch) {
+    const index = /^(.+)\[(\d+)\]$/;
+    const groups = new Map<string, Branch[]>();
+    for (const k of b.kids) {
+      const m = index.exec(k.label);
+      if (m) groups.set(m[1], [...(groups.get(m[1]) ?? []), k]);
+    }
+    const kids: Branch[] = [];
+    for (const k of b.kids) {
+      const m = index.exec(k.label);
+      const group = m ? groups.get(m[1]) : undefined;
+      if (!m || !group || group.length < 2) {
+        kids.push(k);
+        continue;
+      }
+      if (group[0] !== k) continue;
+      const num = (x: Branch) => Number(index.exec(x.label)![2]);
+      group.sort((x, y) => num(x) - num(y));
+      const prefix = `${b.prefix ? b.prefix + "." : ""}${m[1]}`;
+      const g = newBranch(`${prefix}[]`, `${m[1]}[${num(group[0])}..${num(group[group.length - 1])}]`, prefix);
+      g.kids = group.map((x) => ({ ...x, label: `[${num(x)}]` }));
+      g.all = group.flatMap((x) => x.all);
+      kids.push(g);
+    }
+    b.kids = kids;
+    for (const k of b.kids) groupArrays(k);
+  }
+
+  /** The branches the user opened (all closed at first). */
+  let opened = $state(new Set<string>());
+  /** While filtering, branches open by themselves where they hold matches;
+   *  what the user opens or closes then lasts until the filter changes,
+   *  and their own open branches come back when it's cleared. */
+  let filterToggles = $state({ text: "", open: new Map<string, boolean>() });
+
+  type Row =
+    | { net: DebugNet; depth: number }
+    | { branch: Branch; depth: number; open: boolean; count: string };
+
+  function plural(n: number, one: string): string {
+    return `${n} ${one}${n === 1 ? "" : one === "match" ? "es" : "s"}`;
+  }
+
+  const rows = $derived.by(() => {
+    const toggles = filtering && filterToggles.text === filter ? filterToggles.open : new Map<string, boolean>();
+    const out: Row[] = [];
+    const walk = (b: Branch, depth: number) => {
+      for (const n of b.nets) if (!filtering || hasWords(n.path)) out.push({ net: n, depth });
+      for (const k of b.kids) {
+        const hits = filtering ? k.all.filter((n) => hasWords(n.path)).length : k.all.length;
+        if (hits === 0) continue;
+        // A branch whose own path has every word holds nothing but
+        // matches: it stays closed, with its count, rather than opening.
+        const byName = filtering && hasWords(k.prefix);
+        const open = filtering ? (toggles.get(k.key) ?? !byName) : opened.has(k.key);
+        const picked = k.all.filter(isChosen).length;
+        const count =
+          filtering && !byName
+            ? plural(hits, "match")
+            : plural(k.all.length, "net") + (picked ? ` · ${picked} chosen` : "");
+        out.push({ branch: k, depth, open, count });
+        if (open) walk(k, depth + 1);
+      }
+    };
+    walk(tree, 0);
+    return out;
+  });
+
+  function toggleBranch(key: string, open: boolean) {
+    if (filtering) {
+      const map = new Map(filterToggles.text === filter ? filterToggles.open : []);
+      map.set(key, !open);
+      filterToggles = { text: filter, open: map };
+    } else {
+      opened = toggle(opened, key);
+    }
+  }
+
+  function leaf(path: string): string {
+    return path.split(".").pop() ?? path;
+  }
 
   function choose() {
     const keep = (s: Set<string>, can: (n: DebugNet) => boolean) =>
@@ -158,59 +278,102 @@
             {/each}
           </select>
         </label>
-        <div class="find">
-          <input
-            type="search"
-            class="filter"
-            aria-label="Filter nets"
-            placeholder="Filter nets"
-            bind:value={filter}
-            use:focusOnOpen
-          />
-          <label><input type="checkbox" bind:checked={chosenOnly} /> Chosen only</label>
+        {#snippet boxes(n: DebugNet)}
+          <td>{n.width}</td>
+          <!-- The title is on the cell: a disabled checkbox shows none. -->
+          <td title={n.can_watch ? undefined : n.why_not}>
+            <input
+              type="checkbox"
+              aria-label={`Watch ${n.path}`}
+              disabled={!n.can_watch}
+              checked={n.can_watch && watch.has(n.path)}
+              onchange={() => (watch = toggle(watch, n.path))}
+            />
+          </td>
+          <td title={n.can_drive ? undefined : n.why_not}>
+            <input
+              type="checkbox"
+              aria-label={`Drive ${n.path}`}
+              disabled={!n.can_drive}
+              checked={n.can_drive && drive.has(n.path)}
+              onchange={() => (drive = toggle(drive, n.path))}
+            />
+          </td>
+        {/snippet}
+        <div use:arrowNav={{ items: "td input, td button.twist" }}>
+          <!-- The current choice, always in sight, whatever the filter. -->
+          <section aria-label="Chosen nets">
+            <h3>Chosen</h3>
+            {#if chosenNets.length === 0}
+              <p class="muted none">No nets chosen yet.</p>
+            {:else}
+              <table>
+                <thead>
+                  <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                </thead>
+                <tbody>
+                  {#each chosenNets as n (n.path)}
+                    <tr>
+                      <td class="name">{n.path}<span class="kind">{n.kind}</span></td>
+                      {@render boxes(n)}
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            {/if}
+          </section>
+          <section aria-label="All nets">
+            <div class="find">
+              <input
+                type="search"
+                class="filter"
+                aria-label="Filter nets"
+                placeholder="Filter nets"
+                bind:value={filter}
+                use:focusOnOpen
+              />
+            </div>
+            <table>
+              <thead>
+                <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+              </thead>
+              <tbody>
+                {#each rows as r ("net" in r ? r.net.path : r.branch.key)}
+                  {#if "net" in r}
+                    <tr class:chosen={isChosen(r.net)}>
+                      <td class="name" style:padding-left={`${6 + 18 * r.depth + 16}px`} title={r.net.path}>
+                        {leaf(r.net.path)}<span class="kind">{r.net.kind}</span>
+                      </td>
+                      {@render boxes(r.net)}
+                    </tr>
+                  {:else}
+                    <tr class="branch">
+                      <td colspan="4" style:padding-left={`${6 + 18 * r.depth}px`}>
+                        <button
+                          class="twist"
+                          aria-expanded={r.open}
+                          title={r.branch.prefix}
+                          onclick={() => toggleBranch(r.branch.key, r.open)}
+                        >
+                          <span class="arrow" aria-hidden="true">{r.open ? "▾" : "▸"}</span>{r.branch.label}
+                        </button>
+                        {#if !r.open}<span class="kind">{r.count}</span>{/if}
+                      </td>
+                    </tr>
+                  {/if}
+                {/each}
+              </tbody>
+            </table>
+            {#if rows.length === 0}
+              <p class="muted none">No nets match.</p>
+            {/if}
+          </section>
         </div>
-        <table use:arrowNav={{ items: "td input" }}>
-          <thead>
-            <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
-          </thead>
-          <tbody>
-            {#each shown as n (n.path)}
-              <tr class:chosen={isChosen(n)}>
-                <td class="name">{n.path}<span class="kind">{n.kind}</span></td>
-                <td>{n.width}</td>
-                <!-- The title is on the cell: a disabled checkbox shows none. -->
-                <td title={n.can_watch ? undefined : n.why_not}>
-                  <input
-                    type="checkbox"
-                    aria-label={`Watch ${n.path}`}
-                    disabled={!n.can_watch}
-                    checked={n.can_watch && watch.has(n.path)}
-                    onchange={() => (watch = toggle(watch, n.path))}
-                  />
-                </td>
-                <td title={n.can_drive ? undefined : n.why_not}>
-                  <input
-                    type="checkbox"
-                    aria-label={`Drive ${n.path}`}
-                    disabled={!n.can_drive}
-                    checked={n.can_drive && drive.has(n.path)}
-                    onchange={() => (drive = toggle(drive, n.path))}
-                  />
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-        {#if shown.length === 0}
-          <p class="muted none">
-            {chosenOnly ? (filter ? "No chosen nets match." : "No nets chosen yet.") : "No nets match."}
-          </p>
-        {/if}
       {/if}
     </div>
     <footer>
       <span class="count" aria-live="polite">
-        {watched} watched, {driven} driven · {shown.length} of {offered.length} nets shown
+        {watched} watched, {driven} driven · {filtering ? `${matchCount} of ${offered.length} nets match` : plural(offered.length, "net")}
       </span>
       <span class="spacer"></span>
       <button onclick={onClose}>Cancel</button>
@@ -309,12 +472,6 @@
     padding: 6px 0;
     background: var(--bg);
   }
-  .find label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
   .filter {
     flex: 1;
     padding: 4px 8px;
@@ -327,6 +484,15 @@
   table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
+  }
+  /* Bits, Watch and Drive: the same widths in both tables. */
+  th:nth-child(n + 2),
+  td:nth-child(n + 2) {
+    width: 56px;
+  }
+  .name {
+    overflow-wrap: anywhere;
   }
   th {
     text-align: left;
@@ -347,6 +513,29 @@
   }
   tr.chosen .name {
     font-weight: 600;
+  }
+  h3 {
+    margin: 4px 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  section + section {
+    margin-top: 10px;
+  }
+  .twist {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: var(--mono, monospace);
+  }
+  .arrow {
+    display: inline-block;
+    width: 12px;
+    color: var(--muted);
   }
   .none {
     margin: 10px 6px;

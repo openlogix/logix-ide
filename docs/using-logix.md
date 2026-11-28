@@ -244,13 +244,18 @@ only nets inside the design, not its top module's ports). What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
-To find a net among many, type part of its name in the filter box (with
-several words, the nets that have them all); **Chosen only** lists just the
-nets you chose, which are highlighted, and the line at the bottom counts them.
+The nets you chose are listed at the top, under **Chosen**. Below it, every
+net is listed by the design's hierarchy: the top module's own nets first,
+then its instances, closed, each with how many nets it holds (and how many
+you chose). Click an instance to open it; an array of instances, such as
+`bram_array[0..31]`, is one entry. To find a net among many, type part of
+its name in the filter box (with several words, the nets whose path has
+them all, such as `bram 3 addr`): only the instances with matches stay,
+opened, and an instance whose own name matches stays closed, with its count.
+Clear the filter to get the instances back as you had them open.
 Your choice goes into `debug.toml`, and each later Debug opens the same
-choice with your current nets ticked and **Chosen only** on, so you see
-them first (uncheck it to see every net): change them, or just press Enter (or
-click **Debug**) to debug with them as they are.
+choice under **Chosen**: change it, or just press Enter (or
+click **Debug**) to debug with it as it is.
 `debug.toml` can do more than this choice (several nets in one entry,
 names, formats, triggers); for that, edit it in another editor (its format
 is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):
