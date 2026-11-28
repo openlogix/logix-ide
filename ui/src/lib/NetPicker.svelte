@@ -36,6 +36,13 @@
     return /(^|[._])(clk|clock)/i.test(n.path.split(".").pop() ?? "");
   }
 
+  /** The Pad column: input, output or inout for a port of the top module,
+   *  which is wired to an FPGA pad; empty for internal nets, the most of
+   *  them, so the column doesn't repeat "internal" on every row. */
+  function padLabel(n: DebugNet): string {
+    return n.kind === "internal" ? "" : n.kind;
+  }
+
   /** Debug files name the clock by its port name in the top module. */
   function portName(path: string): string {
     return path.split(".").slice(1).join(".");
@@ -309,13 +316,13 @@
             {:else}
               <table>
                 <thead>
-                  <tr><th>Net</th><th>Kind</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                  <tr><th>Net</th><th>Pad</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
                 </thead>
                 <tbody>
                   {#each chosenNets as n (n.path)}
                     <tr>
                       <td class="name">{n.path}</td>
-                      <td class="kind">{n.kind}</td>
+                      <td class="kind">{padLabel(n)}</td>
                       {@render boxes(n)}
                     </tr>
                   {/each}
@@ -337,7 +344,7 @@
             </div>
             <table>
               <thead>
-                <tr><th>Net</th><th>Kind</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                <tr><th>Net</th><th>Pad</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
               </thead>
               <tbody>
                 {#each rows as r ("net" in r ? r.net.path : r.branch.key)}
@@ -346,7 +353,7 @@
                       <td class="name" style:padding-left={`${6 + 18 * r.depth + 16}px`} title={r.net.path}>
                         {leaf(r.net.path)}
                       </td>
-                      <td class="kind">{r.net.kind}</td>
+                      <td class="kind">{padLabel(r.net)}</td>
                       {@render boxes(r.net)}
                     </tr>
                   {:else}
@@ -495,7 +502,7 @@
     border-collapse: collapse;
     table-layout: fixed;
   }
-  /* Kind, Bits, Watch and Drive: the same widths in both tables. */
+  /* Pad, Bits, Watch and Drive: the same widths in both tables. */
   th:nth-child(n + 2),
   td:nth-child(n + 2) {
     width: 56px;
