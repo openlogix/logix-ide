@@ -8,19 +8,19 @@ uplink = { kind = "uart", resource = "uart" }
 
 # Drive a tick to count one by hand.
 [[drive]]
-net = "main.tick_tens"
-format = "dec"
-
-[[drive]]
 net = "main.tick_units"
 format = "dec"
 
-[[watch]]
-net = "main.tens.count"
+[[drive]]
+net = "main.tick_tens"
 format = "dec"
 
 [[watch]]
 net = "main.units.count"
+format = "dec"
+
+[[watch]]
+net = "main.tens.count"
 format = "dec"
 
 [[watch]]
