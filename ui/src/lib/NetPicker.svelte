@@ -2,7 +2,10 @@
      debugged (no nets in its debug.toml), and from Project > Choose Debug
      Nets…, with the file's choice ticked. The nets are Logix Engine's
      list_nets; the choice is saved in debug.toml (debug_file.rs), which
-     keeps whatever else the file says. -->
+     keeps whatever else the file says. A design may have hundreds of nets
+     (the user's request, 2026-11-28, with Alhambra II's test-area example):
+     a filter box finds them, "Chosen only" lists just the chosen ones,
+     chosen rows are highlighted, and the footer counts them. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
   import type { DebugConfig, DebugNet } from "./backend";
@@ -57,7 +60,30 @@
     return next;
   }
 
-  const shown = $derived(nets.filter((n) => portName(n.path) !== clock));
+  /** The filter box's text: every word must be in the net's path. */
+  let filter = $state("");
+  /** List only the nets that are watched or driven. */
+  let chosenOnly = $state(false);
+
+  function isChosen(n: DebugNet): boolean {
+    return (n.can_watch && watch.has(n.path)) || (n.can_drive && drive.has(n.path));
+  }
+
+  function matches(n: DebugNet, words: string[]): boolean {
+    const path = n.path.toLowerCase();
+    return words.every((w) => path.includes(w));
+  }
+
+  /** The nets the clock leaves: the clock isn't offered as a net. */
+  const offered = $derived(nets.filter((n) => portName(n.path) !== clock));
+  const shown = $derived.by(() => {
+    const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+    return offered.filter((n) => (!chosenOnly || isChosen(n)) && matches(n, words));
+  });
+  // Counted from the nets offered, so a stale name in debug.toml (a net
+  // the design no longer has) isn't counted.
+  const watched = $derived(offered.filter((n) => n.can_watch && watch.has(n.path)).length);
+  const driven = $derived(offered.filter((n) => n.can_drive && drive.has(n.path)).length);
   const chosen = $derived(watch.size + drive.size > 0);
 
   function choose() {
@@ -73,8 +99,15 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      // Escape clears the filter first, then closes.
+      if (filter) filter = "";
+      else onClose();
     }
+  }
+
+  /** The filter box takes the focus when the picker opens. */
+  function focusOnOpen(el: HTMLInputElement) {
+    el.focus();
   }
 </script>
 
@@ -113,13 +146,24 @@
             {/each}
           </select>
         </label>
-        <table use:arrowNav={{ items: "input" }}>
+        <div class="find">
+          <input
+            type="search"
+            class="filter"
+            aria-label="Filter nets"
+            placeholder="Filter nets"
+            bind:value={filter}
+            use:focusOnOpen
+          />
+          <label><input type="checkbox" bind:checked={chosenOnly} /> Chosen only</label>
+        </div>
+        <table use:arrowNav={{ items: "td input" }}>
           <thead>
             <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
           </thead>
           <tbody>
             {#each shown as n (n.path)}
-              <tr>
+              <tr class:chosen={isChosen(n)}>
                 <td class="name">{n.path}<span class="kind">{n.kind}</span></td>
                 <td>{n.width}</td>
                 <!-- The title is on the cell: a disabled checkbox shows none. -->
@@ -145,9 +189,18 @@
             {/each}
           </tbody>
         </table>
+        {#if shown.length === 0}
+          <p class="muted none">
+            {chosenOnly && !filter ? "No nets chosen yet." : "No nets match."}
+          </p>
+        {/if}
       {/if}
     </div>
     <footer>
+      <span class="count" aria-live="polite">
+        {watched} watched, {driven} driven · {shown.length} of {offered.length} nets shown
+      </span>
+      <span class="spacer"></span>
       <button onclick={onClose}>Cancel</button>
       <button class="primary" disabled={!chosen || !clock} onclick={choose}>Debug</button>
     </footer>
@@ -168,8 +221,8 @@
   .dialog {
     display: flex;
     flex-direction: column;
-    width: min(620px, 100%);
-    max-height: min(560px, 100%);
+    width: min(680px, 100%);
+    height: min(720px, 100%);
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
@@ -188,8 +241,11 @@
     border-bottom: 1px solid var(--border);
   }
   footer {
-    justify-content: flex-end;
     border-top: 1px solid var(--border);
+  }
+  .count {
+    color: var(--muted);
+    font-size: 12px;
   }
   h2 {
     margin: 0;
@@ -220,6 +276,7 @@
     border: none;
   }
   .body {
+    flex: 1;
     overflow: auto;
     padding: 4px 16px 14px;
     font-size: 13px;
@@ -229,6 +286,31 @@
     align-items: center;
     gap: 8px;
     margin: 6px 0 10px;
+  }
+  .find {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    background: var(--bg);
+  }
+  .find label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .filter {
+    flex: 1;
+    padding: 4px 8px;
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
   }
   table {
     width: 100%;
@@ -247,6 +329,15 @@
   }
   .name {
     font-family: var(--mono, monospace);
+  }
+  tr.chosen td {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  tr.chosen .name {
+    font-weight: 600;
+  }
+  .none {
+    margin: 10px 6px;
   }
   .kind {
     margin-left: 8px;

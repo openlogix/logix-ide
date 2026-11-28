@@ -244,6 +244,9 @@ only nets inside the design, not its top module's ports). What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
+To find a net among many, type part of its name in the filter box (with
+several words, the nets that have them all); **Chosen only** lists just the
+nets you chose, which are highlighted, and the line at the bottom counts them.
 Your choice goes into `debug.toml`, and later Debugs use it right away.
 To change it, choose **Project > Choose Debug Nets…**: it opens the same
 choice with your current nets ticked, then debugs with the new ones.

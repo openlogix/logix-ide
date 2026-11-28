@@ -2358,6 +2358,9 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await page.getByTitle(/^Debug: build with the debugger/).click();
   const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
   await expect(picker.getByLabel("Clock")).toHaveValue("clk");
+  // The filter box has the focus, to find a net among many.
+  const filter = picker.getByLabel("Filter nets");
+  await expect(filter).toBeFocused();
   // The clock isn't offered as a net, and inputs can't be driven.
   await expect(picker).not.toContainText("main.clk");
   await expect(picker.getByLabel("Drive main.count")).toBeVisible();
@@ -2373,6 +2376,25 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(go).toBeDisabled();
   await picker.getByLabel("Watch main.led").check();
   await picker.getByLabel("Drive main.count").check();
+  // Finding nets: the filter keeps the nets whose path has every word, in
+  // any case; Chosen only lists the chosen ones; the footer counts them.
+  await expect(picker).toContainText("1 watched, 1 driven · 3 of 3 nets shown");
+  await filter.fill("COU");
+  await expect(picker.getByLabel("Watch main.count")).toBeVisible();
+  await expect(picker.getByLabel("Watch main.led")).toHaveCount(0);
+  await expect(picker).toContainText("1 of 3 nets shown");
+  await filter.fill("main nothing");
+  await expect(picker).toContainText("No nets match.");
+  // Escape clears the filter before it closes the picker.
+  await filter.press("Escape");
+  await expect(filter).toHaveValue("");
+  await expect(picker).toBeVisible();
+  await picker.getByLabel("Chosen only").check();
+  await expect(picker.getByLabel("Watch main.rgb")).toHaveCount(0);
+  await expect(picker.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picker.getByLabel("Drive main.count")).toBeChecked();
+  await expect(picker).toContainText("2 of 3 nets shown");
+  await picker.getByLabel("Chosen only").uncheck();
   await go.click();
   await expect(picker).toBeHidden();
   await expect(output(page)).toContainText("Opened the debug session");
