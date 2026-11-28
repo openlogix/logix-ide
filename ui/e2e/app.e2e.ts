@@ -2415,6 +2415,9 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await menu(page, "debug");
   await expect(picker.getByLabel("Watch main.led")).toBeChecked();
   await expect(picker.getByLabel("Drive main.count")).toBeChecked();
+  // It opens with Chosen only on, so the current choice is in sight.
+  await expect(picker.getByLabel("Chosen only")).toBeChecked();
+  await expect(picker.getByLabel("Watch main.rgb")).toHaveCount(0);
   await expect(filter).toBeFocused();
   await filter.press("Enter");
   await expect(picker).toBeHidden();
@@ -2437,6 +2440,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picker.getByLabel("Clock")).toHaveValue("clk");
   await expect(picker.getByLabel("Watch main.led")).toBeChecked();
   await expect(picker.getByLabel("Drive main.count")).toBeChecked();
+  await picker.getByLabel("Chosen only").uncheck();
   await picker.getByLabel("Drive main.count").uncheck();
   await picker.getByLabel("Watch main.count").check();
   await go.click();

@@ -248,7 +248,8 @@ To find a net among many, type part of its name in the filter box (with
 several words, the nets that have them all); **Chosen only** lists just the
 nets you chose, which are highlighted, and the line at the bottom counts them.
 Your choice goes into `debug.toml`, and each later Debug opens the same
-choice with your current nets ticked: change them, or just press Enter (or
+choice with your current nets ticked and **Chosen only** on, so you see
+them first (uncheck it to see every net): change them, or just press Enter (or
 click **Debug**) to debug with them as they are.
 `debug.toml` can do more than this choice (several nets in one entry,
 names, formats, triggers); for that, edit it in another editor (its format

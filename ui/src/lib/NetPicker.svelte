@@ -62,8 +62,11 @@
 
   /** The filter box's text: every word must be in the net's path. */
   let filter = $state("");
-  /** List only the nets that are watched or driven. */
-  let chosenOnly = $state(false);
+  /** List only the nets that are watched or driven: on when the picker
+   *  opens with nets already chosen, so the current choice is in sight
+   *  (the user's request, 2026-11-28). */
+  // svelte-ignore state_referenced_locally
+  let chosenOnly = $state(config.watch.length + config.drive.length > 0);
 
   function isChosen(n: DebugNet): boolean {
     return (n.can_watch && watch.has(n.path)) || (n.can_drive && drive.has(n.path));
@@ -200,7 +203,7 @@
         </table>
         {#if shown.length === 0}
           <p class="muted none">
-            {chosenOnly && !filter ? "No nets chosen yet." : "No nets match."}
+            {chosenOnly ? (filter ? "No chosen nets match." : "No nets chosen yet.") : "No nets match."}
           </p>
         {/if}
       {/if}
