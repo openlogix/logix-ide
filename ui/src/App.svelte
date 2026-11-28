@@ -1393,13 +1393,14 @@
   let netPicker = $state<{ nets: DebugNet[]; config: DebugConfig } | null>(null);
 
   /**
-   * Debug: a debug build of the nets the project's debug.toml names, Upload,
-   * then the debug panel. With no nets chosen yet, asks first (the net
-   * picker, from Logix Engine's list_nets) and saves the choice in
+   * Debug: the net picker first, every time (from Logix Engine's list_nets,
+   * with debug.toml's clock and nets ticked; the user's request, 2026-11-28,
+   * so changing the nets is in plain sight), then a debug build of the
+   * chosen nets, Upload and the debug panel. The choice goes into
    * debug.toml, a project file held in memory like the sources (saved with
    * the project), so an unsaved project can debug too.
    */
-  async function startDebug(choose = false) {
+  async function startDebug() {
     if (!project || running) return;
     if (!ready) {
       fileError = "The FPGA tools aren't ready yet.";
@@ -1412,10 +1413,6 @@
     const p = project;
     try {
       const config = await backend.debugConfig(findFile(p, DEBUG_FILE)?.text ?? null);
-      if (config.hasNets && !choose) {
-        runTask("debug");
-        return;
-      }
       await pickNets(p, config);
     } catch (e) {
       const err = toUserError(e);
@@ -1424,15 +1421,9 @@
   }
 
   /**
-   * Project > Choose Debug Nets…: the net picker again, with debug.toml's
-   * clock and nets ticked; its choice rewrites only those (names, formats
-   * and comments stay), then Debug runs.
+   * Debug's net picker, with debug.toml's clock and nets ticked; its choice
+   * rewrites only those (names, formats and comments stay), then Debug runs.
    */
-  function chooseDebugNets() {
-    startDebug(true);
-  }
-
-  /** Choose Debug Nets…, and Debug's first run: the net picker. */
   async function pickNets(p: WorkingProject, config: DebugConfig) {
     if (!p.board) return;
     const board = p.board;
@@ -1478,9 +1469,9 @@
     }
   }
 
-  /** The Debugger window's "Choose nets…": the net picker, here. */
+  /** The Debugger window's "Choose nets…": Debug again, so its net picker, here. */
   function onDebugChooseNets(key: string) {
-    if (project && buildKey(project) === key) chooseDebugNets();
+    if (project && buildKey(project) === key) startDebug();
   }
 
   /**
@@ -2510,10 +2501,6 @@
       startDebug();
       return;
     }
-    if (id === "debug-nets") {
-      chooseDebugNets();
-      return;
-    }
     if (id === "toggle-output") {
       setConsoleVisible(!consoleVisible);
       return;
@@ -2603,7 +2590,6 @@
         | "verify"
         | "upload"
         | "debug"
-        | "debug-nets"
         | "run-tests"
         | "simulate"
         | "auto-format"

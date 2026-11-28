@@ -238,7 +238,7 @@ The debugger talks to your computer over the board's USB serial port, so
 Debug works on the boards that have one. It keeps its choice of nets in
 the project's `debug.toml`, saved with the project's other files.
 
-The first time, Debug asks which nets to use: the design's clock, the nets
+Debug first asks which nets to use: the design's clock, the nets
 to **Watch**, and the nets to **Drive** (set from the Debugger window;
 only nets inside the design, not its top module's ports). What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
@@ -247,9 +247,9 @@ can be neither watched nor driven: choose the driver's input instead.
 To find a net among many, type part of its name in the filter box (with
 several words, the nets that have them all); **Chosen only** lists just the
 nets you chose, which are highlighted, and the line at the bottom counts them.
-Your choice goes into `debug.toml`, and later Debugs use it right away.
-To change it, choose **Project > Choose Debug Nets…**: it opens the same
-choice with your current nets ticked, then debugs with the new ones.
+Your choice goes into `debug.toml`, and each later Debug opens the same
+choice with your current nets ticked: change them, or just press Enter (or
+click **Debug**) to debug with them as they are.
 `debug.toml` can do more than this choice (several nets in one entry,
 names, formats, triggers); for that, edit it in another editor (its format
 is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):

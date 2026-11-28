@@ -2409,24 +2409,30 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(status(page)).toContainText("Stopped debugging");
   expect((await fake()).stops).toBe(1);
   await expect(page.getByTitle(/^Stop:/)).toBeDisabled();
-  // Nets chosen (read back from the in-memory debug.toml): Debug runs at
-  // once. Closing its window ends it.
+  // Every Debug opens the picker, with the choice read back from the
+  // in-memory debug.toml ticked; Enter in the filter box debugs with it as
+  // it is. Closing its window ends it.
   await menu(page, "debug");
-  await expect(status(page)).toContainText("Debugger ready");
+  await expect(picker.getByLabel("Watch main.led")).toBeChecked();
+  await expect(picker.getByLabel("Drive main.count")).toBeChecked();
+  await expect(filter).toBeFocused();
+  await filter.press("Enter");
   await expect(picker).toBeHidden();
+  await expect(status(page)).toContainText("Debugger ready");
+  expect((await fake()).updates.at(-1)).toEqual({ clock: "clk", watch: ["main.led"], drive: ["main.count"] });
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.debugEnded());
   await expect(status(page)).toContainText("the Debugger window was closed");
   // Upload ends an open session too.
   await menu(page, "debug");
+  await go.click();
   await expect(status(page)).toContainText("Debugger ready");
   await expect(page.getByTitle("Stop: stop debugging")).toBeEnabled();
   await menu(page, "upload");
   await expect(status(page)).toContainText("Upload succeeded");
   expect((await fake()).session).toBeNull();
   await expect(page.getByTitle(/^Stop:/)).toBeDisabled();
-  // Project > Choose Debug Nets…: the picker again, the current choice
-  // ticked; the new one goes into debug.toml and Debug runs.
-  await menu(page, "debug-nets");
+  // Changing the choice: the new one goes into debug.toml and Debug runs.
+  await menu(page, "debug");
   await expect(picker).toBeVisible();
   await expect(picker.getByLabel("Clock")).toHaveValue("clk");
   await expect(picker.getByLabel("Watch main.led")).toBeChecked();
