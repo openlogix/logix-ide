@@ -34,8 +34,26 @@ pub struct Net {
 
 impl Net {
     /// Fills in what an older engine doesn't say, as its rules were: any
-    /// net can be watched, and only internal nets driven.
+    /// net can be watched, and only internal nets driven, except a word of
+    /// an array yosys splits into nets (`main.mem[3]`), which debug files
+    /// can't name.
     fn with_defaults(mut self) -> Self {
+        let word = self
+            .path
+            .rsplit('.')
+            .next()
+            .is_some_and(|last| last.contains('['));
+        if word && self.can_watch.is_none() {
+            let array = self
+                .path
+                .rsplit_once('[')
+                .map_or(self.path.as_str(), |(a, _)| a);
+            self.why_not = Some(format!(
+                "It is one word of the array {array}: debug files can't name a word of an array yet."
+            ));
+            self.can_watch = Some(false);
+            self.can_drive = Some(false);
+        }
         self.can_watch.get_or_insert(true);
         let internal = self.kind == "internal";
         self.can_drive.get_or_insert(internal);
@@ -113,6 +131,29 @@ mod tests {
             (Some(true), Some(true))
         );
         assert_eq!(nets[1].why_not, None);
+    }
+
+    #[test]
+    fn older_engines_words_of_an_array_are_neither() {
+        let nets: Vec<Net> = serde_json::from_value(json!([
+            {"path": "main.mem[13]", "width": 16, "kind": "internal"},
+            {"path": "main.gen[0].u.count", "width": 8, "kind": "internal"},
+        ]))
+        .unwrap();
+        let nets: Vec<Net> = nets.into_iter().map(Net::with_defaults).collect();
+        assert_eq!(
+            (nets[0].can_watch, nets[0].can_drive),
+            (Some(false), Some(false))
+        );
+        assert!(nets[0]
+            .why_not
+            .as_deref()
+            .unwrap()
+            .contains("array main.mem"));
+        assert_eq!(
+            (nets[1].can_watch, nets[1].can_drive),
+            (Some(true), Some(true))
+        );
     }
 
     #[test]
