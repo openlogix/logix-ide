@@ -1,4 +1,4 @@
 # Logix IDE project settings.
 board = "alhambra-ii"
 summary = "Counts from 00 to 99 once a second, in decimal, on the 8 LEDs."
-notes = ["Not yet tried on the board."]
+notes = ["Comes with a predefined Debug setup (debug.toml): Debug shows the counts and lets you tick them by hand."]
