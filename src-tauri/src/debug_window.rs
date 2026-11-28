@@ -149,19 +149,23 @@ pub fn show(app: &AppHandle, key: &str, title: &str, url: &str) -> tauri::Result
     }
     let p = panel.clone();
     let (app2, key2) = (app.clone(), key.to_string());
-    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(panel))
-        .title(title)
-        .inner_size(820.0, 640.0)
-        .min_inner_size(420.0, 320.0)
-        .initialization_script(HOST_SCRIPT)
-        .on_navigation(move |u| match host_call(u, &p) {
-            Some(call) => {
-                pass_on(&app2, &key2, call);
-                false
-            }
-            None => allowed(u, &p),
-        })
-        .build()?;
+    let window = crate::web_view::configure(WebviewWindowBuilder::new(
+        app,
+        &label,
+        WebviewUrl::External(panel),
+    ))
+    .title(title)
+    .inner_size(820.0, 640.0)
+    .min_inner_size(420.0, 320.0)
+    .initialization_script(HOST_SCRIPT)
+    .on_navigation(move |u| match host_call(u, &p) {
+        Some(call) => {
+            pass_on(&app2, &key2, call);
+            false
+        }
+        None => allowed(u, &p),
+    })
+    .build()?;
     crate::commands::apply_stored_window_preferences(&window);
     Ok(())
 }

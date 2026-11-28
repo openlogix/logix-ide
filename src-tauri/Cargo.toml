@@ -44,6 +44,12 @@ notify = { version = "8", default-features = false, features = ["macos_fsevent"]
 arboard = { version = "3", default-features = false }
 
 # Windows only (platform.rs): the clipboard.
+# macOS only (web_view.rs): web view settings Tauri has no option for
+# (Writing Tools off), through WebKit's Objective-C API.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKWebViewConfiguration"] }
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole"] }
 

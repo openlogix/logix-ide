@@ -12,6 +12,8 @@
   "app": {
     "windows": [
       {
+        "label": "main",
+        "create": false,
         "title": "Logix IDE",
         "width": 1100,
         "height": 750,

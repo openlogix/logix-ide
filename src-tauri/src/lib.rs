@@ -24,6 +24,7 @@ mod system_info;
 mod version;
 mod watch;
 mod wave_window;
+mod web_view;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -129,6 +130,13 @@ pub fn run() {
                 if let Err(e) = platform::write_logix_readme(&dir, tester) {
                     log!("Couldn't write ~/.logix/README.txt: {e:#}");
                 }
+            }
+            // The main window is built here, not by Tauri from its config
+            // (`"create": false`), so its web view gets Logix IDE's settings
+            // (web_view.rs) as the other windows' do.
+            if let Some(config) = app.config().app.windows.first() {
+                let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?;
+                web_view::configure(builder).build()?;
             }
             if let Some(window) = app.get_webview_window("main") {
                 commands::apply_stored_window_preferences(&window);

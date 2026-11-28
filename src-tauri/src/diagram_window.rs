@@ -124,15 +124,19 @@ pub fn show(
         return Ok(());
     }
     let url = page_url(&label).parse().expect("a valid URL");
-    let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::CustomProtocol(url))
-        .title(title)
-        .inner_size(1000.0, 700.0)
-        .min_inner_size(480.0, 320.0)
-        .initialization_script(page_host::SCRIPT)
-        .on_navigation(|url| {
-            url.scheme() == SCHEME || url.host_str() == Some(&format!("{SCHEME}.localhost"))
-        })
-        .build()?;
+    let window = crate::web_view::configure(WebviewWindowBuilder::new(
+        app,
+        &label,
+        WebviewUrl::CustomProtocol(url),
+    ))
+    .title(title)
+    .inner_size(1000.0, 700.0)
+    .min_inner_size(480.0, 320.0)
+    .initialization_script(page_host::SCRIPT)
+    .on_navigation(|url| {
+        url.scheme() == SCHEME || url.host_str() == Some(&format!("{SCHEME}.localhost"))
+    })
+    .build()?;
     crate::commands::apply_stored_window_preferences(&window);
     Ok(())
 }
