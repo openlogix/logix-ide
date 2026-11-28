@@ -36,10 +36,10 @@
     return /(^|[._])(clk|clock)/i.test(n.path.split(".").pop() ?? "");
   }
 
-  /** The Pad column: input, output or inout for a port of the top module,
-   *  which is wired to an FPGA pad; empty for internal nets, the most of
-   *  them, so the column doesn't repeat "internal" on every row. */
-  function padLabel(n: DebugNet): string {
+  /** The label after a net's name: input, output or inout for a port of
+   *  the top module; none for internal nets, the most of them, so the list
+   *  doesn't repeat "internal" on every row. */
+  function portLabel(n: DebugNet): string {
     return n.kind === "internal" ? "" : n.kind;
   }
 
@@ -285,6 +285,9 @@
             {/each}
           </select>
         </label>
+        {#snippet port(n: DebugNet)}
+          {#if portLabel(n)}<span class="kind">{portLabel(n)}</span>{/if}
+        {/snippet}
         {#snippet boxes(n: DebugNet)}
           <td>{n.width}</td>
           <!-- The title is on the cell: a disabled checkbox shows none. -->
@@ -316,13 +319,12 @@
             {:else}
               <table>
                 <thead>
-                  <tr><th>Net</th><th>Pad</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                  <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
                 </thead>
                 <tbody>
                   {#each chosenNets as n (n.path)}
                     <tr>
-                      <td class="name">{n.path}</td>
-                      <td class="kind">{padLabel(n)}</td>
+                      <td class="name">{n.path}{@render port(n)}</td>
                       {@render boxes(n)}
                     </tr>
                   {/each}
@@ -344,21 +346,20 @@
             </div>
             <table>
               <thead>
-                <tr><th>Net</th><th>Pad</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
+                <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th></tr>
               </thead>
               <tbody>
                 {#each rows as r ("net" in r ? r.net.path : r.branch.key)}
                   {#if "net" in r}
                     <tr class:chosen={isChosen(r.net)}>
                       <td class="name" style:padding-left={`${6 + 18 * r.depth + 16}px`} title={r.net.path}>
-                        {leaf(r.net.path)}
+                        {leaf(r.net.path)}{@render port(r.net)}
                       </td>
-                      <td class="kind">{padLabel(r.net)}</td>
                       {@render boxes(r.net)}
                     </tr>
                   {:else}
                     <tr class="branch">
-                      <td colspan="5" style:padding-left={`${6 + 18 * r.depth}px`}>
+                      <td colspan="4" style:padding-left={`${6 + 18 * r.depth}px`}>
                         <button
                           class="twist"
                           aria-expanded={r.open}
@@ -502,14 +503,10 @@
     border-collapse: collapse;
     table-layout: fixed;
   }
-  /* Pad, Bits, Watch and Drive: the same widths in both tables. */
+  /* Bits, Watch and Drive: the same widths in both tables. */
   th:nth-child(n + 2),
   td:nth-child(n + 2) {
     width: 56px;
-  }
-  th:nth-child(2),
-  td:nth-child(2) {
-    width: 68px;
   }
   .name {
     overflow-wrap: anywhere;
@@ -564,8 +561,11 @@
     margin: 10px 6px;
   }
   .kind {
+    margin-left: 8px;
     color: var(--muted);
     font-size: 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-weight: normal;
   }
   .count-n {
     margin-left: 8px;
