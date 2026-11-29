@@ -27,8 +27,8 @@ module main_tb;
 
   // The expected count, 0 to 99, and its digits.
   integer count = 0;
-  reg [3:0] tens = 4'd0;
-  reg [3:0] units = 4'd0;
+  reg [3:0] expected_tens = 4'd0;
+  reg [3:0] expected_units = 4'd0;
 
   initial begin
     $dumpvars(0, main_tb);
@@ -44,10 +44,10 @@ module main_tb;
       @(posedge sys_clk);
       #1;
       count = ((edges - 1) / 3) % 100;
-      tens = count / 10;
-      units = count % 10;
-      `EXPECT_EQ(leds[7:4], tens)
-      `EXPECT_EQ(leds[3:0], units)
+      expected_tens = count / 10;
+      expected_units = count % 10;
+      `EXPECT_EQ(leds[7:4], expected_tens)
+      `EXPECT_EQ(leds[3:0], expected_units)
     end
 
     $display("End of simulation");

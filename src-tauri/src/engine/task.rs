@@ -1665,6 +1665,135 @@ mod tests {
         assert!(failed.is_empty(), "{} failed", failed.len());
     }
 
+    /// Every example's and every board's Bare Minimum's Verilog files open
+    /// in the editor with no language server problems (Verible's, run as
+    /// Logix Engine gives it, as Logix IDE runs it). Its parser differs from
+    /// the build's: an example that builds can still show an error in the
+    /// editor (an instance named `units`, which Verible takes for a keyword,
+    /// 2026-11-28). Fast, and no board needed:
+    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_language_server -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore]
+    async fn real_examples_language_server() {
+        use crate::language_server::LanguageServer;
+        use std::time::Duration;
+        let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+        let engine = Engine::start(
+            Path::new(&var("LOGIX_DEV_ENGINE_BINARY")),
+            Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
+        )
+        .await
+        .unwrap();
+        let command = super::super::info::language_server(&engine).await.unwrap();
+        let (sources, includes) = super::super::info::hdl_extensions(&engine).await.unwrap();
+        let verilog = |name: &str| {
+            Path::new(name)
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| sources.iter().chain(&includes).any(|x| x == e))
+        };
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let mut server = LanguageServer::start(
+            &command,
+            move |m| {
+                let _ = tx.send(m);
+            },
+            || {},
+        )
+        .unwrap();
+        let send = |v: Value| v.to_string();
+        server
+            .send(&send(
+                json!({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"processId": null, "rootUri": null, "capabilities": {}}}),
+            ))
+            .await
+            .unwrap();
+        server
+            .send(&send(
+                json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}),
+            ))
+            .await
+            .unwrap();
+
+        // Every project: the examples, then each board's Bare Minimum.
+        let mut projects: Vec<(String, String)> = crate::examples::all()
+            .into_iter()
+            .map(|e| (e.board, e.name))
+            .collect();
+        projects.extend(
+            crate::examples::bare_minimum_boards()
+                .into_iter()
+                .map(|b| (b, crate::examples::BARE_MINIMUM.to_string())),
+        );
+        assert!(!projects.is_empty(), "no examples");
+        let tmp = tempfile::tempdir().unwrap();
+        let mut failed = Vec::new();
+        let mut opened = 0;
+        for (i, (board, name)) in projects.iter().enumerate() {
+            let dir = tmp.path().join(format!("p{i}"));
+            for file in example_files(board, name, &dir)
+                .into_iter()
+                .filter(|f| verilog(f))
+            {
+                let path = dir.join(&file);
+                let uri = format!(
+                    "file://{}{}",
+                    if cfg!(windows) { "/" } else { "" },
+                    path.display().to_string().replace('\\', "/")
+                );
+                let text = std::fs::read_to_string(&path).unwrap();
+                server
+                    .send(&send(
+                        json!({"jsonrpc": "2.0", "method": "textDocument/didOpen",
+                        "params": {"textDocument": {"uri": uri, "languageId": "verilog",
+                            "version": 1, "text": text}}}),
+                    ))
+                    .await
+                    .unwrap();
+                opened += 1;
+                // Its diagnostics, published once the server has parsed it
+                // (an empty list when it's clean).
+                let diagnostics = loop {
+                    let message = tokio::time::timeout(Duration::from_secs(20), rx.recv())
+                        .await
+                        .unwrap_or_else(|_| panic!("no diagnostics for {board}/{name}/{file}"))
+                        .expect("the language server stopped");
+                    let m: Value = serde_json::from_str(&message).unwrap();
+                    if m["method"] == "textDocument/publishDiagnostics"
+                        && m["params"]["uri"] == uri.as_str()
+                    {
+                        break m["params"]["diagnostics"]
+                            .as_array()
+                            .cloned()
+                            .unwrap_or_default();
+                    }
+                };
+                for d in &diagnostics {
+                    failed.push(format!(
+                        "{board}/{name}/{file}:{} {}",
+                        d["range"]["start"]["line"].as_u64().map_or(0, |l| l + 1),
+                        d["message"].as_str().unwrap_or("?")
+                    ));
+                }
+                server
+                    .send(&send(
+                        json!({"jsonrpc": "2.0", "method": "textDocument/didClose",
+                        "params": {"textDocument": {"uri": uri}}}),
+                    ))
+                    .await
+                    .unwrap();
+            }
+        }
+        server.stop().await;
+        println!("{opened} files in {} projects", projects.len());
+        for f in &failed {
+            println!("{f}");
+        }
+        assert!(opened > 0, "no Verilog files");
+        assert!(failed.is_empty(), "{} problems", failed.len());
+    }
+
     /// The board the fake backend's fixtures are captured for, and the line
     /// its build error comes from (with its ";" removed).
     const FIXTURES_BOARD: &str = "icesugar-1-5";

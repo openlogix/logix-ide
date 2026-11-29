@@ -29,7 +29,7 @@ module main #(
   );
 
   // The units digit.
-  bcd_digit units (
+  bcd_digit units_digit (
     .sys_clk(sys_clk),
     .tick_in(tick_units),
     .tick_out(tick_tens),
@@ -38,7 +38,7 @@ module main #(
 
   // The tens digit. After 99 it goes back to 0, and there's no next digit
   // to tell.
-  bcd_digit tens (
+  bcd_digit tens_digit (
     .sys_clk(sys_clk),
     .tick_in(tick_tens),
     .tick_out(),

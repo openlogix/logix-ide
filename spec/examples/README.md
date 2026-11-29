@@ -55,6 +55,15 @@ LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine fold
   cargo test --manifest-path src-tauri/Cargo.toml real_examples_build -- --ignored --nocapture
 ```
 
+and open with no problems in the editor's language server (Verible's
+parser isn't the build's: it takes some names, such as `units`, for
+keywords):
+
+```
+LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> \
+  cargo test --manifest-path src-tauri/Cargo.toml real_examples_language_server -- --ignored --nocapture
+```
+
 Fix failures in the example (or, when the cause is the spec or the board's
 data, there), then check again. Review the diff before committing: a
 change in a board that wasn't meant to change is a mistake.

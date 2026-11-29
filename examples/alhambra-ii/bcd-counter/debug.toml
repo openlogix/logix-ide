@@ -16,11 +16,11 @@ net = "main.tick_tens"
 format = "dec"
 
 [[watch]]
-net = "main.units.count"
+net = "main.units_digit.count"
 format = "dec"
 
 [[watch]]
-net = "main.tens.count"
+net = "main.tens_digit.count"
 format = "dec"
 
 [[watch]]
