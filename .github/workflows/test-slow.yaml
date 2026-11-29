@@ -1,0 +1,112 @@
+# The slow tests: the backend's real-engine tests (#[ignore]d in cargo test,
+# so the test workflow doesn't run them), on the Logix Engine release the
+# remote config names, with the FPGA tools it downloads: Verify, Run Tests,
+# Simulate and Show Diagram on an example, every example built, linted and
+# tested, and every example opened in the language server with no problems.
+# They download the engine's packages and take a while, so they run daily
+# and by hand, not on every push. Green before every promotion (the website
+# repo's CLAUDE.md, Promotion).
+
+name: test-slow
+
+on:
+  # TEMPORARY, for trying it on its branch; removed before merging.
+  push:
+    branches: [ci-test-slow]
+  workflow_dispatch:
+  schedule:
+    # Daily at 10:00 UTC, after the pre-release builds' daily run (which
+    # GitHub starts hours late, at about 06:00 to 07:30 UTC), so dev tests
+    # the day's engine pre-release.
+    - cron: "0 10 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-slow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The channels the tests run on, as in the test workflow: one per config
+  # file in the newest version folder.
+  channels:
+    runs-on: ubuntu-latest
+    outputs:
+      channels: ${{ steps.list.outputs.channels }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: List the channels
+        id: list
+        uses: openlogix/.github/actions/list-config-channels@main
+        with:
+          product: logix-ide
+
+  test-slow:
+    name: test-slow (${{ matrix.os }}, ${{ matrix.channel }})
+    needs: channels
+    # The test workflow's platforms.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
+        channel: ${{ fromJSON(needs.channels.outputs.channels) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      LOGIX_IDE_CHANNEL: ${{ matrix.channel }}
+
+    steps:
+      - name: Keep LF line endings
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Install the Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # The backend embeds the built UI.
+      - name: Build the UI
+        run: |
+          npm ci
+          npm run build
+
+      # Logix IDE's own first start, from the checkout's remote config on
+      # the matrix's channel: it downloads the engine release the config
+      # names and the examples, then the engine downloads its packages. Its
+      # last lines name the engine and its engine folder, for the next step.
+      - name: Set up the engine the remote config names
+        working-directory: src-tauri
+        env:
+          LOGIX_IDE_HOME: ${{ runner.temp }}/logix-ide-home
+        run: |
+          cargo test real_setup_from_the_remote_config -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/setup.log"
+          test "${PIPESTATUS[0]}" -eq 0
+          grep -E '^(LOGIX_DEV_ENGINE_BINARY|LOGIX_IDE_TEST_ENGINE_FOLDER)=' "$RUNNER_TEMP/setup.log" >> "$GITHUB_ENV"
+
+      # Every other real-engine test, except real_language_server (it needs
+      # a language server path of its own; real_examples_language_server
+      # covers it) and capture_fixtures (a tool that writes the UI tests'
+      # fixtures, not a test).
+      - name: Run the real-engine tests
+        working-directory: src-tauri
+        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_language_server --skip capture_fixtures

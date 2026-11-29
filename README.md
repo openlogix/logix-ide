@@ -10,6 +10,7 @@
 <img src="https://www.openlogix.org/brand/readme/macos.svg" height="40" alt="macOS (Apple Silicon)" title="macOS (Apple Silicon)"> <img src="https://www.openlogix.org/brand/readme/windows.svg" height="40" alt="Windows (x64)" title="Windows (x64)"> <img src="https://www.openlogix.org/brand/readme/linux.svg" height="40" alt="Linux (x64)" title="Linux (x64)">
 
 [![ide-test](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test.yaml?branch=main&label=ide-test)](https://github.com/openlogix/logix-ide/actions/workflows/test.yaml)
+[![ide-test-slow](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-slow.yaml?branch=main&label=ide-test-slow)](https://github.com/openlogix/logix-ide/actions/workflows/test-slow.yaml)
 [![ide-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/build-pre-release.yaml?branch=main&label=ide-build)](https://github.com/openlogix/logix-ide/actions/workflows/build-pre-release.yaml)
 [![ide-docs](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/publish-docs.yaml?branch=main&label=ide-docs)](https://github.com/openlogix/logix-ide/actions/workflows/publish-docs.yaml)
 

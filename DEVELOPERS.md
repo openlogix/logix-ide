@@ -118,7 +118,8 @@ Run these from the repository folder (the `scripts/` ones work from anywhere).
   `LOGIX_DEV_ENGINE_BINARY`, the path to a `logix-engine` executable. You can
   set it yourself instead, such as for an engine built elsewhere:
   `LOGIX_DEV_ENGINE_BINARY=/path/to/logix-engine scripts/run.sh`. The
-  real-engine Rust tests (`cargo test -- --ignored`) use the same variable.
+  real-engine Rust tests (`cargo test -- --ignored`) use the same variable;
+  the test-slow workflow runs them daily on the engine the remote config names.
 - **A local engine with an installed Logix IDE** (for diagnosing a downloaded
   Logix IDE, or guiding a user through it): quit Logix IDE, then start it with
   the variable set:
@@ -239,6 +240,8 @@ Installers are **never built on a developer machine**; GitHub Actions does
 it from the public code (see [`.github/workflows`](.github/workflows)):
 
 - **test.yaml**: runs `scripts/test.sh` on every push and pull request, and daily.
+- **test-slow.yaml**: runs the real-engine tests on the Logix Engine release
+  the remote config names, daily and on demand; green before every promotion.
 - **build-pre-release.yaml**: builds the installer, scans it for viruses
   and publishes it as a dated pre-release, on every push to `main`, daily,
   and on demand.

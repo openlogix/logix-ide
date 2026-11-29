@@ -761,7 +761,12 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
-        assert_eq!(info["platform"], "darwin-arm64");
+        assert_eq!(
+            info["platform"],
+            platform::current_implemented()
+                .unwrap()
+                .engine_platform_id()
+        );
         // An unknown input is a tool error, not a failed call (and how
         // `check_packages_at_start` tells an engine from before 2026-11-27).
         let err = engine
@@ -833,14 +838,28 @@ mod tests {
     /// repo's own remote config file as the override (so it tests what the
     /// repo names, before it's on main): downloads the engine release it
     /// names from GitHub, checks its SHA-256 and receipt, and starts it, all
-    /// in the override's own folder; a forced check right after finds
-    /// nothing new:
+    /// in the override's own folder; then the engine downloads its own
+    /// packages (the FPGA tools and the catalog), as at Logix IDE's first
+    /// start; a forced check right after finds nothing new:
     /// `cargo test real_setup_from_the_remote_config -- --ignored --nocapture`
+    ///
+    /// With `LOGIX_IDE_HOME` set, the data folder is that one and is kept,
+    /// and the test prints the engine and its engine folder as
+    /// `LOGIX_DEV_ENGINE_BINARY=...` and `LOGIX_IDE_TEST_ENGINE_FOLDER=...`
+    /// lines, for the other real-engine tests: the test-slow workflow runs
+    /// them on the engine the remote config names, this way.
     #[tokio::test]
     #[ignore]
     async fn real_setup_from_the_remote_config() {
         let tmp = tempfile::tempdir().unwrap();
-        std::env::set_var(crate::platform::HOME_VARIABLE, tmp.path());
+        let home = match std::env::var_os(crate::platform::HOME_VARIABLE).filter(|v| !v.is_empty())
+        {
+            Some(home) => std::path::PathBuf::from(home),
+            None => {
+                std::env::set_var(crate::platform::HOME_VARIABLE, tmp.path());
+                tmp.path().to_path_buf()
+            }
+        };
         std::env::remove_var(DEV_ENGINE_VARIABLE);
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("..")
@@ -851,24 +870,26 @@ mod tests {
             let events = events.clone();
             move |e: SetupEvent| events.lock().unwrap().push(e)
         };
-        let (_engine, info) = start(emit).await.unwrap();
+        let (engine, info) = start(emit.clone()).await.unwrap();
+        check_packages_at_start(&engine, emit).await.unwrap();
         for e in events.lock().unwrap().iter() {
             println!("{e:?}");
         }
-        assert_eq!(info["platform"], "darwin-arm64");
-        let dir = tmp.path().join("dev/config-override");
+        let platform = platform::current_implemented().unwrap();
+        assert_eq!(info["platform"], platform.engine_platform_id());
+        let dir = home.join("dev/config-override");
         let cached = remote_config::load_cache(&dir).expect("the cached config");
-        let receipt =
-            package::receipt(&dir.join("engine-program").join(&cached.engine().release)).unwrap();
+        let bin_dir = dir.join("engine-program").join(&cached.engine().release);
+        let receipt = package::receipt(&bin_dir).unwrap();
         let examples = package::receipt(&dir.join("examples")).unwrap();
-        assert!(examples.matches(cached.examples(), Platform::MacosArm64));
+        assert!(examples.matches(cached.examples(), platform));
         assert!(dir.join("examples/icesugar-1-5/blinky").is_dir());
         assert!(dir.join("engine-data").is_dir());
         assert!(
-            !tmp.path().join("engine-data").exists(),
+            !home.join("engine-data").exists(),
             "the regular folders stay untouched"
         );
-        assert!(receipt.matches(cached.engine(), Platform::MacosArm64));
+        assert!(receipt.matches(cached.engine(), platform));
         assert!(matches!(
             super::super::in_use().map(|u| u.engine),
             Some(EngineInUse::Release(_))
@@ -877,6 +898,14 @@ mod tests {
             .await
             .unwrap();
         assert!(!again.engine && again.lines.is_empty(), "{again:?}");
+        println!(
+            "LOGIX_DEV_ENGINE_BINARY={}",
+            bin_dir.join(platform.engine_exe_name()).display()
+        );
+        println!(
+            "LOGIX_IDE_TEST_ENGINE_FOLDER={}",
+            dir.join("engine-data").display()
+        );
     }
 
     #[test]
