@@ -10,9 +10,6 @@
 name: test-slow
 
 on:
-  # TEMPORARY, for trying it on its branch; removed before merging.
-  push:
-    branches: [ci-test-slow]
   workflow_dispatch:
   schedule:
     # Daily at 10:00 UTC, after the pre-release builds' daily run (which
