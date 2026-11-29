@@ -341,24 +341,25 @@ where
         // Verify lints first, in the same call: the engine runs Verilator,
         // never lets its result stop the build, and merges both tools'
         // problems without repeats (`diagnostics`).
-        let result = self
-            .call(
-                "build",
-                json!({
-                    "board": input.board,
-                    "board_variant": input.board_variant,
-                    "custom_boards_folder": self.custom_boards_folder,
-                    "display_paths": self.display_paths,
-                    "top_module": TOP_MODULE,
-                    "source_folder": self.folder,
-                    "source_files": self.sources,
-                    "constraint_file": constraint_file,
-                    "build_folder": self.build_folder(),
-                    "lint": task == Task::Build && input.lint,
-                    "debug_file": (task == Task::Debug).then_some(DEBUG_FILE),
-                }),
-            )
-            .await?;
+        let mut args = json!({
+            "board": input.board,
+            "board_variant": input.board_variant,
+            "custom_boards_folder": self.custom_boards_folder,
+            "display_paths": self.display_paths,
+            "top_module": TOP_MODULE,
+            "source_folder": self.folder,
+            "source_files": self.sources,
+            "constraint_file": constraint_file,
+            "build_folder": self.build_folder(),
+            "lint": task == Task::Build && input.lint,
+        });
+        // Only Debug names the debug file, so the other tasks work with
+        // engines older than the field (they refuse unknown fields, even
+        // as null), such as the one the prod channel names.
+        if task == Task::Debug {
+            args["debug_file"] = json!(DEBUG_FILE);
+        }
+        let result = self.call("build", args).await?;
         match result {
             Ok(build) => {
                 outcome
@@ -1414,10 +1415,18 @@ mod tests {
             .await
             .unwrap();
         println!("{upload:?}");
-        assert!(upload.ok || upload.action.as_deref() == Some("connect_board"));
-        // Without a board, the engine's words name it.
+        // The build ran either way. Without a board, the engine's words name
+        // it; on a machine that may not list USB devices (GitHub's Linux
+        // runners), it asks to fix the device permissions instead.
+        assert!(upload.report.is_some(), "{upload:?}");
+        let no_usb = upload.action.as_deref() == Some("fix_device_permissions");
+        assert!(
+            upload.ok || no_usb || upload.action.as_deref() == Some("connect_board"),
+            "{upload:?}"
+        );
         assert!(
             upload.ok
+                || no_usb
                 || upload
                     .diagnostics
                     .iter()
@@ -1444,12 +1453,8 @@ mod tests {
         assert!(test.testbenches[0].passed);
         let tb = dir.join("main_tb.v");
         let tb_text = std::fs::read_to_string(&tb).unwrap();
-        // Expect LED 0 lit where the example expects all off, so the test fails.
-        let wrong = tb_text.replacen(
-            "`EXPECT_EQ(leds, 8'b00000000)",
-            "`EXPECT_EQ(leds, 8'b00000001)",
-            1,
-        );
+        // Expect LED 0 off where the example expects it lit, so the test fails.
+        let wrong = tb_text.replacen("`EXPECT_EQ(leds[0], 1'b1)", "`EXPECT_EQ(leds[0], 1'b0)", 1);
         assert_ne!(wrong, tb_text, "the example's testbench changed");
         std::fs::write(&tb, wrong).unwrap();
         input.target = Some("main_tb.v");
