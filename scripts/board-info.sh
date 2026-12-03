@@ -7,7 +7,7 @@
 # tools read the catalog only through the engine, never from Logix
 # Catalog's files.
 #
-#   scripts/board-info.sh <board id>...                                 # the engine in LOGIX_DEV_ENGINE_BINARY
+#   scripts/board-info.sh <board id>...                                 # the engine in LOGIX_DEV_ENGINE_FOLDER
 #   scripts/board-info.sh --engine-repo-dir <engine clone> <board id>... # a locally built engine
 #   scripts/board-info.sh --list                                        # every board ID, one per line
 
@@ -35,9 +35,10 @@ done
 if [ -n "$engine_repo_dir" ]; then
   [ -f "$engine_repo_dir/Cargo.toml" ] || { echo "Not a logix-engine clone: $engine_repo_dir" >&2; exit 2; }
   (cd "$engine_repo_dir" && cargo build -q)
-  LOGIX_DEV_ENGINE_BINARY="$(cd "$engine_repo_dir" && pwd)/target/debug/logix-engine"
+  LOGIX_DEV_ENGINE_FOLDER="$(cd "$engine_repo_dir" && pwd)/target/debug"
 fi
-[ -x "${LOGIX_DEV_ENGINE_BINARY:-}" ] || { echo "Set LOGIX_DEV_ENGINE_BINARY to a logix-engine binary, or use --engine-repo-dir" >&2; exit 2; }
+engine="${LOGIX_DEV_ENGINE_FOLDER:-}/logix-engine"
+[ -n "${LOGIX_DEV_ENGINE_FOLDER:-}" ] && [ -x "$engine" ] || { echo "Set LOGIX_DEV_ENGINE_FOLDER to a folder holding logix-engine, or use --engine-repo-dir" >&2; exit 2; }
 
 # The engine needs its own folder, whose name contains "engine".
 tmp="$(mktemp -d)"
@@ -46,7 +47,7 @@ mkdir "$tmp/logix-engine"
 
 # One request at a time: the engine answers requests side by side, and the
 # catalog's version is known only once get_catalog has downloaded it.
-python3 -I - "$LOGIX_DEV_ENGINE_BINARY" "$tmp" "${args[@]}" <<'EOF'
+python3 -I - "$engine" "$tmp" "${args[@]}" <<'EOF'
 import json, subprocess, sys
 
 engine, tmp, ids = sys.argv[1], sys.argv[2], sys.argv[3:]

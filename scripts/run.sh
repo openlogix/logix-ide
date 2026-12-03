@@ -4,24 +4,29 @@
 #
 #   scripts/run.sh [options]
 #
-#     (no options)                   Run against the releases the dev remote config names
-#     --engine-repo-dir <folder>     Build <folder> (cargo build) and set LOGIX_DEV_ENGINE_BINARY
-#     --core-repo-dir <folder>       Run <folder>/scripts/build-dev.sh and set LOGIX_ENGINE_DEV_CORE_FOLDER
-#     --core-folder <folder>         Set LOGIX_ENGINE_DEV_CORE_FOLDER to an unpacked logix-core folder
-#     --catalog-repo-dir <folder>    Set LOGIX_ENGINE_DEV_CATALOG_FOLDER to a logix-catalog clone
-#     --examples-local               Set LOGIX_IDE_DEV_EXAMPLES_FOLDER to this repo's examples/
-#     --all-local                    Use sibling ../logix-engine, ../logix-core and ../logix-catalog
-#                                    clones (unless given by their own flags) plus --examples-local
-#     --print-env                    Prepare and print the resolved LOGIX_* overrides, then exit
+#     (no options)                   Run with the releases the remote config names
+#     --engine-repo-dir <clone>      Build a logix-engine clone (cargo build) and use it
+#                                    (LOGIX_DEV_ENGINE_FOLDER=<clone>/target/debug)
+#     --core-repo-dir <clone>        Run a logix-core clone's scripts/build-dev.sh and use its
+#                                    output (LOGIX_DEV_ENGINE_CORE_FOLDER)
+#     --core-folder <folder>         Use an unpacked logix-core folder (LOGIX_DEV_ENGINE_CORE_FOLDER)
+#     --catalog-repo-dir <clone>     Use a logix-catalog clone (LOGIX_DEV_CATALOG_FOLDER)
+#     --examples-local               Use this repo's examples/ (LOGIX_DEV_IDE_EXAMPLES_FOLDER)
+#     --print-env                    Prepare and print the LOGIX_* variables in effect, then exit
 #     -h, --help                     Show this help
 #
+# Each option replaces one package with a local one, through its
+# LOGIX_DEV_<PACKAGE>_FOLDER variable (the website repo's CLAUDE.md); give
+# each clone's own path, wherever it is. Variables already set in the
+# environment are passed on as they are. With every package local, nothing
+# is downloaded.
+
 # On macOS it runs without LANG, LC_ALL and LC_CTYPE, as an app started from
 # Finder does (see the end of the script).
 #
-# --engine-repo-dir builds the engine in that local logix-engine clone
-# (cargo build, debug) and runs Logix IDE with it, through LOGIX_DEV_ENGINE_BINARY.
-# Its packages go to ~/.logix/ide/dev/engine-data, apart from the released engine's.
-# Restart the script after changing the engine.
+# A local engine keeps its packages in ~/.logix/ide/dev/engine-data, apart
+# from the released engine's. Restart the script after changing the engine
+# or logix-core.
 
 set -e
 
@@ -29,16 +34,18 @@ usage() {
   cat <<'EOF'
 scripts/run.sh [options]
 
-  (no options)                   Run against the releases the dev remote config names
-  --engine-repo-dir <folder>     Build <folder> (cargo build) and set LOGIX_DEV_ENGINE_BINARY
-  --core-repo-dir <folder>       Run <folder>/scripts/build-dev.sh and set LOGIX_ENGINE_DEV_CORE_FOLDER
-  --core-folder <folder>         Set LOGIX_ENGINE_DEV_CORE_FOLDER to an unpacked logix-core folder
-  --catalog-repo-dir <folder>    Set LOGIX_ENGINE_DEV_CATALOG_FOLDER to a logix-catalog clone
-  --examples-local               Set LOGIX_IDE_DEV_EXAMPLES_FOLDER to this repo's examples/
-  --all-local                    Use sibling ../logix-engine, ../logix-core and ../logix-catalog
-                                 clones (unless given by their own flags) plus --examples-local
-  --print-env                    Prepare and print the resolved LOGIX_* overrides, then exit
+  (no options)                   Run with the releases the remote config names
+  --engine-repo-dir <clone>      Build a logix-engine clone (cargo build) and use it
+                                 (LOGIX_DEV_ENGINE_FOLDER=<clone>/target/debug)
+  --core-repo-dir <clone>        Run a logix-core clone's scripts/build-dev.sh and use its
+                                 output (LOGIX_DEV_ENGINE_CORE_FOLDER)
+  --core-folder <folder>         Use an unpacked logix-core folder (LOGIX_DEV_ENGINE_CORE_FOLDER)
+  --catalog-repo-dir <clone>     Use a logix-catalog clone (LOGIX_DEV_CATALOG_FOLDER)
+  --examples-local               Use this repo's examples/ (LOGIX_DEV_IDE_EXAMPLES_FOLDER)
+  --print-env                    Prepare and print the LOGIX_* variables in effect, then exit
   -h, --help                     Show this help
+
+Each option replaces one package with a local one; see the top of the script.
 EOF
 }
 
@@ -67,7 +74,6 @@ core_repo_dir=""
 core_folder=""
 catalog_repo_dir=""
 examples_local=0
-all_local=0
 print_env=0
 
 while [ $# -gt 0 ]; do
@@ -96,10 +102,6 @@ while [ $# -gt 0 ]; do
       examples_local=1
       shift
       ;;
-    --all-local)
-      all_local=1
-      shift
-      ;;
     --print-env)
       print_env=1
       shift
@@ -120,19 +122,6 @@ if [ -n "$core_repo_dir" ] && [ -n "$core_folder" ]; then
   exit 2
 fi
 
-if [ "$all_local" -eq 1 ]; then
-  if [ -z "$engine_repo_dir" ]; then
-    engine_repo_dir="$repo_root/../logix-engine"
-  fi
-  if [ -z "$core_repo_dir" ] && [ -z "$core_folder" ]; then
-    core_repo_dir="$repo_root/../logix-core"
-  fi
-  if [ -z "$catalog_repo_dir" ]; then
-    catalog_repo_dir="$repo_root/../logix-catalog"
-  fi
-  examples_local=1
-fi
-
 # Run from the repo root, wherever the script is called from.
 cd "$repo_root"
 
@@ -143,7 +132,7 @@ fi
 if [ -n "$engine_repo_dir" ]; then
   [ -f "$engine_repo_dir/Cargo.toml" ] || { echo "Not a logix-engine clone: $engine_repo_dir" >&2; exit 2; }
   (cd "$engine_repo_dir" && cargo build >&2)
-  export LOGIX_DEV_ENGINE_BINARY="$(cd "$engine_repo_dir" && pwd)/target/debug/logix-engine"
+  export LOGIX_DEV_ENGINE_FOLDER="$(cd "$engine_repo_dir" && pwd)/target/debug"
 fi
 
 if [ -n "$core_repo_dir" ]; then
@@ -154,7 +143,7 @@ if [ -n "$core_repo_dir" ]; then
     echo "build-dev.sh did not output an unpacked logix-core folder with logix-core.json: $core_out" >&2
     exit 2
   }
-  export LOGIX_ENGINE_DEV_CORE_FOLDER="$(cd "$core_out" && pwd)"
+  export LOGIX_DEV_ENGINE_CORE_FOLDER="$(cd "$core_out" && pwd)"
 fi
 
 if [ -n "$core_folder" ]; then
@@ -162,7 +151,7 @@ if [ -n "$core_folder" ]; then
     echo "Not an unpacked logix-core folder (missing logix-core.json): $core_folder" >&2
     exit 2
   }
-  export LOGIX_ENGINE_DEV_CORE_FOLDER="$(cd "$core_folder" && pwd)"
+  export LOGIX_DEV_ENGINE_CORE_FOLDER="$(cd "$core_folder" && pwd)"
 fi
 
 if [ -n "$catalog_repo_dir" ]; then
@@ -170,12 +159,12 @@ if [ -n "$catalog_repo_dir" ]; then
     echo "Not a logix-catalog clone (missing boards/ or fpgas/): $catalog_repo_dir" >&2
     exit 2
   }
-  export LOGIX_ENGINE_DEV_CATALOG_FOLDER="$(cd "$catalog_repo_dir" && pwd)"
+  export LOGIX_DEV_CATALOG_FOLDER="$(cd "$catalog_repo_dir" && pwd)"
 fi
 
 if [ "$examples_local" -eq 1 ]; then
   [ -d "$repo_root/examples" ] || { echo "Missing examples folder: $repo_root/examples" >&2; exit 2; }
-  export LOGIX_IDE_DEV_EXAMPLES_FOLDER="$repo_root/examples"
+  export LOGIX_DEV_IDE_EXAMPLES_FOLDER="$repo_root/examples"
 fi
 
 if [ "$print_env" -eq 1 ]; then

@@ -15,8 +15,8 @@ use serde_json::{json, Value};
 use super::client::{tool_error, Engine, ProgressSink};
 use super::phase_sink;
 use super::{
-    dev_engine_binary, dev_examples_folder, set_in_use, ConfigInfo, EngineInUse, ExamplesInUse,
-    InUse, Layout, DEV_ENGINE_VARIABLE, DEV_EXAMPLES_VARIABLE,
+    dev_engine, dev_examples_folder, set_in_use, ConfigInfo, EngineInUse, ExamplesInUse, InUse,
+    Layout, DEV_ENGINE_VARIABLE, DEV_EXAMPLES_VARIABLE,
 };
 use crate::package;
 use crate::platform::{self, Platform};
@@ -130,11 +130,11 @@ async fn ensure_examples(
 /// Reads the remote config (cached while fresh), downloads the examples and
 /// the engine release it names if needed, and starts the engine, returning
 /// it with its `get_engine_info`. It can already answer what needs no FPGA
-/// tools, such as `get_catalog`; its packages may still be missing. With a
-/// local engine (`LOGIX_DEV_ENGINE_BINARY`) the config still gives the
-/// examples unless `LOGIX_IDE_DEV_EXAMPLES_FOLDER` is also set; when both
-/// are local (and no remote config override is set), failing to read the
-/// remote config offline is logged rather than fatal.
+/// tools, such as `get_catalog`; its packages may still be missing. The
+/// remote config is needed only for the dependencies that aren't local
+/// (`LOGIX_DEV_ENGINE_FOLDER`, `LOGIX_DEV_IDE_EXAMPLES_FOLDER`): when every
+/// one is local (and no remote config override is set), failing to read it,
+/// such as offline, is logged rather than fatal.
 pub async fn start<F>(emit: F) -> Result<(Engine, Value)>
 where
     F: Fn(SetupEvent) + Send + Sync + Clone + 'static,
@@ -146,7 +146,7 @@ where
     let platform = platform::current_implemented()?;
     let source = ConfigSource::from_env().context(MSG_CONFIG)?;
     let layout = Layout::new(&platform.data_dir()?, &source);
-    let dev = dev_engine_binary(std::env::var_os(DEV_ENGINE_VARIABLE)).context(MSG_START)?;
+    let dev = dev_engine(std::env::var_os(DEV_ENGINE_VARIABLE)).context(MSG_START)?;
     let dev_examples =
         dev_examples_folder(std::env::var_os(DEV_EXAMPLES_VARIABLE)).context(MSG_START)?;
 
@@ -175,12 +175,13 @@ where
             layout.config_dir.display()
         ));
     }
-    let config = if dev.is_some() && dev_examples.is_some() && !source.is_override {
+    let all_local = dev.is_some() && dev_examples.is_some();
+    let config = if all_local && !source.is_override {
         match read_config(&layout, &source, platform, false).await {
             Ok(c) => Some(c),
             Err(e) => {
                 crate::log!(
-                    "Couldn't read the remote config (not needed with local engine and examples): {e:#}"
+                    "Couldn't read the remote config (not needed: every dependency is local): {e:#}"
                 );
                 None
             }
@@ -347,8 +348,8 @@ pub struct Updated {
 /// always, with `force`: Check for Updates) and downloads the examples and
 /// the engine release it names if they're new ones. The caller then starts
 /// the new engine (`Updated::engine`); the operation runs on it. A local
-/// engine (`LOGIX_DEV_ENGINE_BINARY`) or local examples folder
-/// (`LOGIX_IDE_DEV_EXAMPLES_FOLDER`) is never replaced. Without `force`, a
+/// engine (`LOGIX_DEV_ENGINE_FOLDER`) or local examples folder
+/// (`LOGIX_DEV_IDE_EXAMPLES_FOLDER`) is never replaced. Without `force`, a
 /// config that can't be read (such as offline) isn't an error: what's in
 /// place stays, and the next check waits an hour.
 pub async fn update_if_due(
@@ -356,7 +357,7 @@ pub async fn update_if_due(
     force: bool,
     progress: &(dyn Fn(String, Option<u32>) + Send + Sync),
 ) -> Result<Updated> {
-    let dev = dev_engine_binary(std::env::var_os(DEV_ENGINE_VARIABLE))?;
+    let dev = dev_engine(std::env::var_os(DEV_ENGINE_VARIABLE))?;
     let dev_examples = dev_examples_folder(std::env::var_os(DEV_EXAMPLES_VARIABLE))?;
     let platform = platform::current_implemented()?;
     let source = ConfigSource::from_env()?;
@@ -802,17 +803,15 @@ mod tests {
 
     /// Runs the setup flow's engine part against a real engine binary, with
     /// automatic download off so it needs no network:
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> cargo test real_engine_starts -- --ignored`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> cargo test real_engine_starts -- --ignored`
     #[tokio::test]
     #[ignore]
     async fn real_engine_starts() {
-        let exe = std::env::var("LOGIX_DEV_ENGINE_BINARY").expect("set LOGIX_DEV_ENGINE_BINARY");
+        let exe = crate::engine::test_engine_exe();
         let tmp = tempfile::tempdir().unwrap();
         let folder = tmp.path().join("engine");
         std::fs::create_dir_all(&folder).unwrap();
-        let engine = Engine::start(std::path::Path::new(&exe), &folder)
-            .await
-            .unwrap();
+        let engine = Engine::start(&exe, &folder).await.unwrap();
         let info = engine
             .call("get_engine_info", json!({}), None)
             .await
@@ -851,17 +850,15 @@ mod tests {
 
     /// Downloads the real `logix-catalog` package (30 KB) through the setup's
     /// progress path and checks the setup's progress gets percentages:
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> cargo test real_engine_download_progress -- --ignored --nocapture`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> cargo test real_engine_download_progress -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
     async fn real_engine_download_progress() {
-        let exe = std::env::var("LOGIX_DEV_ENGINE_BINARY").expect("set LOGIX_DEV_ENGINE_BINARY");
+        let exe = crate::engine::test_engine_exe();
         let tmp = tempfile::tempdir().unwrap();
         let folder = tmp.path().join("engine");
         std::fs::create_dir_all(&folder).unwrap();
-        let engine = Engine::start(std::path::Path::new(&exe), &folder)
-            .await
-            .unwrap();
+        let engine = Engine::start(&exe, &folder).await.unwrap();
         let events = Arc::new(Mutex::new(Vec::new()));
         let sink = {
             let events = events.clone();
@@ -902,7 +899,7 @@ mod tests {
     ///
     /// With `LOGIX_IDE_HOME` set, the data folder is that one and is kept,
     /// and the test prints the engine and its engine folder as
-    /// `LOGIX_DEV_ENGINE_BINARY=...` and `LOGIX_IDE_TEST_ENGINE_FOLDER=...`
+    /// `LOGIX_DEV_ENGINE_FOLDER=...` and `LOGIX_IDE_TEST_ENGINE_FOLDER=...`
     /// lines, for the other real-engine tests: the test-slow workflow runs
     /// them on the engine the remote config names, this way.
     #[tokio::test]
@@ -956,10 +953,7 @@ mod tests {
             .await
             .unwrap();
         assert!(!again.engine && again.lines.is_empty(), "{again:?}");
-        println!(
-            "LOGIX_DEV_ENGINE_BINARY={}",
-            bin_dir.join(platform.engine_exe_name()).display()
-        );
+        println!("LOGIX_DEV_ENGINE_FOLDER={}", bin_dir.display());
         println!(
             "LOGIX_IDE_TEST_ENGINE_FOLDER={}",
             dir.join("engine-data").display()

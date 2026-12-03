@@ -110,7 +110,7 @@ impl Layout {
     fn engine_folder(&self) -> PathBuf {
         self.config_dir.join("engine-data")
     }
-    /// The engine folder of a locally built engine (`LOGIX_DEV_ENGINE_BINARY`),
+    /// The engine folder of a locally built engine (`LOGIX_DEV_ENGINE_FOLDER`),
     /// kept apart so it never touches the released engine's packages.
     fn dev_engine_folder(&self) -> PathBuf {
         self.data_dir.join("dev").join("engine-data")
@@ -130,7 +130,7 @@ pub struct InUse {
 pub enum EngineInUse {
     /// The release the remote config names (`yyyy-mm-dd`).
     Release(String),
-    /// A locally built engine (`LOGIX_DEV_ENGINE_BINARY`).
+    /// A locally built engine (`LOGIX_DEV_ENGINE_FOLDER`).
     Local(PathBuf),
 }
 
@@ -138,7 +138,7 @@ pub enum EngineInUse {
 pub enum ExamplesInUse {
     /// The release the remote config names (`yyyy-mm-dd`).
     Release(String),
-    /// A local examples folder (`LOGIX_IDE_DEV_EXAMPLES_FOLDER`).
+    /// A local examples folder (`LOGIX_DEV_IDE_EXAMPLES_FOLDER`).
     Local(PathBuf),
 }
 
@@ -164,42 +164,61 @@ fn set_in_use(value: InUse) {
     *IN_USE.lock().unwrap() = Some(value);
 }
 
-/// The environment variable naming a locally built engine binary, for
-/// developing the IDE and the engine together (`scripts/run.sh
-/// --engine-repo-dir` sets it).
-pub const DEV_ENGINE_VARIABLE: &str = "LOGIX_DEV_ENGINE_BINARY";
+/// The environment variable naming a folder that holds a locally built
+/// `logix-engine` executable (such as an engine clone's `target/debug`),
+/// for developing the IDE and the engine together (`scripts/run.sh
+/// --engine-repo-dir` sets it). One of the `LOGIX_DEV_<PACKAGE>_FOLDER`
+/// variables (the website repo's `CLAUDE.md`).
+pub const DEV_ENGINE_VARIABLE: &str = "LOGIX_DEV_ENGINE_FOLDER";
 
 /// The environment variable naming a local examples folder (such as this
 /// repo's `examples/`, set by `scripts/run.sh --examples-local`), read
 /// instead of the `logix-ide-examples` package the remote config names.
-pub const DEV_EXAMPLES_VARIABLE: &str = "LOGIX_IDE_DEV_EXAMPLES_FOLDER";
+pub const DEV_EXAMPLES_VARIABLE: &str = "LOGIX_DEV_IDE_EXAMPLES_FOLDER";
 
-/// The locally built engine to use instead of the release the remote config names: the
-/// value of `LOGIX_DEV_ENGINE_BINARY`, in every build (development and
+/// The engine executable's name in a `LOGIX_DEV_ENGINE_FOLDER` folder.
+const ENGINE_EXE: &str = if cfg!(windows) {
+    "logix-engine.exe"
+} else {
+    "logix-engine"
+};
+
+/// The locally built engine to use instead of the release the remote
+/// config names: the `logix-engine` executable in the folder
+/// `LOGIX_DEV_ENGINE_FOLDER` names, in every build (development and
 /// released), for Logix IDE developers and users guided by them, such as to
 /// diagnose a GitHub-built IDE. Not for normal use. Unset or empty means
-/// none; a value that isn't a file is an error.
-pub(crate) fn dev_engine_binary(
-    value: Option<std::ffi::OsString>,
-) -> anyhow::Result<Option<PathBuf>> {
+/// none; a folder without the executable is an error (never a silent
+/// fallback).
+pub(crate) fn dev_engine(value: Option<std::ffi::OsString>) -> anyhow::Result<Option<PathBuf>> {
     match value {
         Some(v) if !v.is_empty() => {
-            let path = PathBuf::from(v);
-            if !path.is_file() {
+            let folder = PathBuf::from(v);
+            let exe = folder.join(ENGINE_EXE);
+            if !exe.is_file() {
                 anyhow::bail!(
-                    "{DEV_ENGINE_VARIABLE} must be the path to a logix-engine binary, not {}",
-                    path.display()
+                    "{DEV_ENGINE_VARIABLE} must be a folder holding {ENGINE_EXE}, such as an engine clone's target/debug, not {}",
+                    folder.display()
                 );
             }
-            Ok(Some(path))
+            Ok(Some(exe))
         }
         _ => Ok(None),
     }
 }
 
+/// The engine executable the real-engine tests run: the one in
+/// `LOGIX_DEV_ENGINE_FOLDER`, which they require.
+#[cfg(test)]
+pub(crate) fn test_engine_exe() -> PathBuf {
+    dev_engine(std::env::var_os(DEV_ENGINE_VARIABLE))
+        .unwrap()
+        .unwrap_or_else(|| panic!("set {DEV_ENGINE_VARIABLE}"))
+}
+
 /// The local examples folder to use instead of the `logix-ide-examples`
 /// package the remote config names: the value of
-/// `LOGIX_IDE_DEV_EXAMPLES_FOLDER`, in every build. Unset or empty means
+/// `LOGIX_DEV_IDE_EXAMPLES_FOLDER`, in every build. Unset or empty means
 /// none; a value that isn't a folder is an error (never a silent fallback).
 pub(crate) fn dev_examples_folder(
     value: Option<std::ffi::OsString>,
@@ -262,20 +281,21 @@ mod tests {
     }
 
     #[test]
-    fn a_dev_engine_binary_must_be_a_file() {
-        assert!(dev_engine_binary(None).unwrap().is_none());
-        assert!(dev_engine_binary(Some("".into())).unwrap().is_none());
+    fn a_dev_engine_folder_must_hold_the_engine() {
+        assert!(dev_engine(None).unwrap().is_none());
+        assert!(dev_engine(Some("".into())).unwrap().is_none());
         let tmp = tempfile::tempdir().unwrap();
         assert!(
-            dev_engine_binary(Some(tmp.path().into())).is_err(),
-            "a folder"
+            dev_engine(Some(tmp.path().into())).is_err(),
+            "a folder without the engine"
         );
-        let exe = tmp.path().join("logix-engine");
+        let exe = tmp.path().join(ENGINE_EXE);
         std::fs::write(&exe, "").unwrap();
-        assert_eq!(
-            dev_engine_binary(Some(exe.clone().into())).unwrap(),
-            Some(exe)
+        assert!(
+            dev_engine(Some(exe.clone().into())).is_err(),
+            "the executable itself, not its folder"
         );
+        assert_eq!(dev_engine(Some(tmp.path().into())).unwrap(), Some(exe));
     }
 
     #[test]

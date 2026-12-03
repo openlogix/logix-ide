@@ -98,7 +98,7 @@ jobs:
         run: |
           cargo test real_setup_from_the_remote_config -- --ignored --nocapture 2>&1 | tee "$RUNNER_TEMP/setup.log"
           test "${PIPESTATUS[0]}" -eq 0
-          grep -E '^(LOGIX_DEV_ENGINE_BINARY|LOGIX_IDE_TEST_ENGINE_FOLDER)=' "$RUNNER_TEMP/setup.log" >> "$GITHUB_ENV"
+          grep -E '^(LOGIX_DEV_ENGINE_FOLDER|LOGIX_IDE_TEST_ENGINE_FOLDER)=' "$RUNNER_TEMP/setup.log" >> "$GITHUB_ENV"
 
       # Every other real-engine test, except real_language_server (it needs
       # a language server path of its own; real_examples_language_server

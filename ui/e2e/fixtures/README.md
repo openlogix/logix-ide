@@ -20,6 +20,6 @@ the console makes a link.
 - `fpgas.json`: the FPGAs as `get_fpga_families` gives them (Logix Engine's `get_catalog` `fpgas` and `families`: each family's `id`, `label`, `pinExtension`, `pinComment` and `fpgas`, by part number, in the engine's order).
 
 To recapture them all, from `src-tauri/`:
-`LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_FIXTURES_OUT=../ui/e2e/fixtures cargo test capture_fixtures -- --ignored`
+`LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_FIXTURES_OUT=../ui/e2e/fixtures cargo test capture_fixtures -- --ignored`
 (`capture_fixtures` in `src-tauri/src/engine/task.rs`; it uses the same blinky).
 Recapture them when the engine's output, its catalog or the examples change.

@@ -51,7 +51,7 @@ example's name on a board that example doesn't apply to (the Tang Primer
 Every example must build and pass its testbench on the real engine:
 
 ```
-LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> \
+LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> \
   cargo test --manifest-path src-tauri/Cargo.toml real_examples_build -- --ignored --nocapture
 ```
 
@@ -60,7 +60,7 @@ parser isn't the build's: it takes some names, such as `units`, for
 keywords):
 
 ```
-LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> \
+LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> \
   cargo test --manifest-path src-tauri/Cargo.toml real_examples_language_server -- --ignored --nocapture
 ```
 
@@ -86,5 +86,5 @@ Run in Claude Code (or another agent) in this repo, with a local engine:
 > Write the standard examples `<examples, or all>` for the boards
 > `<board IDs, or all>`, following `spec/examples/README.md`. Read only
 > what it lists as inputs. Get each board with `scripts/board-info.sh`
-> (`LOGIX_DEV_ENGINE_BINARY=<engine>`). Then run the checks, fix, and
+> (`LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine>`). Then run the checks, fix, and
 > update `spec/examples/CATALOG.json`.

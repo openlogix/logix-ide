@@ -38,7 +38,7 @@ pub enum SetupEvent {
     Log {
         line: String,
     },
-    /// Developer settings are in effect (such as `LOGIX_DEV_ENGINE_BINARY`,
+    /// Developer settings are in effect (such as `LOGIX_DEV_ENGINE_FOLDER`,
     /// `LOGIX_IDE_CHANNEL`, `LOGIX_IDE_DEV_REMOTE_CONFIG`, or the engine's
     /// own): their names, Logix IDE's first, then the engine's once it runs
     /// (sent again with all of them). The UI shows a banner for the whole

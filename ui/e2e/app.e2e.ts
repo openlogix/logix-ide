@@ -1089,7 +1089,7 @@ test("developer settings show one banner for the whole session", async ({ page }
     "Using a developer configuration. See Help > System Info for details.",
   );
   // Hovering it lists the settings, Logix IDE's and the engine's.
-  await expect(banner).toHaveAttribute("title", "LOGIX_DEV_ENGINE_BINARY\nLOGIX_ENGINE_CHANNEL");
+  await expect(banner).toHaveAttribute("title", "LOGIX_DEV_ENGINE_FOLDER\nLOGIX_ENGINE_CHANNEL");
   // Still there once setup is done.
   await expect(output(page)).toContainText("Ready.");
   await expect(banner).toBeVisible();

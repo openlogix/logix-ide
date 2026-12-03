@@ -386,7 +386,7 @@
 
   /**
    * The developer settings in effect (Logix IDE's and the engine's, such as
-   * LOGIX_DEV_ENGINE_BINARY), shown as one banner for the whole session so
+   * LOGIX_DEV_ENGINE_FOLDER), shown as one banner for the whole session so
    * they're never forgotten; System Info has the details.
    */
   let developerSettings = $state<string[]>([]);

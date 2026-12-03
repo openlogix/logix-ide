@@ -875,10 +875,10 @@ export const backend: typeof Real.backend = {
     // IDE's first, then the engine's once it runs, as the real setup sends
     // them.
     if (new URLSearchParams(location.search).has("developerSettings")) {
-      onEvent({ kind: "developerSettings", names: ["LOGIX_DEV_ENGINE_BINARY"] });
+      onEvent({ kind: "developerSettings", names: ["LOGIX_DEV_ENGINE_FOLDER"] });
       onEvent({
         kind: "developerSettings",
-        names: ["LOGIX_DEV_ENGINE_BINARY", "LOGIX_ENGINE_CHANNEL"],
+        names: ["LOGIX_DEV_ENGINE_FOLDER", "LOGIX_ENGINE_CHANNEL"],
       });
     }
     // With `/?engineSetup`, setup stops in the engine's package download

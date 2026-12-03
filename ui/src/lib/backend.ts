@@ -117,7 +117,7 @@ export type SetupEvent =
   | { kind: "progress"; message: string; percent: number | null }
   | { kind: "log"; line: string }
   /**
-   * Developer settings are in effect (such as LOGIX_DEV_ENGINE_BINARY or
+   * Developer settings are in effect (such as LOGIX_DEV_ENGINE_FOLDER or
    * LOGIX_IDE_CHANNEL): their names, Logix IDE's and then the engine's.
    */
   | { kind: "developerSettings"; names: string[] }

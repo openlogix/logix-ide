@@ -96,9 +96,8 @@ Run these from the repository folder (the `scripts/` ones work from anywhere).
 | :--- | :--- |
 | Run Logix IDE (with live reload) | `scripts/run.sh` |
 | Run Logix IDE with a locally built engine | `scripts/run.sh --engine-repo-dir <your logix-engine clone>` |
-| Run Logix IDE with all local sibling repos and examples | `scripts/run.sh --all-local` |
-| Run Logix IDE with a local core, catalog or examples | `scripts/run.sh --core-repo-dir <dir>` / `--core-folder <dir>` / `--catalog-repo-dir <dir>` / `--examples-local` |
-| Print the resolved `LOGIX_*` overrides without launching | `scripts/run.sh --all-local --print-env` |
+| Run Logix IDE with a local core, catalog or examples | `scripts/run.sh --core-repo-dir <clone>` / `--core-folder <folder>` / `--catalog-repo-dir <clone>` / `--examples-local` |
+| Print the `LOGIX_*` variables an option set gives, without launching | `scripts/run.sh <options> --print-env` |
 | Run all checks and tests | `scripts/test.sh` |
 | Delete all build output and Logix IDE's data (`~/.logix/ide`) | `scripts/clean.sh` |
 | Type-check the UI | `npm run check` |
@@ -117,29 +116,38 @@ Run these from the repository folder (the `scripts/` ones work from anywhere).
   released engine, for working on both together. Its tools go to
   `~/.logix/ide/dev/engine-data`, apart from the released engine's (the first run
   downloads them). Restart the script after changing the engine.
-- **Full local development without publishing pre-releases**: combine
-  `--engine-repo-dir <dir>`, `--core-repo-dir <dir>` (runs
-  `<dir>/scripts/build-dev.sh` and sets `LOGIX_ENGINE_DEV_CORE_FOLDER`),
-  `--core-folder <dir>` (uses an already-unpacked `logix-core` folder for
-  `LOGIX_ENGINE_DEV_CORE_FOLDER`), `--catalog-repo-dir <dir>` (sets
-  `LOGIX_ENGINE_DEV_CATALOG_FOLDER`) and `--examples-local` (sets
-  `LOGIX_IDE_DEV_EXAMPLES_FOLDER` to this repo's `examples/`). For a standard
-  multi-repo checkout, **`scripts/run.sh --all-local`** enables all four using
-  sibling `../logix-engine`, `../logix-core` and `../logix-catalog` clones
-  (unless overridden by their own flags) plus `--examples-local`, so you can
-  test changes across every Open Logix repo locally—even offline when both the
-  engine and examples are local. Add `--print-env` to check the resolved
-  `LOGIX_*` variables without starting Tauri.
-- **Any engine binary, by hand**: `scripts/run.sh --engine-repo-dir` just sets
-  `LOGIX_DEV_ENGINE_BINARY`, the path to a `logix-engine` executable. You can
-  set it yourself instead, such as for an engine built elsewhere:
-  `LOGIX_DEV_ENGINE_BINARY=/path/to/logix-engine scripts/run.sh`. The
-  real-engine Rust tests (`cargo test -- --ignored`) use the same variable;
+- **Local packages, without publishing pre-releases**: each option replaces
+  one package with a local one, and they combine:
+  `--engine-repo-dir <clone>` (above), `--core-repo-dir <clone>` (runs the
+  logix-core clone's `scripts/build-dev.sh` and uses its output),
+  `--core-folder <folder>` (an already-unpacked `logix-core` folder),
+  `--catalog-repo-dir <clone>` (a logix-catalog clone) and `--examples-local`
+  (this repo's `examples/`). Give each clone's own path, wherever it is:
+
+  ```sh
+  scripts/run.sh --engine-repo-dir /path/to/logix-engine \
+    --core-repo-dir /path/to/logix-core \
+    --catalog-repo-dir /path/to/logix-catalog \
+    --examples-local
+  ```
+
+  With every package local, nothing is downloaded, so it works offline. Add
+  `--print-env` to see the variables without starting Logix IDE.
+- **The variables, by hand**: each option just sets one
+  `LOGIX_DEV_<PACKAGE>_FOLDER` variable, the Open Logix convention for a
+  local package (one per package distributed on its own, read by every
+  program that uses it): `LOGIX_DEV_ENGINE_FOLDER` (a folder holding a
+  `logix-engine` executable, such as an engine clone's `target/debug`),
+  `LOGIX_DEV_ENGINE_CORE_FOLDER` and `LOGIX_DEV_CATALOG_FOLDER` (read by the
+  engine, which Logix IDE starts with them) and `LOGIX_DEV_IDE_EXAMPLES_FOLDER`.
+  You can set them yourself instead, such as for an engine built elsewhere:
+  `LOGIX_DEV_ENGINE_FOLDER=/path/to/folder scripts/run.sh`. The real-engine
+  Rust tests (`cargo test -- --ignored`) use `LOGIX_DEV_ENGINE_FOLDER` too;
   the test-slow workflow runs them daily on the engine the remote config names.
 - **A local engine with an installed Logix IDE** (for diagnosing a downloaded
   Logix IDE, or guiding a user through it): quit Logix IDE, then start it with
   the variable set:
-  `open -a "Logix IDE" --env LOGIX_DEV_ENGINE_BINARY=/path/to/logix-engine`.
+  `open -a "Logix IDE" --env LOGIX_DEV_ENGINE_FOLDER=/path/to/folder`.
   A banner shows the local engine for the whole session; start Logix IDE
   normally to go back to the regular engine. This is a diagnostic feature,
   for Open Logix developers and testing, not for normal use. It's the Open Logix
@@ -239,7 +247,7 @@ config names rather than reading this folder directly. Each pre-release packs
 this folder into one (`scripts/pack-examples.py`), so an edited example reaches
 users once it's in a pre-release and the remote config names that release. To
 try local edits to `examples/` right away without publishing a pre-release, run
-`scripts/run.sh --examples-local` (or set `LOGIX_IDE_DEV_EXAMPLES_FOLDER` to
+`scripts/run.sh --examples-local` (or set `LOGIX_DEV_IDE_EXAMPLES_FOLDER` to
 the folder path). The tests (`cargo test`, `real_examples_build`) read this
 folder directly.
 

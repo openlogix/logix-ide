@@ -1329,13 +1329,13 @@ mod tests {
     /// Verify, Upload, Run Tests, Simulate, Show Diagram and Auto Format
     /// against a real engine, on the alhambra-ii blinky example (no board
     /// needed: Upload fails with `connect_board` unless one is plugged in):
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_engine_build -- --ignored --nocapture`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_engine_build -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
     async fn real_engine_build() {
         let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
         let engine = Engine::start(
-            Path::new(&var("LOGIX_DEV_ENGINE_BINARY")),
+            &crate::engine::test_engine_exe(),
             Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
         )
         .await
@@ -1559,13 +1559,13 @@ mod tests {
     /// Every example verifies (lint, then build) with no warnings and passes
     /// its tests on a real engine, and so does every board's Bare Minimum
     /// (slow: all 135 examples):
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_build -- --ignored --nocapture`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_build -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
     async fn real_examples_build() {
         let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
         let engine = Engine::start(
-            Path::new(&var("LOGIX_DEV_ENGINE_BINARY")),
+            &crate::engine::test_engine_exe(),
             Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
         )
         .await
@@ -1676,7 +1676,7 @@ mod tests {
     /// the build's: an example that builds can still show an error in the
     /// editor (an instance named `units`, which Verible takes for a keyword,
     /// 2026-11-28). Fast, and no board needed:
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_language_server -- --ignored --nocapture`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_language_server -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
     async fn real_examples_language_server() {
@@ -1684,7 +1684,7 @@ mod tests {
         use std::time::Duration;
         let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
         let engine = Engine::start(
-            Path::new(&var("LOGIX_DEV_ENGINE_BINARY")),
+            &crate::engine::test_engine_exe(),
             Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
         )
         .await
@@ -1806,14 +1806,14 @@ mod tests {
 
     /// Recaptures the fake backend's fixtures (`ui/e2e/fixtures/`) from a
     /// real engine, for the iCESugar v1.5 Blinky (the fake's, `fakeBackend.ts`):
-    /// `LOGIX_DEV_ENGINE_BINARY=<logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_FIXTURES_OUT=../ui/e2e/fixtures cargo test capture_fixtures -- --ignored`
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_FIXTURES_OUT=../ui/e2e/fixtures cargo test capture_fixtures -- --ignored`
     #[tokio::test]
     #[ignore]
     async fn capture_fixtures() {
         let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
         let out = PathBuf::from(var("LOGIX_IDE_TEST_FIXTURES_OUT"));
         let engine = Engine::start(
-            Path::new(&var("LOGIX_DEV_ENGINE_BINARY")),
+            &crate::engine::test_engine_exe(),
             Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
         )
         .await

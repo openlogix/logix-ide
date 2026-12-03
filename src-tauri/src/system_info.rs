@@ -543,8 +543,8 @@ Logix IDE 2026.11.15
             Some(&u),
             EnginePart::Info(engine),
             vec![DeveloperSetting {
-                name: "LOGIX_DEV_ENGINE_BINARY".into(),
-                value: "/w/logix-engine".into(),
+                name: "LOGIX_DEV_ENGINE_FOLDER".into(),
+                value: "/w/target/debug".into(),
             }],
         );
         let text: Vec<&str> = info.text.lines().collect();
@@ -554,7 +554,7 @@ Logix IDE 2026.11.15
                 "Log file: (none)",
                 "",
                 "Developer settings:",
-                "  LOGIX_DEV_ENGINE_BINARY = /w/logix-engine",
+                "  LOGIX_DEV_ENGINE_FOLDER = /w/target/debug",
                 "  LOGIX_ENGINE_CHANNEL = dev",
                 "",
                 "Versions:",
@@ -563,10 +563,10 @@ Logix IDE 2026.11.15
         );
         assert_eq!(text[10], "│    channel prod, remote config 001");
         assert_eq!(text[11], "├─ Logix Engine 2026.11.14");
-        assert_eq!(text[12], "│  │    dev override: LOGIX_DEV_ENGINE_BINARY");
+        assert_eq!(text[12], "│  │    dev override: LOGIX_DEV_ENGINE_FOLDER");
         assert_eq!(
             info.versions.children[0].overridden_by.as_deref(),
-            Some("LOGIX_DEV_ENGINE_BINARY")
+            Some("LOGIX_DEV_ENGINE_FOLDER")
         );
     }
 
@@ -628,11 +628,11 @@ Logix IDE 2026.11.15
             EnginePart::Info(engine_info()),
             vec![
                 DeveloperSetting {
-                    name: "LOGIX_DEV_ENGINE_BINARY".into(),
-                    value: "/w/logix-engine".into(),
+                    name: "LOGIX_DEV_ENGINE_FOLDER".into(),
+                    value: "/w/target/debug".into(),
                 },
                 DeveloperSetting {
-                    name: "LOGIX_IDE_DEV_EXAMPLES_FOLDER".into(),
+                    name: "LOGIX_DEV_IDE_EXAMPLES_FOLDER".into(),
                     value: "/w/logix-ide/examples".into(),
                 },
             ],
@@ -642,22 +642,22 @@ Logix IDE 2026.11.15
         assert_eq!(examples.version, "local folder");
         assert_eq!(
             examples.overridden_by.as_deref(),
-            Some("LOGIX_IDE_DEV_EXAMPLES_FOLDER")
+            Some("LOGIX_DEV_IDE_EXAMPLES_FOLDER")
         );
         assert_eq!(
             examples.notes,
-            ["dev override: LOGIX_IDE_DEV_EXAMPLES_FOLDER"]
+            ["dev override: LOGIX_DEV_IDE_EXAMPLES_FOLDER"]
         );
         assert_eq!(
             examples.details,
             [
                 detail("Folder", "/w/logix-ide/examples"),
-                detail("Variable", "LOGIX_IDE_DEV_EXAMPLES_FOLDER"),
+                detail("Variable", "LOGIX_DEV_IDE_EXAMPLES_FOLDER"),
             ]
         );
         assert!(
             info.text.contains(
-                "└─ logix-ide-examples local folder\n        dev override: LOGIX_IDE_DEV_EXAMPLES_FOLDER"
+                "└─ logix-ide-examples local folder\n        dev override: LOGIX_DEV_IDE_EXAMPLES_FOLDER"
             ),
             "{}",
             info.text
@@ -678,11 +678,11 @@ Logix IDE 2026.11.15
             EnginePart::Info(engine_info()),
             vec![
                 DeveloperSetting {
-                    name: "LOGIX_DEV_ENGINE_BINARY".into(),
-                    value: "/w/logix-engine".into(),
+                    name: "LOGIX_DEV_ENGINE_FOLDER".into(),
+                    value: "/w/target/debug".into(),
                 },
                 DeveloperSetting {
-                    name: "LOGIX_IDE_DEV_EXAMPLES_FOLDER".into(),
+                    name: "LOGIX_DEV_IDE_EXAMPLES_FOLDER".into(),
                     value: "/w/logix-ide/examples".into(),
                 },
             ],
@@ -701,7 +701,7 @@ Logix IDE 2026.11.15
         );
         assert!(
             offline_info.text.contains(
-                "└─ logix-ide-examples local folder\n        dev override: LOGIX_IDE_DEV_EXAMPLES_FOLDER"
+                "└─ logix-ide-examples local folder\n        dev override: LOGIX_DEV_IDE_EXAMPLES_FOLDER"
             ),
             "{}",
             offline_info.text
