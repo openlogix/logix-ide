@@ -19,8 +19,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 pub use catalog::{
-    boards_fields, catalog, compare_boards, project_boards, Board, BoardComparison, BoardsFolder,
-    BoardsProblem, Catalog, FpgaFamily, Variant,
+    boards_fields, catalog, compare_boards, fpga_pins, project_boards, Board, BoardComparison,
+    BoardsFolder, BoardsProblem, Catalog, FpgaFamily, FpgaPin, Variant,
 };
 pub use client::{Engine, ToolFailure};
 pub use devices::{

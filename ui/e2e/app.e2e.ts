@@ -1681,7 +1681,14 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   const ok = dialog.getByRole("button", { name: "OK", exact: true });
   await expect(ok).toBeDisabled();
   await dialog.locator(".row", { hasText: "TX (FPGA output)" }).locator("input").fill("38");
-  await dialog.locator(".row", { hasText: "RX (FPGA input)" }).locator("input").fill("42");
+  // The pin fields suggest the FPGA's package pins (Logix Engine's get_fpga_pins) and say when one isn't.
+  const rx = dialog.locator(".row", { hasText: "RX (FPGA input)" });
+  await expect(rx.locator("input")).toHaveAttribute("list", "fpga-pins");
+  await expect(dialog.locator("datalist#fpga-pins option")).toHaveCount(39);
+  await rx.locator("input").fill("99");
+  await expect(rx.locator(".hint.warn")).toHaveText("Not a pin of ICE40UP5K-SG48");
+  await rx.locator("input").fill("42");
+  await expect(rx.locator(".hint.warn")).toHaveCount(0);
   await ok.click();
   await expect(row("uart").locator(".origin")).toHaveText("Added");
 

@@ -38,7 +38,8 @@ Explorer's resources. Save the project first: the changes go in its
 
 - **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
   UART, a PMOD connector or other pins. Give each pin as the FPGA's pin, or
-  pick a position on one of the board's connectors.
+  pick a position on one of the board's connectors. A pin field suggests the
+  FPGA's pins as you type, and says so when a pin isn't one of them.
 - **Edit** changes a resource, **Hide** hides one of the supported board's
   resources (designs then can't use it), and **Undo** puts it back as the
   supported board has it.

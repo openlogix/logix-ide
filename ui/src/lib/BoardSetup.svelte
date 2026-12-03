@@ -12,6 +12,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { focusOnMount } from "./focus";
+  import { backend, type FpgaPin } from "./backend";
   import {
     BOARD_ID,
     FILE_ONLY_TYPES,
@@ -49,6 +50,8 @@
     boardName,
     baseName,
     takenIds,
+    fpgaId,
+    partNumber,
     onSave,
     onSaveAsNew,
     onClose,
@@ -61,6 +64,10 @@
     baseName: string | null;
     /** Board IDs in use (supported and project boards), for Save as New Board. */
     takenIds: string[];
+    /** The board's FPGA, whose package pins the pin fields suggest and check (null: none). */
+    fpgaId: string | null;
+    /** The FPGA's part number, for the "Not a pin of" hint. */
+    partNumber: string | null;
     /** Saves the board's file; rejects with a message for people. */
     onSave: (s: SetupState) => Promise<void>;
     /** Saves as a new board of the project; rejects with a message for people. */
@@ -149,6 +156,32 @@
     editing = null;
   }
 
+  /** The FPGA's package pins (Logix Engine's get_fpga_pins); null until loaded, or when they can't be. */
+  let fpgaPins = $state<FpgaPin[] | null>(null);
+  const pinNames = $derived(new Set((fpgaPins ?? []).map((p) => p.pin)));
+  $effect(() => {
+    const id = fpgaId;
+    fpgaPins = null;
+    if (!id) return;
+    let live = true;
+    // Without the list, the fields just have no suggestions or checks.
+    backend
+      .fpgaPins(id)
+      .then((pins) => {
+        if (live) fpgaPins = pins;
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  });
+
+  /** True when the FPGA's pins are known and `pin` isn't one of them. */
+  function notAPin(pin: string): boolean {
+    const p = pin.trim();
+    return !!p && fpgaPins !== null && !pinNames.has(p);
+  }
+
   /** Other resources using `pin`, for the hint under a pin field. */
   function alsoUsedBy(pin: string): string[] {
     const p = pin.trim();
@@ -209,6 +242,11 @@
 
 <div class="overlay">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="board-setup-title">
+    {#if fpgaPins}
+      <datalist id="fpga-pins">
+        {#each fpgaPins as p (p.pin)}<option value={p.pin}>{p.function ?? ""}</option>{/each}
+      </datalist>
+    {/if}
     <header>
       <h2 id="board-setup-title">Board Setup: {boardName}</h2>
       <p class="lead">
@@ -240,7 +278,13 @@
           <div class="row">
             <span>{label}</span>
             <span class="pin">
-              <input value={get()} oninput={(e) => set(e.currentTarget.value)} spellcheck="false" autocomplete="off" />
+              <input
+                value={get()}
+                oninput={(e) => set(e.currentTarget.value)}
+                list="fpga-pins"
+                spellcheck="false"
+                autocomplete="off"
+              />
               {#if conns.length}
                 <select
                   aria-label={`${label}: a connector position`}
@@ -262,7 +306,9 @@
                 </select>
               {/if}
             </span>
-            {#if alsoUsedBy(get()).length}
+            {#if notAPin(get())}
+              <span class="hint warn">Not a pin of {partNumber ?? "the FPGA"}</span>
+            {:else if alsoUsedBy(get()).length}
               <span class="hint">Also used by {alsoUsedBy(get()).join(", ")}</span>
             {/if}
           </div>
@@ -319,6 +365,7 @@
                     aria-label={`Position ${row.id}: ${row.kind}`}
                     bind:value={row.value}
                     placeholder={row.kind === "pin" ? "FPGA pin" : row.kind === "power" ? "GND, VIN, 3.3V" : "Net name"}
+                    list={row.kind === "pin" ? "fpga-pins" : undefined}
                     spellcheck="false"
                     autocomplete="off"
                   />
@@ -331,7 +378,9 @@
                   onclick={() => f.positions.splice(i, 1)}>Remove</button
                 >
               </span>
-              {#if row.kind === "pin" && alsoUsedBy(row.value).length}
+              {#if row.kind === "pin" && notAPin(row.value)}
+                <span class="hint warn">Not a pin of {partNumber ?? "the FPGA"}</span>
+              {:else if row.kind === "pin" && alsoUsedBy(row.value).length}
                 <span class="hint">Also used by {alsoUsedBy(row.value).join(", ")}</span>
               {/if}
             </div>
@@ -581,6 +630,9 @@
   .hint {
     color: var(--muted);
     font-size: 12px;
+  }
+  .hint.warn {
+    color: #b26a00;
   }
   .muted {
     color: var(--muted);

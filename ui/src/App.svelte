@@ -2901,6 +2901,8 @@
     boardName={boardSetup.board.description}
     baseName={boardSetup.baseName}
     takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
+    fpgaId={boardSetup.board.fpga?.id ?? null}
+    partNumber={boardSetup.board.fpga?.partNumber ?? null}
     onSave={(s) => saveBoardSetup(s, s.boardId, null)}
     onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
     onClose={() => (boardSetup = null)}

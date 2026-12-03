@@ -361,6 +361,29 @@ pub async fn compare_boards(
     serde_json::from_value(answer).context("Logix Engine's compare_boards answer isn't readable")
 }
 
+/// One of an FPGA's package pins, from Logix Engine's `get_fpga_pins`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FpgaPin {
+    /// The pin's name, as board files and pin files name it, such as "35"
+    /// or "B2".
+    pub pin: String,
+    /// What the FPGA's device database says the pin is, where it says
+    /// (Gowin and Xilinx), such as "IOB12A/LPLL_T_in".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub function: Option<String>,
+}
+
+/// The package pins of the catalog FPGA `fpga_id`, in the engine's
+/// natural order, for Board Setup's suggestions and checks.
+pub async fn fpga_pins(engine: &Engine, fpga_id: &str) -> Result<Vec<FpgaPin>> {
+    let answer = engine
+        .call("get_fpga_pins", json!({ "fpga_id": fpga_id }), None)
+        .await?
+        .map_err(|e| tool_error("get_fpga_pins", &e))?;
+    serde_json::from_value(answer["pins"].clone())
+        .context("Logix Engine's get_fpga_pins answer isn't readable")
+}
+
 /// Every FPGA of `get_catalog`'s answer, by family, in the engine's order
 /// (families the engine doesn't describe last, by ID).
 pub(super) fn parse_families(catalog: &Value) -> Vec<FpgaFamily> {
