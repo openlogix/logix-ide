@@ -189,3 +189,14 @@ export function boardChangeNote(c: BoardComparison | null, pinFile: string | nul
     risk(wiring([], "the design")),
   ];
 }
+
+/**
+ * The tooltip of a project board's mark (board picker, Board Explorer):
+ * a supported board this project customized (its file has the base's own
+ * ID) says so and names its file; a board of the project's own says where
+ * it's from. Null for a supported board as it is.
+ */
+export function customNote(b: Pick<Board, "id" | "custom" | "base">): string | null {
+  if (!b.custom) return null;
+  return b.base === b.id ? `Customized in this project: boards/${b.id}.json` : "From this project's boards folder";
+}

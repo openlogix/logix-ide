@@ -60,6 +60,8 @@
   } from "./lib/variants";
   import DevicesDialog from "./lib/DevicesDialog.svelte";
   import BoardExplorer from "./lib/BoardExplorer.svelte";
+  import BoardSetup from "./lib/BoardSetup.svelte";
+  import { fieldsToSave, initialState, type SetupState } from "./lib/boardSetup";
   import type { Ref as ExplorerRef } from "./lib/explorer";
   import SystemInfoDialog from "./lib/SystemInfoDialog.svelte";
   import BuildReportDialog from "./lib/BuildReport.svelte";
@@ -1159,6 +1161,70 @@
   /** Opens the Board Explorer at the toolbar's board, if any. */
   function openExplorer() {
     explorer = { initial: currentBoard ? { kind: "board", id: currentBoard } : null };
+  }
+  /** Project > Board Setup…, while it's open: the board and its resources then. */
+  let boardSetup = $state<{ initial: SetupState; board: Board; baseName: string | null } | null>(null);
+  /**
+   * Opens Board Setup for the project's board. It saves in the project's
+   * boards folder, so the project must be saved, and that folder free of
+   * problems (the engine would leave its boards out).
+   */
+  function openBoardSetup() {
+    // From the Board Explorer too: what follows shows in its place.
+    explorer = null;
+    if (!project?.dir) {
+      status = { text: "Save the project first: Board Setup saves the board in its boards folder.", kind: "info" };
+      return;
+    }
+    if (boardsProblem) {
+      status = {
+        text: `Fix the problems in the ${BOARDS_FOLDER_NAME} first: they're listed in the output.`,
+        kind: "error",
+      };
+      return;
+    }
+    const board = boards.find((b) => b.id === project!.board);
+    if (!board) {
+      status = { text: `Board ${project.board} isn't available, so it can't be set up.`, kind: "error" };
+      return;
+    }
+    const initial = initialState(board, catalogBoards);
+    if (!initial) {
+      status = {
+        text: `${board.description} is built on ${board.base}, which isn't a supported board.`,
+        kind: "error",
+      };
+      return;
+    }
+    const base = initial.base ? catalogBoards.find((b) => b.id === initial.base) : null;
+    boardSetup = { initial, board, baseName: base?.description ?? null };
+  }
+  /** Saves Board Setup's board file; rejects with a message for people. */
+  async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
+    const dir = project?.dir;
+    if (!dir) throw new Error("The project isn't saved.");
+    const fields = name === null ? fieldsToSave(s) : { ...fieldsToSave(s), name };
+    let result: "written" | "deleted";
+    try {
+      result = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null);
+    } catch (e) {
+      throw new Error(toUserError(e).message);
+    }
+    await checkCustomBoards();
+    boardSetup = null;
+    const file = `boards/${id}.json`;
+    if (name !== null) {
+      if (project) applyBoard(project, id);
+      status = { text: `Saved ${name} as a new board in ${file}; it's the project's board now.`, kind: "ok" };
+    } else {
+      status = {
+        text:
+          result === "deleted"
+            ? `${file} had no changes left, so it was deleted: the project uses the supported board as it is.`
+            : `Saved the board's changes in ${file}.`,
+        kind: "ok",
+      };
+    }
   }
   /** Help > System Info…, while it's open. */
   let systemInfoOpen = $state(false);
@@ -2529,6 +2595,10 @@
       openExplorer();
       return;
     }
+    if (id === "board-setup") {
+      openBoardSetup();
+      return;
+    }
     if (id === "system-info") {
       systemInfoOpen = true;
       return;
@@ -2602,6 +2672,7 @@
         | "devices"
         | "serial-monitor"
         | "board-explorer"
+        | "board-setup"
         | "system-info"
         | "check-for-updates"
         | "settings"
@@ -2819,7 +2890,20 @@
       explorer = null;
       openExample(ex);
     }}
+    onBoardSetup={project?.dir ? openBoardSetup : undefined}
     onClose={() => (explorer = null)}
+  />
+{/if}
+
+{#if boardSetup}
+  <BoardSetup
+    initial={boardSetup.initial}
+    boardName={boardSetup.board.description}
+    baseName={boardSetup.baseName}
+    takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
+    onSave={(s) => saveBoardSetup(s, s.boardId, null)}
+    onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
+    onClose={() => (boardSetup = null)}
   />
 {/if}
 

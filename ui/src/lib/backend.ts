@@ -263,6 +263,12 @@ export interface Board {
   requires?: Record<string, unknown>[];
   /** The board's own hints for AI agents, and people, writing designs for it (its resources have their own `ai_hints`). */
   aiHints?: string[];
+  /** For a project board built on a supported board: that board's ID (its file names it as `base`). */
+  base?: string | null;
+  /** For a board built on another: where each resource comes from, by name: "base", "changed" or "added". */
+  resourceOrigins?: Record<string, string>;
+  /** For a board built on another: the base's resources its file hides, by name. */
+  hiddenResources?: Record<string, Record<string, unknown>>;
 }
 
 /** A board's FPGA. */
@@ -748,6 +754,7 @@ export type MenuId =
   | "devices"
   | "serial-monitor"
   | "board-explorer"
+  | "board-setup"
   | "settings"
   | "go-to-definition"
   | "go-to-file"
@@ -1183,6 +1190,21 @@ export const backend = {
    */
   customBoardsStamp: (folder: string | null): Promise<string | null> =>
     invoke<string | null>("custom_boards_stamp", { folder }),
+
+  /**
+   * Board Setup: writes `fields` into the board file `boards/<id>.json` of
+   * the project in `folder`, keeping the rest of the file (`from`'s for a
+   * new board saved from another; null removes a field). A file built on a
+   * supported board that no longer changes anything is deleted.
+   */
+  saveBoardFile: (
+    folder: string,
+    id: string,
+    from: string | null,
+    fields: Record<string, unknown>,
+    newBoard: boolean,
+  ): Promise<"written" | "deleted"> =>
+    invoke<"written" | "deleted">("save_board_file", { folder, id, from, fields, newBoard }),
 
   /** Stops the running build, upload, test or simulation. */
   cancelTask: (): Promise<boolean> => invoke<boolean>("cancel_task"),

@@ -15,7 +15,7 @@
 <script lang="ts">
   import { tick } from "svelte";
   import type { Board } from "./backend";
-  import { boardGroups, type BoardGroup } from "./boards";
+  import { boardGroups, customNote, type BoardGroup } from "./boards";
   import { expandGroup, expanded, toggleGroup } from "./expandedGroups.svelte";
   import Icon from "./Icon.svelte";
 
@@ -70,12 +70,10 @@
       isOpen(g) ? g.boards.map((b) => ({ key: `${gi}:${b.id}`, board: b })) : [],
     ),
   );
-  /** Where the project's own boards come from, for their tooltips. */
-  const FROM_PROJECT = "From this project's boards folder";
   const selected = $derived(boards.find((b) => b.id === value) ?? null);
   /** An entry's tooltip: where a custom board comes from, and its FPGA. */
   const entryTitle = (b: Board) =>
-    [b.custom ? FROM_PROJECT : null, b.fpga ? `FPGA: ${b.fpga.label}` : null]
+    [customNote(b), b.fpga ? `FPGA: ${b.fpga.label}` : null]
       .filter(Boolean)
       .join("\n") || undefined;
   const label = $derived(
@@ -176,7 +174,9 @@
     bind:this={button}
     class="board-button"
     {disabled}
-    title={selected?.custom ? `Custom board: ${label}\n${FROM_PROJECT}` : `Board: ${label}`}
+    title={selected?.custom
+      ? `${selected.base === selected.id ? "Board" : "Custom board"}: ${label}\n${customNote(selected)}`
+      : `Board: ${label}`}
     aria-haspopup="listbox"
     aria-expanded={open}
     onclick={() => (open ? hide() : show())}

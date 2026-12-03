@@ -153,6 +153,46 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
   for (const b of BOARDS) for (const d of b.dimensions) for (const v of d.values) labels.set(`${d.id}:${v.id}`, v);
   return Object.entries(boards).map(([id, item]) => {
     current = id;
+    const patch = item as { base?: string; name?: string; resources?: Record<string, Record<string, unknown> | null> };
+    // Built on a supported board: its resources, with the file's changes
+    // (a JSON Merge Patch, one level for each resource here), as the
+    // engine's get_catalog gives them.
+    if (patch.base !== undefined) {
+      const base = BOARDS.find((x) => x.id === patch.base);
+      if (!base) fail(`Board ${JSON.stringify(patch.base)} isn't a supported board.`);
+      const resources: Record<string, Record<string, unknown>> = { ...base!.resources };
+      const origins: Record<string, string> = Object.fromEntries(Object.keys(resources).map((n) => [n, "base"]));
+      const hidden: Record<string, Record<string, unknown>> = {};
+      for (const [name, r] of Object.entries(patch.resources ?? {})) {
+        if (r === null) {
+          if (resources[name]) hidden[name] = resources[name];
+          delete resources[name];
+          delete origins[name];
+        } else if (resources[name]) {
+          const merged: Record<string, unknown> = { ...resources[name] };
+          for (const [k, v] of Object.entries(r)) {
+            if (v === null) delete merged[k];
+            else merged[k] = v;
+          }
+          resources[name] = { ...merged, pins_text: fakePinsText(merged) };
+          origins[name] = "changed";
+        } else {
+          if (!r.type) fail(`Resource ${JSON.stringify(name)} is new, so it needs its \`type\`.`);
+          resources[name] = { ...r, type_label: String(r.type), pins_text: fakePinsText(r), notes_text: "" };
+          origins[name] = "added";
+        }
+      }
+      return {
+        ...base!,
+        id,
+        description: patch.name ?? base!.description,
+        resources,
+        custom: true,
+        base: patch.base,
+        resourceOrigins: origins,
+        hiddenResources: hidden,
+      };
+    }
     const b = { ...(item as object), id } as { id: string; name?: string; fpga_id?: string; variants?: { selector: { connection: string; memory: string }; tested: boolean }[] };
     if (!/^[a-z0-9-]+$/.test(b.id)) fail(`${JSON.stringify(b.id)} isn't a board ID: use lowercase letters, digits and hyphens.`);
     if (!b.fpga_id) fail("Missing field `fpga_id`.");
@@ -187,6 +227,16 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
     };
   });
 }
+/** A resource's pins, roughly as the engine words them (`pins_text`). */
+function fakePinsText(r: Record<string, unknown>): string {
+  const pins: string[] = [];
+  for (const [k, v] of Object.entries(r)) {
+    if (k === "pin" || ["tx", "rx", "red", "green", "blue", "sck", "mosi", "miso", "cs", "scl", "sda"].includes(k)) pins.push(String(v));
+    if (k === "pins" && Array.isArray(v)) pins.push(...v.map(String));
+  }
+  return pins.join(", ");
+}
+
 /** A console line, as the backend streams it (`TaskEvent` "line"). */
 type Line = Extract<TaskEvent, { kind: "line" }>;
 /** The console's events as `capture_fixtures` recorded them from Logix Engine. */
@@ -450,6 +500,8 @@ const fake = {
    * simulate an edit).
    */
   customBoardsOnDisk: {} as Record<string, Record<string, string>>,
+  /** Board Setup's saves (`saveBoardFile`), in order. */
+  boardFileSaves: [] as { id: string; fields: Record<string, unknown>; newBoard: boolean }[],
   /** The design's nets, as Logix Engine's list_nets gives them (`listDebugNets`). */
   debugNets: [
     { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
@@ -1422,6 +1474,25 @@ export const backend: typeof Real.backend = {
     const own = fakeProjectBoards(boardsOnDisk(folder), folder, saved).boards;
     const find = (id: string) => own.find((b) => b.id === id) ?? BOARDS.find((b) => b.id === id);
     return fakeCompare(find(from), find(to));
+  },
+  // As project.rs's save_board_file, enough for the UI's tests.
+  saveBoardFile: async (folder, id, from, fields, newBoard) => {
+    const files = (fake.customBoardsOnDisk[folder] ??= {});
+    if (newBoard && files[id] !== undefined) throw `boards/${id}.json already exists.`;
+    const start = from !== null && files[from] !== undefined ? JSON.parse(files[from]) : { $schema: "https://www.openlogix.org/schemas/logix-board-v1.json" };
+    for (const [k, v] of Object.entries(fields)) {
+      if (v === null) delete start[k];
+      else start[k] = v;
+    }
+    const keys = Object.keys(start).filter((k) => k !== "$schema");
+    const empty = start.base !== undefined && keys.every((k) => k === "base" || (k === "resources" && Object.keys(start.resources).length === 0));
+    fake.boardFileSaves.push({ id, fields, newBoard });
+    if (empty) {
+      delete files[id];
+      return "deleted";
+    }
+    files[id] = JSON.stringify(start, null, 2);
+    return "written";
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardChangeNote, boardGroups, boardsProblemLines, groupByFamily } from "./boards";
+import { boardChangeNote, boardGroups, boardsProblemLines, customNote, groupByFamily } from "./boards";
 import type { Board, BoardComparison } from "./backend";
 
 const boards: Board[] = [
@@ -199,5 +199,14 @@ describe("boardsProblemLines", () => {
     expect(boardsProblemLines({ message: "Can't read it.", diagnostics: [] })).toEqual([
       "\x1b[31mCan't read it.\x1b[0m",
     ]);
+  });
+});
+
+describe("customNote", () => {
+  it("says whether a project board customizes a supported one", () => {
+    expect(customNote({ id: "icesugar", custom: false })).toBeNull();
+    expect(customNote({ id: "icesugar", custom: true, base: "icesugar" })).toBe("Customized in this project: boards/icesugar.json");
+    expect(customNote({ id: "mine", custom: true, base: "icesugar" })).toBe("From this project's boards folder");
+    expect(customNote({ id: "mine", custom: true })).toBe("From this project's boards folder");
   });
 });

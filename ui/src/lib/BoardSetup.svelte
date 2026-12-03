@@ -1,0 +1,581 @@
+<!--
+  Project > Board Setup… (and the Board Explorer's link): the project's
+  changes to its board's resources, saved as `boards/<id>.json` (the
+  user's design, 2026-12-02, Milestone 7: custom boards without editing a
+  file). A board built on a supported board lists that board's resources,
+  each marked as the supported board's, changed, added or hidden; Save
+  writes only the differences (a JSON Merge Patch), so the rest follows
+  Logix Catalog's updates. A board of the project's own lists its own.
+  Save as New Board… saves them as another board of the project. The
+  logic and the words for the file are in `boardSetup.ts`.
+-->
+<script lang="ts">
+  import { untrack } from "svelte";
+  import { focusOnMount } from "./focus";
+  import {
+    BOARD_ID,
+    FILE_ONLY_TYPES,
+    FORM_TYPES,
+    IO_STANDARDS,
+    connectors,
+    formOf,
+    formProblem,
+    hasActive,
+    hasPinList,
+    hide,
+    newForm,
+    originOf,
+    pinFields,
+    pinUsers,
+    pinsOf,
+    put,
+    remove,
+    resourceOf,
+    show,
+    undo,
+    whereText,
+    type Origin,
+    type Res,
+    type ResourceForm,
+    type SetupState,
+  } from "./boardSetup";
+
+  let {
+    initial,
+    boardName,
+    baseName,
+    takenIds,
+    onSave,
+    onSaveAsNew,
+    onClose,
+  }: {
+    /** The board's resources when the dialog opened. */
+    initial: SetupState;
+    /** The board's name, for the title. */
+    boardName: string;
+    /** The supported board's name (null for a board of the project's own). */
+    baseName: string | null;
+    /** Board IDs in use (supported and project boards), for Save as New Board. */
+    takenIds: string[];
+    /** Saves the board's file; rejects with a message for people. */
+    onSave: (s: SetupState) => Promise<void>;
+    /** Saves as a new board of the project; rejects with a message for people. */
+    onSaveAsNew: (s: SetupState, id: string, name: string) => Promise<void>;
+    onClose: () => void;
+  } = $props();
+
+  const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
+
+  let s = $state<SetupState>(untrack(() => copy(initial)));
+  /** The resource being edited: its name before (null for a new one) and the form. */
+  let editing = $state<{ oldName: string | null; form: ResourceForm; before: Res | null } | null>(null);
+  /** Save as New Board's ID and name, while it's asked. */
+  let saveAs = $state<{ id: string; name: string } | null>(null);
+  let busy = $state(false);
+  let error = $state<string | null>(null);
+
+  const fileName = $derived(`boards/${s.boardId}.json`);
+  const names = $derived(Object.keys(s.working));
+  const conns = $derived(connectors(s.working));
+  const users = $derived(pinUsers(s.working));
+  const changed = $derived(JSON.stringify(s.working) !== JSON.stringify(initial.working));
+  const differsFromBase = $derived(
+    s.base !== null && names.some((n) => originOf(s, n) !== "base"),
+  );
+
+  const ORIGIN_LABEL: Record<Origin, string> = {
+    base: "",
+    changed: "Changed",
+    added: "Added",
+    hidden: "Hidden",
+    own: "",
+  };
+  const ORIGIN_TITLE: Record<Origin, string> = {
+    base: "",
+    changed: "Changed in this project",
+    added: "Added in this project",
+    hidden: "Hidden in this project: designs can't use it",
+    own: "",
+  };
+
+  const typeLabel = (t: unknown) =>
+    FORM_TYPES.find((x) => x.type === t)?.label ?? (t === "header" ? "Header" : t === "led_matrix" ? "LED matrix" : String(t));
+
+  /** The resource shown in row `name`: a hidden one as the supported board has it. */
+  const rowRes = (name: string): Res => s.working[name] ?? s.baseResources[name] ?? {};
+
+  function pinsText(r: Res): string {
+    if (r.type === "pmod" && Array.isArray(r.pins)) return r.pins.join(", ");
+    if (r.type === "header") return "In the file";
+    return pinsOf(r).join(", ");
+  }
+
+  /** Pins this resource shares with others, for a quiet warning. */
+  function shared(name: string): string[] {
+    const r = s.working[name];
+    if (!r) return [];
+    return [...new Set(pinsOf(r))].filter((p) => (users.get(p) ?? []).length > 1);
+  }
+
+  function startEdit(name: string) {
+    const r = s.working[name];
+    if (!r) return;
+    error = null;
+    editing = { oldName: name, form: formOf(name, r), before: copy(r) };
+  }
+
+  let addType = $state("");
+  function startAdd(type: string) {
+    if (!type) return;
+    error = null;
+    editing = { oldName: null, form: newForm(type, names), before: null };
+    addType = "";
+  }
+
+  const taken = $derived(editing ? names.filter((n) => n !== editing!.oldName) : names);
+  const problem = $derived(editing ? formProblem(editing.form, taken) : null);
+
+  function applyEdit() {
+    if (!editing || problem) return;
+    put(s, editing.oldName, editing.form.name, resourceOf(editing.form, editing.before));
+    editing = null;
+  }
+
+  /** Other resources using `pin`, for the hint under a pin field. */
+  function alsoUsedBy(pin: string): string[] {
+    const p = pin.trim();
+    if (!p) return [];
+    return (users.get(p) ?? []).filter((n) => n !== editing?.oldName);
+  }
+
+  function undoAll() {
+    s.working = copy(s.baseResources);
+  }
+
+  async function save() {
+    busy = true;
+    error = null;
+    try {
+      await onSave($state.snapshot(s));
+    } catch (e) {
+      error = String((e as { message?: string }).message ?? e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const saveAsProblem = $derived.by(() => {
+    if (!saveAs) return null;
+    const id = saveAs.id.trim();
+    if (!id) return "Give the new board an ID.";
+    if (!BOARD_ID.test(id)) return "The ID may have only lowercase letters, digits and -.";
+    if (takenIds.includes(id)) return `There's already a board with the ID ${id}.`;
+    if (!saveAs.name.trim()) return "Give the new board a name.";
+    return null;
+  });
+
+  async function saveAsNew() {
+    if (!saveAs || saveAsProblem) return;
+    busy = true;
+    error = null;
+    try {
+      await onSaveAsNew($state.snapshot(s), saveAs.id.trim(), saveAs.name.trim());
+    } catch (e) {
+      error = String((e as { message?: string }).message ?? e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (editing) editing = null;
+    else if (saveAs) saveAs = null;
+    else onClose();
+  }
+</script>
+
+<svelte:window onkeydowncapture={onKey} />
+
+<div class="overlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="board-setup-title">
+    <header>
+      <h2 id="board-setup-title">Board Setup: {boardName}</h2>
+      <p class="lead">
+        {#if baseName}
+          Built on <strong>{baseName}</strong>. Your changes are saved in this project, in
+          <code>{fileName}</code>; the rest follows the supported board.
+        {:else}
+          A board of this project's own, saved in <code>{fileName}</code>.
+        {/if}
+      </p>
+    </header>
+
+    {#if editing}
+      {@const f = editing.form}
+      <div class="body form">
+        <h3>{editing.oldName === null ? `New ${typeLabel(f.type)}` : `Edit ${editing.oldName}`}</h3>
+        <label class="row"
+          ><span>Port name</span><input
+            bind:value={editing.form.name}
+            spellcheck="false"
+            autocomplete="off"
+            use:focusOnMount
+            title="The name designs use for it, a Verilog identifier"
+          /></label
+        >
+        <div class="row"><span>Type</span><span>{typeLabel(f.type)}</span></div>
+
+        {#snippet pinInput(get: () => string, set: (v: string) => void, label: string)}
+          <div class="row">
+            <span>{label}</span>
+            <span class="pin">
+              <input value={get()} oninput={(e) => set(e.currentTarget.value)} spellcheck="false" autocomplete="off" />
+              {#if conns.length}
+                <select
+                  aria-label={`${label}: a connector position`}
+                  title="Pick a connector position instead of the FPGA pin"
+                  value=""
+                  onchange={(e) => {
+                    if (e.currentTarget.value) set(e.currentTarget.value);
+                    e.currentTarget.value = "";
+                  }}
+                >
+                  <option value="">On a connector…</option>
+                  {#each conns as c (c.name)}
+                    <optgroup label={c.name}>
+                      {#each c.pins as cp (cp.position)}
+                        <option value={cp.pin}>{c.name} pin {cp.position} ({cp.pin})</option>
+                      {/each}
+                    </optgroup>
+                  {/each}
+                </select>
+              {/if}
+            </span>
+            {#if alsoUsedBy(get()).length}
+              <span class="hint">Also used by {alsoUsedBy(get()).join(", ")}</span>
+            {/if}
+          </div>
+        {/snippet}
+
+        {#each pinFields(f.type) as pf (pf.key)}
+          {@render pinInput(
+            () => f.pin[pf.key] ?? "",
+            (v) => (f.pin[pf.key] = v),
+            pf.required ? pf.label : `${pf.label} (optional)`,
+          )}
+        {/each}
+        {#if hasPinList(f.type)}
+          {#each f.pins as _, i (i)}
+            {@render pinInput(
+              () => f.pins[i],
+              (v) => (f.pins[i] = v),
+              f.type === "pmod" ? `Position ${["1", "2", "3", "4", "7", "8", "9", "10"][i]}` : `Pin ${i + 1}`,
+            )}
+          {/each}
+          {#if f.type !== "pmod"}
+            <div class="row">
+              <span></span>
+              <span>
+                <button class="small" onclick={() => f.pins.push("")}>Add a Pin</button>
+                {#if f.pins.length > 1}
+                  <button class="small" onclick={() => f.pins.pop()}>Remove the Last Pin</button>
+                {/if}
+              </span>
+            </div>
+          {/if}
+        {/if}
+        {#if f.type === "clock"}
+          <label class="row"><span>Frequency (MHz)</span><input bind:value={editing.form.mhz} inputmode="decimal" /></label>
+        {/if}
+        {#if hasActive(f.type)}
+          <label class="row"
+            ><span>Active</span><select bind:value={editing.form.active}>
+              <option value="">Not given</option>
+              <option value="high">High (1 turns it on)</option>
+              <option value="low">Low (0 turns it on)</option>
+            </select></label
+          >
+        {/if}
+        <label class="row"
+          ><span>I/O standard</span><select bind:value={editing.form.ioStandard}>
+            <option value="">Not given</option>
+            {#each IO_STANDARDS as io (io)}<option value={io}>{io}</option>{/each}
+          </select></label
+        >
+        <label class="row"><span>Notes</span><input bind:value={editing.form.userNotes} /></label>
+        {#if problem}<p class="problem" role="status">{problem}</p>{/if}
+      </div>
+      <footer>
+        <span class="spacer"></span>
+        <button onclick={() => (editing = null)}>Cancel</button>
+        <button class="primary" disabled={!!problem} onclick={applyEdit}>OK</button>
+      </footer>
+    {:else if saveAs}
+      <div class="body form">
+        <h3>Save as New Board</h3>
+        <p class="muted">
+          A new board of this project, with these resources{s.base ? `, built on ${baseName}` : ""}. Its file is
+          <code>boards/{saveAs.id.trim() || "<id>"}.json</code>, and the project switches to it.
+        </p>
+        <label class="row"
+          ><span>Board ID</span><input
+            bind:value={saveAs.id}
+            spellcheck="false"
+            autocomplete="off"
+            use:focusOnMount
+            title="Lowercase letters, digits and -"
+          /></label
+        >
+        <label class="row"><span>Name</span><input bind:value={saveAs.name} /></label>
+        {#if saveAsProblem}<p class="problem" role="status">{saveAsProblem}</p>{/if}
+        {#if error}<p class="problem" role="alert">{error}</p>{/if}
+      </div>
+      <footer>
+        <span class="spacer"></span>
+        <button onclick={() => (saveAs = null)} disabled={busy}>Cancel</button>
+        <button class="primary" disabled={!!saveAsProblem || busy} onclick={saveAsNew}>Save</button>
+      </footer>
+    {:else}
+      <div class="body">
+        <table class="resources">
+          <thead
+            ><tr><th>Port</th><th>Type</th><th>Pins</th><th>Where</th><th></th><th class="actions"></th></tr></thead
+          >
+          <tbody>
+            {#each names as name (name)}
+              {@const origin = originOf(s, name)}
+              {@const r = rowRes(name)}
+              {@const fileOnly = FILE_ONLY_TYPES.includes(String(r.type))}
+              <tr class:hidden={origin === "hidden"}>
+                <td><code>{name}</code></td>
+                <td>{typeLabel(r.type)}</td>
+                <td>
+                  {pinsText(r)}
+                  {#if shared(name).length}
+                    <span class="hint" title="Two resources on one pin can't both be used in a design"
+                      >· {shared(name).join(", ")} also used elsewhere</span
+                    >
+                  {/if}
+                </td>
+                <td class="muted">{whereText(r, conns)}</td>
+                <td>
+                  {#if ORIGIN_LABEL[origin]}<span class="origin {origin}" title={ORIGIN_TITLE[origin]}
+                      >{ORIGIN_LABEL[origin]}</span
+                    >{/if}
+                </td>
+                <td class="actions">
+                  {#if origin === "hidden"}
+                    <button class="small" onclick={() => show(s, name)}>Show</button>
+                  {:else}
+                    <button
+                      class="small"
+                      disabled={fileOnly}
+                      title={fileOnly ? `Edited in ${fileName}` : `Change ${name}`}
+                      onclick={() => startEdit(name)}>Edit</button
+                    >
+                    {#if origin === "changed"}
+                      <button class="small" title="Back as the supported board has it" onclick={() => undo(s, name)}
+                        >Undo</button
+                      >
+                    {/if}
+                    {#if origin === "base" || origin === "changed"}
+                      <button class="small" title="Designs on this board can't use it" onclick={() => hide(s, name)}
+                        >Hide</button
+                      >
+                    {:else}
+                      <button class="small" onclick={() => remove(s, name)}>Remove</button>
+                    {/if}
+                  {/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        {#if names.length === 0}<p class="muted">No resources yet.</p>{/if}
+        <div class="add">
+          <select aria-label="Add a resource" bind:value={addType} onchange={() => startAdd(addType)}>
+            <option value="">Add a Resource…</option>
+            {#each FORM_TYPES as t (t.type)}<option value={t.type}>{t.label}</option>{/each}
+          </select>
+          <span class="muted">Headers and LED matrices are edited in the file.</span>
+        </div>
+        {#if error}<p class="problem" role="alert">{error}</p>{/if}
+      </div>
+      <footer>
+        {#if s.base !== null}
+          <button
+            disabled={!differsFromBase || busy}
+            title={`Back to ${baseName} as it's supported, without this project's changes`}
+            onclick={undoAll}>Undo All Changes</button
+          >
+        {/if}
+        <button disabled={busy} onclick={() => (saveAs = { id: "", name: "" })}>Save as New Board…</button>
+        <span class="spacer"></span>
+        <button onclick={onClose} disabled={busy}>Cancel</button>
+        <button class="primary" disabled={!changed || busy} onclick={save}>Save</button>
+      </footer>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(860px, 100%);
+    max-height: min(680px, 100%);
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+    font-size: 13px;
+  }
+  header {
+    padding: 16px 20px 6px;
+  }
+  h2 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .lead {
+    margin: 0;
+    color: var(--muted);
+  }
+  .body {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 20px;
+  }
+  .resources {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .resources th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding: 4px 6px;
+  }
+  .resources td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr.hidden td:not(.actions) {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+  .actions {
+    white-space: nowrap;
+    text-align: right;
+  }
+  .origin {
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    background: var(--banner-bg);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .origin.hidden {
+    color: var(--muted);
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .problem {
+    color: #c62828;
+    margin: 8px 0 0;
+  }
+  .add {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0 4px;
+  }
+  .form .row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    align-items: center;
+    gap: 2px 10px;
+    margin: 6px 0;
+  }
+  .form .row .hint {
+    grid-column: 2;
+  }
+  .pin {
+    display: flex;
+    gap: 6px;
+  }
+  .pin input {
+    width: 120px;
+  }
+  input,
+  select {
+    font: inherit;
+    padding: 3px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  footer {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .spacer {
+    flex: 1;
+  }
+  button {
+    padding: 5px 14px;
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  button.small {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  code {
+    font-size: 12px;
+  }
+</style>

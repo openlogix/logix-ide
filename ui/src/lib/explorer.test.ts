@@ -147,12 +147,12 @@ describe("detailsOf", () => {
     const ice = text(detailsOf(model, { kind: "board", id: "icebreaker" }))!;
     expect(ice.sections[1]).toBe("Every design must: Drive flash_cs (16) high");
     expect(ice.sections[2]).toBe("Resources: Not described yet.");
-    expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.facts).toContain("From: This project's boards folder");
+    expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.facts).toContain("From: This project's boards folder: boards/mine.json");
     // AI hints after the resources, only for boards that have some.
     expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.sections).toContain("AI hints: A board hint.");
     // Marked as the project's own, in the lists, the details and the links.
     expect(detailsOf(model, { kind: "board", id: "mine" })!.kindLabel).toBe("Custom board");
-    expect(listGroups(model, "board", "mine")[0].items[0].custom).toBe(true);
+    expect(listGroups(model, "board", "mine")[0].items[0].custom).toBe("From this project's boards folder");
     const links = detailsOf(model, { kind: "fpga", id: "ice40up5k-sg48" })!.sections[0];
     expect(links.kind === "links" && links.links.map((l) => [l.label, !!l.custom])).toEqual([
       ["iCEBreaker", false],
@@ -189,6 +189,19 @@ describe("resources", () => {
       ["odd", "newtype", "", ""],
     ]);
     expect(resourceRows({})).toEqual([]);
+  });
+
+  it("marks what a project changed on a supported board, hidden ones last", () => {
+    const rows = resourceRows({
+      resources: { clk: { type_label: "Clock" }, uart: { type_label: "UART" } },
+      resourceOrigins: { clk: "base", uart: "added" },
+      hiddenResources: { led: { type_label: "LEDs" } },
+    });
+    expect(rows.map((r) => [r.name, r.origin])).toEqual([
+      ["clk", undefined],
+      ["uart", "added"],
+      ["led", "hidden"],
+    ]);
   });
 
   it("lists AI hints, the board's own first, then each resource's in the engine's order", () => {

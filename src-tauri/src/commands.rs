@@ -584,6 +584,27 @@ pub fn custom_boards_stamp(folder: Option<String>) -> Option<String> {
     project::custom_boards_stamp(Path::new(&folder?))
 }
 
+/// Writes the project's board file `boards/<id>.json` from Board Setup
+/// (`project::save_board_file`): `fields` sets or, with `null`, removes its
+/// top-level fields; the file starts from board `from`'s when given (Save as
+/// New Board), and `new_board` refuses an existing file.
+#[tauri::command]
+pub fn save_board_file(
+    folder: String,
+    id: String,
+    from: Option<String>,
+    fields: serde_json::Map<String, serde_json::Value>,
+    new_board: bool,
+) -> Result<project::BoardFileSaved, UserError> {
+    Ok(project::save_board_file(
+        Path::new(&folder),
+        &id,
+        from.as_deref(),
+        &fields,
+        new_board,
+    )?)
+}
+
 /// The project's own boards from its `custom-boards.json` (in `folder`),
 /// as Logix Engine reads them, for the board list, or the problems the
 /// engine found in it.

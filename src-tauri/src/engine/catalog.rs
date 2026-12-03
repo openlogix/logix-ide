@@ -42,6 +42,17 @@ pub struct Board {
     /// One of the project's own boards (`custom-boards.json`), rather than
     /// a catalog board.
     pub custom: bool,
+    /// The supported board a project's board is built on (its file's
+    /// `base`): the file holds only what differs. `None` for a catalog
+    /// board, or a custom board described whole.
+    pub base: Option<String>,
+    /// Where each resource of a board built on another comes from, by
+    /// name: "base", "changed" or "added", as the engine gives it. Empty
+    /// for other boards.
+    pub resource_origins: serde_json::Map<String, Value>,
+    /// The base's resources the project's board hides (`null` in its
+    /// file), by name, as the engine describes them. Empty when none.
+    pub hidden_resources: serde_json::Map<String, Value>,
     /// The board's FPGA, for the Board Explorer and the board picker's
     /// hints and search. `None` when the engine doesn't describe it.
     pub fpga: Option<Fpga>,
@@ -436,6 +447,15 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                 dimensions,
                 configurations,
                 custom: b["custom"].as_bool().unwrap_or(false),
+                base: b["base"].as_str().map(String::from),
+                resource_origins: b["resource_origins"]
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+                hidden_resources: b["hidden_resources"]
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
                 fpga,
                 resources: b["resources"].as_object().cloned().unwrap_or_default(),
                 requires: b["requires"].as_array().cloned().unwrap_or_default(),
@@ -492,6 +512,26 @@ mod tests {
         assert!(boards[1].resources.is_empty() && boards[1].requires.is_empty());
         assert_eq!(boards[0].ai_hints, ["A hint."]);
         assert!(boards[1].ai_hints.is_empty());
+        assert_eq!(boards[0].base, None);
+        assert!(boards[0].resource_origins.is_empty() && boards[0].hidden_resources.is_empty());
+    }
+
+    #[test]
+    fn parses_a_board_built_on_another() {
+        let catalog = json!({
+            "boards": {
+                "my-sugar": {"name": "My Sugar", "fpga_id": "f", "custom": true, "base": "sugar",
+                    "resources": {"led": {"type": "leds", "pins": ["1"]}},
+                    "resource_origins": {"led": "changed"},
+                    "hidden_resources": {"btn": {"type": "buttons", "pins": ["2"]}}}
+            },
+            "fpgas": {"f": {"family": "ice40"}}
+        });
+        let b = &parse_boards(&catalog).unwrap()[0];
+        assert!(b.custom);
+        assert_eq!(b.base.as_deref(), Some("sugar"));
+        assert_eq!(b.resource_origins["led"], "changed");
+        assert_eq!(b.hidden_resources["btn"]["type"], "buttons");
     }
 
     #[test]

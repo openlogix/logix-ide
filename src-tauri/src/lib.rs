@@ -225,6 +225,7 @@ pub fn run() {
             commands::get_fpga_families,
             commands::project_boards,
             commands::custom_boards_stamp,
+            commands::save_board_file,
             commands::get_examples,
             commands::open_example,
             commands::open_bare_minimum,

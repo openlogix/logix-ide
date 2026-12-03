@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import type { Board } from "./backend";
+import {
+  connectors,
+  fieldsToSave,
+  formOf,
+  formProblem,
+  hide,
+  initialState,
+  mergePatchDiff,
+  newForm,
+  originOf,
+  pinUsers,
+  put,
+  remove,
+  resourceOf,
+  show,
+  stripResource,
+  undo,
+  whereText,
+} from "./boardSetup";
+
+const board = (id: string, extra: Partial<Board> = {}): Board => ({
+  id,
+  description: id,
+  family: "ice40",
+  familyLabel: "Lattice iCE40",
+  familyOrder: 0,
+  pinExtension: "pcf",
+  pinComment: "#",
+  dimensions: [],
+  configurations: [],
+  custom: false,
+  fpga: null,
+  ...extra,
+});
+
+const words = { type_label: "x", pins_text: "x", notes_text: "x" };
+const base = board("icesugar", {
+  resources: {
+    clk: { type: "clock", pin: "35", mhz: 12, ...words },
+    led: { type: "leds", pins: ["39", "40"], active: "low", source: { kind: "schematic" }, ...words },
+    pmod2: { type: "pmod", pins: ["46", "44", "42", "37", "36", "38", "43", "45"], ...words },
+  },
+});
+
+describe("mergePatchDiff", () => {
+  it("is undefined for equal values", () => {
+    expect(mergePatchDiff({ a: [1, 2], b: { c: 1 } }, { b: { c: 1 }, a: [1, 2] })).toBeUndefined();
+  });
+  it("gives changed and removed keys, arrays whole", () => {
+    expect(mergePatchDiff({ a: 1, b: [1, 2], c: 3 }, { a: 2, b: [1, 2, 3] })).toEqual({ a: 2, b: [1, 2, 3], c: null });
+  });
+});
+
+describe("stripResource", () => {
+  it("drops the engine's words, and drive requirements' text only", () => {
+    const r = {
+      type: "leds",
+      pins: ["1"],
+      ...words,
+      requires: [
+        { type: "drive", name: "en", pins: ["2"], level: "high", text: "Drive en" },
+        { type: "setup", text: "Close J1" },
+      ],
+    };
+    expect(stripResource(r)).toEqual({
+      type: "leds",
+      pins: ["1"],
+      requires: [
+        { type: "drive", name: "en", pins: ["2"], level: "high" },
+        { type: "setup", text: "Close J1" },
+      ],
+    });
+  });
+});
+
+describe("a supported board's setup", () => {
+  it("starts unchanged and saves an empty patch", () => {
+    const s = initialState(base, [base])!;
+    expect(s.base).toBe("icesugar");
+    expect(originOf(s, "clk")).toBe("base");
+    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: {} });
+  });
+
+  it("hides, changes and adds resources as a merge patch", () => {
+    const s = initialState(base, [base])!;
+    hide(s, "clk");
+    put(s, "led", "led", { ...s.working.led!, pins: ["39"] });
+    put(s, null, "uart", { type: "uart", tx: "46", rx: "44", source: { kind: "user" } });
+    expect(originOf(s, "clk")).toBe("hidden");
+    expect(originOf(s, "led")).toBe("changed");
+    expect(originOf(s, "uart")).toBe("added");
+    expect(fieldsToSave(s)).toEqual({
+      base: "icesugar",
+      resources: { clk: null, led: { pins: ["39"] }, uart: { type: "uart", tx: "46", rx: "44", source: { kind: "user" } } },
+    });
+    show(s, "clk");
+    undo(s, "led");
+    remove(s, "uart");
+    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: {} });
+  });
+
+  it("renames a base resource as hidden plus added", () => {
+    const s = initialState(base, [base])!;
+    put(s, "clk", "clk12", { ...s.working.clk! });
+    expect(Object.keys(s.working)).toEqual(["clk", "clk12", "led", "pmod2"]);
+    expect(fieldsToSave(s).resources).toEqual({ clk: null, clk12: { type: "clock", pin: "35", mhz: 12 } });
+  });
+
+  it("starts a project board built on it from its file's changes", () => {
+    const custom = board("icesugar", {
+      custom: true,
+      base: "icesugar",
+      resources: { led: { type: "leds", pins: ["39"], active: "low", source: { kind: "schematic" } }, pmod2: base.resources!.pmod2 },
+      hiddenResources: { clk: base.resources!.clk },
+    });
+    const s = initialState(custom, [base])!;
+    expect(originOf(s, "clk")).toBe("hidden");
+    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: { clk: null, led: { pins: ["39"] } } });
+  });
+
+  it("is null when the supported board isn't there", () => {
+    expect(initialState(board("x", { custom: true, base: "gone" }), [base])).toBeNull();
+  });
+});
+
+describe("a board of the project's own", () => {
+  it("saves its resources in full", () => {
+    const own = board("mine", { custom: true, resources: { clk: { type: "clock", pin: "1", mhz: 10, ...words } } });
+    const s = initialState(own, [base])!;
+    expect(originOf(s, "clk")).toBe("own");
+    put(s, null, "led", { type: "leds", pins: ["2"] });
+    expect(fieldsToSave(s)).toEqual({ resources: { clk: { type: "clock", pin: "1", mhz: 10 }, led: { type: "leds", pins: ["2"] } } });
+  });
+});
+
+describe("pins and connectors", () => {
+  it("finds PMOD positions, pin users and where a resource is", () => {
+    const s = initialState(base, [base])!;
+    const conns = connectors(s.working);
+    expect(conns[0].pins.slice(3, 5)).toEqual([
+      { position: "4", pin: "37" },
+      { position: "7", pin: "36" },
+    ]);
+    put(s, null, "uart", { type: "uart", tx: "46", rx: "44" });
+    expect(whereText(s.working.uart!, conns)).toBe("pmod2, pins 1 and 2");
+    expect(whereText(s.working.clk!, conns)).toBe("");
+    put(s, null, "btn", { type: "buttons", pins: ["46"] });
+    expect(pinUsers(s.working).get("46")).toEqual(["uart", "btn"]);
+  });
+
+  it("reads header positions wired to pins", () => {
+    const conns = connectors({ j1: { type: "header", positions: { "1": { pin: "A1" }, "2": { power: "GND" } } } });
+    expect(conns).toEqual([{ name: "j1", pins: [{ position: "1", pin: "A1" }] }]);
+  });
+});
+
+describe("the resource form", () => {
+  it("round-trips a resource, keeping its source when nothing changed", () => {
+    const r = stripResource(base.resources!.led);
+    expect(resourceOf(formOf("led", r), r)).toEqual(r);
+  });
+
+  it("marks changed facts as the user's", () => {
+    const r = stripResource(base.resources!.led);
+    const f = formOf("led", r);
+    f.pins = ["39"];
+    expect(resourceOf(f, r)).toEqual({ type: "leds", pins: ["39"], active: "low", source: { kind: "user" } });
+  });
+
+  it("builds a new UART and checks the form", () => {
+    const f = newForm("uart", ["uart"]);
+    expect(f.name).toBe("uart2");
+    expect(formProblem(f, [])).toMatch(/TX/);
+    f.pin = { tx: "46", rx: "44" };
+    expect(formProblem(f, ["uart2"])).toMatch(/already/);
+    expect(formProblem(f, [])).toBeNull();
+    expect(resourceOf(f, null)).toEqual({ type: "uart", tx: "46", rx: "44", source: { kind: "user" } });
+    f.name = "2bad";
+    expect(formProblem(f, [])).toMatch(/identifier/);
+  });
+
+  it("needs a clock's frequency and a PMOD's 8 pins", () => {
+    const c = newForm("clock", []);
+    c.pin = { pin: "35" };
+    expect(formProblem(c, [])).toMatch(/MHz/);
+    c.mhz = "12";
+    expect(resourceOf(c, null)).toEqual({ type: "clock", pin: "35", mhz: 12, source: { kind: "user" } });
+    const p = newForm("pmod", []);
+    p.pins[0] = "1";
+    expect(formProblem(p, [])).toMatch(/8 positions/);
+  });
+});

@@ -45,6 +45,9 @@ pub const SERIAL_MONITOR: &str = "serial-monitor";
 /// Tools > Board Explorer…: the FPGA families, FPGAs, boards and examples
 /// Logix IDE knows, and how they relate, opened at the toolbar's board.
 pub const BOARD_EXPLORER: &str = "board-explorer";
+/// Project > Board Setup…: add, change or hide the project's board's
+/// resources, saved as a patch in the project's boards folder.
+pub const BOARD_SETUP: &str = "board-setup";
 pub const SETTINGS: &str = "settings";
 pub const GO_TO_DEFINITION: &str = "go-to-definition";
 /// Edit > Go to File…: the list of the project's files, recent ones first
@@ -118,6 +121,7 @@ pub const NEEDS_PROJECT: &[&str] = &[
     SIMULATE_THIS_TEST,
     SHOW_MODULE_DIAGRAM,
     BUILD_REPORT,
+    BOARD_SETUP,
     STOP,
     SHOW_FOLDER,
     COPY_PATH,
@@ -418,6 +422,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .build(app)?,
         )
         .separator()
+        .item(&item(BOARD_SETUP, "Board Setup…", NO_KEY)?)
+        .separator()
         .item(&item(STOP, "Stop", NO_KEY)?)
         .separator()
         // As in the Arduino IDE (Sketch > Show Sketch Folder).
@@ -549,7 +555,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
         | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
         | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER
-        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
+        | BOARD_SETUP | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }

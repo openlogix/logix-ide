@@ -22,10 +22,44 @@ never FPGAs.
   [board format](https://www.openlogix.org/logix-catalog/model/). So you can
   start from a supported board's file, and a board you describe can be added
   to the supported boards for everyone, as it is.
-- You write the files with any text editor, such as VS Code. Logix IDE reads
-  them but never edits them.
+- You write the files with any text editor, such as VS Code, or let
+  Logix IDE's **Board Setup** write them for you (below).
 - They're part of the project: anyone who opens the project, on any
   computer, gets the same boards.
+
+## Board Setup: change the board's resources
+
+The board's resources are what it wires to the FPGA's pins: its clocks,
+LEDs, buttons, serial port and connectors. To change them for the project's
+board, such as a UART on a PMOD connector or a button you wired yourself,
+open **Project > Board Setup…**, or the **Board Setup…** link in the Board
+Explorer's resources. Save the project first: the changes go in its
+**boards** folder.
+
+- **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
+  UART, a PMOD connector or other pins. Give each pin as the FPGA's pin, or
+  pick a position on one of the board's connectors.
+- **Edit** changes a resource, **Hide** hides one of the supported board's
+  resources (designs then can't use it), and **Undo** puts it back as the
+  supported board has it.
+- Two resources on the same pin are marked: a design can't use both.
+- **Save** keeps the changes, **Undo All Changes** goes back to the
+  supported board.
+
+On a supported board, Board Setup saves only your changes, in
+**boards/&lt;board ID&gt;.json**, such as **boards/icesugar-1-5.json**: the
+board stays the supported one, with your changes on top, and gets the
+supported board's fixes and updates. In the board list and the Board
+Explorer it's marked as customized, and the Board Explorer marks each
+resource **Changed**, **Added** or **Hidden**. Undoing every change deletes
+the file.
+
+**Save as New Board…** saves the board with your changes as a new board of
+the project's own, with its own ID and name, such as `my-upduino`, and makes
+it the project's board. It's listed under **Custom boards**, and the Board Explorer says which supported
+board it's built on.
+
+Headers and LED matrices are edited in the file.
 
 ## Add a custom board, step by step
 
@@ -209,10 +243,37 @@ Common mistakes:
 - Upload doesn't find the board: check its USB IDs, and the variant's
   `connection`.
 
+## Built on a supported board
+
+A board's file can start from a supported board and give only what's
+different: `base` names the supported board, and the rest of the file
+changes it. That's the file Board Setup writes. For example, this board is
+the UPduino v3.1 with a UART added and its clock hidden:
+
+```json
+{
+  "$schema": "https://www.openlogix.org/schemas/logix-board-v1.json",
+  "base": "upduino31",
+  "name": "My UPduino",
+  "resources": {
+    "uart": {"type": "uart", "tx": "38", "rx": "42"},
+    "sys_clk": null
+  }
+}
+```
+
+- A field you give replaces the supported board's; in `resources`, a
+  resource you give is added, or changes only the fields you give.
+- `null` removes it: a hidden resource.
+- Everything you leave out, such as the FPGA and how to program the board,
+  is the supported board's, and follows its updates.
+
 ## Replace a supported board
 
 A custom board with the same ID as a supported board replaces it in this
-project, such as to program it another way. Copy the supported board's
+project, such as to program it another way. With `base` naming the same
+board, the file changes only what you give (Board Setup writes it so).
+Without `base`, it's a whole board of its own: copy the supported board's
 file to **boards/** with its name unchanged, and edit it.
 
 ## Share it with everyone

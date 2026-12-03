@@ -7,6 +7,7 @@
 // engine's catalog and the examples.
 
 import type { Board, Example, FpgaFamily } from "./backend";
+import { customNote } from "./boards";
 import { summary as variantLabel } from "./variants";
 
 export type Kind = "family" | "fpga" | "board" | "example";
@@ -95,8 +96,8 @@ export interface ListItem {
   label: string;
   hint: string;
   family: string;
-  /** One of the project's own boards (boards folder). */
-  custom?: boolean;
+  /** One of the project's boards (boards folder): its mark's tooltip (`customNote`). */
+  custom?: string;
 }
 
 /** A list's group: a family's items (families are one group, `label` null). */
@@ -171,7 +172,7 @@ function allItems(m: Model, kind: Kind): ListItem[] {
         .sort(byName);
     case "board":
       return [...m.boards.values()]
-        .map((b) => ({ ...item(b.id, b.description, b.fpga?.partNumber ?? ""), custom: b.custom }))
+        .map((b) => ({ ...item(b.id, b.description, b.fpga?.partNumber ?? ""), custom: customNote(b) ?? undefined }))
         .sort(byName);
     case "example":
       return [...m.examples.values()]
@@ -237,15 +238,17 @@ export interface ResourceRow {
   type: string;
   pins: string;
   notes: string;
+  /** For a board built on a supported board: what this project did to it. */
+  origin?: "changed" | "added" | "hidden";
 }
 
 /** A section of the details: links, lines of text, or the resources. */
-/** A link in the details: the item, its name, a hint, and whether it's a custom board. */
+/** A link in the details: the item, its name, a hint, and a project board's mark tooltip. */
 export interface Link {
   ref: Ref;
   label: string;
   hint: string;
-  custom?: boolean;
+  custom?: string;
 }
 
 export type Section =
@@ -266,7 +269,7 @@ const KIND_LABEL: Record<Kind, string> = { family: "FPGA family", fpga: "FPGA", 
 function boardLinks(m: Model, boards: Board[]): Link[] {
   return [...boards]
     .sort((a, b) => caseless(a.description, b.description))
-    .map((b) => ({ ref: { kind: "board", id: b.id }, label: b.description, hint: "", custom: b.custom }));
+    .map((b) => ({ ref: { kind: "board", id: b.id }, label: b.description, hint: "", custom: customNote(b) ?? undefined }));
 }
 
 function exampleLinks(m: Model, examples: Example[], withBoard: boolean): Link[] {
@@ -344,7 +347,8 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
     case "board": {
       const b = m.boards.get(ref.id);
       if (!b) return null;
-      if (b.custom) base.kindLabel = "Custom board";
+      if (b.custom) base.kindLabel = b.base === b.id ? "Customized board" : "Custom board";
+      const builtOn = b.base ? m.boards.get(b.base) : undefined;
       const same = b.fpga ? (m.boardsOfFpga.get(b.fpga.id) ?? []).filter((x) => x.id !== b.id) : [];
       return {
         ...base,
@@ -356,7 +360,10 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
           ...(b.fpga?.size ? [{ label: "Size", value: b.fpga.size }] : []),
           ...(b.pinExtension ? [{ label: "Pin file", value: `.${b.pinExtension}` }] : []),
           { label: "Board ID", value: b.id, code: true },
-          ...(b.custom ? [{ label: "From", value: "This project's boards folder" }] : []),
+          ...(b.base && b.base !== b.id
+            ? [{ label: "Built on", value: builtOn?.description ?? b.base, ...(builtOn ? { link: { kind: "board" as const, id: b.base } } : {}) }]
+            : []),
+          ...(b.custom ? [{ label: "From", value: `This project's boards folder: boards/${b.id}.json` }] : []),
         ],
         sections: [
           {
@@ -417,11 +424,21 @@ export function aiHintLines(b: Pick<Board, "aiHints" | "resources">): string[] {
  * a UART's TX and RX (`pins_text`), and the notes: frequency, active level,
  * I/O standard, requirements and notes (`notes_text`).
  */
-export function resourceRows(b: Pick<Board, "resources">): ResourceRow[] {
-  return Object.entries(b.resources ?? {}).map(([name, r]) => ({
+export function resourceRows(b: Pick<Board, "resources" | "resourceOrigins" | "hiddenResources">): ResourceRow[] {
+  const row = (name: string, r: Record<string, unknown>, origin: ResourceRow["origin"]): ResourceRow => ({
     name,
     type: str(r.type_label ?? r.type),
     pins: str(r.pins_text),
     notes: str(r.notes_text),
-  }));
+    ...(origin ? { origin } : {}),
+  });
+  const originOf = (name: string): ResourceRow["origin"] => {
+    const o = b.resourceOrigins?.[name];
+    return o === "changed" || o === "added" ? o : undefined;
+  };
+  return [
+    ...Object.entries(b.resources ?? {}).map(([name, r]) => row(name, r, originOf(name))),
+    // Hidden ones last: designs can't use them.
+    ...Object.entries(b.hiddenResources ?? {}).map(([name, r]) => row(name, r, "hidden")),
+  ];
 }

@@ -1648,6 +1648,117 @@ test("a project's boards folder, edited outside Logix IDE, adds its own boards",
   await expect(page.getByRole("option", { name: "My UPduino", exact: true })).toHaveCount(0);
 });
 
+test("Board Setup customizes the project's board, saving its changes in the boards folder", async ({ page }) => {
+  type Fake = {
+    customBoardsOnDisk: Record<string, Record<string, string>>;
+    boardFileSaves: { id: string; fields: Record<string, unknown>; newBoard: boolean }[];
+  };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  const folder = "/Users/you/Documents/OpenLogix/IDE/mine";
+
+  // Not for a project that isn't saved yet.
+  await start(page);
+  await menu(page, "board-setup");
+  await expect(status(page)).toHaveText("Save the project first: Board Setup saves the board in its boards folder.");
+
+  await page.goto(`/?recents=${folder}`);
+  await expect(output(page)).toContainText("Ready.");
+  await page.getByRole("button", { name: /mine/ }).click();
+  await expect(boardButton(page)).toHaveText(/UPduino v3\.1/);
+  await menu(page, "board-setup");
+  const dialog = page.getByRole("dialog", { name: "Board Setup: UPduino v3.1" });
+  await expect(dialog).toContainText("Built on UPduino v3.1.");
+  const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
+  // Nothing changed yet: nothing to save or undo.
+  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Undo All Changes" })).toBeDisabled();
+
+  // Hide the clock, add a UART.
+  await row("sys_clk").getByRole("button", { name: "Hide" }).click();
+  await expect(row("sys_clk").locator(".origin")).toHaveText("Hidden");
+  await dialog.getByLabel("Add a resource").selectOption("uart");
+  await expect(dialog.getByRole("heading", { name: "New UART" })).toBeVisible();
+  const ok = dialog.getByRole("button", { name: "OK", exact: true });
+  await expect(ok).toBeDisabled();
+  await dialog.locator(".row", { hasText: "TX (FPGA output)" }).locator("input").fill("38");
+  await dialog.locator(".row", { hasText: "RX (FPGA input)" }).locator("input").fill("42");
+  await ok.click();
+  await expect(row("uart").locator(".origin")).toHaveText("Added");
+
+  // Saved as a merge patch on the supported board.
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(status(page)).toHaveText("Saved the board's changes in boards/upduino31.json.");
+  const saved = (await fake()).boardFileSaves.at(-1)!;
+  expect(saved).toEqual({
+    id: "upduino31",
+    newBoard: false,
+    fields: expect.objectContaining({
+      base: "upduino31",
+      resources: { sys_clk: null, uart: { type: "uart", tx: "38", rx: "42", source: { kind: "user" } } },
+    }),
+  });
+  // The board stays, with a quiet mark saying it's customized.
+  await expect(boardButton(page)).toHaveText(/UPduino v3\.1/);
+  await expect(boardButton(page).locator(".custom")).toHaveCount(1);
+  await expect(boardButton(page)).toHaveAttribute(
+    "title",
+    "Board: UPduino v3.1\nCustomized in this project: boards/upduino31.json",
+  );
+
+  // The Board Explorer shows what this project changed, and opens Board Setup.
+  await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();
+  const explorer = page.getByRole("dialog", { name: "Board Explorer" });
+  const details = explorer.getByLabel("Details");
+  await expect(details.locator(".kind-label")).toHaveText("Customized board");
+  await expect(details.locator("h3 .custom")).toHaveAttribute("title", "Customized in this project: boards/upduino31.json");
+  await expect(details).toContainText("This project's boards folder: boards/upduino31.json");
+  const xrow = (name: string) => details.locator("table.resources tbody tr", { has: page.locator(`code:text-is("${name}")`) });
+  await expect(xrow("uart").locator(".origin")).toHaveText("Added");
+  await expect(xrow("sys_clk").locator(".origin")).toHaveText("Hidden");
+  await expect(xrow("rgb_led").locator(".origin")).toHaveCount(0);
+  await details.getByRole("button", { name: "Board Setup…" }).click();
+  await expect(explorer).toBeHidden();
+  // It starts from the file's changes.
+  await expect(row("sys_clk").locator(".origin")).toHaveText("Hidden");
+  await expect(row("uart").locator(".origin")).toHaveText("Added");
+
+  // Undo All Changes and Save: the file goes, and the board is the supported one again.
+  await dialog.getByRole("button", { name: "Undo All Changes" }).click();
+  await expect(dialog.locator(".origin")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(status(page)).toContainText("boards/upduino31.json had no changes left, so it was deleted");
+  expect((await fake()).customBoardsOnDisk[folder]?.upduino31).toBeUndefined();
+  await expect(boardButton(page).locator(".custom")).toHaveCount(0);
+
+  // Save as New Board: a board of the project's own, built on it, and the project's board now.
+  await menu(page, "board-setup");
+  await row("rgb_led").getByRole("button", { name: "Hide" }).click();
+  await dialog.getByRole("button", { name: "Save as New Board…" }).click();
+  const save = dialog.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toBeDisabled();
+  await expect(dialog.locator(".problem")).toHaveText("Give the new board an ID.");
+  await dialog.locator(".row", { hasText: "Board ID" }).locator("input").fill("upduino31");
+  await expect(dialog.locator(".problem")).toContainText("There's already a board with the ID");
+  await dialog.locator(".row", { hasText: "Board ID" }).locator("input").fill("my-upduino");
+  await dialog.locator(".row", { hasText: "Name" }).locator("input").fill("My UPduino");
+  await save.click();
+  await expect(dialog).toBeHidden();
+  await expect(status(page)).toHaveText(
+    "Saved My UPduino as a new board in boards/my-upduino.json; it's the project's board now.",
+  );
+  expect((await fake()).boardFileSaves.at(-1)).toEqual({
+    id: "my-upduino",
+    newBoard: true,
+    fields: expect.objectContaining({ base: "upduino31", name: "My UPduino", resources: { rgb_led: null } }),
+  });
+  await expect(boardButton(page)).toHaveText(/My UPduino/);
+  await expect(boardButton(page)).toHaveAttribute("title", "Custom board: My UPduino\nFrom this project's boards folder");
+  await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();
+  await expect(details).toContainText("Built on");
+  await expect(details.getByRole("button", { name: "UPduino v3.1" }).first()).toBeVisible();
+});
+
 test("Simulate runs the open file's testbench, else asks which one and remembers it", async ({ page }) => {
   await start(page);
   type Fake = { lastRun: { task?: string; target?: string | null } | null };
