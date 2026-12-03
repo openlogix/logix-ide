@@ -34,15 +34,6 @@ const UDEV_RULE: &str = "udev-rule";
 /// Upload's outcome action when several devices fit the board.
 pub const SELECT_DEVICE: &str = "select_device";
 
-/// The serial port Debug talks to: the board's UART (the engine's
-/// `serial_port`) of the device programmed.
-fn debug_port(list: &super::DeviceList, id: &str) -> Option<String> {
-    list.devices
-        .iter()
-        .find(|d| d.id == id)
-        .and_then(|d| d.serial_port.clone())
-}
-
 /// Upload's device from the devices that fit the build: the only one, or
 /// else the error to report (as the engine's errors look, with the
 /// engine's `status` message and action: the host picks, the engine words
@@ -459,35 +450,28 @@ where
                 }
             }
             if task == Task::Debug {
-                let port = debug_port(&list, &device);
-                return self.open_debug(port, &device, outcome).await;
+                return self.open_debug(&device, outcome).await;
             }
         }
         Ok(true)
     }
 
     /// Debug, once the board is programmed: opens the engine's debug
-    /// session on the board's UART (the debugger's uplink) and asks for its
-    /// panel's address, which the backend shows in the Debugger window.
-    async fn open_debug(
-        &self,
-        port: Option<String>,
-        device: &str,
-        outcome: &mut TaskOutcome,
-    ) -> Result<bool> {
-        let Some(port) = port else {
-            let message = "Logix Engine can't tell which serial port is the board's UART, so the debugger can't reach it. Check the board's USB cable, then try Debug again.";
-            self.failed(outcome, &json!({"category": "setup", "message": message}));
-            return Ok(true);
-        };
+    /// session on the board's UART (the debugger's uplink), which the
+    /// engine finds from the device, and asks for its panel's address,
+    /// which the backend shows in the Debugger window.
+    async fn open_debug(&self, device: &str, outcome: &mut TaskOutcome) -> Result<bool> {
         let opened = self
             .call(
                 "open_debug",
-                json!({"build_folder": self.build_folder(), "port": port, "device": device}),
+                json!({"build_folder": self.build_folder(), "device": device}),
             )
             .await?;
-        let session = match opened {
-            Ok(v) => v["session"].as_str().unwrap_or_default().to_string(),
+        let (session, port) = match opened {
+            Ok(v) => (
+                v["session"].as_str().unwrap_or_default().to_string(),
+                v["port"].as_str().unwrap_or_default().to_string(),
+            ),
             Err(e) if is_cancelled(&e) => return Ok(false),
             Err(e) => {
                 self.failed(outcome, &e);
