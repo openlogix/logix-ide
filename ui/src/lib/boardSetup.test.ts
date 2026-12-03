@@ -5,10 +5,12 @@ import {
   fieldsToSave,
   formOf,
   formProblem,
+  gridKept,
   hide,
   initialState,
   mergePatchDiff,
   newForm,
+  nextPositionId,
   originOf,
   pinUsers,
   put,
@@ -190,5 +192,61 @@ describe("the resource form", () => {
     const p = newForm("pmod", []);
     p.pins[0] = "1";
     expect(formProblem(p, [])).toMatch(/8 positions/);
+  });
+
+  describe("a header", () => {
+    const j1 = {
+      type: "header",
+      positions: { "1": { pin: "21" }, "2": { power: "GND" }, "3": { net: "SDA" }, "4": { unconnected: true }, "5": { unknown: true } },
+      grid: [["1", "3", "5"], ["2", "4", null]],
+      source: { kind: "schematic" },
+    };
+
+    it("round-trips, keeping its grid and source", () => {
+      const f = formOf("j1", j1);
+      expect(f.positions[1]).toEqual({ id: "2", kind: "power", value: "GND" });
+      expect(f.positions[3]).toEqual({ id: "4", kind: "unconnected", value: "" });
+      expect(resourceOf(f, j1)).toEqual(j1);
+    });
+
+    it("starts new with one position and checks its rows", () => {
+      const f = newForm("header", []);
+      expect(f.positions).toEqual([{ id: "1", kind: "pin", value: "" }]);
+      expect(formProblem(f, [])).toMatch(/FPGA pin/);
+      f.positions[0].value = "21";
+      expect(formProblem(f, [])).toBeNull();
+      f.positions.push({ id: nextPositionId(f.positions), kind: "power", value: "3V3" });
+      expect(f.positions[1].id).toBe("2");
+      expect(formProblem(f, [])).toMatch(/GND, VIN/);
+      f.positions[1] = { id: "1", kind: "power", value: "3.3V" };
+      expect(formProblem(f, [])).toMatch(/twice/);
+      f.positions[1].id = "A 1";
+      expect(formProblem(f, [])).toMatch(/letters, digits/);
+      f.positions[1] = { id: "2", kind: "net", value: " " };
+      expect(formProblem(f, [])).toMatch(/net/);
+      f.positions = [];
+      expect(formProblem(f, [])).toMatch(/at least one/);
+    });
+
+    it("drops its grid when its positions change", () => {
+      const f = formOf("j1", j1);
+      f.positions[0].kind = "unknown";
+      expect(gridKept(j1, f.positions)).toBe(true);
+      f.positions.pop();
+      expect(gridKept(j1, f.positions)).toBe(false);
+      expect(resourceOf(f, j1).grid).toBeUndefined();
+    });
+
+    it("saves a supported board's header changes position by position", () => {
+      const b = board("b", { resources: { j1: { ...j1, ...words } } });
+      const s = initialState(b, [b])!;
+      const f = formOf("j1", s.working.j1!);
+      f.positions[4] = { id: "5", kind: "pin", value: "22" };
+      f.positions.splice(3, 1);
+      put(s, "j1", "j1", resourceOf(f, s.working.j1!));
+      expect(fieldsToSave(s).resources).toEqual({
+        j1: { positions: { "4": null, "5": { pin: "22", unknown: null } }, grid: null, source: { kind: "user" } },
+      });
+    });
   });
 });

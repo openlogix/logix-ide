@@ -1685,6 +1685,21 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await ok.click();
   await expect(row("uart").locator(".origin")).toHaveText("Added");
 
+  // A header: a table of positions, each wired to a pin, power, a net, nothing or unknown.
+  await dialog.getByLabel("Add a resource").selectOption("header");
+  await expect(dialog.getByRole("heading", { name: "New Header" })).toBeVisible();
+  await dialog.getByLabel("Position 1: pin").fill("21");
+  await dialog.getByRole("button", { name: "Add a Position" }).click();
+  await dialog.getByLabel("Position 2: wired to").selectOption("power");
+  await dialog.getByLabel("Position 2: power").fill("3V3");
+  await expect(dialog.locator(".problem")).toHaveText("Position 2: power is GND, VIN or a voltage such as 3.3V.");
+  await dialog.getByLabel("Position 2: power").fill("GND");
+  await ok.click();
+  await expect(row("header").locator(".origin")).toHaveText("Added");
+  await expect(row("header")).toContainText("2 positions: 21");
+  await row("header").getByRole("button", { name: "Remove" }).click();
+  await expect(row("header")).toHaveCount(0);
+
   // Saved as a merge patch on the supported board.
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();

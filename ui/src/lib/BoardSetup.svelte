@@ -17,13 +17,17 @@
     FILE_ONLY_TYPES,
     FORM_TYPES,
     IO_STANDARDS,
+    POSITION_KINDS,
     connectors,
     formOf,
     formProblem,
+    gridKept,
     hasActive,
     hasPinList,
     hide,
+    kindHasValue,
     newForm,
+    nextPositionId,
     originOf,
     pinFields,
     pinUsers,
@@ -99,14 +103,18 @@
   };
 
   const typeLabel = (t: unknown) =>
-    FORM_TYPES.find((x) => x.type === t)?.label ?? (t === "header" ? "Header" : t === "led_matrix" ? "LED matrix" : String(t));
+    FORM_TYPES.find((x) => x.type === t)?.label ?? (t === "led_matrix" ? "LED matrix" : String(t));
 
   /** The resource shown in row `name`: a hidden one as the supported board has it. */
   const rowRes = (name: string): Res => s.working[name] ?? s.baseResources[name] ?? {};
 
   function pinsText(r: Res): string {
     if (r.type === "pmod" && Array.isArray(r.pins)) return r.pins.join(", ");
-    if (r.type === "header") return "In the file";
+    if (r.type === "header") {
+      const n = Object.keys((r.positions as object) ?? {}).length;
+      const pins = connectors({ h: r })[0]?.pins.map((p) => p.pin) ?? [];
+      return `${n} ${n === 1 ? "position" : "positions"}${pins.length ? `: ${pins.join(", ")}` : ""}`;
+    }
     return pinsOf(r).join(", ");
   }
 
@@ -218,7 +226,7 @@
       <div class="body form">
         <h3>{editing.oldName === null ? `New ${typeLabel(f.type)}` : `Edit ${editing.oldName}`}</h3>
         <label class="row"
-          ><span>Port name</span><input
+          ><span>{f.type === "header" || f.type === "pmod" ? "Name" : "Port name"}</span><input
             bind:value={editing.form.name}
             spellcheck="false"
             autocomplete="off"
@@ -285,6 +293,62 @@
                 {/if}
               </span>
             </div>
+          {/if}
+        {/if}
+        {#if f.type === "header"}
+          <div class="row">
+            <span>Positions</span>
+            <span class="muted">Each position's ID, as printed on the board or its schematic, and what it's wired to.</span>
+          </div>
+          {#each f.positions as row, i (i)}
+            <div class="row">
+              <span></span>
+              <span class="position">
+                <input
+                  class="pos-id"
+                  aria-label={`Position ${i + 1}: ID`}
+                  bind:value={row.id}
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+                <select aria-label={`Position ${row.id}: wired to`} bind:value={row.kind}>
+                  {#each POSITION_KINDS as k (k.kind)}<option value={k.kind}>{k.label}</option>{/each}
+                </select>
+                {#if kindHasValue(row.kind)}
+                  <input
+                    aria-label={`Position ${row.id}: ${row.kind}`}
+                    bind:value={row.value}
+                    placeholder={row.kind === "pin" ? "FPGA pin" : row.kind === "power" ? "GND, VIN, 3.3V" : "Net name"}
+                    spellcheck="false"
+                    autocomplete="off"
+                  />
+                {/if}
+                <button
+                  class="small"
+                  title="Remove this position"
+                  aria-label={`Remove position ${row.id}`}
+                  disabled={f.positions.length === 1}
+                  onclick={() => f.positions.splice(i, 1)}>Remove</button
+                >
+              </span>
+              {#if row.kind === "pin" && alsoUsedBy(row.value).length}
+                <span class="hint">Also used by {alsoUsedBy(row.value).join(", ")}</span>
+              {/if}
+            </div>
+          {/each}
+          <div class="row">
+            <span></span>
+            <span>
+              <button class="small" onclick={() => f.positions.push({ id: nextPositionId(f.positions), kind: "pin", value: "" })}
+                >Add a Position</button
+              >
+            </span>
+          </div>
+          {#if editing.before?.grid && !gridKept(editing.before, f.positions)}
+            <p class="muted">
+              The header's layout (its <code>grid</code>) is dropped, since its positions changed. Add it again in the file if
+              you need it.
+            </p>
           {/if}
         {/if}
         {#if f.type === "clock"}
@@ -400,7 +464,7 @@
             <option value="">Add a Resource…</option>
             {#each FORM_TYPES as t (t.type)}<option value={t.type}>{t.label}</option>{/each}
           </select>
-          <span class="muted">Headers and LED matrices are edited in the file.</span>
+          <span class="muted">LED matrices are edited in the file.</span>
         </div>
         {#if error}<p class="problem" role="alert">{error}</p>{/if}
       </div>
@@ -489,6 +553,19 @@
   .actions {
     white-space: nowrap;
     text-align: right;
+  }
+  .position {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .position .pos-id {
+    width: 56px;
+    flex: none;
+  }
+  .position input:not(.pos-id) {
+    flex: 1;
+    min-width: 0;
   }
   .origin {
     padding: 1px 6px;

@@ -59,7 +59,12 @@ the project's own, with its own ID and name, such as `my-upduino`, and makes
 it the project's board. It's listed under **Custom boards**, and the Board Explorer says which supported
 board it's built on.
 
-Headers and LED matrices are edited in the file.
+A header's form lists its positions: each one's ID, as printed on the board
+or its schematic (such as `1` or `A3`), and what it's wired to: an FPGA pin,
+power (`GND`, `VIN` or a voltage such as `3.3V`), a net named on the
+schematic, nothing (**Unconnected**) or **Unknown**. A header's layout (its
+`grid`) and LED matrices are edited in the file; changing a header's
+positions drops its layout.
 
 ## Add a custom board, step by step
 

@@ -6,7 +6,8 @@
  * A board built on a supported board (`base`) is saved as a JSON Merge
  * Patch (RFC 7386) of it: `null` hides a resource of the base, an added
  * resource is given in full, with its `type`, and a changed one gives only
- * the fields that differ. A board of the project's own (no `base`) is saved
+ * the fields that differ (a header's positions one by one: a changed
+ * position's new field plus null for its old one, null for one removed). A board of the project's own (no `base`) is saved
  * with its resources in full. Everything here is plain data, so it's tested
  * without the dialog (`boardSetup.test.ts`).
  */
@@ -329,11 +330,12 @@ export const FORM_TYPES: { type: string; label: string }[] = [
   { type: "switches", label: "Switches" },
   { type: "uart", label: "UART (serial port)" },
   { type: "pmod", label: "PMOD connector" },
+  { type: "header", label: "Header" },
   { type: "unclassified", label: "Other pins" },
 ];
 
 /** Types the form can't edit: their file is edited by hand. */
-export const FILE_ONLY_TYPES = ["header", "led_matrix"];
+export const FILE_ONLY_TYPES = ["led_matrix"];
 
 /** A named pin field of a type ("tx"), or the type's list of pins (`pins`). */
 export interface PinField {
@@ -369,6 +371,29 @@ export const hasActive = (type: string) => ["leds", "buttons", "switches", "rgb_
 /** The I/O standards a resource may name (none on iCE40). */
 export const IO_STANDARDS = ["LVCMOS33", "LVCMOS25", "LVCMOS18", "LVCMOS15", "LVCMOS12", "LVTTL", "LVDS", "SSTL15", "SSTL135"];
 
+/** What a header position can be wired to (Logix Catalog's Position), with its label. */
+export const POSITION_KINDS: { kind: PositionKind; label: string }[] = [
+  { kind: "pin", label: "FPGA pin" },
+  { kind: "power", label: "Power" },
+  { kind: "net", label: "Net" },
+  { kind: "unconnected", label: "Unconnected" },
+  { kind: "unknown", label: "Unknown" },
+];
+
+export type PositionKind = "pin" | "power" | "net" | "unconnected" | "unknown";
+
+/** Whether a position of this kind has a value (a pin, a supply or a net name). */
+export const kindHasValue = (k: PositionKind) => k === "pin" || k === "power" || k === "net";
+
+/** One row of a header's positions table, as text. */
+export interface PositionRow {
+  /** The position's ID, such as "1" or "A3". */
+  id: string;
+  kind: PositionKind;
+  /** The pin, the supply (GND, VIN, 3.3V) or the net; "" for the other kinds. */
+  value: string;
+}
+
 /** The form's values, all as text, as the person types them. */
 export interface ResourceForm {
   name: string;
@@ -383,6 +408,8 @@ export interface ResourceForm {
   /** "" for none. */
   ioStandard: string;
   userNotes: string;
+  /** A header's positions, in order. */
+  positions: PositionRow[];
 }
 
 /** A new resource's form, of `type`, named so as not to clash with `taken`. */
@@ -399,6 +426,7 @@ export function newForm(type: string, taken: string[]): ResourceForm {
     active: "",
     ioStandard: "",
     userNotes: "",
+    positions: type === "header" ? [{ id: "1", kind: "pin", value: "" }] : [],
   };
 }
 
@@ -416,11 +444,41 @@ export function formOf(name: string, r: Res): ResourceForm {
     active: text(r.active),
     ioStandard: text(r.io_standard),
     userNotes: text(r.user_notes),
+    positions: isObject(r.positions) ? Object.entries(r.positions).map(([id, v]) => positionRow(id, v)) : [],
   };
+}
+
+function positionRow(id: string, v: unknown): PositionRow {
+  const p = isObject(v) ? v : {};
+  for (const k of ["pin", "power", "net"] as const) if (typeof p[k] === "string") return { id, kind: k, value: p[k] as string };
+  return { id, kind: p.unconnected === true ? "unconnected" : "unknown", value: "" };
+}
+
+/** Which grid a header keeps: its own when it has exactly the positions `ids`, or none. */
+function gridFor(before: Res | null, ids: string[]): unknown {
+  if (!before || !Array.isArray(before.grid)) return undefined;
+  const inGrid = before.grid.flatMap((row) => (Array.isArray(row) ? row.filter((x) => typeof x === "string") : []));
+  const same = inGrid.length === ids.length && ids.every((id) => inGrid.includes(id));
+  return same ? clone(before.grid) : undefined;
+}
+
+/** Whether header `before`'s grid (its layout) stays with the positions in `rows`. */
+export function gridKept(before: Res, rows: PositionRow[]): boolean {
+  return gridFor(before, rows.map((row) => row.id.trim())) !== undefined;
+}
+
+/** The ID for a new position: one more than the largest numeric ID. */
+export function nextPositionId(rows: PositionRow[]): string {
+  const nums = rows.map((row) => Number(row.id.trim())).filter((n) => Number.isInteger(n) && n >= 0);
+  let n = nums.length ? Math.max(...nums) + 1 : rows.length + 1;
+  while (rows.some((row) => row.id.trim() === String(n))) n++;
+  return String(n);
 }
 
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PIN = /^[^\s";]+$/;
+const POSITION_ID = /^[A-Za-z0-9_-]+$/;
+const POWER = /^(GND|VIN|[0-9]+(\.[0-9]+)?V)$/;
 
 /**
  * What's wrong with the form, for people (null when it can be saved):
@@ -441,6 +499,20 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
     }
     const bad = pins.find((p) => p && !PIN.test(p));
     if (bad) return `"${bad}" isn't a pin name (no spaces, quotes or ;).`;
+  }
+  if (f.type === "header") {
+    if (!f.positions.length) return "Give the header at least one position.";
+    const seen = new Set<string>();
+    for (const row of f.positions) {
+      const id = row.id.trim();
+      if (!POSITION_ID.test(id)) return `Position "${id}": an ID is letters, digits, _ and -, such as 1 or A3.`;
+      if (seen.has(id)) return `Position ${id} is there twice.`;
+      seen.add(id);
+      const v = row.value.trim();
+      if (row.kind === "pin" && !PIN.test(v)) return v ? `Position ${id}: "${v}" isn't a pin name (no spaces, quotes or ;).` : `Position ${id}: give its FPGA pin.`;
+      if (row.kind === "power" && !POWER.test(v)) return `Position ${id}: power is GND, VIN or a voltage such as 3.3V.`;
+      if (row.kind === "net" && !v) return `Position ${id}: give the net's name, as the schematic has it.`;
+    }
   }
   if (f.type === "clock") {
     const mhz = Number(f.mhz);
@@ -465,6 +537,14 @@ export function resourceOf(f: ResourceForm, before: Res | null): Res {
     r.pins = f.type === "pmod" ? pins : pins.filter(Boolean);
   }
   if (f.type === "clock") r.mhz = Number(f.mhz);
+  if (f.type === "header") {
+    const ids = f.positions.map((row) => row.id.trim());
+    r.positions = Object.fromEntries(
+      f.positions.map((row, i) => [ids[i], kindHasValue(row.kind) ? { [row.kind]: row.value.trim() } : { [row.kind]: true }]),
+    );
+    const grid = before?.type === "header" ? gridFor(before, ids) : undefined;
+    if (grid !== undefined) r.grid = grid;
+  }
   if (f.type === "uart" && before?.usb_interface !== undefined) r.usb_interface = before.usb_interface;
   if (hasActive(f.type) && f.active) r.active = f.active;
   if (f.ioStandard) r.io_standard = f.ioStandard;
@@ -480,7 +560,7 @@ export function resourceOf(f: ResourceForm, before: Res | null): Res {
 }
 
 /** The schema's field order, so files read the same. */
-const FIELD_ORDER = ["type", "pin", "mhz", "pins", "red", "green", "blue", "tx", "rx", "rts", "cts", "usb_interface", "active", "io_standard", "source", "requires", "user_notes", "ai_hints"];
+const FIELD_ORDER = ["type", "positions", "grid", "pin", "mhz", "pins", "red", "green", "blue", "tx", "rx", "rts", "cts", "usb_interface", "active", "io_standard", "source", "requires", "user_notes", "ai_hints"];
 
 function orderLike(r: Res): Res {
   const keys = Object.keys(r).sort((a, b) => FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b));
