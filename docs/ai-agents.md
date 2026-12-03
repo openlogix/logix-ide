@@ -1,7 +1,7 @@
 # Using Logix IDE with an AI agent
 
-You can keep a project open in Logix IDE while an AI agent, such as Claude
-Code, works on the same project: it edits files, adds and deletes them,
+You can keep a project open in Logix IDE while an AI agent, such as Google
+Antigravity or Claude Code, works on the same project: it edits files, adds and deletes them,
 builds, tests and programs the board, and you see its changes as it makes
 them.
 
@@ -34,18 +34,28 @@ for the agent.
 ## Setting up the agent
 
 The agent needs its own Logix Engine, which gives it the FPGA tools. Once
-per computer, start Claude Code in your project folder and ask it to
-install the engine:
+per computer, start the agent in your project folder and ask it to install
+the engine:
 
 ```text
 Install Logix Engine for me. Follow "Install the engine yourself" at
-https://www.openlogix.org/logix-engine/tutorial-claude-code/
+https://www.openlogix.org/logix-engine/tutorial/
 ```
 
-Claude downloads the engine, checks that it runs and connects it to Claude
-Code; then restart Claude Code (`/exit`, then `claude`). Steps 1 and 2 of
-[Logix Engine's tutorial](https://www.openlogix.org/logix-engine/tutorial-claude-code/)
-show it in detail.
+The agent downloads the engine, checks that it runs and connects it to
+itself; then restart the agent:
+
+=== "Antigravity"
+
+    Type `/exit`, then start it again with `agy`.
+
+=== "Claude Code"
+
+    Type `/exit`, then start it again with `claude`.
+
+Steps 1 and 2 of
+[Logix Engine's tutorial](https://www.openlogix.org/logix-engine/tutorial/)
+show it in detail, for each agent.
 
 ## Tutorial: a Morse code beacon
 
@@ -72,9 +82,17 @@ you), and the agent, set up as above.
 3. Choose **Project > Copy Project Folder Path**.
 4. Open a terminal, type `cd ` and paste the path, then start the agent:
 
-    ```text
-    claude
-    ```
+    === "Antigravity"
+
+        ```text
+        agy
+        ```
+
+    === "Claude Code"
+
+        ```text
+        claude
+        ```
 
 Keep Logix IDE and the terminal side by side, so you see both.
 
