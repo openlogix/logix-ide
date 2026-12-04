@@ -18,7 +18,8 @@
     FILE_ONLY_TYPES,
     FORM_TYPES,
     IO_STANDARDS,
-    PMOD_LAYOUT,
+    PMOD_DRAWING,
+    pmodPinsFrom,
     POSITION_KINDS,
     connectors,
     formOf,
@@ -290,7 +291,7 @@
         <div class="row"><span>Type</span><span>{typeLabel(f.type)}</span></div>
 
         {#snippet pinInput(get: () => string, set: (v: string) => void, label: string)}
-          <div class="row">
+          <div class="row pin-row">
             <span>{label}</span>
             <span class="pin">
               <input
@@ -336,30 +337,78 @@
             pf.required ? pf.label : `${pf.label} (optional)`,
           )}
         {/each}
-        {#if (hasPinList(f.type) || pinFields(f.type).length) && conns.length}
+        {#if f.type !== "pmod" && (hasPinList(f.type) || pinFields(f.type).length) && conns.length}
           <p class="note">
             Type each FPGA pin, or use <strong>Copy from a connector…</strong> to fill it in from a position of
             one of the board's connectors, where the pin is wired.
           </p>
         {/if}
         {#if f.type === "pmod"}
+          {@const pmodWarnings = PMOD_DRAWING.flat()
+            .filter((pos) => !pos.power && notAPin(f.pins[pos.index] ?? ""))
+            .map((pos) => pos.position)}
           <p class="note">
-            A PMOD has 12 positions in two rows: 1 to 6 on top, 7 to 12 below. Positions 5 and 11 are GND and 6
-            and 12 are 3.3V, so give the FPGA pin of the other 8.
+            Give the FPGA pin wired to each of the PMOD's 8 signal positions. It's drawn as you see it facing the
+            connector, as in Digilent's PMOD specification: pin 1 at the top right (often a square pad), 7 below it;
+            5 and 11 are GND, 6 and 12 are 3.3V.
           </p>
-          {#each PMOD_LAYOUT as pos (pos.position)}
-            {#if pos.power}
-              <div class="row">
-                <span>Position {pos.position}</span><span class="fixed">{pos.power}</span>
-              </div>
-            {:else}
-              {@render pinInput(
-                () => f.pins[pos.index],
-                (v) => (f.pins[pos.index] = v),
-                `Position ${pos.position}`,
-              )}
-            {/if}
-          {/each}
+          <div class="pmod" role="group" aria-label="PMOD positions">
+            {#each PMOD_DRAWING as row, r (r)}
+              {#each row as pos (pos.position)}
+                <label class="pmod-cell" class:power={!!pos.power} class:first={pos.position === "1"}>
+                  <span class="pos">{pos.position}</span>
+                  {#if pos.power}
+                    <span class="fixed">{pos.power}</span>
+                  {:else}
+                    <input
+                      aria-label={`Position ${pos.position}`}
+                      class:warn={notAPin(f.pins[pos.index] ?? "")}
+                      title={notAPin(f.pins[pos.index] ?? "")
+                        ? `Not a pin of ${partNumber ?? "the FPGA"}`
+                        : alsoUsedBy(f.pins[pos.index] ?? "").length
+                          ? `Also used by ${alsoUsedBy(f.pins[pos.index] ?? "").join(", ")}`
+                          : `The FPGA pin wired to position ${pos.position}`}
+                      value={f.pins[pos.index] ?? ""}
+                      oninput={(e) => (f.pins[pos.index] = e.currentTarget.value)}
+                      list="fpga-pins"
+                      spellcheck="false"
+                      autocomplete="off"
+                    />
+                  {/if}
+                </label>
+              {/each}
+            {/each}
+          </div>
+          {#if pmodWarnings.length}
+            <p class="note warn">
+              Not {pmodWarnings.length === 1 ? "a pin" : "pins"} of {partNumber ?? "the FPGA"}: position{pmodWarnings.length === 1
+                ? ""
+                : "s"}
+              {pmodWarnings.join(", ")}.
+            </p>
+          {/if}
+          {#if conns.length}
+            <div class="row">
+              <span></span>
+              <span>
+                <select
+                  aria-label="Copy the PMOD's pins from a connector"
+                  title="Fills in the 8 pins from positions 1 to 4 and 7 to 10 of one of the board's connectors"
+                  value=""
+                  onchange={(e) => {
+                    const c = conns.find((c) => c.name === e.currentTarget.value);
+                    if (c) f.pins = pmodPinsFrom(c);
+                    e.currentTarget.value = "";
+                  }}
+                >
+                  <option value="">Copy from a connector…</option>
+                  {#each conns as c (c.name)}
+                    <option value={c.name}>{c.name}</option>
+                  {/each}
+                </select>
+              </span>
+            </div>
+          {/if}
         {:else if hasPinList(f.type)}
           {#each f.pins as _, i (i)}
             {@render pinInput(
@@ -724,8 +773,47 @@
     gap: 2px 10px;
     margin: 6px 0;
   }
-  .form .row .hint {
-    grid-column: 2;
+  /* A pin field, its connector menu, then its warning on the same row. */
+  .form .row.pin-row {
+    grid-template-columns: 150px auto 1fr;
+  }
+  /* A PMOD drawn as its connector: two rows of six positions. */
+  .pmod {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    justify-content: start;
+    gap: 6px;
+    margin: 8px 0 4px 160px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .pmod-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .pmod-cell .pos {
+    color: var(--muted);
+  }
+  .pmod-cell input,
+  .pmod-cell .fixed {
+    width: 5em;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  .pmod-cell .fixed {
+    padding: 3px 0;
+    border: 1px dashed var(--border);
+    border-radius: 5px;
+  }
+  .pmod-cell.first input {
+    border-radius: 0;
+  }
+  .pmod-cell input.warn {
+    border-color: #b26a00;
   }
   .note {
     color: var(--muted);
@@ -744,8 +832,9 @@
     display: flex;
     gap: 6px;
   }
+  /* FPGA pins are short, such as 12 or A3. */
   .pin input {
-    width: 120px;
+    width: 5em;
   }
   input,
   select {

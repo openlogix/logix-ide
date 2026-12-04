@@ -12,7 +12,9 @@ import {
   newForm,
   nextPositionId,
   originOf,
+  PMOD_DRAWING,
   PMOD_LAYOUT,
+  pmodPinsFrom,
   pinUsers,
   put,
   remove,
@@ -316,5 +318,18 @@ describe("PMOD_LAYOUT", () => {
     expect(PMOD_LAYOUT.map((p) => p.position)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
     expect(PMOD_LAYOUT.filter((p) => !p.power).map((p) => p.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(PMOD_LAYOUT.filter((p) => p.power).map((p) => `${p.position} ${p.power}`)).toEqual(["5 GND", "6 3.3V", "11 GND", "12 3.3V"]);
+  });
+});
+
+describe("PMOD_DRAWING and pmodPinsFrom", () => {
+  it("draws the connector facing it, pin 1 at the top right", () => {
+    expect(PMOD_DRAWING.map((row) => row.map((p) => p.power ?? p.index))).toEqual([
+      ["3.3V", "GND", 3, 2, 1, 0],
+      ["3.3V", "GND", 7, 6, 5, 4],
+    ]);
+  });
+  it("copies positions 1 to 4 and 7 to 10 of a connector", () => {
+    const pins = ["1", "2", "3", "4", "7", "8", "9", "10"].map((position) => ({ position, pin: `P${position}` }));
+    expect(pmodPinsFrom({ name: "j2", pins: pins.slice(1) })).toEqual(["", "P2", "P3", "P4", "P7", "P8", "P9", "P10"]);
   });
 });
