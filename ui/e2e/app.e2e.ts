@@ -1677,6 +1677,7 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   await expect(row("pmod9")).toHaveClass(/has-problem/);
   await expect(dialog.locator(".row-problems li")).toHaveText(["`io_standard` isn't used by iCE40 FPGAs."]);
   await expect(row("pmod9").locator(".origin")).toHaveText("Added");
+  await expect(row("sys_clk").locator(".origin")).toHaveText("Inherited");
 
   // A Save that keeps the problem is refused, naming the resource, and the file stays as it was.
   await row("sys_clk").getByRole("button", { name: "Hide" }).click();
@@ -1720,6 +1721,17 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   // Nothing changed yet: nothing to save or undo.
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await expect(dialog.getByRole("button", { name: "Undo All Changes" })).toBeDisabled();
+
+  // A click selects a row; a double click opens its editor, Type first, then Name.
+  await row("rgb_led").locator("td").first().click();
+  await expect(row("rgb_led")).toHaveClass(/selected/);
+  await row("sys_clk").locator("td").first().dblclick();
+  await expect(dialog.getByRole("heading", { name: /^Edit Resource/ })).toBeVisible();
+  await expect(dialog.locator(".row > span:first-child").first()).toHaveText("Type");
+  await expect(dialog.locator(".row > span:first-child").nth(1)).toHaveText("Name");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).first().click();
+  await expect(row("sys_clk")).toHaveClass(/selected/);
+  await expect(row("rgb_led")).not.toHaveClass(/selected/);
 
   // Hide the clock, add a UART.
   await row("sys_clk").getByRole("button", { name: "Hide" }).click();
@@ -1830,7 +1842,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
 
   // Undo All Changes and Save: the file goes, and the board is the supported one again.
   await dialog.getByRole("button", { name: "Undo All Changes" }).click();
-  await expect(dialog.locator(".origin")).toHaveCount(0);
+  await expect(dialog.locator(".origin:not(.base)")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(status(page)).toContainText("boards/upduino31.json had no changes left, so it was deleted");
   expect((await fake()).customBoardsOnDisk[folder]?.upduino31).toBeUndefined();

@@ -17,7 +17,6 @@
     BOARD_ID,
     FILE_ONLY_TYPES,
     FORM_TYPES,
-    IO_STANDARDS,
     PMOD_DRAWING,
     PMOD_POSITIONS,
     pmodPinsFrom,
@@ -60,7 +59,7 @@
     takenIds,
     fpgaId,
     partNumber,
-    family = "",
+    ioStandards,
     fileProblems = [],
     onSave,
     onSaveAsNew,
@@ -79,11 +78,11 @@
     /** The FPGA's part number, for the "Not a pin of" hint. */
     partNumber: string | null;
     /**
-     * The FPGA's family, e.g. "ice40" ("" if unknown). iCE40 pin files have
-     * no I/O standards (Logix Engine's tool API), so its boards get no
-     * I/O standard field, unless the resource already has one, to clear.
+     * The I/O standards the FPGA's family takes (Logix Engine's
+     * `io_standards`), the only ones offered. None (iCE40) means no I/O
+     * standard field, unless the resource already has one, to clear.
      */
-    family?: string;
+    ioStandards: string[];
     /**
      * The problems Logix Engine found in the board's file as it is on disk,
      * which keep the project from using its boards (empty: none), each with
@@ -137,15 +136,18 @@
     s.base !== null && names.some((n) => originOf(s, n) !== "base"),
   );
 
+  /** The resource whose row was clicked, highlighted to keep its data in view. */
+  let selected = $state<string | null>(null);
+
   const ORIGIN_LABEL: Record<Origin, string> = {
-    base: "",
+    base: "Inherited",
     changed: "Changed",
     added: "Added",
     hidden: "Hidden",
     own: "",
   };
   const ORIGIN_TITLE: Record<Origin, string> = {
-    base: "",
+    base: "From the supported board, unchanged",
     changed: "Changed in this project",
     added: "Added in this project",
     hidden: "Hidden in this project: designs can't use it",
@@ -316,8 +318,9 @@
     {#if editing}
       {@const f = editing.form}
       <div class="body form">
+        <div class="row"><span>Type</span><span>{typeLabel(f.type)}</span></div>
         <label class="row"
-          ><span>Resource name</span><input
+          ><span>Name</span><input
             bind:value={editing.form.name}
             spellcheck="false"
             autocomplete="off"
@@ -325,7 +328,6 @@
             title="The name designs use for it, a Verilog identifier"
           /></label
         >
-        <div class="row"><span>Type</span><span>{typeLabel(f.type)}</span></div>
 
         {#snippet pinInput(get: () => string, set: (v: string) => void, label: string)}
           <div class="row pin-row">
@@ -542,15 +544,21 @@
             </select></label
           >
         {/if}
-        {#if family !== "ice40" || editing.form.ioStandard}
+        {#if ioStandards.length || f.ioStandard}
+          {@const foreign = f.ioStandard && !ioStandards.includes(f.ioStandard) ? f.ioStandard : ""}
           <label class="row"
             ><span>I/O standard</span><select bind:value={editing.form.ioStandard}>
               <option value="">Not given</option>
-              {#each IO_STANDARDS as io (io)}<option value={io}>{io}</option>{/each}
+              {#each ioStandards as io (io)}<option value={io}>{io}</option>{/each}
+              {#if foreign}<option value={foreign}>{foreign}</option>{/if}
             </select></label
           >
-          {#if family === "ice40"}
-            <p class="note bad">iCE40 boards have no I/O standards: choose Not given.</p>
+          {#if foreign}
+            <p class="note bad">
+              {ioStandards.length
+                ? `${foreign} isn't an I/O standard of ${partNumber ?? "the board's FPGA"}: choose another, or Not given.`
+                : `${partNumber ?? "The board's FPGA"} has no I/O standards: choose Not given.`}
+            </p>
           {/if}
         {/if}
         <label class="row"><span>Notes</span><input bind:value={editing.form.userNotes} /></label>
@@ -602,7 +610,11 @@
         {/if}
         <table class="resources">
           <thead
-            ><tr><th>Resource</th><th>Type</th><th>Pins</th><th>Where</th><th>Change</th><th class="actions"></th></tr></thead
+            ><tr
+              ><th>Resource</th><th>Type</th><th>Pins</th>{#if s.base !== null}<th>Source</th>{/if}<th
+                class="actions"
+              ></th></tr
+            ></thead
           >
           <tbody>
             {#each names as name (name)}
@@ -610,51 +622,74 @@
               {@const r = rowRes(name)}
               {@const fileOnly = FILE_ONLY_TYPES.includes(String(r.type))}
               {@const rowProblems = problemsOf(name)}
-              <tr class:hidden={origin === "hidden"} class:has-problem={rowProblems.length > 0}>
+              {@const where = whereText(r, conns)}
+              {@const editable = origin !== "hidden" && !fileOnly}
+              <!-- Click selects the row; double-click edits it, as Edit does (the buttons are the keyboard's way). -->
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+              <tr
+                class:hidden={origin === "hidden"}
+                class:has-problem={rowProblems.length > 0}
+                class:selected={selected === name}
+                aria-selected={selected === name}
+                onclick={() => (selected = name)}
+                ondblclick={(e) => {
+                  if (editable && !(e.target as HTMLElement).closest("button")) startEdit(name);
+                }}
+              >
                 <td><code>{name}</code></td>
                 <td>{typeLabel(r.type)}</td>
                 <td>
                   {pinsText(r)}
+                  {#if where}<span class="hint" title="The board connector its pins are wired to">· on {where}</span>{/if}
                   {#if shared(name).length}
                     <span class="hint" title="Two resources on one pin can't both be used in a design"
                       >· {shared(name).join(", ")} also used elsewhere</span
                     >
                   {/if}
                 </td>
-                <td class="muted">{whereText(r, conns)}</td>
-                <td>
-                  {#if ORIGIN_LABEL[origin]}<span class="origin {origin}" title={ORIGIN_TITLE[origin]}
-                      >{ORIGIN_LABEL[origin]}</span
-                    >{/if}
-                </td>
+                {#if s.base !== null}
+                  <td>
+                    {#if ORIGIN_LABEL[origin]}<span class="origin {origin}" title={ORIGIN_TITLE[origin]}
+                        >{ORIGIN_LABEL[origin]}</span
+                      >{/if}
+                  </td>
+                {/if}
                 <td class="actions">
-                  {#if origin === "hidden"}
-                    <button class="small" onclick={() => show(s, name)}>Show</button>
-                  {:else}
-                    <button
-                      class="small"
-                      disabled={fileOnly}
-                      title={fileOnly ? `Edited in ${fileName}` : `Change ${name}`}
-                      onclick={() => startEdit(name)}>Edit</button
-                    >
-                    {#if origin === "changed"}
-                      <button class="small" title="Back as the supported board has it" onclick={() => undo(s, name)}
-                        >Undo</button
-                      >
-                    {/if}
-                    {#if origin === "base" || origin === "changed"}
-                      <button class="small" title="Designs on this board can't use it" onclick={() => hide(s, name)}
-                        >Hide</button
-                      >
+                  <!-- Three slots of one width, so the buttons line up from row to row. -->
+                  <div class="slots">
+                    {#if origin === "hidden"}
+                      <button class="small" onclick={() => show(s, name)}>Show</button>
+                      <span></span>
+                      <span></span>
                     {:else}
-                      <button class="small" onclick={() => remove(s, name)}>Remove</button>
+                      <button
+                        class="small"
+                        disabled={fileOnly}
+                        title={fileOnly ? `Edited in ${fileName}` : `Change ${name}`}
+                        onclick={() => startEdit(name)}>Edit</button
+                      >
+                      {#if origin === "base" || origin === "changed"}
+                        <button class="small" title="Designs on this board can't use it" onclick={() => hide(s, name)}
+                          >Hide</button
+                        >
+                      {:else}
+                        <button class="small" onclick={() => remove(s, name)}>Remove</button>
+                      {/if}
+                      {#if origin === "changed"}
+                        <button class="small" title="Back as the supported board has it" onclick={() => undo(s, name)}
+                          >Undo</button
+                        >
+                      {:else}
+                        <span></span>
+                      {/if}
                     {/if}
-                  {/if}
+                  </div>
                 </td>
               </tr>
               {#if rowProblems.length}
                 <tr class="row-problems">
-                  <td colspan="6">
+                  <td colspan={s.base !== null ? 5 : 4}>
                     <ul>
                       {#each rowProblems as p, i (i)}<li>{p}</li>{/each}
                     </ul>
@@ -670,7 +705,6 @@
             <option value="">Add a Resource…</option>
             {#each FORM_TYPES as t (t.type)}<option value={t.type}>{t.label}</option>{/each}
           </select>
-          <span class="muted">LED matrices are edited in the file.</span>
         </div>
         {#if error}<p class="problem" role="alert">{error}</p>{/if}
       </div>
@@ -776,7 +810,23 @@
   }
   .actions {
     white-space: nowrap;
-    text-align: right;
+    width: 1%;
+  }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 4px;
+  }
+  .slots button {
+    width: 100%;
+  }
+  /* The clicked row, to keep its data in view. */
+  .resources tbody tr:not(.row-problems) {
+    cursor: default;
+  }
+  .resources tr.selected td,
+  .resources tr.selected + .row-problems td {
+    background: color-mix(in srgb, var(--accent, #2f6feb) 14%, transparent);
   }
   .position {
     display: flex;

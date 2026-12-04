@@ -49,7 +49,13 @@ Explorer's resources. Save the project first: the changes go in its
   from one of the board's PMOD connectors. A position with a problem, such
   as a pin that isn't the FPGA's or a pin at two positions, is marked in
   red, with what's wrong right under the drawing.
-- iCE40 boards have no I/O standards, so their resources don't ask for one.
+- The I/O standard field offers only the standards the board's FPGA has.
+  iCE40 FPGAs have none, so their resources don't ask for one.
+- The table lists each resource's name, type and pins (with the connector
+  they're on, if any) and, on a board built on a supported one, its
+  **Source**: **Inherited** from the supported board, **Changed**,
+  **Added** or **Hidden**. Click a row to highlight it; double-click it to
+  edit it.
 - **Edit** changes a resource, **Hide** hides one of the supported board's
   resources (designs then can't use it), and **Undo** puts it back as the
   supported board has it.

@@ -482,7 +482,10 @@ export const hasPinList = (type: string) => ["leds", "buttons", "switches", "unc
 /** Whether the type has an active level. */
 export const hasActive = (type: string) => ["leds", "buttons", "switches", "rgb_led"].includes(type);
 
-/** The I/O standards a resource may name (none on iCE40). */
+/**
+ * Every I/O standard, for an engine older than `get_catalog` families'
+ * `io_standards`, which Board Setup offers instead.
+ */
 export const IO_STANDARDS = ["LVCMOS33", "LVCMOS25", "LVCMOS18", "LVCMOS15", "LVCMOS12", "LVTTL", "LVDS", "SSTL15", "SSTL135"];
 
 /** What a header position can be wired to (Logix Catalog's Position), with its label. */

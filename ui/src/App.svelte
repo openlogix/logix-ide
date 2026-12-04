@@ -65,6 +65,7 @@
   import {
     fieldsToSave,
     initialState,
+    IO_STANDARDS,
     resourceAt,
     stateFromFile,
     type FileProblem,
@@ -1178,8 +1179,8 @@
     initial: SetupState;
     boardName: string;
     fpga: Board["fpga"];
-    /** The FPGA's family, e.g. "ice40" ("" if unknown). */
-    family: string;
+    /** The I/O standards the FPGA's family takes, from Logix Engine. */
+    ioStandards: string[];
     baseName: string | null;
     problems: FileProblem[];
   } | null>(null);
@@ -1265,11 +1266,10 @@
                 resource: d.line !== null ? resourceAt(text, d.line, d.column) : null,
                 message: d.message,
               }));
-    const family =
-      boards.find((b) => b.id === id)?.family ||
-      catalogBoards.find((b) => fpga && b.fpga?.id === fpga.id)?.family ||
-      "";
-    boardSetup = { initial, boardName, fpga, family, baseName: base?.description ?? null, problems };
+    const same = boards.find((b) => b.id === id) ?? catalogBoards.find((b) => fpga && b.fpga?.id === fpga.id);
+    // An engine older than `io_standards`: every standard, none for iCE40.
+    const ioStandards = same?.ioStandards ?? (same?.family === "ice40" ? [] : IO_STANDARDS);
+    boardSetup = { initial, boardName, fpga, ioStandards, baseName: base?.description ?? null, problems };
   }
   /** Saves Board Setup's board file; rejects with a message for people. */
   async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
@@ -2982,7 +2982,7 @@
     takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
     fpgaId={boardSetup.fpga?.id ?? null}
     partNumber={boardSetup.fpga?.partNumber ?? null}
-    family={boardSetup.family}
+    ioStandards={boardSetup.ioStandards}
     onSave={(s) => saveBoardSetup(s, s.boardId, null)}
     onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
     onClose={() => (boardSetup = null)}

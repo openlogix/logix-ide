@@ -33,6 +33,10 @@ pub struct Board {
     /// Gowin's `.cst`), from the engine's `constraint_comment`, for
     /// Comment/Uncomment. `None` when the engine doesn't say.
     pub pin_comment: Option<String>,
+    /// The I/O standards the family's pin files can give a resource, such
+    /// as "LVCMOS33", from the engine's `io_standards` (empty for iCE40),
+    /// for Board Setup. `None` from an engine older than the list.
+    pub io_standards: Option<Vec<String>>,
     /// The board's choices for programming it, such as the connection or
     /// the memory, in the order to show them. Empty for most boards.
     pub dimensions: Vec<Dimension>,
@@ -486,6 +490,11 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                 family_order: info["order"].as_u64().map_or(u32::MAX, |o| o as u32),
                 pin_extension: info["constraint_extension"].as_str().map(String::from),
                 pin_comment: info["constraint_comment"].as_str().map(String::from),
+                io_standards: info["io_standards"].as_array().map(|l| {
+                    l.iter()
+                        .filter_map(|s| s.as_str().map(String::from))
+                        .collect()
+                }),
                 family,
                 dimensions,
                 configurations,
@@ -767,7 +776,7 @@ mod tests {
                 "other": {"family": "newfamily"},
             },
             "families": {
-                "artix7": {"label": "Xilinx Artix-7", "short_label": "Artix-7", "constraint_extension": "xdc", "constraint_comment": "#", "order": 5, "toolchain": "openxc7"},
+                "artix7": {"label": "Xilinx Artix-7", "short_label": "Artix-7", "constraint_extension": "xdc", "constraint_comment": "#", "io_standards": ["LVCMOS33", "LVDS"], "order": 5, "toolchain": "openxc7"},
             },
         });
         let boards = parse_boards(&catalog).unwrap();
@@ -781,6 +790,10 @@ mod tests {
             ("Xilinx Artix-7", 5, Some("xdc"))
         );
         assert_eq!(arty.pin_comment.as_deref(), Some("#"));
+        assert_eq!(
+            arty.io_standards.as_deref(),
+            Some(&["LVCMOS33".to_string(), "LVDS".to_string()][..])
+        );
         // A family the engine doesn't describe: its ID, last, no extension.
         let odd = boards.iter().find(|b| b.id == "odd").unwrap();
         assert_eq!(

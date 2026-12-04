@@ -261,6 +261,12 @@ export interface Board {
   pinExtension: string | null;
   /** What starts a comment line in those pin files, from Logix Engine: "#", or "//" for Gowin's .cst (null if unknown). */
   pinComment: string | null;
+  /**
+   * The I/O standards the family's pin files can give a resource, from
+   * Logix Engine's `io_standards`, e.g. ["LVCMOS33", ...] (empty for iCE40),
+   * for Board Setup. Null or missing from an engine older than the list.
+   */
+  ioStandards?: string[] | null;
   /** How the board is programmed: Connection and Memory, for every board. */
   dimensions: Dimension[];
   /** The combinations that exist; the first is the default. */
