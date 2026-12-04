@@ -62,7 +62,14 @@
   import DevicesDialog from "./lib/DevicesDialog.svelte";
   import BoardExplorer from "./lib/BoardExplorer.svelte";
   import BoardSetup from "./lib/BoardSetup.svelte";
-  import { fieldsToSave, initialState, stateFromFile, type SetupState } from "./lib/boardSetup";
+  import {
+    fieldsToSave,
+    initialState,
+    resourceAt,
+    stateFromFile,
+    type FileProblem,
+    type SetupState,
+  } from "./lib/boardSetup";
   import type { Ref as ExplorerRef } from "./lib/explorer";
   import SystemInfoDialog from "./lib/SystemInfoDialog.svelte";
   import BuildReportDialog from "./lib/BuildReport.svelte";
@@ -1174,7 +1181,7 @@
     /** The FPGA's family, e.g. "ice40" ("" if unknown). */
     family: string;
     baseName: string | null;
-    problems: string[];
+    problems: FileProblem[];
   } | null>(null);
   /**
    * Opens Board Setup for the project's board. It saves in the project's
@@ -1245,16 +1252,19 @@
       fpga = board.fpga;
     }
     const base = initial.base ? catalogBoards.find((b) => b.id === initial.base) : null;
-    // The file's own problems, at their lines in it (it's on disk as it is).
+    // The file's own problems, by the resource they're in: the form has no lines.
     const file = `${id}.json`;
-    const problems =
+    const problems: FileProblem[] =
       text === null || !problem
         ? []
         : problem.diagnostics.length === 0
-          ? [problem.message]
+          ? [{ resource: null, message: problem.message }]
           : problem.diagnostics
               .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
-              .map((d) => (d.line !== null ? `Line ${d.line}: ${d.message}` : d.message));
+              .map((d) => ({
+                resource: d.line !== null ? resourceAt(text, d.line, d.column) : null,
+                message: d.message,
+              }));
     const family =
       boards.find((b) => b.id === id)?.family ||
       catalogBoards.find((b) => fpga && b.fpga?.id === fpga.id)?.family ||

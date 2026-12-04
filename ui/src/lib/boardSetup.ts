@@ -676,3 +676,69 @@ function orderLike(r: Res): Res {
 
 /** A board ID, as Logix Engine takes it: lowercase letters, digits and -. */
 export const BOARD_ID = /^[a-z0-9-]+$/;
+
+// ---- Where a problem in a board file is ----
+
+/** A problem Logix Engine found in the board's file, with the resource it's in (null: the board's own fields). */
+export interface FileProblem {
+  resource: string | null;
+  message: string;
+}
+
+/**
+ * The resource of board file `text` at 1-based `line` and `column` (the
+ * line's first character without one), as Logix Engine's problems point
+ * into it: the name of the `resources` entry there, or null outside one
+ * (or in a file that isn't JSON). Board Setup shows a problem on its
+ * resource's row: the file's lines mean nothing in the form.
+ */
+export function resourceAt(text: string, line: number, column: number | null): string | null {
+  const lines = text.split("\n");
+  if (line < 1 || line > lines.length) return null;
+  let target = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
+  const own = lines[line - 1];
+  target += column !== null && column >= 1 ? Math.min(column - 1, own.length) : own.length - own.trimStart().length;
+  // Each open object or array, with its key (or index) now.
+  const stack: { array: boolean; key: string | number | null; expectKey: boolean }[] = [];
+  const at = () => {
+    const path = stack.map((f) => f.key);
+    return path[0] === "resources" && typeof path[1] === "string" ? path[1] : null;
+  };
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (/\s/.test(c)) {
+      i++;
+      continue;
+    }
+    const top = stack[stack.length - 1];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      if (top !== undefined && !top.array && top.expectKey) {
+        try {
+          top.key = JSON.parse(text.slice(i, j + 1)) as string;
+        } catch {
+          return null;
+        }
+      }
+      i = j + 1;
+      if (i > target) return at();
+      continue;
+    }
+    if (i >= target) return at();
+    if (c === "{" || c === "[") stack.push({ array: c === "[", key: c === "[" ? 0 : null, expectKey: c === "{" });
+    else if (c === "}" || c === "]") stack.pop();
+    else if (c === ":" && top) top.expectKey = false;
+    else if (c === "," && top) {
+      if (top.array) top.key = (top.key as number) + 1;
+      else top.expectKey = true;
+    } else {
+      while (i < text.length && !/[\s,:{}[\]"]/.test(text[i])) i++;
+      if (i > target) return at();
+      continue;
+    }
+    i++;
+  }
+  return null;
+}

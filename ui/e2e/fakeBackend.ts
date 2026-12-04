@@ -99,13 +99,17 @@ function fakeProjectBoards(
 ): Real.ProjectBoards {
   if (files === null) return { boards: [], problem: null };
   const base = saved ? `${folder}/boards` : "boards";
-  const problem = (message: string, id: string): Real.ProjectBoards => {
+  // At `at` in the file's text (its first occurrence), as the engine points at a problem's place.
+  const problem = (message: string, id: string, at?: string): Real.ProjectBoards => {
     const file = `${base}/${id}.json`;
+    const text = files[id] ?? "";
+    const before = at && text.includes(at) ? text.slice(0, text.indexOf(at)).split("\n") : [""];
+    const [line, column] = [before.length, before[before.length - 1].length + 1];
     return {
       boards: [],
       problem: {
-        message: `The custom boards folder has problems. ${file}:1:1: ${message}`,
-        diagnostics: [{ severity: "error", file, line: 1, column: 1, message }],
+        message: `The custom boards folder has problems. ${file}:${line}:${column}: ${message}`,
+        diagnostics: [{ severity: "error", file, line, column, message }],
       },
     };
   };
@@ -132,8 +136,8 @@ function fakeProjectBoards(
     );
     return { boards: merged, problem: null };
   } catch (e) {
-    const { message, id } = e as { message: string; id: string };
-    return problem(message, id);
+    const { message, id, at } = e as { message: string; id: string; at?: string };
+    return problem(message, id, at);
   }
 }
 
@@ -142,8 +146,8 @@ const IO_STANDARD_PROBLEM = "`io_standard` isn't used by iCE40 FPGAs.";
 
 function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
   let current = "";
-  const fail = (message: string): never => {
-    throw { message, id: current };
+  const fail = (message: string, at?: string): never => {
+    throw { message, id: current, at };
   };
   // The family of an FPGA ID, by the start of its part number.
   const prefixes: [string, string][] = [
@@ -181,7 +185,7 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
           origins[name] = "changed";
         } else {
           if (!r.type) fail(`Resource ${JSON.stringify(name)} is new, so it needs its \`type\`.`);
-          if (r.io_standard !== undefined) fail(IO_STANDARD_PROBLEM);
+          if (r.io_standard !== undefined) fail(IO_STANDARD_PROBLEM, '"io_standard"');
           resources[name] = { ...r, type_label: String(r.type), pins_text: fakePinsText(r), notes_text: "" };
           origins[name] = "added";
         }

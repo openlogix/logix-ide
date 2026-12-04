@@ -16,6 +16,7 @@ import {
   PMOD_LAYOUT,
   pmodPinsFrom,
   pmodRepeated,
+  resourceAt,
   pinUsers,
   put,
   remove,
@@ -340,5 +341,32 @@ describe("PMOD_DRAWING and pmodPinsFrom", () => {
   it("copies positions 1 to 4 and 7 to 10 of a connector", () => {
     const pins = ["1", "2", "3", "4", "7", "8", "9", "10"].map((position) => ({ position, pin: `P${position}` }));
     expect(pmodPinsFrom({ name: "j2", pins: pins.slice(1) })).toEqual(["", "P2", "P3", "P4", "P7", "P8", "P9", "P10"]);
+  });
+});
+
+describe("resourceAt", () => {
+  const text = JSON.stringify(
+    { base: "upduino31", resources: { pmod: { type: "pmod", pins: ["dd", "dd"], io_standard: "LVCMOS33" }, led: null } },
+    null,
+    2,
+  );
+  const lineOf = (s: string) => text.split("\n").findIndex((l) => l.includes(s)) + 1;
+  it("names the resource a line is in", () => {
+    expect(resourceAt(text, lineOf('"dd"'), null)).toBe("pmod");
+    expect(resourceAt(text, lineOf("io_standard"), 9)).toBe("pmod");
+    expect(resourceAt(text, lineOf('"pmod": {'), null)).toBe("pmod");
+    expect(resourceAt(text, lineOf('"led"'), null)).toBe("led");
+  });
+  it("gives null outside the resources", () => {
+    expect(resourceAt(text, lineOf('"base"'), null)).toBe(null);
+    expect(resourceAt(text, 1, 1)).toBe(null);
+    expect(resourceAt(text, 99, null)).toBe(null);
+    expect(resourceAt("{ nope", 1, 3)).toBe(null);
+  });
+  it("uses the column on a one-line file", () => {
+    const one = JSON.stringify({ base: "x", resources: { a: { type: "led" }, b: { io_standard: "y" } } });
+    expect(resourceAt(one, 1, one.indexOf('"io_standard"') + 1)).toBe("b");
+    expect(resourceAt(one, 1, one.indexOf('"led"') + 1)).toBe("a");
+    expect(resourceAt(one, 1, one.indexOf('"base"') + 1)).toBe(null);
   });
 });

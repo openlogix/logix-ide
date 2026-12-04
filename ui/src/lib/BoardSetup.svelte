@@ -29,6 +29,7 @@
     hasActive,
     hasPinList,
     hide,
+    jsonEqual,
     kindHasValue,
     newForm,
     nextPositionId,
@@ -42,6 +43,7 @@
     show,
     undo,
     whereText,
+    type FileProblem,
     type Origin,
     type Res,
     type ResourceForm,
@@ -81,9 +83,10 @@
     family?: string;
     /**
      * The problems Logix Engine found in the board's file as it is on disk,
-     * which keep the project from using its boards (empty: none).
+     * which keep the project from using its boards (empty: none), each with
+     * the resource it's in, whose row shows it.
      */
-    fileProblems?: string[];
+    fileProblems?: FileProblem[];
     /** Saves the board's file; rejects with a message for people. */
     onSave: (s: SetupState) => Promise<void>;
     /** Saves as a new board of the project; rejects with a message for people. */
@@ -107,6 +110,34 @@
   const conns = $derived(connectors(s.working).filter((c) => c.name !== editing?.oldName));
   const users = $derived(pinUsers(s.working));
   const changed = $derived(JSON.stringify(s.working) !== JSON.stringify(initial.working));
+  /** The file's problems still there: a resource's go once it's changed, hidden or removed. */
+  const openProblems = $derived(
+    fileProblems.filter(
+      (p) =>
+        p.resource === null ||
+        !(p.resource in initial.working) ||
+        (p.resource in s.working && jsonEqual(s.working[p.resource], initial.working[p.resource])),
+    ),
+  );
+  const unique = (xs: string[]) => [...new Set(xs)];
+  /** A resource's problems, for its row. */
+  const problemsOf = (name: string) => unique(openProblems.filter((p) => p.resource === name).map((p) => p.message));
+  /** The problems no row shows: in the board's own fields, or a resource the form can't list. */
+  const boardProblems = $derived(
+    unique(
+      openProblems
+        .filter((p) => p.resource === null || !names.includes(p.resource))
+        .map((p) => (p.resource === null ? p.message : `${p.resource}: ${p.message}`)),
+    ),
+  );
+  /** What the box over the table says, before the board's own problems. */
+  const problemsLead = $derived.by(() => {
+    const rows = names.filter((n) => problemsOf(n).length > 0).length;
+    const parts = [`so the project can't use its boards until they're fixed.`];
+    if (rows) parts.push(`Edit or remove the ${rows === 1 ? "resource" : "resources"} marked in red below, then save.`);
+    if (boardProblems.length) parts.push(rows ? "Also, in the board itself:" : "In the board itself:");
+    return parts.join(" ");
+  });
   const differsFromBase = $derived(
     s.base !== null && names.some((n) => originOf(s, n) !== "base"),
   );
@@ -549,15 +580,14 @@
       </footer>
     {:else}
       <div class="body">
-        {#if fileProblems.length}
+        {#if openProblems.length}
           <div class="file-problems" role="alert">
-            <p>
-              Logix Engine found problems in <code>{fileName}</code>, so the project can't use its boards until they're
-              fixed. Edit or remove the resources they're in, then save:
-            </p>
-            <ul>
-              {#each fileProblems as p, i (i)}<li>{p}</li>{/each}
-            </ul>
+            <p>Logix Engine found problems in <code>{fileName}</code>, {problemsLead}</p>
+            {#if boardProblems.length}
+              <ul>
+                {#each boardProblems as p, i (i)}<li>{p}</li>{/each}
+              </ul>
+            {/if}
           </div>
         {/if}
         <table class="resources">
@@ -569,7 +599,8 @@
               {@const origin = originOf(s, name)}
               {@const r = rowRes(name)}
               {@const fileOnly = FILE_ONLY_TYPES.includes(String(r.type))}
-              <tr class:hidden={origin === "hidden"}>
+              {@const rowProblems = problemsOf(name)}
+              <tr class:hidden={origin === "hidden"} class:has-problem={rowProblems.length > 0}>
                 <td><code>{name}</code></td>
                 <td>{typeLabel(r.type)}</td>
                 <td>
@@ -611,6 +642,15 @@
                   {/if}
                 </td>
               </tr>
+              {#if rowProblems.length}
+                <tr class="row-problems">
+                  <td colspan="6">
+                    <ul>
+                      {#each rowProblems as p, i (i)}<li>{p}</li>{/each}
+                    </ul>
+                  </td>
+                </tr>
+              {/if}
             {/each}
           </tbody>
         </table>
@@ -701,6 +741,25 @@
     padding: 4px 6px;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
+  }
+  /* A row with problems in the file: marked red, its problems on a row under it. */
+  tr.has-problem td {
+    border-bottom: none;
+  }
+  tr.has-problem td:first-child,
+  .row-problems td {
+    box-shadow: inset 3px 0 #c62828;
+  }
+  tr.has-problem code,
+  .row-problems td {
+    color: #c62828;
+  }
+  .row-problems td {
+    padding-top: 0;
+  }
+  .row-problems ul {
+    margin: 0;
+    padding-left: 18px;
   }
   tr.hidden td:not(.actions) {
     opacity: 0.5;

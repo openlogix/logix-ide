@@ -1672,8 +1672,13 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   await menu(page, "board-setup");
   const dialog = page.getByRole("dialog", { name: "Board Setup: UPduino v3.1" });
   const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
-  await expect(dialog.locator(".file-problems")).toContainText("Logix Engine found problems in boards/upduino31.json");
-  await expect(dialog.locator(".file-problems li")).toHaveText(["Line 1: `io_standard` isn't used by iCE40 FPGAs."]);
+  // Each problem on the row of the resource it's in, not by the file's lines.
+  await expect(dialog.locator(".file-problems")).toHaveText(
+    "Logix Engine found problems in boards/upduino31.json, so the project can't use its boards until they're fixed. Edit or remove the resource marked in red below, then save.",
+  );
+  await expect(dialog.locator(".file-problems li")).toHaveCount(0);
+  await expect(row("pmod9")).toHaveClass(/has-problem/);
+  await expect(dialog.locator(".row-problems li")).toHaveText(["`io_standard` isn't used by iCE40 FPGAs."]);
   await expect(row("pmod9").locator(".origin")).toHaveText("Added");
 
   // A Save that keeps the problem is refused, naming the resource, and the file stays as it was.
@@ -1686,6 +1691,7 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
 
   // Without it, the file is saved, and the folder has no problems now.
   await row("pmod9").getByRole("button", { name: "Remove" }).click();
+  await expect(dialog.locator(".file-problems, .row-problems")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(status(page)).toHaveText("Saved the board's changes in boards/upduino31.json.");
