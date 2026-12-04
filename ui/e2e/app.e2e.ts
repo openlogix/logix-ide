@@ -1754,6 +1754,14 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await dialog.getByLabel("Position 7", { exact: true }).fill("99");
   await expect(dialog.getByLabel("Position 7", { exact: true })).toHaveClass(/warn/);
   await expect(dialog.locator(".note.warn")).toHaveText("Not a pin of ICE40UP5K-SG48: position 7.");
+  // A pin at two positions marks both cells and names them.
+  await dialog.getByLabel("Position 7", { exact: true }).fill("");
+  await dialog.getByLabel("Position 1", { exact: true }).fill("6");
+  await dialog.getByLabel("Position 2", { exact: true }).fill("6");
+  await expect(dialog.locator(".pmod input.repeated")).toHaveCount(2);
+  await expect(dialog.getByText("A pin can be in this PMOD only once: pin 6 at positions 1 and 2.")).toBeVisible();
+  await dialog.getByLabel("Position 2", { exact: true }).fill("9");
+  await expect(dialog.locator(".pmod input.repeated")).toHaveCount(0);
   await expect(dialog.locator(".row", { hasText: "I/O standard" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).first().click();
 

@@ -15,6 +15,7 @@ import {
   PMOD_DRAWING,
   PMOD_LAYOUT,
   pmodPinsFrom,
+  pmodRepeated,
   pinUsers,
   put,
   remove,
@@ -202,12 +203,20 @@ describe("the resource form", () => {
     // The file Board Setup once wrote and the engine then refused.
     const p = newForm("pmod", []);
     p.pins = ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"];
-    expect(formProblem(p, [])).toMatch(/Pin dd is in this resource twice/);
+    expect(formProblem(p, [])).toBe("A pin can be in this PMOD only once: pin dd at positions 3, 4, 7, 8, 9 and 10.");
+    p.pins = ["9", "6", "6", "10", "9", "10", "20", "26"];
+    expect(formProblem(p, [])).toBe(
+      "A pin can be in this PMOD only once: pin 9 at positions 1 and 7; pin 6 at positions 2 and 3; pin 10 at positions 4 and 8.",
+    );
+    expect(pmodRepeated(p.pins)).toEqual(["1", "2", "3", "4", "7", "8"]);
     p.pins = ["1", "2", "3", "4", "5", "6", "7", "8"];
     expect(formProblem(p, [])).toBeNull();
     const u = newForm("uart", []);
     u.pin = { tx: "46", rx: "46" };
-    expect(formProblem(u, [])).toMatch(/Pin 46/);
+    expect(formProblem(u, [])).toMatch(/Pin 46 is in this resource twice/);
+    const l = newForm("leds", []);
+    l.pins = ["1", "1", "2", "2"];
+    expect(formProblem(l, [])).toMatch(/Pins 1 and 2 are each in this resource more than once/);
     const h = newForm("header", []);
     h.positions = [
       { id: "1", kind: "pin", value: "12" },

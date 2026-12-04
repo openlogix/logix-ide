@@ -20,6 +20,7 @@
     IO_STANDARDS,
     PMOD_DRAWING,
     pmodPinsFrom,
+    pmodRepeated,
     POSITION_KINDS,
     connectors,
     formOf,
@@ -352,6 +353,7 @@
             connector, as in Digilent's PMOD specification: pin 1 at the top right (often a square pad), 7 below it;
             5 and 11 are GND, 6 and 12 are 3.3V.
           </p>
+          {@const repeated = pmodRepeated(f.pins)}
           <div class="pmod" role="group" aria-label="PMOD positions">
             {#each PMOD_DRAWING as row, r (r)}
               {#each row as pos (pos.position)}
@@ -363,8 +365,11 @@
                     <input
                       aria-label={`Position ${pos.position}`}
                       class:warn={notAPin(f.pins[pos.index] ?? "")}
-                      title={notAPin(f.pins[pos.index] ?? "")
-                        ? `Not a pin of ${partNumber ?? "the FPGA"}`
+                      class:repeated={repeated.includes(pos.position)}
+                      title={repeated.includes(pos.position)
+                        ? `Pin ${(f.pins[pos.index] ?? "").trim()} is at another position too`
+                        : notAPin(f.pins[pos.index] ?? "")
+                          ? `Not a pin of ${partNumber ?? "the FPGA"}`
                         : alsoUsedBy(f.pins[pos.index] ?? "").length
                           ? `Also used by ${alsoUsedBy(f.pins[pos.index] ?? "").join(", ")}`
                           : `The FPGA pin wired to position ${pos.position}`}
@@ -811,6 +816,10 @@
   }
   .pmod-cell.first input {
     border-radius: 0;
+  }
+  .pmod-cell input.repeated {
+    border-color: #c62828;
+    box-shadow: 0 0 0 1px #c62828;
   }
   .pmod-cell input.warn {
     border-color: #b26a00;

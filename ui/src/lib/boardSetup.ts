@@ -325,6 +325,17 @@ export const PMOD_DRAWING = [
  * A PMOD's 8 pins copied from a connector's positions 1 to 4 and 7 to 10
  * (a PMOD of the board, or a header numbered as one); "" where it has none.
  */
+/** The PMOD's signal positions (as in `PMOD_POSITIONS`) whose pin is also at another. */
+export function pmodRepeated(pins: string[]): string[] {
+  const t = pins.map((p) => p.trim());
+  return PMOD_POSITIONS.filter((_, i) => t[i] && t.indexOf(t[i]) !== t.lastIndexOf(t[i]));
+}
+
+/** "a", "a and b", "a, b and c". */
+function listed(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
 export function pmodPinsFrom(c: Connector): string[] {
   return PMOD_POSITIONS.map((pos) => c.pins.find((p) => p.position === pos)?.pin ?? "");
 }
@@ -567,6 +578,22 @@ const POWER = /^(GND|VIN|[0-9]+(\.[0-9]+)?V)$/;
 export function formProblem(f: ResourceForm, taken: string[]): string | null {
   if (!NAME.test(f.name)) return "The name must be a Verilog identifier: letters, digits and _, not starting with a digit.";
   if (taken.includes(f.name)) return `The board already has a resource named ${f.name}.`;
+  // Logix Engine refuses a pin twice in one resource (two resources may share one).
+  const used = [
+    ...pinFields(f.type).map((pf) => (f.pin[pf.key] ?? "").trim()),
+    ...(hasPinList(f.type) ? f.pins.map((p) => p.trim()) : []),
+    ...(f.type === "header" ? f.positions.filter((row) => row.kind === "pin").map((row) => row.value.trim()) : []),
+  ].filter(Boolean);
+  const twice = [...new Set(used.filter((p) => used.indexOf(p) !== used.lastIndexOf(p)))];
+  if (f.type === "pmod" && twice.length) {
+    const where = twice.map((pin) => {
+      const at = PMOD_POSITIONS.filter((_, i) => (f.pins[i] ?? "").trim() === pin);
+      return `pin ${pin} at positions ${listed(at)}`;
+    });
+    return `A pin can be in this PMOD only once: ${where.join("; ")}.`;
+  }
+  if (twice.length === 1) return `Pin ${twice[0]} is in this resource twice: give each of its pins once.`;
+  if (twice.length) return `Pins ${listed(twice)} are each in this resource more than once: give each of its pins once.`;
   for (const pf of pinFields(f.type)) {
     const v = (f.pin[pf.key] ?? "").trim();
     if (!v && pf.required) return `${pf.label}: give its FPGA pin.`;
@@ -580,14 +607,6 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
     const bad = pins.find((p) => p && !PIN.test(p));
     if (bad) return `"${bad}" isn't a pin name (no spaces, quotes or ;).`;
   }
-  // Logix Engine refuses a pin twice in one resource (two resources may share one).
-  const used = [
-    ...pinFields(f.type).map((pf) => (f.pin[pf.key] ?? "").trim()),
-    ...(hasPinList(f.type) ? f.pins.map((p) => p.trim()) : []),
-    ...(f.type === "header" ? f.positions.filter((row) => row.kind === "pin").map((row) => row.value.trim()) : []),
-  ].filter(Boolean);
-  const twice = used.find((p, i) => used.indexOf(p) !== i);
-  if (twice) return `Pin ${twice} is in this resource twice: give each of its pins once.`;
   if (f.type === "header") {
     if (!f.positions.length) return "Give the header at least one position.";
     const seen = new Set<string>();
