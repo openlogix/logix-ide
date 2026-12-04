@@ -1291,16 +1291,39 @@
     await checkCustomBoards();
     boardSetup = null;
     const file = `boards/${id}.json`;
+    // Saved, but another file of the folder may still have problems, which
+    // leave out every board of the folder, this one too: say so, or the
+    // board picker's "left out" would be a puzzle.
+    let others: string[] = [];
+    try {
+      const found = await backend.projectBoards(boardsFolder, boardsSaved);
+      if (found.problem) {
+        others = [
+          ...new Set(
+            found.problem.diagnostics
+              .map((d) => d.file?.split(/[/\\]/).pop() ?? null)
+              .filter((f): f is string => f !== null && f !== `${id}.json`)
+              .map((f) => `boards/${f}`),
+          ),
+        ];
+      }
+    } catch {
+      // The board list says so if the folder can't be read.
+    }
+    const leftOut = others.length
+      ? ` But ${others.join(", ")} ${others.length === 1 ? "has" : "have"} problems (see the output), so the ${BOARDS_FOLDER_NAME}'s boards, this one too, are left out until they're fixed.`
+      : "";
+    const kind = leftOut ? "error" : "ok";
     if (name !== null) {
       if (project) applyBoard(project, id);
-      status = { text: `Saved ${name} as a new board in ${file}; it's the project's board now.`, kind: "ok" };
+      status = { text: `Saved ${name} as a new board in ${file}; it's the project's board now.${leftOut}`, kind };
     } else {
       status = {
         text:
-          result === "deleted"
+          (result === "deleted"
             ? `${file} had no changes left, so it was deleted: the project uses the supported board as it is.`
-            : `Saved the board's changes in ${file}.`,
-        kind: "ok",
+            : `Saved the board's changes in ${file}.`) + leftOut,
+        kind,
       };
     }
   }

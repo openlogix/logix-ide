@@ -78,7 +78,11 @@
       .join("\n") || undefined;
   const label = $derived(
     boards.find((b) => b.id === value)?.description ??
-      (value ? `${value} (unknown)` : placeholder),
+      (value
+        ? problemNote
+          ? `${value} (left out: the boards folder has problems)`
+          : `${value} (not found)`
+        : placeholder),
   );
 
   async function show() {
@@ -176,7 +180,10 @@
     {disabled}
     title={selected?.custom
       ? `${selected.base === selected.id ? "Board" : "Custom board"}: ${label}\n${customNote(selected)}`
-      : `Board: ${label}`}
+      : !selected && value
+        ? (problemNote ??
+          `The project's board, ${value}, is neither a supported board nor one in this project's boards folder.`)
+        : `Board: ${label}`}
     aria-haspopup="listbox"
     aria-expanded={open}
     onclick={() => (open ? hide() : show())}

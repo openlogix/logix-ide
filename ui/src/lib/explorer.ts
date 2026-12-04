@@ -438,7 +438,7 @@ export function resourceRows(b: Pick<Board, "resources" | "resourceOrigins" | "h
   };
   return [
     ...Object.entries(b.resources ?? {}).map(([name, r]) => row(name, r, originOf(name))),
-    // Hidden ones last: designs can't use them.
+    // Removed ones last: designs can't use them.
     ...Object.entries(b.hiddenResources ?? {}).map(([name, r]) => row(name, r, "hidden")),
   ];
 }

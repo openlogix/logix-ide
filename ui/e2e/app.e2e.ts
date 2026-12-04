@@ -1680,7 +1680,7 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   await expect(row("sys_clk").locator(".origin")).toHaveText("Inherited");
 
   // A Save that keeps the problem is refused, naming the resource, and the file stays as it was.
-  await row("sys_clk").getByRole("button", { name: "Hide" }).click();
+  await row("sys_clk").getByRole("button", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog.getByRole("alert").last()).toHaveText(
     "Logix Engine found problems in the board, so it wasn't saved:\n• pmod9: `io_standard` isn't used by iCE40 FPGAs.",
@@ -1716,11 +1716,12 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(boardButton(page)).toHaveText(/UPduino v3\.1/);
   await menu(page, "board-setup");
   const dialog = page.getByRole("dialog", { name: "Board Setup: UPduino v3.1" });
-  await expect(dialog).toContainText("Built on UPduino v3.1.");
+  await expect(dialog.locator(".facts")).toContainText("ICE40UP5K-SG48");
+  await expect(dialog.locator(".facts")).toContainText("Built on UPduino v3.1, a supported board: only this project's changes are saved");
   const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
   // Nothing changed yet: nothing to save or undo.
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("button", { name: "Undo All Changes" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Restore All" })).toBeDisabled();
 
   // A click selects a row; a double click opens its editor, Type first, then Name.
   await row("rgb_led").locator("td").first().click();
@@ -1733,9 +1734,23 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(row("sys_clk")).toHaveClass(/selected/);
   await expect(row("rgb_led")).not.toHaveClass(/selected/);
 
-  // Hide the clock, add a UART.
-  await row("sys_clk").getByRole("button", { name: "Hide" }).click();
-  await expect(row("sys_clk").locator(".origin")).toHaveText("Hidden");
+  // The editor's Restore puts a changed resource back as the supported board has it, inherited again.
+  await row("rgb_led").getByRole("button", { name: "Edit" }).click();
+  const restore = dialog.getByRole("button", { name: "Restore UPduino v3.1's Values" });
+  await expect(restore).toBeDisabled();
+  await dialog.locator(".row", { hasText: "Notes" }).locator("input").fill("mine");
+  await expect(restore).toBeEnabled();
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(row("rgb_led").locator(".origin")).toHaveText("Changed");
+  await row("rgb_led").getByRole("button", { name: "Edit" }).click();
+  await restore.click();
+  await expect(restore).toBeDisabled();
+  await dialog.getByRole("button", { name: "OK", exact: true }).click();
+  await expect(row("rgb_led").locator(".origin")).toHaveText("Inherited");
+
+  // Remove the clock, add a UART.
+  await row("sys_clk").getByRole("button", { name: "Remove" }).click();
+  await expect(row("sys_clk").locator(".origin")).toHaveText("Removed");
   await dialog.getByLabel("Add a resource").selectOption("uart");
   await expect(dialog.getByRole("heading", { name: "New Resource: UART" })).toBeVisible();
   const ok = dialog.getByRole("button", { name: "OK", exact: true });
@@ -1832,16 +1847,16 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(details).toContainText("This project's boards folder: boards/upduino31.json");
   const xrow = (name: string) => details.locator("table.resources tbody tr", { has: page.locator(`code:text-is("${name}")`) });
   await expect(xrow("uart").locator(".origin")).toHaveText("Added");
-  await expect(xrow("sys_clk").locator(".origin")).toHaveText("Hidden");
+  await expect(xrow("sys_clk").locator(".origin")).toHaveText("Removed");
   await expect(xrow("rgb_led").locator(".origin")).toHaveCount(0);
   await details.getByRole("button", { name: "Board Setup…" }).click();
   await expect(explorer).toBeHidden();
   // It starts from the file's changes.
-  await expect(row("sys_clk").locator(".origin")).toHaveText("Hidden");
+  await expect(row("sys_clk").locator(".origin")).toHaveText("Removed");
   await expect(row("uart").locator(".origin")).toHaveText("Added");
 
   // Undo All Changes and Save: the file goes, and the board is the supported one again.
-  await dialog.getByRole("button", { name: "Undo All Changes" }).click();
+  await dialog.getByRole("button", { name: "Restore All" }).click();
   await expect(dialog.locator(".origin:not(.base)")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(status(page)).toContainText("boards/upduino31.json had no changes left, so it was deleted");
@@ -1850,7 +1865,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
 
   // Save as New Board: a board of the project's own, built on it, and the project's board now.
   await menu(page, "board-setup");
-  await row("rgb_led").getByRole("button", { name: "Hide" }).click();
+  await row("rgb_led").getByRole("button", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Save as New Board…" }).click();
   const save = dialog.getByRole("button", { name: "Save", exact: true });
   await expect(save).toBeDisabled();

@@ -12,6 +12,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { focusOnMount } from "./focus";
+  import Icon from "./Icon.svelte";
   import { backend, type FpgaPin } from "./backend";
   import {
     BOARD_ID,
@@ -139,20 +140,25 @@
   /** The resource whose row was clicked, highlighted to keep its data in view. */
   let selected = $state<string | null>(null);
 
+  /**
+   * A resource's status on a board built on a supported board. "Removed"
+   * (not "hidden"): designs on this board can't use it at all, and Restore
+   * brings it back as the supported board has it.
+   */
   const ORIGIN_LABEL: Record<Origin, string> = {
     base: "Inherited",
     changed: "Changed",
     added: "Added",
-    hidden: "Hidden",
+    hidden: "Removed",
     own: "",
   };
-  const ORIGIN_TITLE: Record<Origin, string> = {
-    base: "From the supported board, unchanged",
-    changed: "Changed in this project",
-    added: "Added in this project",
-    hidden: "Hidden in this project: designs can't use it",
+  const ORIGIN_TITLE: Record<Origin, string> = $derived({
+    base: `As ${baseName} has it: it follows that board's updates`,
+    changed: `Changed in this project: ${baseName}'s updates don't change it`,
+    added: `Added in this project: ${baseName} has no such resource`,
+    hidden: `Removed in this project: designs on this board can't use it. Restore brings it back.`,
     own: "",
-  };
+  });
 
   const typeLabel = (t: unknown) =>
     FORM_TYPES.find((x) => x.type === t)?.label ?? (t === "led_matrix" ? "LED matrix" : String(t));
@@ -197,9 +203,32 @@
   /** A PMOD's pin problems, shown under its drawing, not again at the bottom. */
   const pmodProblems = $derived(editing?.form.type === "pmod" ? pmodPinProblems(editing.form.pins) : []);
 
+  /** The supported board's own resource of the one being edited (null: none, or a new one). */
+  const editBase = $derived(
+    editing?.oldName != null ? (s.baseResources[editing.oldName] ?? null) : null,
+  );
+  /** Whether the form differs from the supported board's resource, which Restore brings back. */
+  const editDiffers = $derived(
+    !!editing &&
+      editBase !== null &&
+      JSON.stringify(editing.form) !== JSON.stringify(formOf(editing.oldName!, editBase)),
+  );
+
+  /** The editor's Restore: the form as the supported board has the resource. */
+  function restoreForm() {
+    if (!editing || editing.oldName === null || !editBase) return;
+    editing.form = formOf(editing.oldName, editBase);
+  }
+
   function applyEdit() {
     if (!editing || problem) return;
-    put(s, editing.oldName, editing.form.name, resourceOf(editing.form, editing.before));
+    const { oldName, form } = editing;
+    if (oldName !== null && editBase && !editDiffers) {
+      // Back as the supported board has it: inherited again, not a copy.
+      undo(s, oldName);
+    } else {
+      put(s, oldName, form.name, resourceOf(form, editing.before));
+    }
     editing = null;
   }
 
@@ -302,16 +331,29 @@
             ? `New Resource: ${typeLabel(editing.form.type)}`
             : `Edit Resource: ${editing.oldName}`}
         </h2>
-        <p class="lead">A resource of the board <strong>{boardName}</strong>.</p>
+        <p class="lead">
+          A resource of the board <strong>{boardName}</strong>{#if partNumber}, whose FPGA is
+            <strong>{partNumber}</strong>{/if}.
+        </p>
       {:else}
         <h2>Board Setup: {boardName}</h2>
-        <p class="lead">
-        {#if baseName}
-          Built on <strong>{baseName}</strong>. Your changes are saved in this project, in <code>{fileName}</code>.
-        {:else}
-          A board of this project's own, saved in <code>{fileName}</code>.
-        {/if}
-        </p>
+        <dl class="facts">
+          <dt>FPGA</dt>
+          <dd>{partNumber ?? "Not known"}</dd>
+          <dt>Defined</dt>
+          {#if baseName}
+            <dd>
+              <span class="kind">Built on <strong>{baseName}</strong></span>, a supported board: only this project's
+              changes are saved, in <code>{fileName}</code>. Everything else is inherited, so it follows that board's
+              updates in Logix Catalog.
+            </dd>
+          {:else}
+            <dd>
+              <span class="kind">In full, in this project</span>: every resource is saved in
+              <code>{fileName}</code>. It isn't built on a supported board, so Logix Catalog's updates don't change it.
+            </dd>
+          {/if}
+        </dl>
       {/if}
     </header>
 
@@ -565,6 +607,13 @@
         {#if problem && !pmodProblems.includes(problem)}<p class="problem" role="status">{problem}</p>{/if}
       </div>
       <footer>
+        {#if editBase}
+          <button
+            disabled={!editDiffers}
+            title={`Back to the values ${baseName} has, inherited again (OK applies it)`}
+            onclick={restoreForm}>Restore {baseName}'s Values</button
+          >
+        {/if}
         <span class="spacer"></span>
         <button onclick={() => (editing = null)}>Cancel</button>
         <button class="primary" disabled={!!problem} onclick={applyEdit}>OK</button>
@@ -611,7 +660,7 @@
         <table class="resources">
           <thead
             ><tr
-              ><th>Resource</th><th>Type</th><th>Pins</th>{#if s.base !== null}<th>Source</th>{/if}<th
+              ><th>Resource</th><th>Type</th><th>Pins</th>{#if s.base !== null}<th>Status</th>{/if}<th
                 class="actions"
               ></th></tr
             ></thead
@@ -656,33 +705,33 @@
                   </td>
                 {/if}
                 <td class="actions">
-                  <!-- Three slots of one width, so the buttons line up from row to row. -->
+                  <!-- Two icon slots of one width, so the buttons line up from row to row. -->
                   <div class="slots">
                     {#if origin === "hidden"}
-                      <button class="small" onclick={() => show(s, name)}>Show</button>
                       <span></span>
-                      <span></span>
+                      <button
+                        class="icon"
+                        aria-label={`Restore ${name}`}
+                        title={`Restore ${name} as ${baseName} has it, for designs to use`}
+                        onclick={() => show(s, name)}><Icon name="restore" size={16} /></button
+                      >
                     {:else}
                       <button
-                        class="small"
+                        class="icon"
                         disabled={fileOnly}
-                        title={fileOnly ? `Edited in ${fileName}` : `Change ${name}`}
-                        onclick={() => startEdit(name)}>Edit</button
+                        aria-label={`Edit ${name}`}
+                        title={fileOnly ? `${typeLabel(r.type)} resources are edited in ${fileName}` : `Edit ${name}`}
+                        onclick={() => startEdit(name)}><Icon name="edit" size={16} /></button
                       >
-                      {#if origin === "base" || origin === "changed"}
-                        <button class="small" title="Designs on this board can't use it" onclick={() => hide(s, name)}
-                          >Hide</button
-                        >
-                      {:else}
-                        <button class="small" onclick={() => remove(s, name)}>Remove</button>
-                      {/if}
-                      {#if origin === "changed"}
-                        <button class="small" title="Back as the supported board has it" onclick={() => undo(s, name)}
-                          >Undo</button
-                        >
-                      {:else}
-                        <span></span>
-                      {/if}
+                      <button
+                        class="icon"
+                        aria-label={`Remove ${name}`}
+                        title={origin === "base" || origin === "changed"
+                          ? `Remove ${name} from this board: designs can't use it (Restore brings it back)`
+                          : `Remove ${name} from this board`}
+                        onclick={() => (origin === "base" || origin === "changed" ? hide(s, name) : remove(s, name))}
+                        ><Icon name="remove" size={16} /></button
+                      >
                     {/if}
                   </div>
                 </td>
@@ -712,8 +761,8 @@
         {#if s.base !== null}
           <button
             disabled={!differsFromBase || busy}
-            title={`Back to ${baseName} as it's supported, without this project's changes`}
-            onclick={undoAll}>Undo All Changes</button
+            title={`Every resource as ${baseName} has it, without this project's changes`}
+            onclick={undoAll}>Restore All</button
           >
         {/if}
         <button disabled={busy} onclick={() => (saveAs = { id: "", name: "" })}>Save as New Board…</button>
@@ -814,11 +863,34 @@
   }
   .slots {
     display: grid;
-    grid-template-columns: repeat(3, 64px);
+    grid-template-columns: repeat(2, 28px);
     gap: 4px;
   }
-  .slots button {
-    width: 100%;
+  button.icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    padding: 0;
+    color: var(--fg);
+  }
+  /* What the board is: its FPGA and whether it's built on a supported board. */
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 12px;
+    margin: 6px 0 0;
+    font-size: 13px;
+  }
+  .facts dt {
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .facts .kind {
+    font-weight: 600;
   }
   /* The clicked row, to keep its data in view. */
   .resources tbody tr:not(.row-problems) {
@@ -841,16 +913,21 @@
     flex: 1;
     min-width: 0;
   }
+  /* Plain text, so it lines up with its column's title. */
   .origin {
-    padding: 1px 6px;
-    border-radius: 8px;
-    font-size: 11px;
-    background: var(--banner-bg);
-    color: var(--accent);
     white-space: nowrap;
+  }
+  .origin.base {
+    color: var(--muted);
+  }
+  .origin.changed,
+  .origin.added {
+    color: var(--accent);
+    font-weight: 600;
   }
   .origin.hidden {
     color: var(--muted);
+    font-style: italic;
   }
   .hint {
     color: var(--muted);

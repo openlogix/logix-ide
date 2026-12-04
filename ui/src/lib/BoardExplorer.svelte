@@ -86,7 +86,7 @@
   const ORIGIN: Record<string, [string, string]> = {
     changed: ["Changed", "Changed in this project"],
     added: ["Added", "Added in this project"],
-    hidden: ["Hidden", "Hidden in this project: designs can't use it"],
+    hidden: ["Removed", "Removed in this project: designs can't use it"],
   };
 
   /** Shows an item: its details, and its kind's list. */
