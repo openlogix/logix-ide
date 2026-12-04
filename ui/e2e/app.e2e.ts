@@ -1673,10 +1673,7 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   const dialog = page.getByRole("dialog", { name: "Board Setup: UPduino v3.1" });
   const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
   // Each problem on the row of the resource it's in, not by the file's lines.
-  await expect(dialog.locator(".file-problems")).toHaveText(
-    "Logix Engine found problems in boards/upduino31.json, so the project can't use its boards until they're fixed. Edit or remove the resource marked in red below, then save.",
-  );
-  await expect(dialog.locator(".file-problems li")).toHaveCount(0);
+  await expect(dialog.locator(".file-problems")).toHaveCount(0);
   await expect(row("pmod9")).toHaveClass(/has-problem/);
   await expect(dialog.locator(".row-problems li")).toHaveText(["`io_standard` isn't used by iCE40 FPGAs."]);
   await expect(row("pmod9").locator(".origin")).toHaveText("Added");
@@ -1728,7 +1725,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await row("sys_clk").getByRole("button", { name: "Hide" }).click();
   await expect(row("sys_clk").locator(".origin")).toHaveText("Hidden");
   await dialog.getByLabel("Add a resource").selectOption("uart");
-  await expect(dialog.getByRole("heading", { name: "New UART" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "New Resource: UART" })).toBeVisible();
   const ok = dialog.getByRole("button", { name: "OK", exact: true });
   await expect(ok).toBeDisabled();
   await dialog.locator(".row", { hasText: "TX (FPGA output)" }).locator("input").fill("38");
@@ -1746,7 +1743,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   // A PMOD: its 12 positions, 5 and 11 GND and 6 and 12 3.3V fixed, the other 8 pins;
   // no I/O standard on an iCE40 board.
   await dialog.getByLabel("Add a resource").selectOption("pmod");
-  await expect(dialog.getByRole("heading", { name: /^New PMOD/ })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: /^New Resource: PMOD/ })).toBeVisible();
   // Drawn facing the connector: 6 to 1 on top, 12 to 7 below.
   const cells = dialog.locator(".pmod .pmod-cell .pos");
   await expect(cells).toHaveText(["6", "5", "4", "3", "2", "1", "12", "11", "10", "9", "8", "7"]);
@@ -1773,7 +1770,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
 
   // A header: a table of positions, each wired to a pin, power, a net, nothing or unknown.
   await dialog.getByLabel("Add a resource").selectOption("header");
-  await expect(dialog.getByRole("heading", { name: "New Header" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "New Resource: Header" })).toBeVisible();
   await dialog.getByLabel("Position 1: pin").fill("21");
   await dialog.getByRole("button", { name: "Add a Position" }).click();
   await dialog.getByLabel("Position 2: wired to").selectOption("power");

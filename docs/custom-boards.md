@@ -37,14 +37,15 @@ Explorer's resources. Save the project first: the changes go in its
 **boards** folder.
 
 - **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
-  UART, a PMOD connector or other pins. Type each FPGA pin, or use **Copy
-  from a connector…** to fill it in from a position of one of the board's
-  connectors, where the pin is wired. A pin field suggests the FPGA's pins
+  UART, a PMOD connector or other pins. Type each FPGA pin, or use **Choose
+  a connector position…** next to it: choosing a position of one of the
+  board's connectors, such as a PMOD's pin 3, fills in the FPGA pin wired to
+  it. A pin field suggests the FPGA's pins
   as you type, and says so when a pin isn't one of them.
 - A PMOD is drawn as you see the connector facing it, as in Digilent's PMOD
   specification: positions 6 to 1 on top, with pin 1 at the top right, and
   12 to 7 below. Positions 5 and 11 are GND and 6 and 12 are 3.3V, so you
-  give the FPGA pin of the other 8. **Copy from a connector…** fills all 8
+  give the FPGA pin of the other 8. **Same pins as a connector…** fills all 8
   from one of the board's PMOD connectors.
 - iCE40 boards have no I/O standards, so their resources don't ask for one.
 - **Edit** changes a resource, **Hide** hides one of the supported board's
@@ -57,8 +58,8 @@ Explorer's resources. Save the project first: the changes go in its
   finds problems, nothing is saved, and Board Setup lists them.
 
 If the board's file has problems, such as after editing it by hand, Board
-Setup still opens and lists them at the top. Edit or remove the resources
-they're in, then save. Problems it can't show as resources, such as text
+Setup still opens and shows each one in red under the resource it's in.
+Edit or remove those resources, then save. Problems it can't show as resources, such as text
 that isn't valid JSON, are fixed in a text editor.
 
 On a supported board, Board Setup saves only your changes, in

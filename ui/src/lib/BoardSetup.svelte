@@ -130,14 +130,6 @@
         .map((p) => (p.resource === null ? p.message : `${p.resource}: ${p.message}`)),
     ),
   );
-  /** What the box over the table says, before the board's own problems. */
-  const problemsLead = $derived.by(() => {
-    const rows = names.filter((n) => problemsOf(n).length > 0).length;
-    const parts = [`so the project can't use its boards until they're fixed.`];
-    if (rows) parts.push(`Edit or remove the ${rows === 1 ? "resource" : "resources"} marked in red below, then save.`);
-    if (boardProblems.length) parts.push(rows ? "Also, in the board itself:" : "In the board itself:");
-    return parts.join(" ");
-  });
   const differsFromBase = $derived(
     s.base !== null && names.some((n) => originOf(s, n) !== "base"),
   );
@@ -289,30 +281,38 @@
 <svelte:window onkeydowncapture={onKey} />
 
 <div class="overlay">
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="board-setup-title">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={`Board Setup: ${boardName}`}>
     {#if fpgaPins}
       <datalist id="fpga-pins">
         {#each fpgaPins as p (p.pin)}<option value={p.pin}>{p.function ?? ""}</option>{/each}
       </datalist>
     {/if}
     <header>
-      <h2 id="board-setup-title">Board Setup: {boardName}</h2>
-      <p class="lead">
+      {#if editing}
+        <!-- A resource's own panel: says it's about one resource, of which board. -->
+        <h2>
+          {editing.oldName === null
+            ? `New Resource: ${typeLabel(editing.form.type)}`
+            : `Edit Resource: ${editing.oldName}`}
+        </h2>
+        <p class="lead">A resource of the board <strong>{boardName}</strong>.</p>
+      {:else}
+        <h2>Board Setup: {boardName}</h2>
+        <p class="lead">
         {#if baseName}
-          Built on <strong>{baseName}</strong>. Your changes are saved in this project, in
-          <code>{fileName}</code>; the rest follows the supported board.
+          Built on <strong>{baseName}</strong>. Your changes are saved in this project, in <code>{fileName}</code>.
         {:else}
           A board of this project's own, saved in <code>{fileName}</code>.
         {/if}
-      </p>
+        </p>
+      {/if}
     </header>
 
     {#if editing}
       {@const f = editing.form}
       <div class="body form">
-        <h3>{editing.oldName === null ? `New ${typeLabel(f.type)}` : `Edit ${editing.oldName}`}</h3>
         <label class="row"
-          ><span>{f.type === "header" || f.type === "pmod" ? "Name" : "Port name"}</span><input
+          ><span>Resource name</span><input
             bind:value={editing.form.name}
             spellcheck="false"
             autocomplete="off"
@@ -335,7 +335,7 @@
               />
               {#if conns.length}
                 <select
-                  aria-label={`${label}: copy from a connector`}
+                  aria-label={`${label}: choose a connector position`}
                   title="Fills in the FPGA pin wired to a position of one of the board's connectors"
                   value=""
                   onchange={(e) => {
@@ -343,7 +343,7 @@
                     e.currentTarget.value = "";
                   }}
                 >
-                  <option value="">Copy from a connector…</option>
+                  <option value="">Choose a connector position…</option>
                   {#each conns as c (c.name)}
                     <optgroup label={c.name}>
                       {#each c.pins as cp (cp.position)}
@@ -371,8 +371,8 @@
         {/each}
         {#if f.type !== "pmod" && (hasPinList(f.type) || pinFields(f.type).length) && conns.length}
           <p class="note">
-            Type each FPGA pin, or use <strong>Copy from a connector…</strong> to fill it in from a position of
-            one of the board's connectors, where the pin is wired.
+            Type each FPGA pin, or use <strong>Choose a connector position…</strong> next to it: choosing a position
+            of one of the board's connectors, such as a PMOD's pin 3, fills in the FPGA pin wired to it.
           </p>
         {/if}
         {#if f.type === "pmod"}
@@ -428,7 +428,7 @@
               <span></span>
               <span>
                 <select
-                  aria-label="Copy the PMOD's pins from a connector"
+                  aria-label="Same pins as a connector"
                   title="Fills in the 8 pins from positions 1 to 4 and 7 to 10 of one of the board's connectors"
                   value=""
                   onchange={(e) => {
@@ -437,7 +437,7 @@
                     e.currentTarget.value = "";
                   }}
                 >
-                  <option value="">Copy from a connector…</option>
+                  <option value="">Same pins as a connector…</option>
                   {#each conns as c (c.name)}
                     <option value={c.name}>{c.name}</option>
                   {/each}
@@ -580,19 +580,21 @@
       </footer>
     {:else}
       <div class="body">
-        {#if openProblems.length}
+        {#if boardProblems.length}
+          <!-- Only what no row can show: a resource's problems are on its row. -->
           <div class="file-problems" role="alert">
-            <p>Logix Engine found problems in <code>{fileName}</code>, {problemsLead}</p>
-            {#if boardProblems.length}
-              <ul>
-                {#each boardProblems as p, i (i)}<li>{p}</li>{/each}
-              </ul>
-            {/if}
+            <p>
+              Logix Engine found problems in <code>{fileName}</code> outside its resources, so the project can't use
+              its boards until they're fixed:
+            </p>
+            <ul>
+              {#each boardProblems as p, i (i)}<li>{p}</li>{/each}
+            </ul>
           </div>
         {/if}
         <table class="resources">
           <thead
-            ><tr><th>Port</th><th>Type</th><th>Pins</th><th>Where</th><th></th><th class="actions"></th></tr></thead
+            ><tr><th>Port</th><th>Type</th><th>Pins</th><th>Where</th><th>Change</th><th class="actions"></th></tr></thead
           >
           <tbody>
             {#each names as name (name)}
@@ -753,6 +755,9 @@
   tr.has-problem code,
   .row-problems td {
     color: #c62828;
+  }
+  tr.has-problem code {
+    font-weight: 600;
   }
   .row-problems td {
     padding-top: 0;
