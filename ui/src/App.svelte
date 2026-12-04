@@ -23,7 +23,7 @@
     type MenuId,
     type MenuState,
     type ProjectBoards,
-    type BoardSave,
+    type FpgaFamily,
     type ProjectDoc,
     type Task,
     type SetupEvent,
@@ -63,11 +63,11 @@
   import BoardExplorer from "./lib/BoardExplorer.svelte";
   import BoardSetup from "./lib/BoardSetup.svelte";
   import {
+    emptyState,
     fieldsToSave,
-    newBoardFields,
-    initialState,
     IO_STANDARDS,
     resourceAt,
+    stateFromDoc,
     stateFromFile,
     type FileProblem,
     type SetupState,
@@ -1173,25 +1173,27 @@
     explorer = { initial: currentBoard ? { kind: "board", id: currentBoard } : null };
   }
   /**
-   * Project > Board Setup…, while it's open: the board's resources then, its
-   * name and FPGA, and the problems Logix Engine found in its file.
+   * Project > Board Setup…, while it's open: the project's own board read
+   * from its file (null: the project is on a supported board, so it starts
+   * with New Board), the problems Logix Engine found in that file, and
+   * Logix Engine's FPGA families for the FPGA menu.
    */
   let boardSetup = $state<{
-    initial: SetupState;
-    boardName: string;
-    fpga: Board["fpga"];
-    /** The I/O standards the FPGA's family takes, from Logix Engine. */
-    ioStandards: string[];
-    baseName: string | null;
+    initial: SetupState | null;
+    defaultFrom: string | null;
+    families: FpgaFamily[];
     problems: FileProblem[];
   } | null>(null);
   /**
-   * Opens Board Setup for the project's board. It saves in the project's
-   * boards folder, or, for a project not saved yet, in a scratch copy of it
-   * kept until the project is saved (`boardsDir`), like its files. When
-   * Logix Engine found problems in that folder, it gives none of its
-   * boards, so Board Setup reads the board's file itself and lists the
-   * file's problems, to fix them there.
+   * Opens Board Setup for the project's board. A customized board (a file
+   * of the project's boards folder) is edited as it is; a supported board
+   * isn't changed, so Board Setup offers a new customized board, which may
+   * start as a copy of it. It saves in the project's boards folder, or, for
+   * a project not saved yet, in a scratch copy of it kept until the project
+   * is saved (`boardsDir`), like its files. When Logix Engine found
+   * problems in that folder, it gives none of its boards, so Board Setup
+   * reads the board's file itself and lists the file's problems, to fix
+   * them there.
    */
   async function openBoardSetup() {
     // From the Board Explorer too: what follows shows in its place.
@@ -1199,13 +1201,9 @@
     if (!project) return;
     const dir = boardsFolder;
     const id = project.board;
-    if (!id) {
-      status = { text: "Choose the project's board first.", kind: "info" };
-      return;
-    }
     const problem = boardsProblem;
     let text: string | null = null;
-    if (problem && dir) {
+    if (id && dir && (problem || boards.find((b) => b.id === id)?.custom)) {
       try {
         text = await backend.readBoardFile(dir, id);
       } catch (e) {
@@ -1213,70 +1211,60 @@
         return;
       }
     }
-    let initial: SetupState;
-    let boardName: string;
-    let fpga: Board["fpga"];
-    if (text !== null) {
-      const read = stateFromFile(id, text, catalogBoards);
-      if (typeof read === "string") {
-        status = { text: read, kind: "error" };
-        return;
-      }
-      initial = read;
-      const doc = JSON.parse(text) as { name?: unknown; fpga_id?: unknown };
-      boardName = typeof doc.name === "string" ? doc.name : id;
-      const base = catalogBoards.find((b) => b.id === read.base);
-      fpga = base ? base.fpga : (catalogBoards.find((b) => b.fpga?.id === doc.fpga_id)?.fpga ?? null);
-      if (base && typeof doc.name !== "string") boardName = base.description;
-    } else {
-      const board = boards.find((b) => b.id === id);
-      if (!board) {
-        status = {
-          text: problem
-            ? `Fix the problems in the ${BOARDS_FOLDER_NAME} first: they're listed in the output.`
-            : `Board ${id} isn't available, so it can't be set up.`,
-          kind: "error",
-        };
-        return;
-      }
-      const made = initialState(board, catalogBoards);
-      if (!made) {
-        status = {
-          text: `${board.description} is built on ${board.base}, which isn't a supported board.`,
-          kind: "error",
-        };
-        return;
-      }
-      initial = made;
-      boardName = board.description;
-      fpga = board.fpga;
+    let families: FpgaFamily[] = [];
+    try {
+      families = await backend.getFpgaFamilies();
+    } catch (e) {
+      status = { text: toUserError(e).message, kind: "error" };
+      return;
     }
-    const base = initial.base ? catalogBoards.find((b) => b.id === initial.base) : null;
+    if (text === null || !id) {
+      boardSetup = { initial: null, defaultFrom: id, families, problems: [] };
+      return;
+    }
+    const read = stateFromFile(id, text);
+    if (typeof read === "string") {
+      status = { text: read, kind: "error" };
+      return;
+    }
     // The file's own problems, by the resource they're in: the form has no lines.
     const file = `${id}.json`;
-    const problems: FileProblem[] =
-      text === null || !problem
-        ? []
-        : problem.diagnostics.length === 0
-          ? [{ resource: null, message: problem.message }]
-          : problem.diagnostics
-              .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
-              .map((d) => ({
-                resource: d.line !== null ? resourceAt(text, d.line, d.column) : null,
-                message: d.message,
-              }));
-    const same = boards.find((b) => b.id === id) ?? catalogBoards.find((b) => fpga && b.fpga?.id === fpga.id);
+    const problems: FileProblem[] = !problem
+      ? []
+      : problem.diagnostics.length === 0
+        ? [{ resource: null, message: problem.message }]
+        : problem.diagnostics
+            .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
+            .map((d) => ({
+              resource: d.line !== null ? resourceAt(text, d.line, d.column) : null,
+              message: d.message,
+            }));
+    boardSetup = { initial: read, defaultFrom: null, families, problems };
+  }
+  /** The I/O standards FPGA `fpgaId`'s family takes, from Logix Engine. */
+  function ioStandardsOf(fpgaId: string): string[] {
+    const same = [...boards, ...catalogBoards].find((b) => b.fpga?.id === fpgaId);
+    if (same?.ioStandards) return same.ioStandards;
+    const family = same?.family ?? boardSetup?.families.find((f) => f.fpgas.some((x) => x.id === fpgaId))?.id;
     // An engine older than `io_standards`: every standard, none for iCE40.
-    const ioStandards = same?.ioStandards ?? (same?.family === "ice40" ? [] : IO_STANDARDS);
-    boardSetup = { initial, boardName, fpga, ioStandards, baseName: base?.description ?? null, problems };
+    return family === "ice40" ? [] : IO_STANDARDS;
+  }
+  /** A new board's state: board `from`'s file (null: empty), as `id` and `name`; rejects with a message for people. */
+  async function loadNewBoard(from: string | null, id: string, name: string): Promise<SetupState> {
+    if (from === null) return emptyState(id, name);
+    try {
+      const custom = boards.find((b) => b.id === from)?.custom ?? false;
+      const doc = await backend.boardFile(from, custom ? boardsFolder : null, boardsSaved);
+      return { ...stateFromDoc(id, doc), name };
+    } catch (e) {
+      throw new Error(toUserError(e).message);
+    }
   }
   /** Saves Board Setup's board file; rejects with a message for people. */
-  async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
+  async function saveBoardSetup(s: SetupState, newBoard: boolean) {
     const p = project;
     if (!p) throw new Error("No project is open.");
-    // A new board stands alone: every resource, no `base`.
-    const fields = name === null ? fieldsToSave(s) : newBoardFields(s, name);
-    let result: BoardSave["result"];
+    const id = s.boardId;
     try {
       // Not saved yet: into a scratch copy of its boards folder, made the
       // first time, which the project's save copies in.
@@ -1285,13 +1273,12 @@
         dir = await backend.stageBoards(copySource(p));
         p.boardsDir = dir;
       }
-      const saved = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null, p.dir !== null);
+      const saved = await backend.saveBoardFile(dir, id, fieldsToSave(s), newBoard);
       if (saved.result === "refused") {
         throw new Error(
           `Logix Engine found problems in the board, so it wasn't saved:\n${saved.problems.map((p) => `• ${p}`).join("\n")}`,
         );
       }
-      result = saved.result;
     } catch (e) {
       throw new Error(toUserError(e).message);
     }
@@ -1321,23 +1308,23 @@
       ? ` But ${others.join(", ")} ${others.length === 1 ? "has" : "have"} problems (see the output), so the ${BOARDS_FOLDER_NAME}'s boards, this one too, are left out until they're fixed.`
       : "";
     const kind = leftOut ? "error" : "ok";
-    if (name !== null) {
+    if (newBoard) {
       if (project) {
         applyBoard(project, id);
         // Chosen, so in Recently used too, as a board chosen in the picker is.
         rememberBoard(id, project.variant);
       }
-      status = { text: `Saved ${name} as a new board in ${file}; it's the project's board now.${leftOut}`, kind };
+      status = { text: `Saved ${s.name} as a new board in ${file}; it's the project's board now.${leftOut}`, kind };
     } else {
-      status = {
-        text:
-          (result === "deleted"
-            ? `${file} had no changes left, so it was deleted: the project uses the supported board as it is.`
-            : `Saved the board's changes in ${file}.`) + leftOut,
-        kind,
-      };
+      status = { text: `Saved ${s.name} in ${file}.${leftOut}`, kind };
     }
   }
+  /** The boards a new board can start from: the project's own first, then the supported ones. */
+  const boardChoices = $derived(
+    [...boards]
+      .sort((a, b) => Number(b.custom) - Number(a.custom) || a.description.localeCompare(b.description))
+      .map((b) => ({ id: b.id, label: b.custom ? `${b.description} (custom)` : b.description })),
+  );
   /** Help > System Info…, while it's open. */
   let systemInfoOpen = $state(false);
   // Raised whenever there is reason to believe System Info's content may
@@ -3013,15 +3000,14 @@
 {#if boardSetup}
   <BoardSetup
     initial={boardSetup.initial}
-    boardName={boardSetup.boardName}
-    baseName={boardSetup.baseName}
+    defaultFrom={boardSetup.defaultFrom}
+    families={boardSetup.families}
+    startFrom={boardChoices}
     fileProblems={boardSetup.problems}
     takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
-    fpgaId={boardSetup.fpga?.id ?? null}
-    partNumber={boardSetup.fpga?.partNumber ?? null}
-    ioStandards={boardSetup.ioStandards}
-    onSave={(s) => saveBoardSetup(s, s.boardId, null)}
-    onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
+    {ioStandardsOf}
+    onLoad={loadNewBoard}
+    onSave={saveBoardSetup}
     onClose={() => (boardSetup = null)}
   />
 {/if}

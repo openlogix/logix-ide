@@ -238,8 +238,6 @@ export interface ResourceRow {
   type: string;
   pins: string;
   notes: string;
-  /** For a board built on a supported board: what this project did to it. */
-  origin?: "changed" | "added" | "hidden";
 }
 
 /** A section of the details: links, lines of text, or the resources. */
@@ -347,8 +345,7 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
     case "board": {
       const b = m.boards.get(ref.id);
       if (!b) return null;
-      if (b.custom) base.kindLabel = b.base === b.id ? "Customized board" : "Custom board";
-      const builtOn = b.base ? m.boards.get(b.base) : undefined;
+      if (b.custom) base.kindLabel = "Customized board";
       const same = b.fpga ? (m.boardsOfFpga.get(b.fpga.id) ?? []).filter((x) => x.id !== b.id) : [];
       return {
         ...base,
@@ -360,10 +357,7 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
           ...(b.fpga?.size ? [{ label: "Size", value: b.fpga.size }] : []),
           ...(b.pinExtension ? [{ label: "Pin file", value: `.${b.pinExtension}` }] : []),
           { label: "Board ID", value: b.id, code: true },
-          ...(b.base && b.base !== b.id
-            ? [{ label: "Built on", value: builtOn?.description ?? b.base, ...(builtOn ? { link: { kind: "board" as const, id: b.base } } : {}) }]
-            : []),
-          ...(b.custom ? [{ label: "From", value: `This project's boards folder: boards/${b.id}.json` }] : []),
+          ...(b.custom ? [{ label: "Stored in", value: `This project: boards/${b.id}.json` }] : []),
         ],
         sections: [
           {
@@ -424,21 +418,11 @@ export function aiHintLines(b: Pick<Board, "aiHints" | "resources">): string[] {
  * a UART's TX and RX (`pins_text`), and the notes: frequency, active level,
  * I/O standard, requirements and notes (`notes_text`).
  */
-export function resourceRows(b: Pick<Board, "resources" | "resourceOrigins" | "hiddenResources">): ResourceRow[] {
-  const row = (name: string, r: Record<string, unknown>, origin: ResourceRow["origin"]): ResourceRow => ({
+export function resourceRows(b: Pick<Board, "resources">): ResourceRow[] {
+  return Object.entries(b.resources ?? {}).map(([name, r]) => ({
     name,
     type: str(r.type_label ?? r.type),
     pins: str(r.pins_text),
     notes: str(r.notes_text),
-    ...(origin ? { origin } : {}),
-  });
-  const originOf = (name: string): ResourceRow["origin"] => {
-    const o = b.resourceOrigins?.[name];
-    return o === "changed" || o === "added" ? o : undefined;
-  };
-  return [
-    ...Object.entries(b.resources ?? {}).map(([name, r]) => row(name, r, originOf(name))),
-    // Removed ones last: designs can't use them.
-    ...Object.entries(b.hiddenResources ?? {}).map(([name, r]) => row(name, r, "hidden")),
-  ];
+  }));
 }

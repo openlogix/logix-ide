@@ -607,9 +607,30 @@ pub async fn stage_boards(source: Option<String>) -> Result<String, UserError> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// What Board Setup's Save did: `written` or `deleted`, or `refused` with
-/// the problems Logix Engine found in the new file, which was then left as
-/// it was.
+/// Board `board`'s complete file, as Logix Engine has it
+/// (`get_board_file`): a supported board's, or one of the project's in
+/// `folder` (`saved`: whether it's the saved project's, not an unsaved
+/// project's scratch folder, for how the engine names its files). Board Setup starts a new
+/// board from it.
+#[tauri::command]
+pub async fn board_file(
+    state: State<'_, AppState>,
+    board: String,
+    folder: Option<String>,
+    saved: bool,
+) -> Result<serde_json::Map<String, serde_json::Value>, UserError> {
+    let engine = ready_engine(&state).await?;
+    Ok(engine::board_file(
+        &engine,
+        &board,
+        boards_file(folder.as_deref(), saved).as_ref(),
+    )
+    .await
+    .context("Couldn't read the board from Logix Engine.")?)
+}
+
+/// What Board Setup's Save did: `written`, or `refused` with the problems
+/// Logix Engine found in the new file, which was then left as it was.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoardSave {
@@ -619,48 +640,26 @@ pub struct BoardSave {
 
 /// Writes the project's board file `boards/<id>.json` from Board Setup
 /// (`project::board_file_text`): `fields` sets or, with `null`, removes its
-/// top-level fields; the file starts from board `from`'s when given, and
-/// `new_board` refuses an existing file. Save as New Board (`from` and
-/// `new_board`) starts from `from`'s complete file as Logix Engine merges
-/// it (`get_board_file`), so the new board stands alone, without `base`.
-/// `saved` says whether `folder` is the saved project's (otherwise a
-/// scratch folder of an unsaved one), for how the engine names its files. Logix Engine reads
-/// the new file first, in a scratch copy of the boards folder, and a file it
-/// finds problems in isn't written: every engine tool would reject the
-/// project's boards folder. Problems in the folder's other files don't stop
-/// it.
+/// top-level fields, and `new_board` starts an empty file, refusing an
+/// existing one. `folder` is the project's, or an unsaved project's
+/// scratch folder (`stage_boards`). Logix Engine reads the new file first,
+/// in a scratch copy of the boards folder, and a file it finds problems in isn't written: every
+/// engine tool would reject the project's boards folder. Problems in the
+/// folder's other files don't stop it.
 #[tauri::command]
 pub async fn save_board_file(
     state: State<'_, AppState>,
     folder: String,
     id: String,
-    from: Option<String>,
     fields: serde_json::Map<String, serde_json::Value>,
     new_board: bool,
-    saved: bool,
 ) -> Result<BoardSave, UserError> {
     let dir = PathBuf::from(&folder);
-    // A new board stands alone: it starts from the board's complete file,
-    // as Logix Engine merges it, never from its own file's `base`.
-    let start = match (&from, new_board) {
-        (Some(from), true) => {
-            let engine = ready_engine(&state).await?;
-            Some(
-                engine::board_file(&engine, from, boards_file(Some(&folder), saved).as_ref())
-                    .await
-                    .context("Couldn't read the board from Logix Engine.")?,
-            )
-        }
-        _ => None,
-    };
     let text = {
         let (dir, id) = (dir.clone(), id.clone());
-        blocking(move || {
-            project::board_file_text(&dir, &id, from.as_deref(), start, &fields, new_board)
-        })
-        .await??
+        blocking(move || project::board_file_text(&dir, &id, &fields, new_board)).await??
     };
-    if let Some(text) = &text {
+    {
         let scratch = platform::current_implemented()?
             .data_dir()?
             .join("_scratch")
@@ -686,7 +685,7 @@ pub async fn save_board_file(
                 Some(found) => found
                     .iter()
                     .map(
-                        |d| match d.line.and_then(|n| project::resource_at_line(text, n)) {
+                        |d| match d.line.and_then(|n| project::resource_at_line(&text, n)) {
                             Some(name) => format!("{name}: {}", d.message),
                             None => d.message.clone(),
                         },
@@ -701,13 +700,9 @@ pub async fn save_board_file(
             }
         }
     }
-    let saved = blocking(move || project::write_board_file(&dir, &id, text.as_deref(), new_board))
-        .await??;
+    blocking(move || project::write_board_file(&dir, &id, &text)).await??;
     Ok(BoardSave {
-        result: match saved {
-            project::BoardFileSaved::Written => "written",
-            project::BoardFileSaved::Deleted => "deleted",
-        },
+        result: "written",
         problems: Vec::new(),
     })
 }

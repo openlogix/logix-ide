@@ -10,9 +10,8 @@
   does: Change the Board or New Project (an example or Bare Minimum starts
   a new, unsaved project). Picking the project's own board again offers
   "Keep the current project" (button Keep the Project) instead. For a
-  board of the project's own, "New project" only says custom boards have
-  no examples (`customOnly`); a supported board the project customized
-  keeps its examples (`customized`).
+  customized board (one of the project's own), "New project" only says
+  customized boards have no examples (`customOnly`).
   Cancel, Esc and ✕ cancel the board change.
 -->
 <script lang="ts">
@@ -98,18 +97,11 @@
     currentProject !== null && currentProject.board?.id === onlyBoard,
   );
   /**
-   * The board picked is a board of the project's own (not a supported
-   * board it customized): no examples and no new project (it wouldn't
-   * have the project's boards folder), so only the current-project choice
-   * is offered.
+   * The board picked is a customized board, one of the project's own: no
+   * examples and no new project (it wouldn't have the project's boards
+   * folder), so only the current-project choice is offered.
    */
-  const customOnly = $derived(onlyBoardInfo?.custom === true && onlyBoardInfo.base !== onlyBoardInfo.id);
-  /**
-   * The board picked is a supported board this project customized: its
-   * examples still apply (the user's request, 2026-12-04), and a new
-   * project from one uses the supported board as it is.
-   */
-  const customized = $derived(onlyBoardInfo?.custom === true && onlyBoardInfo.base === onlyBoardInfo.id);
+  const customOnly = $derived(onlyBoardInfo?.custom === true);
   /** The selected board's group, or the first one if it's filtered out. */
   const group = $derived(
     groups.find((g) => g.board.id === selectedBoard) ?? groups[0] ?? null,
@@ -238,7 +230,7 @@
              "FPGA 101 - Workshop Badge" reads as a name (the user's
              request). -->
         {onlyBoard
-          ? `Project options for ${customOnly ? "custom board" : "board"} “${onlyBoardName}”`
+          ? `Project options for ${customOnly ? "customized board" : "board"} “${onlyBoardName}”`
           : "Examples"}
       </h2>
       {#if onlyBoard}
@@ -354,15 +346,10 @@
         {/if}
         {#if customOnly}
           <li class="empty custom-note">
-            Custom boards have no examples, and new projects can't use them:
-            they're defined in this project's boards folder.
+            Customized boards have no examples, and new projects can't use them:
+            they're stored in this project.
           </li>
         {:else if group}
-          {#if customized}
-            <li class="empty custom-note">
-              A new project uses {onlyBoardName} as Logix Catalog has it, without this project's changes.
-            </li>
-          {/if}
           {#each group.examples as ex, i (ex.name)}
             {@const isSel = selectedExample !== null && key(ex) === key(selectedExample)}
             <li>

@@ -1,5 +1,5 @@
 // End-to-end tests of the UI against the fake backend (e2e/fakeBackend.ts).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const status = (page: Page) => page.locator(".status-text");
 const output = (page: Page) => page.locator(".console");
@@ -208,7 +208,12 @@ test("a view saved in the Waveforms window becomes an unsaved project file", asy
   await expect(status(page)).toContainText("Simulation done");
   const key = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.lastRun?.key ?? "");
   await page.evaluate(
-    (key) => (window as unknown as { __fake: Fake }).__fake.waveView({ key, name: "main_tb.view", text: '{"version": 1}\n' }),
+    (key) =>
+      (window as unknown as { __fake: Fake }).__fake.waveView({
+        key,
+        name: "main_tb.view",
+        text: '{"version": 1}\n',
+      }),
     key,
   );
   await expect(tab(page, "main_tb.view")).toHaveCount(0);
@@ -216,7 +221,11 @@ test("a view saved in the Waveforms window becomes an unsaved project file", asy
   await expect.poll(dirty).toBe(true);
   // Another project's view changes nothing here.
   await page.evaluate(() =>
-    (window as unknown as { __fake: Fake }).__fake.waveView({ key: "other", name: "x_tb.view", text: "{}" }),
+    (window as unknown as { __fake: Fake }).__fake.waveView({
+      key: "other",
+      name: "x_tb.view",
+      text: "{}",
+    }),
   );
 });
 
@@ -304,10 +313,12 @@ test("Show Project Folder on a project never saved offers Save As…, then shows
   await expect.poll(async () => (await fake()).confirms.length).toBe(2);
 });
 
-test("Copy Project Folder Path offers Save As… first, then copies the path and says so", async ({
-  page,
-}) => {
-  type Fake = { copiedPath: string | null; shownFolder: string | null; confirms: unknown[] };
+test("Copy Project Folder Path offers Save As… first, then copies the path and says so", async ({ page }) => {
+  type Fake = {
+    copiedPath: string | null;
+    shownFolder: string | null;
+    confirms: unknown[];
+  };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await start(page);
   await menu(page, "copy-path");
@@ -488,7 +499,11 @@ test("picking the current board offers its examples too", async ({ page }) => {
   await expect(dialog.getByRole("heading")).toHaveText("Project options for board “iCESugar v1.5”");
   // The same board: keep the project, not "change" it.
   await expect(dialog.getByRole("button", { name: /^Change the board of/ })).toHaveCount(0);
-  await dialog.getByRole("button", { name: /^Keep the current project, with board “iCESugar v1.5”/ }).click();
+  await dialog
+    .getByRole("button", {
+      name: /^Keep the current project, with board “iCESugar v1.5”/,
+    })
+    .click();
   await dialog.getByRole("button", { name: "Keep the Project", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(boardButton(page)).toHaveText(/iCESugar v1\.5/);
@@ -500,10 +515,22 @@ test("a board's variant: shown next to it, changed there or in Tools, saved and 
   const fake = () =>
     page.evaluate(
       () =>
-        (window as unknown as { __fake: { menuState: unknown; taskVariant: unknown; saved: unknown } })
-          .__fake,
+        (
+          window as unknown as {
+            __fake: {
+              menuState: unknown;
+              taskVariant: unknown;
+              saved: unknown;
+            };
+          }
+        ).__fake,
     ) as Promise<{
-      menuState: { variantMenus: { label: string; values: { label: string; checked: boolean }[] }[] };
+      menuState: {
+        variantMenus: {
+          label: string;
+          values: { label: string; checked: boolean }[];
+        }[];
+      };
       taskVariant: unknown;
       saved: { board: string; variant: unknown } | null;
       documentState: { name: string; dirty: boolean } | null;
@@ -550,7 +577,10 @@ test("a board's variant: shown next to it, changed there or in Tools, saved and 
   await menu(page, "verify");
   await expect(output(page)).toContainText("for Icesugar Pro (USB · RAM)");
   await expect(output(page)).toContainText("Ready.");
-  expect((await fake()).taskVariant).toEqual({ connection: "usb", memory: "ram" });
+  expect((await fake()).taskVariant).toEqual({
+    connection: "usb",
+    memory: "ram",
+  });
   // After an upload to RAM, a reminder that it's lost at power-off.
   await menu(page, "upload");
   await expect(output(page)).toContainText(
@@ -618,7 +648,9 @@ test("changing the board offers project options: the current project first", asy
   await expect(dialog.getByRole("searchbox")).toHaveCount(0);
   // The current project, with what the change means; nothing is selected
   // until the user chooses.
-  const current = dialog.getByRole("button", { name: /^Change the board of the current project to “iCEBreaker”/ });
+  const current = dialog.getByRole("button", {
+    name: /^Change the board of the current project to “iCEBreaker”/,
+  });
   await expect(current).not.toHaveClass(/selected/);
   await expect(dialog.locator("button.selected")).toHaveCount(0);
   // The change, and how many things to check: the red implications show
@@ -1140,7 +1172,11 @@ test("Check for Updates shows the progress and what changed", async ({ page }) =
   await expect(output(page)).toContainText("Updated logix-catalog to 2026.11.30.");
   await expect(status(page)).toContainText("Updated logix-catalog to 2026.11.30.");
   // Once in the output, not twice (the status line was written again).
-  await expect(output(page).locator(".line", { hasText: "Updated logix-catalog to 2026.11.30." })).toHaveCount(1);
+  await expect(
+    output(page).locator(".line", {
+      hasText: "Updated logix-catalog to 2026.11.30.",
+    }),
+  ).toHaveCount(1);
 });
 
 test("examples Check for Updates brings show at once, without a restart", async ({ page }) => {
@@ -1215,17 +1251,34 @@ test("Upload offers the WinUSB driver a board needs", async ({ page }) => {
   await chooseBoard(page, "Alhambra II");
   await page.evaluate(() => {
     const f = (window as unknown as { __fake: Fake }).__fake;
-    f.uploadDevices = [{
-      id: "usb:1-2:0403:6010:", label: "USB device (0403:6010)", likelyBoards: [],
-      vid: "0403", pid: "6010", manufacturer: "", product: "", serialNumber: "",
-      boards: [{ board: "alhambra-ii", level: "weak" }], buildMatch: "weak", driver: null,
-    }];
-    f.uploadDriver = { needed: "winusb", interface: 0, current: "ftdibus", ready: false };
+    f.uploadDevices = [
+      {
+        id: "usb:1-2:0403:6010:",
+        label: "USB device (0403:6010)",
+        likelyBoards: [],
+        vid: "0403",
+        pid: "6010",
+        manufacturer: "",
+        product: "",
+        serialNumber: "",
+        boards: [{ board: "alhambra-ii", level: "weak" }],
+        buildMatch: "weak",
+        driver: null,
+      },
+    ];
+    f.uploadDriver = {
+      needed: "winusb",
+      interface: 0,
+      current: "ftdibus",
+      ready: false,
+    };
   });
   // Asked in Logix IDE's own dialog. Declined: nothing is installed, and
   // Upload says why it stopped.
   await menu(page, "upload");
-  const ask = page.getByRole("alertdialog", { name: "Install the board's USB driver?" });
+  const ask = page.getByRole("alertdialog", {
+    name: "Install the board's USB driver?",
+  });
   await expect(ask).toContainText("To program the Alhambra II, Windows needs to use the WinUSB driver for it.");
   await expect(ask).toContainText("What happens");
   await ask.getByRole("button", { name: "Cancel" }).click();
@@ -1241,7 +1294,9 @@ test("Upload offers the WinUSB driver a board needs", async ({ page }) => {
   });
   await menu(page, "upload");
   await page.getByRole("alertdialog", { name: "Install the board's USB driver?" }).getByRole("button", { name: "Install Driver" }).click();
-  const same = page.getByRole("alertdialog", { name: "Other devices of the same kind are connected" });
+  const same = page.getByRole("alertdialog", {
+    name: "Other devices of the same kind are connected",
+  });
   await expect(same).toContainText("Dual RS232-HS");
   await same.getByRole("button", { name: "Continue for All" }).click();
   await expect(output(page)).toContainText("Installed the WinUSB driver for the Alhambra II.");
@@ -1273,15 +1328,32 @@ test("Upload offers the udev rule a board needs", async ({ page }) => {
   await chooseBoard(page, "Alhambra II");
   await page.evaluate(() => {
     const f = (window as unknown as { __fake: Fake }).__fake;
-    f.uploadDevices = [{
-      id: "usb:1-2:0403:6010:", label: "USB device (0403:6010)", likelyBoards: [],
-      vid: "0403", pid: "6010", manufacturer: "", product: "", serialNumber: "",
-      boards: [{ board: "alhambra-ii", level: "weak" }], buildMatch: "weak", driver: null,
-    }];
-    f.uploadDriver = { needed: "udev-rule", interface: null, current: null, ready: false };
+    f.uploadDevices = [
+      {
+        id: "usb:1-2:0403:6010:",
+        label: "USB device (0403:6010)",
+        likelyBoards: [],
+        vid: "0403",
+        pid: "6010",
+        manufacturer: "",
+        product: "",
+        serialNumber: "",
+        boards: [{ board: "alhambra-ii", level: "weak" }],
+        buildMatch: "weak",
+        driver: null,
+      },
+    ];
+    f.uploadDriver = {
+      needed: "udev-rule",
+      interface: null,
+      current: null,
+      ready: false,
+    };
   });
   await menu(page, "upload");
-  const ask = page.getByRole("alertdialog", { name: "Let your user account program the board?" });
+  const ask = page.getByRole("alertdialog", {
+    name: "Let your user account program the board?",
+  });
   await expect(ask).toContainText("To program the Alhambra II, Linux needs a udev rule that lets your user account use it.");
   await expect(ask).toContainText("Linux asks for your password.");
   // The output says why Upload stopped, and waits for the answer.
@@ -1298,7 +1370,12 @@ test("Upload offers the udev rule a board needs", async ({ page }) => {
   expect((await fake(page)).driverInstalls).toEqual([]);
 
   await menu(page, "upload");
-  await page.getByRole("alertdialog", { name: "Let your user account program the board?" }).getByRole("button", { name: "Add udev Rule" }).click();
+  await page
+    .getByRole("alertdialog", {
+      name: "Let your user account program the board?",
+    })
+    .getByRole("button", { name: "Add udev Rule" })
+    .click();
   await expect(output(page)).toContainText("Added a udev rule for the Alhambra II.");
   await expect(output(page)).toContainText("Programmed the flash of the Alhambra II");
   const f = await fake(page);
@@ -1309,16 +1386,34 @@ test("Upload offers the udev rule a board needs", async ({ page }) => {
 // A failed driver change shows the engine's reason, and its details in the
 // log: such as the commands to run when Linux can't ask for the password.
 test("Connected Devices shows why a driver change failed", async ({ page }) => {
-  type Fake = { usb: unknown[]; driverError: { message: string; details: string } | null; menu: (id: string) => void };
+  type Fake = {
+    usb: unknown[];
+    driverError: { message: string; details: string } | null;
+    menu: (id: string) => void;
+  };
   await start(page);
   await page.evaluate(() => {
     const f = (window as unknown as { __fake: Fake }).__fake;
-    f.usb = [{
-      id: "usb:1-4:0403:6010:", label: "Alhambra II v1.0A (AlhambraBits, 0403:6010)", likelyBoards: ["alhambra-ii"],
-      vid: "0403", pid: "6010", manufacturer: "AlhambraBits", product: "Alhambra II v1.0A", serialNumber: "",
-      boards: [{ board: "alhambra-ii", level: "strong" }], buildMatch: null,
-      driver: { needed: "udev-rule", interface: null, current: null, ready: false },
-    }];
+    f.usb = [
+      {
+        id: "usb:1-4:0403:6010:",
+        label: "Alhambra II v1.0A (AlhambraBits, 0403:6010)",
+        likelyBoards: ["alhambra-ii"],
+        vid: "0403",
+        pid: "6010",
+        manufacturer: "AlhambraBits",
+        product: "Alhambra II v1.0A",
+        serialNumber: "",
+        boards: [{ board: "alhambra-ii", level: "strong" }],
+        buildMatch: null,
+        driver: {
+          needed: "udev-rule",
+          interface: null,
+          current: null,
+          ready: false,
+        },
+      },
+    ];
     f.driverError = {
       message: "Linux can't ask for your password here (no password dialog). Run the commands in the details in a terminal instead.",
       details: "sudo udevadm control --reload-rules\nsudo udevadm trigger",
@@ -1348,12 +1443,26 @@ test("Connected Devices installs and removes a board's driver", async ({ page })
   await start(page);
   await page.evaluate(() => {
     const f = (window as unknown as { __fake: Fake }).__fake;
-    f.usb = [{
-      id: "usb:1-4:0403:6010:", label: "Alhambra II v1.0A (AlhambraBits, 0403:6010)", likelyBoards: ["alhambra-ii"],
-      vid: "0403", pid: "6010", manufacturer: "AlhambraBits", product: "Alhambra II v1.0A", serialNumber: "",
-      boards: [{ board: "alhambra-ii", level: "strong" }], buildMatch: null,
-      driver: { needed: "winusb", interface: 0, current: "ftdibus", ready: false },
-    }];
+    f.usb = [
+      {
+        id: "usb:1-4:0403:6010:",
+        label: "Alhambra II v1.0A (AlhambraBits, 0403:6010)",
+        likelyBoards: ["alhambra-ii"],
+        vid: "0403",
+        pid: "6010",
+        manufacturer: "AlhambraBits",
+        product: "Alhambra II v1.0A",
+        serialNumber: "",
+        boards: [{ board: "alhambra-ii", level: "strong" }],
+        buildMatch: null,
+        driver: {
+          needed: "winusb",
+          interface: 0,
+          current: "ftdibus",
+          ready: false,
+        },
+      },
+    ];
     f.menu("devices");
   });
   const dialog = page.getByRole("dialog", { name: "Connected Devices" });
@@ -1366,7 +1475,9 @@ test("Connected Devices installs and removes a board's driver", async ({ page })
   });
   await dialog.getByRole("button", { name: "Install Driver…" }).click();
   // Asked in Logix IDE's own dialog, above Connected Devices.
-  const ask = page.getByRole("alertdialog", { name: "Install the board's USB driver?" });
+  const ask = page.getByRole("alertdialog", {
+    name: "Install the board's USB driver?",
+  });
   await expect(ask).toContainText("Right now Windows uses FTDI's driver for it.");
   await ask.getByRole("button", { name: "Install Driver" }).click();
   const work = dialog.locator("section.work");
@@ -1417,22 +1528,50 @@ test("Connected Devices installs and removes a board's driver", async ({ page })
 // unknown. It's listed first, before devices that aren't boards, and says
 // which board it may be (the user's requests, 2026-11-14).
 test("Connected Devices lists a board with no driver first, and says what it may be", async ({ page }) => {
-  type Fake = { usb: unknown[]; unreachable: unknown[]; menu: (id: string) => void };
+  type Fake = {
+    usb: unknown[];
+    unreachable: unknown[];
+    menu: (id: string) => void;
+  };
   await start(page);
   await chooseBoard(page, "Alhambra II");
   await page.evaluate(() => {
     const f = (window as unknown as { __fake: Fake }).__fake;
-    f.usb = [{
-      id: "usb:1-1:046d:c52b:", label: "USB Receiver (Logitech, 046d:c52b)", likelyBoards: [],
-      vid: "046d", pid: "c52b", manufacturer: "Logitech", product: "USB Receiver", serialNumber: "",
-      boards: [], buildMatch: null, driver: null,
-    }];
-    f.unreachable = [{
-      id: "usb:1-4:0403:6010:", label: "USB device (0403:6010)", vid: "0403", pid: "6010",
-      action: "install_drivers", actionDescription: "Install the driver this device needs.",
-      driver: { needed: "winusb", interface: 0, current: "ftdibus", ready: false },
-      boards: [{ board: "alhambra-ii", level: "weak" }, { board: "icestick", level: "weak" }],
-    }];
+    f.usb = [
+      {
+        id: "usb:1-1:046d:c52b:",
+        label: "USB Receiver (Logitech, 046d:c52b)",
+        likelyBoards: [],
+        vid: "046d",
+        pid: "c52b",
+        manufacturer: "Logitech",
+        product: "USB Receiver",
+        serialNumber: "",
+        boards: [],
+        buildMatch: null,
+        driver: null,
+      },
+    ];
+    f.unreachable = [
+      {
+        id: "usb:1-4:0403:6010:",
+        label: "USB device (0403:6010)",
+        vid: "0403",
+        pid: "6010",
+        action: "install_drivers",
+        actionDescription: "Install the driver this device needs.",
+        driver: {
+          needed: "winusb",
+          interface: 0,
+          current: "ftdibus",
+          ready: false,
+        },
+        boards: [
+          { board: "alhambra-ii", level: "weak" },
+          { board: "icestick", level: "weak" },
+        ],
+      },
+    ];
     f.menu("devices");
   });
   const dialog = page.getByRole("dialog", { name: "Connected Devices" });
@@ -1499,7 +1638,9 @@ test("lists the connected devices", async ({ page }) => {
     ];
     (window as unknown as { __fake: { menu: (id: string) => void } }).__fake.menu("devices");
   });
-  const others = dialog.getByRole("button", { name: /^Other possible boards\s*2$/ });
+  const others = dialog.getByRole("button", {
+    name: /^Other possible boards\s*2$/,
+  });
   await expect(others).toHaveAttribute("aria-expanded", "false");
   await others.click();
   await expect(dialog.getByRole("button", { name: /^Alchitry Au/ })).toBeVisible();
@@ -1565,15 +1706,15 @@ test("a project's boards folder, edited outside Logix IDE, adds its own boards",
     .locator("xpath=following-sibling::li[1]");
   await expect(first).toHaveText(/My UPduino/);
   await expect(first.locator(".custom")).toHaveCount(1);
-  await expect(first).toHaveAttribute("title", /boards folder/);
+  await expect(first).toHaveAttribute("title", "Customized board, in this project: boards/my-upduino.json\nFPGA: Lattice iCE40 ICE40UP5K-SG48 (5k)");
   await page.getByRole("combobox").fill("My UPduino");
   await page.getByRole("option", { name: "My UPduino (custom)", exact: true }).first().click();
   // Its project options: the current project, with the change note, and
   // no examples or new projects, saying why.
   const options = page.getByRole("dialog", { name: "Examples" });
-  await expect(options.getByRole("heading")).toHaveText("Project options for custom board “My UPduino”");
+  await expect(options.getByRole("heading")).toHaveText("Project options for customized board “My UPduino”");
   await expect(options.locator(".current .note .point").first()).toHaveText(/^Board: UPduino v3\.1 → My UPduino\. Same FPGA: /);
-  await expect(options.locator(".custom-note")).toContainText("Custom boards have no examples");
+  await expect(options.locator(".custom-note")).toContainText("Customized boards have no examples");
   await expect(options.getByRole("button", { name: /^bare-minimum/ })).toHaveCount(0);
   await expect(options.getByRole("button", { name: /^blinky/ })).toHaveCount(0);
   // Not applied until chosen.
@@ -1582,25 +1723,22 @@ test("a project's boards folder, edited outside Logix IDE, adds its own boards",
   await expect(options).toBeHidden();
   await expect(boardButton(page)).toHaveText(/My UPduino/);
   await expect(boardButton(page).locator(".custom")).toHaveCount(1);
-  await expect(boardButton(page)).toHaveAttribute(
-    "title",
-    "Custom board: My UPduino\nFrom this project's boards folder",
-  );
+  await expect(boardButton(page)).toHaveAttribute("title", "Board: My UPduino\nCustomized board, in this project: boards/my-upduino.json");
   // The Board Explorer lists it with the catalog's boards, marked as in the picker.
   await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();
   const explorer = page.getByRole("dialog", { name: "Board Explorer" });
-  await expect(explorer.getByLabel("Details")).toContainText("Custom board");
-  await expect(explorer.getByLabel("Details")).toContainText("This project's boards folder");
+  await expect(explorer.getByLabel("Details")).toContainText("Customized board");
+  await expect(explorer.getByLabel("Details")).toContainText("This project: boards/my-upduino.json");
   const mine = explorer.locator(".item.selected");
   await expect(mine).toHaveText(/My UPduino/);
-  await expect(mine.locator(".custom")).toHaveAttribute("title", "From this project's boards folder");
+  await expect(mine.locator(".custom")).toHaveAttribute("title", "Customized board, in this project: boards/my-upduino.json");
   await page.keyboard.press("Escape");
 
   // The project folder goes with every task and device scan (the engine
   // reads the file there), and the output says where the board is from.
   await menu(page, "verify");
   await expect(status(page)).toContainText("Build succeeded");
-  await expect(output(page)).toContainText("The board is from this project's boards folder.");
+  await expect(output(page)).toContainText("The board is a customized board, in this project: boards/my-upduino.json.");
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   expect((await fake()).taskBoardsFolder).toBe(folder);
   await expect.poll(async () => (await fake()).scannedBoardsFolder).toBe(folder);
@@ -1652,15 +1790,35 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   type Fake = { customBoardsOnDisk: Record<string, Record<string, string>> };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   const folder = "/Users/you/Documents/OpenLogix/IDE/mine";
-  // boards/upduino31.json with a resource Logix Engine rejects, so it gives none of the folder's boards.
+  // boards/upduino31.json, written outside Logix IDE, in place of the supported board of that ID, with a
+  // resource Logix Engine rejects, so it gives none of the folder's boards.
   const text = JSON.stringify({
-    base: "upduino31",
-    resources: { pmod9: { type: "pmod", pins: ["2", "3", "4", "5", "6", "9", "10", "11"], io_standard: "LVCMOS33" } },
+    name: "UPduino v3.1",
+    fpga_id: "ice40up5k-sg48",
+    variants: [
+      {
+        selector: { connection: "usb", memory: "flash" },
+        programmer: "openfpgaloader",
+        args: "--vid ${VID} --pid ${PID} ${BITSTREAM}",
+        usb: { vid: "0403", pid: "6014" },
+        tested: true,
+      },
+    ],
+    resources: {
+      sys_clk: { type: "clock", pin: "20", mhz: 12 },
+      pmod9: {
+        type: "pmod",
+        pins: ["2", "3", "4", "5", "6", "9", "10", "11"],
+        io_standard: "LVCMOS33",
+      },
+    },
   });
   await page.goto(`/?recents=${folder}`);
   await page.evaluate(
     ([dir, t]) => {
-      (window as unknown as { __fake: Fake }).__fake.customBoardsOnDisk[dir] = { upduino31: t };
+      (window as unknown as { __fake: Fake }).__fake.customBoardsOnDisk[dir] = {
+        upduino31: t,
+      };
     },
     [folder, text],
   );
@@ -1670,17 +1828,19 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
 
   // It opens anyway, from the file itself, and lists the file's problems.
   await menu(page, "board-setup");
-  const dialog = page.getByRole("dialog", { name: "Customize UPduino v3.1" });
-  const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
+  const dialog = page.getByRole("dialog", { name: "Edit UPduino v3.1" });
+  const row = (name: string) =>
+    dialog.locator("tbody tr", {
+      has: page.locator(`code:text-is("${name}")`),
+    });
   // Each problem on the row of the resource it's in, not by the file's lines.
   await expect(dialog.locator(".file-problems")).toHaveCount(0);
   await expect(row("pmod9")).toHaveClass(/has-problem/);
   await expect(dialog.locator(".row-problems li")).toHaveText(["`io_standard` isn't used by iCE40 FPGAs."]);
-  await expect(row("pmod9").locator(".origin")).toHaveText("Added");
-  await expect(row("sys_clk").locator(".origin")).toHaveText("Inherited");
 
   // A Save that keeps the problem is refused, naming the resource, and the file stays as it was.
-  await row("sys_clk").getByRole("button", { name: "Remove" }).click();
+  await row("sys_clk").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog", { name: "Delete sys_clk?" }).getByRole("button", { name: "Delete" }).click();
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog.getByRole("alert").last()).toHaveText(
     "Logix Engine found problems in the board, so it wasn't saved:\n• pmod9: `io_standard` isn't used by iCE40 FPGAs.",
@@ -1688,24 +1848,30 @@ test("Board Setup opens a board file with problems, and saves only a file Logix 
   expect((await fake()).customBoardsOnDisk[folder].upduino31).toBe(text);
 
   // Without it, the file is saved, and the folder has no problems now.
-  // An added resource is deleted, after a confirmation.
   await row("pmod9").getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog", { name: "Delete pmod9?" }).getByRole("button", { name: "Delete" }).click();
   await expect(dialog.locator(".file-problems, .row-problems")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(status(page)).toHaveText("Saved the board's changes in boards/upduino31.json.");
+  await expect(status(page)).toHaveText("Saved UPduino v3.1 in boards/upduino31.json.");
   await expect(output(page)).toContainText("has no problems now");
-  expect(JSON.parse((await fake()).customBoardsOnDisk[folder].upduino31).resources).toEqual({ sys_clk: null });
+  const saved = JSON.parse((await fake()).customBoardsOnDisk[folder].upduino31);
+  expect(saved.resources).toEqual({});
+  expect(saved.name).toBe("UPduino v3.1");
 });
 
-test("Board Setup customizes the project's board, saving its changes in the boards folder", async ({ page }) => {
+test("Board Setup makes a customized board in the project's boards folder, and edits it", async ({ page }) => {
   type Fake = {
     customBoardsOnDisk: Record<string, Record<string, string>>;
-    boardFileSaves: { id: string; fields: Record<string, unknown>; newBoard: boolean }[];
+    boardFileSaves: {
+      id: string;
+      fields: Record<string, unknown>;
+      newBoard: boolean;
+    }[];
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   const folder = "/Users/you/Documents/OpenLogix/IDE/mine";
+  const named = (dialog: Locator, label: string) => dialog.locator(".row", { hasText: label }).locator("input, select").first();
 
   // A project not saved yet: its board files are kept with it until it's
   // saved, like its other files, and Save As writes them in its folder.
@@ -1713,13 +1879,19 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await start(page);
   await expect.poll(async () => (await fake()).boardFileSaves.length).toBe(0);
   await menu(page, "board-setup");
-  const unsaved = page.getByRole("dialog", { name: /^Customize / });
-  await unsaved.locator("tbody tr").first().getByRole("button", { name: "Remove" }).click();
-  await unsaved.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(unsaved).toBeHidden();
+  // A supported board isn't changed: Board Setup starts a new board, a copy of it unless the user picks another.
+  const unsaved = page.getByRole("dialog", { name: "New Board" });
+  await named(unsaved, "Board ID").fill("draft");
+  await named(unsaved, "Name").fill("Draft");
+  await unsaved.getByRole("button", { name: "Next" }).click();
+  const draft = page.getByRole("dialog", { name: "New Board: Draft" });
+  // Not saved yet, so Save is on with no change.
+  await draft.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(draft).toBeHidden();
   const staged = (await fake()).boardFileSaves.at(-1)!;
-  expect(staged.newBoard).toBe(false);
-  expect(Object.keys((await fake()).customBoardsOnDisk["/fake/scratch/unsaved-boards"])).toEqual([staged.id]);
+  expect(staged).toMatchObject({ id: "draft", newBoard: true });
+  expect(Object.keys((await fake()).customBoardsOnDisk["/fake/scratch/unsaved-boards"])).toEqual(["draft"]);
+  await expect(boardButton(page)).toHaveText(/Draft/);
   await expect(boardButton(page).locator(".custom")).toHaveText("(custom)");
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __fake: Unsaved }).__fake.documentState?.dirty))
@@ -1731,22 +1903,41 @@ test("Board Setup customizes the project's board, saving its changes in the boar
         .filter(([dir]) => dir.startsWith("/fake/projects/"))
         .map(([, files]) => Object.keys(files)),
     )
-    .toEqual([[staged.id]]);
+    .toEqual([["draft"]]);
 
   await page.goto(`/?recents=${folder}`);
   await expect(output(page)).toContainText("Ready.");
   await page.getByRole("button", { name: /mine/ }).click();
   await expect(boardButton(page)).toHaveText(/UPduino v3\.1/);
   await menu(page, "board-setup");
-  // Named by what it does here, and by the panel open in it.
-  const dialog = page.getByRole("dialog", { name: /UPduino v3\.1/ });
-  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Customize UPduino v3.1");
+  // New Board: an ID and a name of its own, and the board it starts from, the project's by default.
+  const naming = page.getByRole("dialog", { name: "New Board" });
+  await expect(naming.getByRole("heading", { level: 2 })).toHaveText("New Board");
+  await expect(naming.getByLabel("Start from")).toHaveValue("upduino31");
+  const next = naming.getByRole("button", { name: "Next" });
+  await expect(next).toBeDisabled();
+  await expect(naming.locator(".problem")).toHaveText("Give the new board an ID.");
+  await named(naming, "Board ID").fill("upduino31");
+  await expect(naming.locator(".problem")).toHaveText("There's already a board with the ID upduino31.");
+  await named(naming, "Board ID").fill("my-upduino");
+  await expect(naming.locator(".problem")).toHaveText("Give the new board a name.");
+  await named(naming, "Name").fill("My UPduino");
+  await expect(naming).toContainText("boards/my-upduino.json");
+  await next.click();
+
+  // The copy, to change: named by what it does here.
+  const dialog = page.getByRole("dialog", { name: "New Board: My UPduino" });
   await expect(dialog.locator(".facts")).toContainText("ICE40UP5K-SG48");
-  await expect(dialog.locator(".facts")).toContainText("Built on UPduino v3.1, a supported board: only this project's changes are saved");
-  const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
-  // Nothing changed yet: nothing to save or undo.
-  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("button", { name: "Restore All" })).toBeDisabled();
+  await expect(dialog.locator(".facts")).toContainText(
+    "A customized board, stored in this project at boards/my-upduino.json. Updates to the supported boards don't change it.",
+  );
+  await expect(dialog).not.toContainText("Inherit");
+  const row = (name: string) =>
+    dialog.locator("tbody tr", {
+      has: page.locator(`code:text-is("${name}")`),
+    });
+  await expect(row("sys_clk")).toHaveCount(1);
+  await expect(row("rgb_led")).toHaveCount(1);
 
   // A click selects a row; a double click opens its editor, Type first, then Name.
   await row("rgb_led").locator("td").first().click();
@@ -1759,23 +1950,12 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(row("sys_clk")).toHaveClass(/selected/);
   await expect(row("rgb_led")).not.toHaveClass(/selected/);
 
-  // The editor's Restore puts a changed resource back as the supported board has it, inherited again.
-  await row("rgb_led").getByRole("button", { name: "Edit" }).click();
-  const restore = dialog.getByRole("button", { name: "Restore UPduino v3.1's Values" });
-  await expect(restore).toBeDisabled();
-  await dialog.locator(".row", { hasText: "Notes" }).locator("input").fill("mine");
-  await expect(restore).toBeEnabled();
-  await dialog.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(row("rgb_led").locator(".origin")).toHaveText("Changed");
-  await row("rgb_led").getByRole("button", { name: "Edit" }).click();
-  await restore.click();
-  await expect(restore).toBeDisabled();
-  await dialog.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(row("rgb_led").locator(".origin")).toHaveText("Inherited");
-
-  // Remove the clock, add a UART.
-  await row("sys_clk").getByRole("button", { name: "Remove" }).click();
-  await expect(row("sys_clk").locator(".origin")).toHaveText("Removed");
+  // Delete the clock, after a confirmation, and add a UART.
+  await row("sys_clk").getByRole("button", { name: "Delete" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete sys_clk?" });
+  await expect(confirm).toContainText("Nothing is saved until you choose Save.");
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(row("sys_clk")).toHaveCount(0);
   await dialog.getByLabel("Add a resource").selectOption("uart");
   // Pins are typed: no connector position picker next to them.
   await expect(dialog.getByLabel(/choose a connector position/)).toHaveCount(0);
@@ -1792,7 +1972,7 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await rx.locator("input").fill("42");
   await expect(rx.locator(".hint.bad")).toHaveCount(0);
   await ok.click();
-  await expect(row("uart").locator(".origin")).toHaveText("Added");
+  await expect(row("uart")).toContainText("38, 42");
 
   // A PMOD: its 12 positions, 5 and 11 GND and 6 and 12 3.3V fixed, the other 8 pins;
   // no I/O standard on an iCE40 board.
@@ -1839,110 +2019,91 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(dialog.locator(".problem")).toHaveText("Position 2: power is GND, VIN or a voltage such as 3.3V.");
   await dialog.getByLabel("Position 2: power").fill("GND");
   await ok.click();
-  await expect(row("header").locator(".origin")).toHaveText("Added");
   await expect(row("header")).toContainText("2 positions: 21");
   await row("header").getByRole("button", { name: "Delete" }).click();
   await page.getByRole("alertdialog", { name: "Delete header?" }).getByRole("button", { name: "Delete" }).click();
   await expect(row("header")).toHaveCount(0);
 
-  // Saved as a merge patch on the supported board.
+  // Saved as a board file of its own, in full, and the project's board now.
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(status(page)).toHaveText("Saved the board's changes in boards/upduino31.json.");
+  await expect(status(page)).toHaveText("Saved My UPduino as a new board in boards/my-upduino.json; it's the project's board now.");
   const saved = (await fake()).boardFileSaves.at(-1)!;
   expect(saved).toEqual({
-    id: "upduino31",
-    newBoard: false,
+    id: "my-upduino",
+    newBoard: true,
     fields: expect.objectContaining({
-      base: "upduino31",
-      resources: { sys_clk: null, uart: { type: "uart", tx: "38", rx: "42", source: { kind: "user" } } },
+      name: "My UPduino",
+      fpga_id: "ice40up5k-sg48",
+      resources: {
+        rgb_led: expect.objectContaining({ type: "rgb_led", red: "41" }),
+        uart: { type: "uart", tx: "38", rx: "42", source: { kind: "user" } },
+      },
     }),
   });
-  // The board stays, with a quiet "(custom)" after its name.
-  await expect(boardButton(page)).toHaveText(/UPduino v3\.1/);
+  const file = JSON.parse((await fake()).customBoardsOnDisk[folder]["my-upduino"]);
+  expect(file).not.toHaveProperty("base");
+  expect(file.variants).toHaveLength(1);
+  // With a quiet "(custom)" after its name.
+  await expect(boardButton(page)).toHaveText(/My UPduino/);
   await expect(boardButton(page).locator(".custom")).toHaveText("(custom)");
-  await expect(boardButton(page)).toHaveAttribute(
-    "title",
-    "Board: UPduino v3.1\nCustomized in this project: boards/upduino31.json",
-  );
+  await expect(boardButton(page)).toHaveAttribute("title", "Board: My UPduino\nCustomized board, in this project: boards/my-upduino.json");
+  // In the recently used boards at once.
+  await boardButton(page).click();
+  await expect(page.locator(".group", { hasText: "Recently used" }).locator("xpath=following-sibling::li[1]")).toHaveText(/My UPduino/);
+  await page.keyboard.press("Escape");
   // A task's output says so too, naming the file.
   await menu(page, "verify");
   await expect(status(page)).toContainText("Build succeeded");
-  await expect(output(page)).toContainText("The board is customized in this project: boards/upduino31.json.");
+  await expect(output(page)).toContainText("The board is a customized board, in this project: boards/my-upduino.json.");
 
-  // The Board Explorer shows what this project changed, and opens Board Setup.
+  // The Board Explorer says where it's stored, with nothing about another board, and opens Board Setup.
   await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();
   const explorer = page.getByRole("dialog", { name: "Board Explorer" });
   const details = explorer.getByLabel("Details");
   await expect(details.locator(".kind-label")).toHaveText("Customized board");
-  await expect(details.locator("h3 .custom")).toHaveAttribute("title", "Customized in this project: boards/upduino31.json");
-  await expect(details).toContainText("This project's boards folder: boards/upduino31.json");
-  const xrow = (name: string) => details.locator("table.resources tbody tr", { has: page.locator(`code:text-is("${name}")`) });
-  await expect(xrow("uart").locator(".origin")).toHaveText("Added");
-  await expect(xrow("sys_clk").locator(".origin")).toHaveText("Removed");
-  await expect(xrow("rgb_led").locator(".origin")).toHaveCount(0);
+  await expect(details.locator("h3 .custom")).toHaveAttribute("title", "Customized board, in this project: boards/my-upduino.json");
+  await expect(details).toContainText("This project: boards/my-upduino.json");
+  await expect(details).not.toContainText("Built on");
+  await expect(details.locator(".origin")).toHaveCount(0);
   await details.getByRole("button", { name: "Board Setup…" }).click();
   await expect(explorer).toBeHidden();
-  // It starts from the file's changes.
-  await expect(row("sys_clk").locator(".origin")).toHaveText("Removed");
-  await expect(row("uart").locator(".origin")).toHaveText("Added");
-
-  // Undo All Changes and Save: the file goes, and the board is the supported one again.
-  await dialog.getByRole("button", { name: "Restore All" }).click();
-  await expect(dialog.locator(".origin:not(.base)")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(status(page)).toContainText("boards/upduino31.json had no changes left, so it was deleted");
-  expect((await fake()).customBoardsOnDisk[folder]?.upduino31).toBeUndefined();
-  await expect(boardButton(page).locator(".custom")).toHaveCount(0);
-
-  // Save as New Board: a board of the project's own, built on it, and the project's board now.
-  await menu(page, "board-setup");
-  await row("rgb_led").getByRole("button", { name: "Remove" }).click();
-  await dialog.getByRole("button", { name: "Save as New Board…" }).click();
-  // Its own title and words: a copy that stands alone, nothing inherited.
-  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Save UPduino v3.1 as a New Board");
-  await expect(dialog).toContainText("It stands alone");
-  await expect(dialog).not.toContainText("Inherit");
-  const save = dialog.getByRole("button", { name: "Save", exact: true });
-  await expect(save).toBeDisabled();
-  await expect(dialog.locator(".problem")).toHaveText("Give the new board an ID.");
-  await dialog.locator(".row", { hasText: "Board ID" }).locator("input").fill("upduino31");
-  await expect(dialog.locator(".problem")).toContainText("There's already a board with the ID");
-  await dialog.locator(".row", { hasText: "Board ID" }).locator("input").fill("my-upduino");
-  await dialog.locator(".row", { hasText: "Name" }).locator("input").fill("My UPduino");
-  await save.click();
-  await expect(dialog).toBeHidden();
-  await expect(status(page)).toHaveText(
-    "Saved My UPduino as a new board in boards/my-upduino.json; it's the project's board now.",
-  );
-  // A board of its own, with every resource it has now and no base.
-  const made = (await fake()).boardFileSaves.at(-1)!;
-  expect(made).toMatchObject({ id: "my-upduino", newBoard: true, fields: { base: null, name: "My UPduino" } });
-  expect(made.fields.resources).not.toHaveProperty("rgb_led");
-  expect(made.fields.resources).toHaveProperty("sys_clk");
-  expect(JSON.parse((await fake()).customBoardsOnDisk[folder]["my-upduino"])).not.toHaveProperty("base");
-  await expect(boardButton(page)).toHaveText(/My UPduino/);
-  await expect(boardButton(page)).toHaveAttribute("title", "Custom board: My UPduino\nFrom this project's boards folder");
-  // In the recently used boards at once.
-  await boardButton(page).click();
-  await expect(
-    page.locator(".group", { hasText: "Recently used" }).locator("xpath=following-sibling::li[1]"),
-  ).toHaveText(/My UPduino/);
-  await page.keyboard.press("Escape");
-  // It doesn't follow UPduino v3.1: no Built on, and Board Setup edits it, with no inheritance.
-  await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();
-  await expect(details).not.toContainText("Built on");
-  await page.keyboard.press("Escape");
-  await menu(page, "board-setup");
+  // It edits the file as it is: nothing changed yet, nothing to save.
   const own = page.getByRole("dialog", { name: "Edit My UPduino" });
-  await expect(own.locator(".origin")).toHaveCount(0);
-  await expect(own).not.toContainText("Inherit");
-  // Its rows are deleted, after a confirmation, not hidden.
-  await own.locator("tbody tr").first().getByRole("button", { name: "Delete" }).click();
-  const confirm = page.getByRole("alertdialog", { name: /^Delete / });
-  await expect(confirm).toContainText("Nothing is saved until you choose Save.");
-  await confirm.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirm).toBeHidden();
+  await expect(own.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(own.locator("tbody tr", { has: page.locator('code:text-is("uart")') })).toHaveCount(1);
+
+  // Save as New Board: a copy under an ID and a name it asks for, and the project's board now.
+  await own
+    .locator("tbody tr", { has: page.locator('code:text-is("rgb_led")') })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await page.getByRole("alertdialog", { name: "Delete rgb_led?" }).getByRole("button", { name: "Delete" }).click();
+  await own.getByRole("button", { name: "Save as New Board…" }).click();
+  const copy = page.getByRole("dialog", {
+    name: "Save My UPduino as a New Board",
+  });
+  await expect(copy.getByLabel("Start from")).toHaveCount(0);
+  const save = copy.getByRole("button", { name: "Save", exact: true });
+  await expect(save).toBeDisabled();
+  await named(copy, "Board ID").fill("my-upduino");
+  await expect(copy.locator(".problem")).toHaveText("There's already a board with the ID my-upduino.");
+  await named(copy, "Board ID").fill("my-upduino-2");
+  await named(copy, "Name").fill("My UPduino 2");
+  await save.click();
+  await expect(copy).toBeHidden();
+  await expect(status(page)).toHaveText("Saved My UPduino 2 as a new board in boards/my-upduino-2.json; it's the project's board now.");
+  const made = (await fake()).boardFileSaves.at(-1)!;
+  expect(made).toMatchObject({
+    id: "my-upduino-2",
+    newBoard: true,
+    fields: { name: "My UPduino 2" },
+  });
+  expect(made.fields.resources).not.toHaveProperty("rgb_led");
+  expect(made.fields.resources).toHaveProperty("uart");
+  // The board it was copied from stays as it was.
+  expect(JSON.parse((await fake()).customBoardsOnDisk[folder]["my-upduino"]).resources).toHaveProperty("rgb_led");
+  await expect(boardButton(page)).toHaveText(/My UPduino 2/);
 });
 
 test("Simulate runs the open file's testbench, else asks which one and remembers it", async ({ page }) => {
@@ -1996,7 +2157,12 @@ test("Simulate shows the signals in the Waveforms window, which opens source lin
   // A signal's declaration, asked for in the Waveforms window.
   const key = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.lastRun?.key ?? "");
   await page.evaluate(
-    (key) => (window as unknown as { __fake: Fake }).__fake.waveOpenSource({ key, file: "main_tb.v", line: 3 }),
+    (key) =>
+      (window as unknown as { __fake: Fake }).__fake.waveOpenSource({
+        key,
+        file: "main_tb.v",
+        line: 3,
+      }),
     key,
   );
   await expect(tab(page, "main_tb.v").first()).toHaveClass(/active/);
@@ -2275,12 +2441,20 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(connection).toHaveText("Connected");
   await expect(connection).toHaveAttribute("aria-checked", "true");
   expect((await fake()).serialOpened).toEqual([
-    { port: "/dev/cu.usbmodem114202", baud: 115200, device: "usb:1-1.4.2:1d50:602b:07000001004300413100001056313032a5a5a5a500000000" },
+    {
+      port: "/dev/cu.usbmodem114202",
+      baud: 115200,
+      device: "usb:1-1.4.2:1d50:602b:07000001004300413100001056313032a5a5a5a500000000",
+    },
   ]);
   // A click disconnects, and another connects again.
   await connection.click();
   await expect(connection).toHaveText("Disconnected");
-  await expect(page.getByRole("status").filter({ hasText: "Disconnected. Click Disconnected to connect again." })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({
+      hasText: "Disconnected. Click Disconnected to connect again.",
+    }),
+  ).toBeVisible();
   await connection.click();
   await expect(connection).toHaveText("Connected");
   await expect.poll(async () => (await fake()).serialOpened.length).toBe(2);
@@ -2373,7 +2547,11 @@ test("the Serial Monitor asks for the port when it can't tell, once", async ({ p
 
 test("the Serial Monitor offers the ports Logix Engine tied to no device, and remembers the one chosen", async ({ page }) => {
   type Fake = {
-    otherPorts: { port: string; interface: number | null; description: string }[];
+    otherPorts: {
+      port: string;
+      interface: number | null;
+      description: string;
+    }[];
     serialOpened: { port: string; baud: number; device: string | null }[];
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
@@ -2382,7 +2560,11 @@ test("the Serial Monitor offers the ports Logix Engine tied to no device, and re
   const addAdapter = () =>
     page.evaluate(() => {
       (window as unknown as { __fake: Fake }).__fake.otherPorts = [
-        { port: "/dev/cu.wchusbserial-1", interface: 0, description: "A serial port of USB Serial (1a86:7523)" },
+        {
+          port: "/dev/cu.wchusbserial-1",
+          interface: 0,
+          description: "A serial port of USB Serial (1a86:7523)",
+        },
       ];
     });
   await start(page);
@@ -2401,7 +2583,11 @@ test("the Serial Monitor offers the ports Logix Engine tied to no device, and re
   // Choosing it opens it, without a device.
   await pick.selectOption("/dev/cu.wchusbserial-1");
   await expect(log).toContainText("Opened /dev/cu.wchusbserial-1");
-  expect((await fake()).serialOpened.at(-1)).toEqual({ port: "/dev/cu.wchusbserial-1", baud: 115200, device: null });
+  expect((await fake()).serialOpened.at(-1)).toEqual({
+    port: "/dev/cu.wchusbserial-1",
+    baud: 115200,
+    device: null,
+  });
   // Next time, for this board, the adapter opens by itself.
   await start(page);
   await addAdapter();
@@ -2475,7 +2661,9 @@ test("renaming a design file offers to rename its testbench too", async ({ page 
   await tab(page, "adder.v").dblclick();
   await page.locator(".tab-input").fill("add.v");
   await page.keyboard.press("Enter");
-  let dialog = page.getByRole("alertdialog", { name: "Rename its testbench too?" });
+  let dialog = page.getByRole("alertdialog", {
+    name: "Rename its testbench too?",
+  });
   await expect(dialog).toContainText("adder_tb.v tests adder.v");
   await dialog.getByRole("button", { name: "Rename Both" }).click();
   await expect(tab(page, "add.v")).toBeVisible();
@@ -2498,7 +2686,10 @@ test("renaming a design file offers to rename its testbench too", async ({ page 
 });
 
 test("auto save: a saved project's changes are saved after typing stops and on leaving the window", async ({ page }) => {
-  type Fake = { saves: { files: string[]; removed: string[] }[]; confirms: unknown[] };
+  type Fake = {
+    saves: { files: string[]; removed: string[] }[];
+    confirms: unknown[];
+  };
   const saves = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.saves);
   await start(page);
   // A project not saved yet isn't saved by itself.
@@ -2547,7 +2738,10 @@ test("with auto save, the unsaved mark shows only when a save failed", async ({ 
   await expect.poll(saves).toBe(1);
   await expect(dot).toHaveCount(0);
   // The save fails: the mark shows, with the reason.
-  await setSaveError({ message: "Couldn't save the project.", details: "Couldn't save the project.: disk full" });
+  await setSaveError({
+    message: "Couldn't save the project.",
+    details: "Couldn't save the project.: disk full",
+  });
   await typeAtStart(page, "// c\n");
   await expect(dot).toHaveCount(0);
   await expect(page.getByRole("alert")).toContainText("Disk full");
@@ -2573,7 +2767,10 @@ test("with auto save, a project whose folder is gone can still be closed", async
   await menu(page, "save-as");
   await expect(status(page)).toContainText("Saved");
   // The folder is deleted: every save into it fails.
-  const gone = { message: "Couldn't save the project.", details: "The project folder /Users/you/blinky no longer exists." };
+  const gone = {
+    message: "Couldn't save the project.",
+    details: "The project folder /Users/you/blinky no longer exists.",
+  };
   await set({ saveError: gone });
   await typeAtStart(page, "// a\n");
   // Close asks, after the save fails, instead of staying put; Cancel stays.
@@ -2610,7 +2807,10 @@ test("changes other programs make in the project folder show up, without asking"
     .toMatch(/^\/fake\/projects\//);
   // An agent changes main.v, adds a file and changes the board: no question.
   await disk([
-    { name: "main.v", text: "// Written by the agent.\nmodule main;\nendmodule\n" },
+    {
+      name: "main.v",
+      text: "// Written by the agent.\nmodule main;\nendmodule\n",
+    },
     { name: "adder.v", text: "module adder;\nendmodule\n" },
   ]);
   await expect(page.locator(".cm-content")).toContainText("Written by the agent.");
@@ -2645,10 +2845,16 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
     debugStops: number;
     debugEnded: () => void;
   };
-  const fake = () => page.evaluate(() => {
-    const f = (window as unknown as { __fake: Fake }).__fake;
-    return { updates: f.debugUpdates, session: f.debugSession, stops: f.debugStops, dirty: f.documentState?.dirty };
-  });
+  const fake = () =>
+    page.evaluate(() => {
+      const f = (window as unknown as { __fake: Fake }).__fake;
+      return {
+        updates: f.debugUpdates,
+        session: f.debugSession,
+        stops: f.debugStops,
+        dirty: f.documentState?.dirty,
+      };
+    });
   await start(page);
   // debug.toml is an in-memory project file, so an unsaved project can
   // debug too. No nets chosen yet: the net picker, from list_nets.
@@ -2719,7 +2925,11 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await filter.press("Enter");
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
-  expect((await fake()).updates.at(-1)).toEqual({ clock: "clk", watch: ["main.led"], drive: ["main.count"] });
+  expect((await fake()).updates.at(-1)).toEqual({
+    clock: "clk",
+    watch: ["main.led"],
+    drive: ["main.count"],
+  });
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.debugEnded());
   await expect(status(page)).toContainText("the Debugger window was closed");
   // Upload ends an open session too.
@@ -2746,7 +2956,11 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await go.click();
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
-  expect((await fake()).updates.at(-1)).toEqual({ clock: "clk", watch: ["main.count", "main.led"], drive: [] });
+  expect((await fake()).updates.at(-1)).toEqual({
+    clock: "clk",
+    watch: ["main.count", "main.led"],
+    drive: [],
+  });
   // The Debugger window's layout (rows dragged, formats, colors, read rate,
   // chart span) goes into debug.toml; another project's is ignored.
   type Layout = {
@@ -2768,10 +2982,18 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   const send = (key: string | null) =>
     page.evaluate(
       ([key, layout]) => {
-        const f = (window as unknown as {
-          __fake: { lastRun: { key: string }; debugLayout: (e: { key: string; layout: Layout }) => void };
-        }).__fake;
-        f.debugLayout({ key: (key as string | null) ?? f.lastRun.key, layout: layout as Layout });
+        const f = (
+          window as unknown as {
+            __fake: {
+              lastRun: { key: string };
+              debugLayout: (e: { key: string; layout: Layout }) => void;
+            };
+          }
+        ).__fake;
+        f.debugLayout({
+          key: (key as string | null) ?? f.lastRun.key,
+          layout: layout as Layout,
+        });
       },
       [key, layout] as const,
     );
@@ -2781,7 +3003,14 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect.poll(layouts).toEqual([layout]);
   // Its "Choose nets…": the picker, in the main window.
   await page.evaluate(() => {
-    const f = (window as unknown as { __fake: { lastRun: { key: string }; debugChooseNets: (key: string) => void } }).__fake;
+    const f = (
+      window as unknown as {
+        __fake: {
+          lastRun: { key: string };
+          debugChooseNets: (key: string) => void;
+        };
+      }
+    ).__fake;
     f.debugChooseNets(f.lastRun.key);
   });
   await expect(picker).toBeVisible();
@@ -2790,11 +3019,23 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
 
 test("The net picker shows the design's hierarchy, and the filter opens the branches with matches", async ({ page }) => {
   await start(page);
-  const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
+  const net = (path: string, width = 1) => ({
+    path,
+    width,
+    kind: "internal",
+    can_watch: true,
+    can_drive: true,
+  });
   await page.evaluate(
     (nets) => ((window as unknown as { __fake: { debugNets: unknown[] } }).__fake.debugNets = nets),
     [
-      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false },
+      {
+        path: "main.clk",
+        width: 1,
+        kind: "input",
+        can_watch: true,
+        can_drive: false,
+      },
       net("main.bram_array[0].bram_inst.addr", 8),
       net("main.bram_array[0].bram_inst.data", 8),
       net("main.bram_array[1].bram_inst.addr", 8),

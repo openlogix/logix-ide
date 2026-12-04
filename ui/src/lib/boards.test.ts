@@ -203,23 +203,17 @@ describe("boardsProblemLines", () => {
 });
 
 describe("customNote", () => {
-  it("says whether a project board customizes a supported one", () => {
+  it("says a customized board is stored in the project", () => {
     expect(customNote({ id: "icesugar", custom: false })).toBeNull();
-    expect(customNote({ id: "icesugar", custom: true, base: "icesugar" })).toBe("Customized in this project: boards/icesugar.json");
-    expect(customNote({ id: "mine", custom: true, base: "icesugar" })).toBe("From this project's boards folder");
-    expect(customNote({ id: "mine", custom: true })).toBe("From this project's boards folder");
+    expect(customNote({ id: "mine", custom: true })).toBe("Customized board, in this project: boards/mine.json");
   });
 });
 
 describe("customOutputLine", () => {
   it("tells a task's output when the board isn't a supported board as it is", () => {
     expect(customOutputLine({ id: "icesugar", custom: false })).toBeNull();
-    expect(customOutputLine({ id: "icesugar", custom: true, base: "icesugar" })).toBe(
-      "The board is customized in this project: boards/icesugar.json.",
+    expect(customOutputLine({ id: "mine", custom: true })).toBe(
+      "The board is a customized board, in this project: boards/mine.json.",
     );
-    expect(customOutputLine({ id: "mine", custom: true, base: "icesugar" })).toBe(
-      "The board is from this project's boards folder.",
-    );
-    expect(customOutputLine({ id: "mine", custom: true })).toBe("The board is from this project's boards folder.");
   });
 });

@@ -201,11 +201,11 @@ export interface ProjectBoards {
 }
 
 /**
- * What Board Setup's Save did (`saveBoardFile`): wrote or deleted the board
- * file, or left it as it was because Logix Engine found `problems` in it.
+ * What Board Setup's Save did (`saveBoardFile`): wrote the board file, or
+ * left it as it was because Logix Engine found `problems` in it.
  */
 export interface BoardSave {
-  result: "written" | "deleted" | "refused";
+  result: "written" | "refused";
   problems: string[];
 }
 
@@ -287,12 +287,6 @@ export interface Board {
   requires?: Record<string, unknown>[];
   /** The board's own hints for AI agents, and people, writing designs for it (its resources have their own `ai_hints`). */
   aiHints?: string[];
-  /** For a project board built on a supported board: that board's ID (its file names it as `base`). */
-  base?: string | null;
-  /** For a board built on another: where each resource comes from, by name: "base", "changed" or "added". */
-  resourceOrigins?: Record<string, string>;
-  /** For a board built on another: the base's resources its file hides, by name. */
-  hiddenResources?: Record<string, Record<string, unknown>>;
 }
 
 /** A board's FPGA. */
@@ -1291,33 +1285,38 @@ export const backend = {
     invoke<string | null>("read_board_file", { folder, id }),
 
   /**
+   * Board `board`'s complete file as Logix Engine has it (`get_board_file`):
+   * a supported board's, or one of the project's in `folder` (`saved`:
+   * whether it's the saved project's, not an unsaved project's scratch
+   * folder). Board Setup starts a new board from it.
+   */
+  boardFile: (
+    board: string,
+    folder: string | null,
+    saved: boolean,
+  ): Promise<Record<string, unknown>> =>
+    invoke<Record<string, unknown>>("board_file", { board, folder, saved }),
+
+  /**
    * Board Setup: writes `fields` into the board file `boards/<id>.json` of
-   * the project in `folder`, keeping the rest of the file (`from`'s for a
-   * new board saved from another; null removes a field). A file built on a
-   * supported board that no longer changes anything is deleted. Logix
-   * Engine reads the new file first: when it finds problems, the file is
-   * left as it was (`refused`) and `problems` says what they are, each led
-   * by its resource's name where it's in one. A new board saved from
-   * another starts from that board's complete file as Logix Engine merges
-   * it, so it stands alone, without `base`. `saved`: whether `folder` is
-   * the saved project's, not an unsaved project's scratch folder
-   * (`stageBoards`).
+   * the project in `folder`, keeping the file's other fields (null removes
+   * one); `newBoard` starts an empty file and refuses an existing one.
+   * Logix Engine reads the new file first: when it finds problems, the file
+   * is left as it was (`refused`) and `problems` says what they are, each
+   * led by its resource's name where it's in one. `folder` is the project's,
+   * or an unsaved project's scratch folder (`stageBoards`).
    */
   saveBoardFile: (
     folder: string,
     id: string,
-    from: string | null,
     fields: Record<string, unknown>,
     newBoard: boolean,
-    saved: boolean,
   ): Promise<BoardSave> =>
     invoke<BoardSave>("save_board_file", {
       folder,
       id,
-      from,
       fields,
       newBoard,
-      saved,
     }),
 
   /**

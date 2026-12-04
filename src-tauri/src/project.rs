@@ -74,30 +74,18 @@ pub fn custom_boards_stamp(folder: &Path) -> Option<String> {
 /// files name in `$schema`.
 pub const BOARD_SCHEMA: &str = "https://www.openlogix.org/schemas/logix-board-v1.json";
 
-/// What `save_board_file` did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum BoardFileSaved {
-    Written,
-    /// Nothing was left to say (a board built on another, with no
-    /// changes), so the file was deleted, or never written.
-    Deleted,
-}
-
-/// Writes the project's board file `boards/<id>.json` (Board Setup): the
-/// text `board_file_text` gives, or, when it says nothing, deletes the file.
-/// Without Logix Engine's check (`commands::save_board_file` has it), so for
-/// tests.
+/// Writes the project's board file `boards/<id>.json` (Board Setup), as
+/// `board_file_text` gives it. Without Logix Engine's check
+/// (`commands::save_board_file` has it), so for tests.
 #[cfg(test)]
 pub fn save_board_file(
     folder: &Path,
     id: &str,
-    from: Option<&str>,
     fields: &serde_json::Map<String, serde_json::Value>,
     new_board: bool,
-) -> Result<BoardFileSaved> {
-    let text = board_file_text(folder, id, from, None, fields, new_board)?;
-    write_board_file(folder, id, text.as_deref(), new_board)
+) -> Result<()> {
+    let text = board_file_text(folder, id, fields, new_board)?;
+    write_board_file(folder, id, &text)
 }
 
 /// The text of the project's board file `boards/<id>.json`, or None when
@@ -116,24 +104,16 @@ pub fn read_board_file(folder: &Path, id: &str) -> Result<Option<String>> {
 }
 
 /// The text of the project's board file `boards/<id>.json` after Board
-/// Setup's changes, from the file of board `from` (`id` when None; Save as
-/// New Board starts from the board being set up) when it exists: `fields`
-/// replaces its top-level fields, a `null` removing one, and every other
-/// field it has stays as it is, in its order. `start`, when given, is the
-/// file to start from in place of `from`'s: Save as New Board starts from
-/// the board's complete file as Logix Engine merges it (`get_board_file`),
-/// so the new board stands alone, without `base`. A new file starts with
-/// `$schema`. With `new_board`, the file mustn't exist yet. None when a
-/// board built on another (`base`) is left with nothing but `$schema`,
-/// `base` and no resources: it says nothing, so its file goes.
+/// Setup's changes: `fields` replaces the top-level fields of its file, a
+/// `null` removing one, and every other field the file has stays as it is,
+/// in its order. A new board (`new_board`) starts empty, and its file
+/// mustn't exist yet. A new file starts with `$schema`.
 pub fn board_file_text(
     folder: &Path,
     id: &str,
-    from: Option<&str>,
-    start: Option<serde_json::Map<String, serde_json::Value>>,
     fields: &serde_json::Map<String, serde_json::Value>,
     new_board: bool,
-) -> Result<Option<String>> {
+) -> Result<String> {
     use serde_json::Value;
     let valid = |s: &str| {
         !s.is_empty()
@@ -149,20 +129,20 @@ pub fn board_file_text(
     if new_board && path.exists() {
         bail!("This project already has a board {id} ({CUSTOM_BOARDS_FOLDER}/{id}.json).");
     }
-    let source = dir.join(format!("{}.json", from.unwrap_or(id)));
-    let mut doc = match start {
-        Some(doc) => doc,
-        None => match std::fs::read_to_string(&source) {
+    let mut doc = if new_board {
+        serde_json::Map::new()
+    } else {
+        match std::fs::read_to_string(&path) {
             Ok(text) => match serde_json::from_str::<Value>(&text) {
                 Ok(Value::Object(o)) => o,
                 _ => bail!(
                     "{} isn't a JSON object Logix IDE can change. Fix it in an editor first.",
-                    source.display()
+                    path.display()
                 ),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
-            Err(e) => return Err(e).with_context(|| format!("Couldn't read {}", source.display())),
-        },
+            Err(e) => return Err(e).with_context(|| format!("Couldn't read {}", path.display())),
+        }
     };
     if !doc.contains_key("$schema") {
         let mut with = serde_json::Map::new();
@@ -177,40 +157,18 @@ pub fn board_file_text(
             doc.insert(k.clone(), v.clone());
         }
     }
-    let says_nothing = doc.contains_key("base")
-        && doc.iter().all(|(k, v)| match k.as_str() {
-            "$schema" | "base" => true,
-            "resources" => v.as_object().is_some_and(|r| r.is_empty()),
-            _ => false,
-        });
-    if says_nothing {
-        return Ok(None);
-    }
     let mut text = serde_json::to_string_pretty(&Value::Object(doc))?;
     text.push('\n');
-    Ok(Some(text))
+    Ok(text)
 }
 
-/// Writes `text` as the project's board file `boards/<id>.json`, or with
-/// None deletes it (a new board's is then never written).
-pub fn write_board_file(
-    folder: &Path,
-    id: &str,
-    text: Option<&str>,
-    new_board: bool,
-) -> Result<BoardFileSaved> {
+/// Writes `text` as the project's board file `boards/<id>.json`.
+pub fn write_board_file(folder: &Path, id: &str, text: &str) -> Result<()> {
     let dir = folder.join(CUSTOM_BOARDS_FOLDER);
     let path = dir.join(format!("{id}.json"));
-    let Some(text) = text else {
-        if !new_board && path.exists() {
-            std::fs::remove_file(&path)
-                .with_context(|| format!("Couldn't delete {}", path.display()))?;
-        }
-        return Ok(BoardFileSaved::Deleted);
-    };
     std::fs::create_dir_all(&dir).with_context(|| format!("Couldn't create {}", dir.display()))?;
     std::fs::write(&path, text).with_context(|| format!("Couldn't write {}", path.display()))?;
-    Ok(BoardFileSaved::Written)
+    Ok(())
 }
 
 /// The resource line `line` (1-based) of a board file's text is in, as
@@ -1753,54 +1711,14 @@ mod tests {
     }
 
     #[test]
-    fn a_new_board_starts_from_the_given_file_without_base() {
-        use serde_json::json;
-        let tmp = tempfile::tempdir().unwrap();
-        let boards = tmp.path().join("boards");
-        std::fs::create_dir_all(&boards).unwrap();
-        // The board's own file says little: the start (Logix Engine's
-        // export) must be used in its place.
-        std::fs::write(boards.join("upduino31.json"), r#"{"base": "upduino31"}"#).unwrap();
-        let start = json!({"name": "UPduino v3.1", "fpga_id": "ice40up5k-sg48",
-            "resources": {"sys_clk": {"type": "clock", "pins": ["35"]}}});
-        let fields = json!({"name": "My UPduino", "base": null});
-        let text = board_file_text(
-            tmp.path(),
-            "my-upduino",
-            Some("upduino31"),
-            Some(start.as_object().unwrap().clone()),
-            fields.as_object().unwrap(),
-            true,
-        )
-        .unwrap()
-        .unwrap();
-        let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(doc["$schema"], BOARD_SCHEMA);
-        assert_eq!(doc["name"], "My UPduino");
-        assert_eq!(doc["fpga_id"], "ice40up5k-sg48");
-        assert!(doc["resources"]["sys_clk"].is_object());
-        assert!(doc.get("base").is_none());
-        assert!(text.starts_with("{\n  \"$schema\""));
-    }
-
-    #[test]
     fn tells_the_resource_of_a_board_file_line() {
         use serde_json::json;
-        let fields = json!({"base": "upduino3", "resources": {
-            "led": null,
+        let fields = json!({"name": "Mine", "resources": {
+            "led": {"type": "leds", "pins": ["1"]},
             "pmod1": {"type": "pmod", "pins": ["a", "b"], "io_standard": "LVCMOS33"},
         }});
         let tmp = tempfile::tempdir().unwrap();
-        let text = board_file_text(
-            tmp.path(),
-            "mine",
-            None,
-            None,
-            fields.as_object().unwrap(),
-            false,
-        )
-        .unwrap()
-        .unwrap();
+        let text = board_file_text(tmp.path(), "mine", fields.as_object().unwrap(), false).unwrap();
         let line_of = |s: &str| text.lines().position(|l| l.contains(s)).unwrap() as u32 + 1;
         assert_eq!(
             resource_at_line(&text, line_of("\"b\"")).as_deref(),
@@ -1814,7 +1732,7 @@ mod tests {
             resource_at_line(&text, line_of("\"led\"")).as_deref(),
             Some("led")
         );
-        assert_eq!(resource_at_line(&text, line_of("upduino3")), None);
+        assert_eq!(resource_at_line(&text, line_of("Mine")), None);
         assert_eq!(resource_at_line(&text, 999), None);
         assert_eq!(resource_at_line(&text, 0), None);
     }
@@ -1855,74 +1773,43 @@ mod tests {
         use serde_json::json;
         let fields = |v: serde_json::Value| v.as_object().unwrap().clone();
         let tmp = tempfile::tempdir().unwrap();
-        let file = tmp.path().join("boards/icesugar-1-5.json");
-        // A new patch: $schema first, the folder created.
-        let saved = save_board_file(
+        let file = tmp.path().join("boards/my-sugar.json");
+        // A new board: $schema first, the folder created.
+        save_board_file(
             tmp.path(),
-            "icesugar-1-5",
-            None,
-            &fields(json!({"base": "icesugar-1-5", "resources": {"led_r": null}})),
-            false,
+            "my-sugar",
+            &fields(json!({"name": "My Sugar", "resources": {"led_r": {"type": "leds"}}})),
+            true,
         )
         .unwrap();
-        assert_eq!(saved, BoardFileSaved::Written);
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.starts_with(
             "{\n  \"$schema\": \"https://www.openlogix.org/schemas/logix-board-v1.json\""
         ));
         assert!(text.ends_with("}\n"));
-        // Fields Logix IDE doesn't set stay, in their place.
+        // A new board won't overwrite one, nor take a bad ID.
+        assert!(save_board_file(tmp.path(), "my-sugar", &fields(json!({})), true).is_err());
+        assert!(save_board_file(tmp.path(), "My Board", &fields(json!({})), false).is_err());
+        // Fields Logix IDE doesn't set stay, in their place; null removes one.
         std::fs::write(
             &file,
-            r#"{"$schema": "x", "base": "icesugar-1-5", "user_notes": "Mine.", "resources": {}}"#,
+            r#"{"$schema": "x", "name": "A", "user_notes": "Mine.", "ai_hints": ["x"], "resources": {}}"#,
         )
         .unwrap();
         save_board_file(
             tmp.path(),
-            "icesugar-1-5",
-            None,
-            &fields(json!({"resources": {"pmod_x": {"type": "pmod"}}})),
+            "my-sugar",
+            &fields(json!({"resources": {"pmod_x": {"type": "pmod"}}, "ai_hints": null})),
             false,
         )
         .unwrap();
         let doc: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         let keys: Vec<_> = doc.as_object().unwrap().keys().cloned().collect();
-        assert_eq!(keys, ["$schema", "base", "user_notes", "resources"]);
-        // Save as New starts from the board's file, and won't overwrite.
-        save_board_file(
-            tmp.path(),
-            "my-sugar",
-            Some("icesugar-1-5"),
-            &fields(json!({"name": "My Sugar"})),
-            true,
-        )
-        .unwrap();
-        let mine = std::fs::read_to_string(tmp.path().join("boards/my-sugar.json")).unwrap();
-        assert!(mine.contains("Mine.") && mine.contains("My Sugar"));
-        assert!(save_board_file(tmp.path(), "my-sugar", None, &fields(json!({})), true).is_err());
-        assert!(save_board_file(tmp.path(), "My Board", None, &fields(json!({})), false).is_err());
-        // A patch left with nothing to say is deleted.
-        std::fs::write(
-            &file,
-            r#"{"$schema": "x", "base": "icesugar-1-5", "resources": {"a": null}}"#,
-        )
-        .unwrap();
-        let saved = save_board_file(
-            tmp.path(),
-            "icesugar-1-5",
-            None,
-            &fields(json!({"resources": {}})),
-            false,
-        )
-        .unwrap();
-        assert_eq!(saved, BoardFileSaved::Deleted);
-        assert!(!file.exists());
+        assert_eq!(keys, ["$schema", "name", "user_notes", "resources"]);
         // A file that isn't JSON isn't touched.
         std::fs::write(&file, "{ // a comment").unwrap();
-        assert!(
-            save_board_file(tmp.path(), "icesugar-1-5", None, &fields(json!({})), false).is_err()
-        );
+        assert!(save_board_file(tmp.path(), "my-sugar", &fields(json!({})), false).is_err());
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ // a comment");
     }
 }

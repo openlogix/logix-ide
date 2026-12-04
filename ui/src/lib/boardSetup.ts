@@ -1,44 +1,34 @@
 /**
- * Board Setup (Project > Board Setup…): the project's changes to its
- * board's resources, kept as the board file `boards/<id>.json` that Logix
- * Engine reads (Logix Catalog's `docs/model.md`, Custom boards).
- *
- * A board built on a supported board (`base`) is saved as a JSON Merge
- * Patch (RFC 7386) of it: `null` hides a resource of the base, an added
- * resource is given in full, with its `type`, and a changed one gives only
- * the fields that differ (a header's positions one by one: a changed
- * position's new field plus null for its old one, null for one removed). A board of the project's own (no `base`) is saved
- * with its resources in full. Everything here is plain data, so it's tested
- * without the dialog (`boardSetup.test.ts`).
+ * Board Setup (Project > Board Setup…): a customized board, the project's
+ * own board file `boards/<id>.json`, which Logix Engine reads (Logix
+ * Catalog's `docs/model.md`, Custom boards). The dialog holds the whole
+ * board: its name, FPGA, programming variants and resources, plus any other
+ * field of the file, kept as it is. A new board may start from any board,
+ * supported or the project's own, as a copy: nothing links it to that board
+ * afterwards. Everything here is plain data, so it's tested without the
+ * dialog (`boardSetup.test.ts`).
  */
-import type { Board } from "./backend";
 
 /** One resource as a board file has it: `type` and that type's fields. */
 export type Res = Record<string, unknown>;
 
-/** Where a resource in Board Setup comes from. */
-export type Origin =
-  /** The supported board's, unchanged. */
-  | "base"
-  /** The supported board's, changed by the project. */
-  | "changed"
-  /** Added by the project. */
-  | "added"
-  /** The supported board's, hidden by the project. */
-  | "hidden"
-  /** A board of the project's own (no `base`): its resources are all its file's. */
-  | "own";
+/** One programming variant as a board file has it (Logix Catalog's Variant). */
+export type Variant = Record<string, unknown>;
 
-/** What Board Setup edits: the board's resources, and what it started from. */
+/** What Board Setup edits: the whole board file. */
 export interface SetupState {
   /** The board's ID, and its file's name (`boards/<id>.json`). */
   boardId: string;
-  /** The supported board it's built on, or null for a board of the project's own. */
-  base: string | null;
-  /** The supported board's resources, as its catalog file has them ({} without a base). */
-  baseResources: Record<string, Res>;
-  /** The resources as they are now, in order; `null` is a base resource hidden. */
-  working: Record<string, Res | null>;
+  /** The board's name, as people see it. */
+  name: string;
+  /** Its FPGA's ID (`fpga_id`), or "" when none is chosen yet. */
+  fpgaId: string;
+  /** How to program it, in order. */
+  variants: Variant[];
+  /** Its resources, in order. */
+  working: Record<string, Res>;
+  /** The file's other top-level fields (`requires`, `ai_hints`, …), kept as they are. */
+  extra: Record<string, unknown>;
 }
 
 // ---- Plain JSON helpers ----
@@ -65,28 +55,7 @@ export function jsonEqual(a: unknown, b: unknown): boolean {
 const clone = <T>(v: T): T =>
   v === undefined ? v : JSON.parse(JSON.stringify(v));
 
-/**
- * The JSON Merge Patch (RFC 7386) that turns `from` into `to`, or undefined
- * when they're equal. Objects are compared key by key (a key `to` lacks is
- * `null`); anything else, arrays included, is replaced whole.
- */
-export function mergePatchDiff(from: unknown, to: unknown): unknown {
-  if (isObject(from) && isObject(to)) {
-    const patch: Record<string, unknown> = {};
-    for (const k of Object.keys(from)) if (!(k in to)) patch[k] = null;
-    for (const [k, v] of Object.entries(to)) {
-      if (!(k in from)) patch[k] = clone(v);
-      else {
-        const d = mergePatchDiff(from[k], v);
-        if (d !== undefined) patch[k] = d;
-      }
-    }
-    return Object.keys(patch).length ? patch : undefined;
-  }
-  return jsonEqual(from, to) ? undefined : clone(to);
-}
-
-// ---- From Logix Engine's board to the file's resources ----
+// ---- From a board file to Board Setup ----
 
 /** The words Logix Engine adds to each resource for people; never in a file. */
 const ENGINE_WORDS = ["type_label", "pins_text", "notes_text"];
@@ -111,67 +80,46 @@ export function stripResource(r: Res): Res {
   return out;
 }
 
-const stripAll = (rs: Record<string, Res> | undefined): Record<string, Res> =>
-  Object.fromEntries(
-    Object.entries(rs ?? {}).map(([n, r]) => [n, stripResource(r)]),
-  );
+/** The fields Board Setup edits itself; the rest of a file is `extra`. */
+const EDITED = ["$schema", "name", "fpga_id", "variants", "resources"];
 
 /**
- * Board Setup's starting point for `board` (as the board list has it):
- * a supported board, or one of the project's built on one, starts from
- * that supported board (`catalog`, Logix Engine's catalog boards); a board
- * of the project's own starts from its resources alone. Null when the
- * supported board can't be found.
+ * Board Setup's state from a board file's content (`doc`, its JSON
+ * object): the project's own file, or a board's file to start a new one
+ * from (Logix Engine's `get_board_file`).
  */
-export function initialState(
-  board: Board,
-  catalog: Board[],
-): SetupState | null {
-  if (board.custom && !board.base) {
-    return {
-      boardId: board.id,
-      base: null,
-      baseResources: {},
-      working: stripAll(board.resources),
-    };
-  }
-  const baseId = board.custom ? board.base! : board.id;
-  const base = catalog.find((b) => b.id === baseId && !b.custom);
-  if (!base) return null;
-  const working: Record<string, Res | null> = stripAll(board.resources);
-  for (const name of Object.keys(board.hiddenResources ?? {}))
-    working[name] = null;
+export function stateFromDoc(
+  boardId: string,
+  doc: Record<string, unknown>,
+): SetupState {
+  const resources = isObject(doc.resources) ? doc.resources : {};
   return {
-    boardId: board.id,
-    base: baseId,
-    baseResources: stripAll(base.resources),
-    working,
+    boardId,
+    name: typeof doc.name === "string" ? doc.name : "",
+    fpgaId: typeof doc.fpga_id === "string" ? doc.fpga_id : "",
+    variants: Array.isArray(doc.variants)
+      ? doc.variants.filter(isObject).map((v) => clone(v))
+      : [],
+    working: Object.fromEntries(
+      Object.entries(resources)
+        .filter(([, r]) => isObject(r))
+        .map(([n, r]) => [n, stripResource(r as Res)]),
+    ),
+    extra: Object.fromEntries(
+      Object.entries(doc)
+        .filter(([k]) => !EDITED.includes(k))
+        .map(([k, v]) => [k, clone(v)]),
+    ),
   };
 }
 
-/** JSON Merge Patch (RFC 7396): `patch` over `target`. */
-function applyMergePatch(target: unknown, patch: unknown): unknown {
-  if (!isObject(patch)) return clone(patch);
-  const out: Record<string, unknown> = isObject(target) ? clone(target) : {};
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === null) delete out[k];
-    else out[k] = applyMergePatch(out[k], v);
-  }
-  return out;
-}
-
 /**
- * Board Setup's starting point read from the board's file itself (its
- * text), for when Logix Engine found problems in the boards folder and so
- * gives none of its boards: a file built on a supported board (`base`)
- * starts from that board in `catalog`, with the file's resources merged
- * over it; a board of the project's own starts from its resources. A
- * string says why it can't (not JSON, an unknown base), for people.
+ * Board Setup's state read from the project's board file (its text). A
+ * string says why it can't, for people.
  */
 export function stateFromFile(
   boardId: string,
   text: string,
-  catalog: Board[],
 ): SetupState | string {
   const file = `boards/${boardId}.json`;
   let doc: unknown;
@@ -182,138 +130,46 @@ export function stateFromFile(
   }
   if (!isObject(doc))
     return `${file} isn't a JSON object, so Board Setup can't read it: fix it in a text editor.`;
-  const resources = isObject(doc.resources) ? doc.resources : {};
-  const own = (rs: Record<string, unknown>): Record<string, Res> =>
-    Object.fromEntries(
-      Object.entries(rs)
-        .filter(([, r]) => isObject(r))
-        .map(([n, r]) => [n, stripResource(r as Res)]),
-    );
-  if (typeof doc.base !== "string") {
-    return { boardId, base: null, baseResources: {}, working: own(resources) };
-  }
-  const base = catalog.find((b) => b.id === doc.base && !b.custom);
-  if (!base)
-    return `${file} is built on ${doc.base}, which isn't a supported board: fix it in a text editor.`;
-  const baseResources = stripAll(base.resources);
-  const working: Record<string, Res | null> = {};
-  for (const [name, r] of Object.entries(baseResources)) {
-    const patch = resources[name];
-    working[name] =
-      patch === undefined
-        ? clone(r)
-        : patch === null
-          ? null
-          : (applyMergePatch(r, patch) as Res);
-  }
-  for (const [name, r] of Object.entries(resources)) {
-    if (name in baseResources || !isObject(r)) continue;
-    working[name] = stripResource(r as Res);
-  }
-  return { boardId, base: doc.base, baseResources, working };
+  return stateFromDoc(boardId, doc);
 }
 
-/** Where resource `name` comes from now. */
-export function originOf(s: SetupState, name: string): Origin {
-  if (s.base === null) return "own";
-  const now = s.working[name];
-  const was = s.baseResources[name];
-  if (now === null) return "hidden";
-  if (was === undefined) return "added";
-  return jsonEqual(was, now) ? "base" : "changed";
+/** A new board started empty: only its name. */
+export function emptyState(boardId: string, name: string): SetupState {
+  return { boardId, name, fpgaId: "", variants: [], working: {}, extra: {} };
 }
 
-/** Every resource name Board Setup lists: the working ones, then hidden base ones it lost track of. */
+/** Every resource name Board Setup lists, in order. */
 export function resourceNames(s: SetupState): string[] {
   return Object.keys(s.working);
 }
 
 /**
- * The file's `resources` for a board built on a supported board: the merge
- * patch of the base's resources (null hides one, an added one is in full).
- */
-export function resourcesPatch(s: SetupState): Record<string, Res | null> {
-  const patch: Record<string, Res | null> = {};
-  for (const [name, r] of Object.entries(s.working)) {
-    const was = s.baseResources[name];
-    if (r === null) {
-      if (was !== undefined) patch[name] = null;
-    } else if (was === undefined) {
-      patch[name] = clone(r);
-    } else {
-      const d = mergePatchDiff(was, r);
-      if (d !== undefined) patch[name] = d as Res;
-    }
-  }
-  // A base resource missing from `working` (renamed away) is hidden too.
-  for (const name of Object.keys(s.baseResources))
-    if (!(name in s.working)) patch[name] = null;
-  return patch;
-}
-
-/**
- * The fields Board Setup writes into the board file (the rest of the file
- * stays as it is): the patch with its `base`, or a board of the project's
- * own resources in full.
+ * The board file's fields, as Board Setup saves them: the other fields
+ * it kept, then the name, FPGA, variants and resources.
  */
 export function fieldsToSave(s: SetupState): Record<string, unknown> {
-  if (s.base === null) {
-    const resources = Object.fromEntries(
-      Object.entries(s.working).filter(([, r]) => r !== null),
-    );
-    return { resources };
-  }
-  return { base: s.base, resources: resourcesPatch(s) };
+  return {
+    ...clone(s.extra),
+    name: s.name,
+    fpga_id: s.fpgaId,
+    variants: clone(s.variants),
+    resources: clone(s.working),
+  };
 }
 
-/**
- * The fields of a new board saved from this one (Save as New Board): it
- * stands alone, with every resource as it shows, its own `name` and no
- * `base`; the rest of its file comes from the board's complete file, as
- * Logix Engine merges it.
- */
-export function newBoardFields(
-  s: SetupState,
-  name: string,
-): Record<string, unknown> {
-  const resources = Object.fromEntries(
-    Object.entries(s.working).filter(([, r]) => r !== null),
-  );
-  return { base: null, name, resources };
-}
-
-/** Whether anything differs from the supported board (or, for a board of its own, from `before`). */
+/** Whether anything differs from `before`. */
 export function hasChanges(s: SetupState, before: SetupState): boolean {
-  return !jsonEqual(s.working, before.working);
+  return !jsonEqual(fieldsToSave(s), fieldsToSave(before));
 }
 
 // ---- Editing ----
 
-/** Hides base resource `name` (it stays listed, to show it again). */
-export function hide(s: SetupState, name: string): void {
-  s.working[name] = null;
-}
-
-/** Shows hidden base resource `name` again, as the base has it. */
-export function show(s: SetupState, name: string): void {
-  const was = s.baseResources[name];
-  if (was) s.working[name] = clone(was);
-}
-
-/** Puts changed base resource `name` back as the base has it. */
-export function undo(s: SetupState, name: string): void {
-  show(s, name);
-}
-
-/** Removes added resource `name`. */
+/** Removes resource `name`. */
 export function remove(s: SetupState, name: string): void {
   delete s.working[name];
 }
 
-/**
- * Puts resource `r` under `name`, in place of `oldName` (null for a new
- * one). A renamed base resource is the base's hidden and a new one added.
- */
+/** Puts resource `r` under `name`, in place of `oldName` (null for a new one), keeping its place. */
 export function put(
   s: SetupState,
   oldName: string | null,
@@ -321,24 +177,8 @@ export function put(
   r: Res,
 ): void {
   if (oldName !== null && oldName !== name) {
-    if (s.baseResources[oldName] !== undefined) {
-      // Keep its place, hidden, and add the new name right after it.
-      const entries = Object.entries(s.working).flatMap(
-        ([n, v]): [string, Res | null][] =>
-          n === oldName
-            ? [
-                [n, null],
-                [name, r],
-              ]
-            : n === name
-              ? []
-              : [[n, v]],
-      );
-      s.working = Object.fromEntries(entries);
-      return;
-    }
     const entries = Object.entries(s.working).flatMap(
-      ([n, v]): [string, Res | null][] =>
+      ([n, v]): [string, Res][] =>
         n === oldName ? [[name, r]] : n === name ? [] : [[n, v]],
     );
     s.working = Object.fromEntries(entries);
@@ -976,4 +816,159 @@ export function resourceAt(
     i++;
   }
   return null;
+}
+
+// ---- The board's own fields: name, FPGA and programming variants ----
+
+/** How a variant's board is connected (the catalog's Selector `connection`). */
+export const CONNECTIONS: { value: string; label: string }[] = [
+  { value: "usb", label: "USB (the board's own programmer)" },
+  { value: "bootloader", label: "Bootloader" },
+  { value: "ft2232h", label: "FT2232H" },
+  { value: "ft232h", label: "FT232H" },
+  { value: "cmsis-dap", label: "CMSIS-DAP" },
+  { value: "usb-blaster", label: "USB-Blaster" },
+  { value: "unspecified", label: "Not specified" },
+];
+
+/** Where a variant writes the design (the catalog's Selector `memory`). */
+export const MEMORIES: { value: string; label: string }[] = [
+  { value: "flash", label: "Flash (kept at power off)" },
+  { value: "ram", label: "RAM (lost at power off)" },
+];
+
+/** The programmers Logix Engine runs. */
+export const PROGRAMMERS = ["openfpgaloader", "iceprog", "dfu-util", "icesprog"];
+
+/** The placeholders a variant's `args` may use. */
+export const ARGS_PLACEHOLDERS = [
+  "${VID}",
+  "${PID}",
+  "${BUS}",
+  "${DEV}",
+  "${SERIAL_NUM}",
+  "${USB_PATH}",
+  "${BITSTREAM}",
+];
+
+/** A variant as its form edits it; `before` keeps the fields the form doesn't show. */
+export interface VariantForm {
+  connection: string;
+  memory: string;
+  programmer: string;
+  args: string;
+  vid: string;
+  pid: string;
+  productRegex: string;
+  serialRegex: string;
+  tested: boolean;
+  userNotes: string;
+  before: Variant | null;
+}
+
+/** The board's own fields as their form edits them. */
+export interface BoardForm {
+  name: string;
+  fpgaId: string;
+  variants: VariantForm[];
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** A new variant's form: the board's own USB programmer, writing to flash. */
+export function newVariantForm(): VariantForm {
+  return {
+    connection: "usb",
+    memory: "flash",
+    programmer: "openfpgaloader",
+    args: "",
+    vid: "",
+    pid: "",
+    productRegex: "",
+    serialRegex: "",
+    tested: false,
+    userNotes: "",
+    before: null,
+  };
+}
+
+/** The form of variant `v`. */
+export function variantFormOf(v: Variant): VariantForm {
+  const sel = isObject(v.selector) ? v.selector : {};
+  const usb = isObject(v.usb) ? v.usb : {};
+  return {
+    connection: str(sel.connection),
+    memory: str(sel.memory),
+    programmer: str(v.programmer),
+    args: str(v.args),
+    vid: str(usb.vid),
+    pid: str(usb.pid),
+    productRegex: str(usb.product_regex),
+    serialRegex: str(usb.serial_regex),
+    tested: v.tested === true,
+    userNotes: str(v.user_notes),
+    before: clone(v),
+  };
+}
+
+/** The board form of state `s`. */
+export function boardFormOf(s: SetupState): BoardForm {
+  return { name: s.name, fpgaId: s.fpgaId, variants: s.variants.map(variantFormOf) };
+}
+
+/** Variant form `f` back as the board file has it, with the fields the form doesn't show kept. */
+export function variantOf(f: VariantForm): Variant {
+  const before = f.before ?? {};
+  const beforeUsb = isObject(before.usb) ? before.usb : {};
+  const usb: Record<string, unknown> = { vid: f.vid.trim().toLowerCase(), pid: f.pid.trim().toLowerCase() };
+  if (f.productRegex.trim()) usb.product_regex = f.productRegex.trim();
+  if (typeof beforeUsb.release === "string") usb.release = beforeUsb.release;
+  if (f.serialRegex.trim()) usb.serial_regex = f.serialRegex.trim();
+  const v: Variant = {
+    selector: { connection: f.connection, memory: f.memory },
+    programmer: f.programmer,
+    args: f.args.trim(),
+    usb,
+    tested: f.tested,
+  };
+  if (f.userNotes.trim()) v.user_notes = f.userNotes.trim();
+  if (typeof before.maintainer_notes === "string") v.maintainer_notes = before.maintainer_notes;
+  return v;
+}
+
+const HEX4 = /^[0-9a-fA-F]{4}$/;
+
+/** What's wrong with board form `f` for people, or null. */
+export function boardFormProblem(f: BoardForm): string | null {
+  if (!f.name.trim()) return "Give the board a name.";
+  if (!f.fpgaId) return "Choose the board's FPGA.";
+  if (f.variants.length === 0) return "Add at least one way to program the board.";
+  const seen = new Set<string>();
+  for (const [i, v] of f.variants.entries()) {
+    const which = f.variants.length === 1 ? "The programming" : `Programming ${i + 1}`;
+    if (!v.connection || !v.memory || !v.programmer)
+      return `${which}: choose its connection, memory and programmer.`;
+    const key = `${v.connection}/${v.memory}`;
+    if (seen.has(key))
+      return `${which}: another one has the same connection and memory.`;
+    seen.add(key);
+    if (!v.args.trim()) return `${which}: give the programmer's arguments.`;
+    if (!HEX4.test(v.vid.trim()) || !HEX4.test(v.pid.trim()))
+      return `${which}: the USB vendor and product IDs are 4 hex digits each, such as 0403 and 6010.`;
+  }
+  return null;
+}
+
+/** Puts board form `f` into state `s`. */
+export function applyBoardForm(s: SetupState, f: BoardForm): void {
+  s.name = f.name.trim();
+  s.fpgaId = f.fpgaId;
+  s.variants = f.variants.map(variantOf);
+}
+
+/** A variant in a line for people, e.g. "USB, flash: openfpgaloader". */
+export function variantText(v: Variant): string {
+  const f = variantFormOf(v);
+  const conn = CONNECTIONS.find((c) => c.value === f.connection)?.label.replace(/ \(.*\)$/, "") ?? f.connection;
+  return `${conn}, ${f.memory}: ${f.programmer}${f.tested ? "" : " (not tested)"}`;
 }

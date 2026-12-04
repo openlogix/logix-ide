@@ -2,17 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Board } from "./backend";
 import {
   connectors,
+  emptyState,
   fieldsToSave,
   formOf,
   formProblem,
+  hasChanges,
   gridKept,
-  hide,
-  initialState,
-  mergePatchDiff,
-  newBoardFields,
   newForm,
   nextPositionId,
-  originOf,
   PMOD_DRAWING,
   PMOD_LAYOUT,
   pmodPinsFrom,
@@ -23,10 +20,9 @@ import {
   put,
   remove,
   resourceOf,
-  show,
+  stateFromDoc,
   stateFromFile,
   stripResource,
-  undo,
   whereText,
 } from "./boardSetup";
 
@@ -54,15 +50,6 @@ const base = board("icesugar", {
   },
 });
 
-describe("mergePatchDiff", () => {
-  it("is undefined for equal values", () => {
-    expect(mergePatchDiff({ a: [1, 2], b: { c: 1 } }, { b: { c: 1 }, a: [1, 2] })).toBeUndefined();
-  });
-  it("gives changed and removed keys, arrays whole", () => {
-    expect(mergePatchDiff({ a: 1, b: [1, 2], c: 3 }, { a: 2, b: [1, 2, 3] })).toEqual({ a: 2, b: [1, 2, 3], c: null });
-  });
-});
-
 describe("stripResource", () => {
   it("drops the engine's words, and drive requirements' text only", () => {
     const r = {
@@ -85,80 +72,65 @@ describe("stripResource", () => {
   });
 });
 
-describe("a supported board's setup", () => {
-  it("starts unchanged and saves an empty patch", () => {
-    const s = initialState(base, [base])!;
-    expect(s.base).toBe("icesugar");
-    expect(originOf(s, "clk")).toBe("base");
-    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: {} });
-  });
+describe("a board's setup", () => {
+  const doc = {
+    $schema: "https://www.openlogix.org/schemas/logix-board-v1.json",
+    name: "iCESugar",
+    fpga_id: "ice40up5k-sg48",
+    variants: [{ selector: { connection: "usb", memory: "flash" }, programmer: "icesprog", tested: true }],
+    resources: base.resources,
+    ai_hints: ["Use the RGB driver."],
+  };
 
-  it("hides, changes and adds resources as a merge patch", () => {
-    const s = initialState(base, [base])!;
-    hide(s, "clk");
-    put(s, "led", "led", { ...s.working.led!, pins: ["39"] });
-    put(s, null, "uart", { type: "uart", tx: "46", rx: "44", source: { kind: "user" } });
-    expect(originOf(s, "clk")).toBe("hidden");
-    expect(originOf(s, "led")).toBe("changed");
-    expect(originOf(s, "uart")).toBe("added");
+  it("reads a whole board file, keeping the fields it doesn't edit", () => {
+    const s = stateFromDoc("mine", doc);
+    expect(s.name).toBe("iCESugar");
+    expect(s.fpgaId).toBe("ice40up5k-sg48");
+    expect(Object.keys(s.working)).toEqual(["clk", "led", "pmod2"]);
+    expect(s.working.clk).toEqual({ type: "clock", pin: "35", mhz: 12 });
+    expect(s.extra).toEqual({ ai_hints: ["Use the RGB driver."] });
     expect(fieldsToSave(s)).toEqual({
-      base: "icesugar",
-      resources: { clk: null, led: { pins: ["39"] }, uart: { type: "uart", tx: "46", rx: "44", source: { kind: "user" } } },
+      ai_hints: ["Use the RGB driver."],
+      name: "iCESugar",
+      fpga_id: "ice40up5k-sg48",
+      variants: doc.variants,
+      resources: {
+        clk: { type: "clock", pin: "35", mhz: 12 },
+        led: { type: "leds", pins: ["39", "40"], active: "low", source: { kind: "schematic" } },
+        pmod2: { type: "pmod", pins: ["46", "44", "42", "37", "36", "38", "43", "45"] },
+      },
     });
-    show(s, "clk");
-    undo(s, "led");
-    remove(s, "uart");
-    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: {} });
   });
 
-  it("saves a new board with every resource it has now and no base", () => {
-    const s = initialState(base, [base])!;
-    hide(s, "clk");
-    put(s, null, "uart", { type: "uart", tx: "46", rx: "44", source: { kind: "user" } });
-    const fields = newBoardFields(s, "My board");
-    expect(fields.base).toBeNull();
-    expect(fields.name).toBe("My board");
-    expect(Object.keys(fields.resources as object).sort()).toEqual(Object.keys(s.working).filter((n) => n !== "clk").sort());
-    expect(fields.resources).toHaveProperty("uart");
-  });
-
-  it("renames a base resource as hidden plus added", () => {
-    const s = initialState(base, [base])!;
+  it("removes, changes, renames and adds resources, saving them in full", () => {
+    const s = stateFromDoc("mine", doc);
+    const before = stateFromDoc("mine", doc);
+    expect(hasChanges(s, before)).toBe(false);
+    remove(s, "pmod2");
     put(s, "clk", "clk12", { ...s.working.clk! });
-    expect(Object.keys(s.working)).toEqual(["clk", "clk12", "led", "pmod2"]);
-    expect(fieldsToSave(s).resources).toEqual({ clk: null, clk12: { type: "clock", pin: "35", mhz: 12 } });
-  });
-
-  it("starts a project board built on it from its file's changes", () => {
-    const custom = board("icesugar", {
-      custom: true,
-      base: "icesugar",
-      resources: { led: { type: "leds", pins: ["39"], active: "low", source: { kind: "schematic" } }, pmod2: base.resources!.pmod2 },
-      hiddenResources: { clk: base.resources!.clk },
+    put(s, null, "uart", { type: "uart", tx: "46", rx: "44" });
+    expect(Object.keys(s.working)).toEqual(["clk12", "led", "uart"]);
+    expect(hasChanges(s, before)).toBe(true);
+    expect(fieldsToSave(s).resources).toEqual({
+      clk12: { type: "clock", pin: "35", mhz: 12 },
+      led: { type: "leds", pins: ["39", "40"], active: "low", source: { kind: "schematic" } },
+      uart: { type: "uart", tx: "46", rx: "44" },
     });
-    const s = initialState(custom, [base])!;
-    expect(originOf(s, "clk")).toBe("hidden");
-    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: { clk: null, led: { pins: ["39"] } } });
   });
 
-  it("is null when the supported board isn't there", () => {
-    expect(initialState(board("x", { custom: true, base: "gone" }), [base])).toBeNull();
-  });
-});
-
-describe("a board of the project's own", () => {
-  it("saves its resources in full", () => {
-    const own = board("mine", { custom: true, resources: { clk: { type: "clock", pin: "1", mhz: 10, ...words } } });
-    const s = initialState(own, [base])!;
-    expect(originOf(s, "clk")).toBe("own");
-    put(s, null, "led", { type: "leds", pins: ["2"] });
-    expect(fieldsToSave(s)).toEqual({ resources: { clk: { type: "clock", pin: "1", mhz: 10 }, led: { type: "leds", pins: ["2"] } } });
+  it("starts an empty board with only its name", () => {
+    expect(fieldsToSave(emptyState("mine", "My board"))).toEqual({
+      name: "My board",
+      fpga_id: "",
+      variants: [],
+      resources: {},
+    });
   });
 });
 
 describe("pins and connectors", () => {
   it("finds PMOD positions, pin users and where a resource is", () => {
-    const s = initialState(base, [base])!;
+    const s = stateFromDoc("icesugar", { resources: base.resources });
     const conns = connectors(s.working);
     expect(conns[0].pins.slice(3, 5)).toEqual([
       { position: "4", pin: "37" },
@@ -293,57 +265,36 @@ describe("the resource form", () => {
       expect(resourceOf(f, j1).grid).toBeUndefined();
     });
 
-    it("saves a supported board's header changes position by position", () => {
-      const b = board("b", { resources: { j1: { ...j1, ...words } } });
-      const s = initialState(b, [b])!;
+    it("saves a header's changes as the user's", () => {
+      const s = stateFromDoc("b", { resources: { j1: { ...j1, ...words } } });
       const f = formOf("j1", s.working.j1!);
       f.positions[4] = { id: "5", kind: "pin", value: "22" };
       f.positions.splice(3, 1);
       put(s, "j1", "j1", resourceOf(f, s.working.j1!));
-      expect(fieldsToSave(s).resources).toEqual({
-        j1: { positions: { "4": null, "5": { pin: "22", unknown: null } }, grid: null, source: { kind: "user" } },
-      });
+      const saved = (fieldsToSave(s).resources as Record<string, Record<string, unknown>>).j1;
+      expect(saved.grid).toBeUndefined();
+      expect(saved.source).toEqual({ kind: "user" });
+      expect(Object.keys(saved.positions as object)).not.toContain("4");
+      expect((saved.positions as Record<string, unknown>)["5"]).toEqual({ pin: "22" });
     });
   });
 });
 
 describe("stateFromFile", () => {
-  it("merges a file built on a supported board over it, as Logix Engine does", () => {
-    const text = JSON.stringify({
-      base: "icesugar",
-      resources: {
-        led: { active: "high", source: null },
-        pmod2: null,
-        pmod9: { type: "pmod", pins: ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"], io_standard: "LVCMOS33" },
-      },
-    });
-    const s = stateFromFile("mine", text, [base]);
+  it("takes the project's board file as it is", () => {
+    const s = stateFromFile("own", JSON.stringify({ name: "Own", fpga_id: "up5k-sg48", resources: { clk: { type: "clock", pin: "35" } } }));
     expect(s).toEqual({
-      boardId: "mine",
-      base: "icesugar",
-      baseResources: initialState(base, [base])!.baseResources,
-      working: {
-        clk: { type: "clock", pin: "35", mhz: 12 },
-        led: { type: "leds", pins: ["39", "40"], active: "high" },
-        pmod2: null,
-        pmod9: { type: "pmod", pins: ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"], io_standard: "LVCMOS33" },
-      },
+      boardId: "own",
+      name: "Own",
+      fpgaId: "up5k-sg48",
+      variants: [],
+      working: { clk: { type: "clock", pin: "35" } },
+      extra: {},
     });
-    if (typeof s === "string") throw new Error(s);
-    expect(originOf(s, "led")).toBe("changed");
-    expect(originOf(s, "pmod9")).toBe("added");
-    // Removing the bad resource leaves the file as it was otherwise.
-    remove(s, "pmod9");
-    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: { led: { active: "high", source: null }, pmod2: null } });
-  });
-  it("takes a board of the project's own as its file has it", () => {
-    const s = stateFromFile("own", JSON.stringify({ fpga_id: "up5k-sg48", resources: { clk: { type: "clock", pin: "35" } } }), []);
-    expect(s).toEqual({ boardId: "own", base: null, baseResources: {}, working: { clk: { type: "clock", pin: "35" } } });
   });
   it("says why it can't read a file", () => {
-    expect(stateFromFile("x", "{ bad", [base])).toMatch(/isn't valid JSON/);
-    expect(stateFromFile("x", "[]", [base])).toMatch(/isn't a JSON object/);
-    expect(stateFromFile("x", JSON.stringify({ base: "nope" }), [base])).toMatch(/built on nope, which isn't a supported board/);
+    expect(stateFromFile("x", "{ bad")).toMatch(/isn't valid JSON/);
+    expect(stateFromFile("x", "[]")).toMatch(/isn't a JSON object/);
   });
 });
 

@@ -191,14 +191,11 @@ export function boardChangeNote(c: BoardComparison | null, pinFile: string | nul
 }
 
 /**
- * The tooltip of a project board's mark (board picker, Board Explorer):
- * a supported board this project customized (its file has the base's own
- * ID) says so and names its file; a board of the project's own says where
- * it's from. Null for a supported board as it is.
+ * The tooltip of a customized board's mark (board picker, Board Explorer):
+ * it says so and names its file in the project. Null for a supported board.
  */
-export function customNote(b: Pick<Board, "id" | "custom" | "base">): string | null {
-  if (!b.custom) return null;
-  return b.base === b.id ? `Customized in this project: boards/${b.id}.json` : "From this project's boards folder";
+export function customNote(b: Pick<Board, "id" | "custom">): string | null {
+  return b.custom ? `Customized board, in this project: boards/${b.id}.json` : null;
 }
 
 /**
@@ -207,9 +204,6 @@ export function customNote(b: Pick<Board, "id" | "custom" | "base">): string | n
  * standard or not, since a supported board is the trusted one), worded as
  * the mark's tooltip (`customNote`). Null for a supported board as it is.
  */
-export function customOutputLine(b: Pick<Board, "id" | "custom" | "base">): string | null {
-  if (!b.custom) return null;
-  return b.base === b.id
-    ? `The board is customized in this project: boards/${b.id}.json.`
-    : "The board is from this project's boards folder.";
+export function customOutputLine(b: Pick<Board, "id" | "custom">): string | null {
+  return b.custom ? `The board is a customized board, in this project: boards/${b.id}.json.` : null;
 }

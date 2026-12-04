@@ -178,7 +178,7 @@
     class="board-button"
     {disabled}
     title={selected?.custom
-      ? `${selected.base === selected.id ? "Board" : "Custom board"}: ${label}\n${customNote(selected)}`
+      ? `Board: ${label}\n${customNote(selected)}`
       : !selected && value
         ? (problemNote ??
           `The project's board, ${value}, is neither a supported board nor one in this project's boards folder.`)

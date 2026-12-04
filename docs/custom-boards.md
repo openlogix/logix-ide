@@ -27,15 +27,22 @@ never FPGAs.
 - They're part of the project: anyone who opens the project, on any
   computer, gets the same boards.
 
-## Board Setup: change the board's resources
+## Board Setup: make and change a board
 
-The board's resources are what it wires to the FPGA's pins: its clocks,
-LEDs, buttons, serial port and connectors. To change them for the project's
-board, such as a UART on a PMOD connector or a button you wired yourself,
-open **Project > Board Setup…**, or the **Board Setup…** link in the Board
-Explorer's resources. Save the project first: the changes go in its
-**boards** folder.
+Board Setup makes and edits the project's own boards, called **customized
+boards**, without editing files by hand. Open **Project > Board Setup…**, or
+the **Board Setup…** link in the Board Explorer's resources.
 
+- On a supported board, Board Setup opens **New Board**: give the new
+  board's **Board ID** (lowercase letters, digits and dashes, such as
+  `my-upduino`), its **Name**, and what it **starts from**: the project's
+  board, any other supported or customized board, or an empty board. Choose
+  **Next**, then change the copy. A supported board itself never changes.
+- On a customized board, Board Setup opens **Edit &lt;name&gt;**.
+- A customized board is a whole board of its own, saved in the project as
+  **boards/&lt;board ID&gt;.json**. It doesn't follow the board it started
+  from: updates to the supported boards don't change it.
+- **Board Details…** edits the board's name, FPGA and how it's programmed.
 - **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
   UART, a PMOD connector or other pins. Type each FPGA pin: a pin field
   suggests the FPGA's pins as you type, and says so when a pin isn't one of
@@ -49,51 +56,39 @@ Explorer's resources. Save the project first: the changes go in its
   red, with what's wrong right under the drawing.
 - The I/O standard field offers only the standards the board's FPGA has.
   iCE40 FPGAs have none, so their resources don't ask for one.
-- At the top, Board Setup shows the board's FPGA and how the board is
-  defined: **built on** a supported board (only your changes are saved, and
-  the rest follows that board's updates in Logix Catalog) or **in full** in
-  the project (every resource is saved, and Logix Catalog's updates don't
-  change it).
 - The table lists each resource's name, type and pins (with the connector
-  they're on, if any) and, on a board built on a supported one, its
-  **Status**: **Inherited** from the supported board, **Changed**,
-  **Added** or **Removed**. Click a row to highlight it; double-click it to
-  edit it.
-- Each row's buttons, whose hover text says what they do: the pencil edits
-  a resource, the minus removes it (a supported board's resource stays in
-  the list, struck through, and designs can't use it), and the turning
-  arrow restores a removed one. In a resource's panel, **Restore
-  &lt;board&gt;'s Values** puts back the values the supported board has.
+  they're on, if any). Click a row to highlight it; double-click it to edit
+  it. Each row's buttons, whose hover text says what they do: the pencil
+  edits a resource, the trash can deletes it, after you confirm.
 - Two resources on the same pin are marked: a design can't use both. A
   resource can't use the same pin twice.
-- **Save** keeps the changes, **Restore All** goes back to the
-  supported board. Logix Engine checks the board before it's saved: if it
-  finds problems, nothing is saved, and Board Setup lists them.
+- **Save** writes the board's file and makes it the project's board.
+  Logix Engine checks the board before it's saved: if it finds problems,
+  nothing is saved, and Board Setup lists them. Nothing is saved until you
+  choose Save.
+
+In a project that isn't saved yet, Board Setup keeps the board with the
+project's other unsaved changes, and **Save As** puts it in the new
+project's **boards** folder.
 
 If the board's file has problems, such as after editing it by hand, Board
 Setup still opens and shows each one in red under the resource it's in.
 Edit or remove those resources, then save. Problems it can't show as resources, such as text
 that isn't valid JSON, are fixed in a text editor.
 
-On a supported board, Board Setup saves only your changes, in
-**boards/&lt;board ID&gt;.json**, such as **boards/icesugar-1-5.json**: the
-board stays the supported one, with your changes on top, and gets the
-supported board's fixes and updates. In the board list and the Board
-Explorer it's marked as customized, the output of every command (Verify,
-Upload, Run Tests, Simulate) says so and names the file, and the Board
-Explorer marks each
-resource **Changed**, **Added** or **Removed**. Restoring every change
-deletes the file.
+In the board list, customized boards are under **Custom boards**, marked
+**(custom)**. The Board Explorer says the board is customized and where
+it's stored, and the output of every command (Verify, Upload, Run Tests,
+Simulate) says so and names the file.
 
 If a file in the boards folder has problems, Logix Engine leaves out every
 board of the folder until they're fixed, so the board list shows the
 project's board as "left out: the boards folder has problems" and the
 output lists the problems.
 
-**Save as New Board…** saves the board with your changes as a new board of
-the project's own, with its own ID and name, such as `my-upduino`, and makes
-it the project's board. It's listed under **Custom boards**, and the Board Explorer says which supported
-board it's built on.
+**Save as New Board…** asks for a new ID and name, saves a copy of the
+board as it is now, and makes it the project's board. The board you
+started from stays as it was.
 
 A header's form lists its positions: each one's ID, as printed on the board
 or its schematic (such as `1` or `A3`), and what it's wired to: an FPGA pin,
@@ -284,38 +279,12 @@ Common mistakes:
 - Upload doesn't find the board: check its USB IDs, and the variant's
   `connection`.
 
-## Built on a supported board
-
-A board's file can start from a supported board and give only what's
-different: `base` names the supported board, and the rest of the file
-changes it. That's the file Board Setup writes. For example, this board is
-the UPduino v3.1 with a UART added and its clock hidden:
-
-```json
-{
-  "$schema": "https://www.openlogix.org/schemas/logix-board-v1.json",
-  "base": "upduino31",
-  "name": "My UPduino",
-  "resources": {
-    "uart": {"type": "uart", "tx": "38", "rx": "42"},
-    "sys_clk": null
-  }
-}
-```
-
-- A field you give replaces the supported board's; in `resources`, a
-  resource you give is added, or changes only the fields you give.
-- `null` removes it: a hidden resource.
-- Everything you leave out, such as the FPGA and how to program the board,
-  is the supported board's, and follows its updates.
-
 ## Replace a supported board
 
 A custom board with the same ID as a supported board replaces it in this
-project, such as to program it another way. With `base` naming the same
-board, the file changes only what you give (Board Setup writes it so).
-Without `base`, it's a whole board of its own: copy the supported board's
-file to **boards/** with its name unchanged, and edit it.
+project, such as to program it another way: copy the supported board's file
+to **boards/** with its name unchanged, and edit it. It's a whole board of
+its own, so updates to the supported board don't change it.
 
 ## Share it with everyone
 
