@@ -79,7 +79,9 @@ On a supported board, Board Setup saves only your changes, in
 **boards/&lt;board ID&gt;.json**, such as **boards/icesugar-1-5.json**: the
 board stays the supported one, with your changes on top, and gets the
 supported board's fixes and updates. In the board list and the Board
-Explorer it's marked as customized, and the Board Explorer marks each
+Explorer it's marked as customized, the output of every command (Verify,
+Upload, Run Tests, Simulate) says so and names the file, and the Board
+Explorer marks each
 resource **Changed**, **Added** or **Removed**. Restoring every change
 deletes the file.
 

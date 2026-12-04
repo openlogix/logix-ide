@@ -200,3 +200,16 @@ export function customNote(b: Pick<Board, "id" | "custom" | "base">): string | n
   if (!b.custom) return null;
   return b.base === b.id ? `Customized in this project: boards/${b.id}.json` : "From this project's boards folder";
 }
+
+/**
+ * The output's line under a task's first line when the board isn't a
+ * supported board as it is (the user's rule, 2026-12-04: what matters is
+ * standard or not, since a supported board is the trusted one), worded as
+ * the mark's tooltip (`customNote`). Null for a supported board as it is.
+ */
+export function customOutputLine(b: Pick<Board, "id" | "custom" | "base">): string | null {
+  if (!b.custom) return null;
+  return b.base === b.id
+    ? `The board is customized in this project: boards/${b.id}.json.`
+    : "The board is from this project's boards folder.";
+}

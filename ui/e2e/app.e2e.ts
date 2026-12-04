@@ -1839,6 +1839,10 @@ test("Board Setup customizes the project's board, saving its changes in the boar
     "title",
     "Board: UPduino v3.1\nCustomized in this project: boards/upduino31.json",
   );
+  // A task's output says so too, naming the file.
+  await menu(page, "verify");
+  await expect(status(page)).toContainText("Build succeeded");
+  await expect(output(page)).toContainText("The board is customized in this project: boards/upduino31.json.");
 
   // The Board Explorer shows what this project changed, and opens Board Setup.
   await page.getByRole("button", { name: "Show the board in the Board Explorer" }).click();

@@ -49,7 +49,7 @@
   import type { LSPClient } from "@codemirror/lsp-client";
   import ExamplesDialog from "./lib/ExamplesDialog.svelte";
   import BoardPicker from "./lib/BoardPicker.svelte";
-  import { boardChangeNote, boardsProblemLines, type NotePoint } from "./lib/boards";
+  import { boardChangeNote, boardsProblemLines, customOutputLine, type NotePoint } from "./lib/boards";
   import VariantPanel from "./lib/VariantPanel.svelte";
   import {
     choose as chooseVariant,
@@ -1779,7 +1779,8 @@
     log(
       `${VERB[task]} ${p.name}${which} for ${boardName(board)}${summary ? ` (${summary})` : ""}…`,
     );
-    if (boardInfo?.custom) log(`The board is from this project's ${BOARDS_FOLDER_NAME}.`);
+    const custom = boardInfo ? customOutputLine(boardInfo) : null;
+    if (custom) log(custom);
     try {
       const outcome = await backend.runTask(
         task,

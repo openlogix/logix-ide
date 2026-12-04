@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardChangeNote, boardGroups, boardsProblemLines, customNote, groupByFamily } from "./boards";
+import { boardChangeNote, boardGroups, boardsProblemLines, customNote, customOutputLine, groupByFamily } from "./boards";
 import type { Board, BoardComparison } from "./backend";
 
 const boards: Board[] = [
@@ -208,5 +208,18 @@ describe("customNote", () => {
     expect(customNote({ id: "icesugar", custom: true, base: "icesugar" })).toBe("Customized in this project: boards/icesugar.json");
     expect(customNote({ id: "mine", custom: true, base: "icesugar" })).toBe("From this project's boards folder");
     expect(customNote({ id: "mine", custom: true })).toBe("From this project's boards folder");
+  });
+});
+
+describe("customOutputLine", () => {
+  it("tells a task's output when the board isn't a supported board as it is", () => {
+    expect(customOutputLine({ id: "icesugar", custom: false })).toBeNull();
+    expect(customOutputLine({ id: "icesugar", custom: true, base: "icesugar" })).toBe(
+      "The board is customized in this project: boards/icesugar.json.",
+    );
+    expect(customOutputLine({ id: "mine", custom: true, base: "icesugar" })).toBe(
+      "The board is from this project's boards folder.",
+    );
+    expect(customOutputLine({ id: "mine", custom: true })).toBe("The board is from this project's boards folder.");
   });
 });
