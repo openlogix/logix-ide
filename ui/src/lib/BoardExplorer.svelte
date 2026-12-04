@@ -15,7 +15,6 @@
   import { backend, type Board, type Example, type FpgaFamily } from "./backend";
   import { customNote } from "./boards";
   import { expanded, expandGroup, toggleGroup } from "./expandedGroups.svelte";
-  import Icon from "./Icon.svelte";
   import {
     KINDS,
     buildModel,
@@ -197,9 +196,7 @@
                 <li>
                   <button class="item" class:selected={isSel} onclick={() => show(item.ref)} use:scrollIfSelected={isSel}>
                     <span class="item-label"
-                      >{item.label}{#if item.custom}<span class="custom" title={item.custom}
-                          ><Icon name="board" size={12} /></span
-                        >{/if}</span
+                      >{item.label}{#if item.custom}<span class="custom" title={item.custom}>(custom)</span>{/if}</span
                     >
                     <span class="hint">{item.hint}</span>
                   </button>
@@ -216,9 +213,7 @@
         {#if details}
           <div class="kind-label">{details.kindLabel}</div>
           <h3>
-            {details.title}{#if currentBoard?.custom}<span class="custom" title={customNote(currentBoard)}
-                ><Icon name="board" size={14} /></span
-              >{/if}
+            {details.title}{#if currentBoard?.custom}<span class="custom" title={customNote(currentBoard)}>(custom)</span>{/if}
           </h3>
           <table class="facts">
             <tbody>
@@ -253,8 +248,7 @@
                   {#each s.links as l (l.ref.kind + l.ref.id)}
                     <li>
                       <button class="link" onclick={() => show(l.ref)}>{l.label}</button
-                      >{#if l.custom}<span class="custom" title={l.custom}><Icon name="board" size={12} /></span
-                        >{/if}
+                      >{#if l.custom}<span class="custom" title={l.custom}>(custom)</span>{/if}
                       {#if l.hint}<span class="muted">{l.hint}</span>{/if}
                     </li>
                   {/each}
@@ -476,7 +470,6 @@
     font-size: 12px;
     white-space: nowrap;
   }
-  /* A custom board's mark: the board picker's. */
   tr.hidden td:not(:last-child) {
     opacity: 0.5;
     text-decoration: line-through;
@@ -497,14 +490,15 @@
     font-size: 12px;
     font-weight: normal;
   }
+  /* A board that isn't a supported board as it is: the board picker's
+     "(custom)". */
   .custom {
-    display: inline-flex;
-    flex: none;
-    opacity: 0.6;
-    vertical-align: -2px;
     margin-left: 4px;
+    color: var(--muted);
+    font-weight: normal;
   }
-  .item.selected .hint {
+  .item.selected .hint,
+  .item.selected .custom {
     color: inherit;
   }
   .empty {

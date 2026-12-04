@@ -64,6 +64,7 @@
   import BoardSetup from "./lib/BoardSetup.svelte";
   import {
     fieldsToSave,
+    newBoardFields,
     initialState,
     IO_STANDARDS,
     resourceAt,
@@ -1186,19 +1187,17 @@
   } | null>(null);
   /**
    * Opens Board Setup for the project's board. It saves in the project's
-   * boards folder, so the project must be saved. When Logix Engine found
-   * problems in that folder, it gives none of its boards, so Board Setup
-   * reads the board's file itself and lists the file's problems, to fix
-   * them there.
+   * boards folder, or, for a project not saved yet, in a scratch copy of it
+   * kept until the project is saved (`boardsDir`), like its files. When
+   * Logix Engine found problems in that folder, it gives none of its
+   * boards, so Board Setup reads the board's file itself and lists the
+   * file's problems, to fix them there.
    */
   async function openBoardSetup() {
     // From the Board Explorer too: what follows shows in its place.
     explorer = null;
-    const dir = project?.dir;
-    if (!project || !dir) {
-      status = { text: "Save the project first: Board Setup saves the board in its boards folder.", kind: "info" };
-      return;
-    }
+    if (!project) return;
+    const dir = boardsFolder;
     const id = project.board;
     if (!id) {
       status = { text: "Choose the project's board first.", kind: "info" };
@@ -1206,7 +1205,7 @@
     }
     const problem = boardsProblem;
     let text: string | null = null;
-    if (problem) {
+    if (problem && dir) {
       try {
         text = await backend.readBoardFile(dir, id);
       } catch (e) {
@@ -1273,12 +1272,20 @@
   }
   /** Saves Board Setup's board file; rejects with a message for people. */
   async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
-    const dir = project?.dir;
-    if (!dir) throw new Error("The project isn't saved.");
-    const fields = name === null ? fieldsToSave(s) : { ...fieldsToSave(s), name };
+    const p = project;
+    if (!p) throw new Error("No project is open.");
+    // A new board stands alone: every resource, no `base`.
+    const fields = name === null ? fieldsToSave(s) : newBoardFields(s, name);
     let result: BoardSave["result"];
     try {
-      const saved = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null);
+      // Not saved yet: into a scratch copy of its boards folder, made the
+      // first time, which the project's save copies in.
+      let dir = p.dir ?? p.boardsDir;
+      if (!dir) {
+        dir = await backend.stageBoards(copySource(p));
+        p.boardsDir = dir;
+      }
+      const saved = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null, p.dir !== null);
       if (saved.result === "refused") {
         throw new Error(
           `Logix Engine found problems in the board, so it wasn't saved:\n${saved.problems.map((p) => `• ${p}`).join("\n")}`,
@@ -1315,7 +1322,11 @@
       : "";
     const kind = leftOut ? "error" : "ok";
     if (name !== null) {
-      if (project) applyBoard(project, id);
+      if (project) {
+        applyBoard(project, id);
+        // Chosen, so in Recently used too, as a board chosen in the picker is.
+        rememberBoard(id, project.variant);
+      }
       status = { text: `Saved ${name} as a new board in ${file}; it's the project's board now.${leftOut}`, kind };
     } else {
       status = {
@@ -1882,11 +1893,12 @@
 
   /**
    * The folder whose boards folder holds the project's own boards:
-   * the project's (or, for a new project, the example it starts from).
+   * the project's (or, for a project not saved yet, the scratch copy Board
+   * Setup saved in, else the example it starts from).
    * The file is edited outside Logix IDE; its path goes with every engine call
    * that deals with boards, and Logix Engine reads it from disk.
    */
-  const boardsFolder = $derived(project ? copySource(project) : null);
+  const boardsFolder = $derived(project ? (project.boardsDir ?? copySource(project)) : null);
   /** Whether the project is saved: its boards folder then reads as its full path. */
   const boardsSaved = $derived(!!project?.dir);
   /** boards folder as last seen on disk: its folder and stamp (null without the file). */
@@ -2616,6 +2628,7 @@
         board,
         variant,
         p.serialBaud,
+        p.boardsDir,
       );
       if (!doc || !doc.dir) return false;
       // Keep the editor (and its undo history) as is.
@@ -2992,7 +3005,7 @@
       explorer = null;
       openExample(ex);
     }}
-    onBoardSetup={project?.dir ? openBoardSetup : undefined}
+    onBoardSetup={project ? openBoardSetup : undefined}
     onClose={() => (explorer = null)}
   />
 {/if}

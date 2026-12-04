@@ -385,6 +385,33 @@ pub async fn compare_boards(
     serde_json::from_value(answer).context("Logix Engine's compare_boards answer isn't readable")
 }
 
+/// Board `board`'s complete board file as Logix Engine uses it
+/// (`get_board_file`): a board built on another (`base`) comes merged into
+/// one that stands alone, without `base`, for Save as New Board.
+pub async fn board_file(
+    engine: &Engine,
+    board: &str,
+    file: Option<&BoardsFolder>,
+) -> Result<serde_json::Map<String, Value>> {
+    let (boards_file, display_paths) = boards_fields(file);
+    let answer = engine
+        .call(
+            "get_board_file",
+            json!({
+                "board": board,
+                "custom_boards_folder": boards_file,
+                "display_paths": display_paths,
+            }),
+            None,
+        )
+        .await?
+        .map_err(|e| tool_error("get_board_file", &e))?;
+    match answer.get("file") {
+        Some(Value::Object(doc)) => Ok(doc.clone()),
+        _ => anyhow::bail!("Logix Engine's get_board_file answer has no board file"),
+    }
+}
+
 /// One of an FPGA's package pins, from Logix Engine's `get_fpga_pins`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FpgaPin {

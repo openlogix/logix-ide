@@ -142,6 +142,8 @@ function fakeProjectBoards(
 }
 
 /** The fake engine's one resource check beyond types: iCE40 boards have no I/O standards. */
+/** The scratch folder `stageBoards` gives, for Board Setup in a project not saved yet. */
+export const FAKE_STAGED_BOARDS = "/fake/scratch/unsaved-boards";
 const IO_STANDARD_PROBLEM = "`io_standard` isn't used by iCE40 FPGAs.";
 
 function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
@@ -235,6 +237,29 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
     };
   });
 }
+/**
+ * A board as one file that stands alone, as Logix Engine's get_board_file
+ * gives it: a supported board, or a project board built on one with its
+ * changes merged in, with no `base`.
+ */
+function fakeBoardFile(id: string, files: Record<string, string>): Record<string, unknown> {
+  const patch = files[id] !== undefined ? (JSON.parse(files[id]) as { base?: string; name?: string; resources?: Record<string, unknown> }) : {};
+  const base = BOARDS.find((b) => b.id === (patch.base ?? id));
+  if (!base) throw `Board ${JSON.stringify(id)} isn't a supported board.`;
+  const resources: Record<string, unknown> = { ...base.resources };
+  for (const [name, r] of Object.entries(patch.resources ?? {})) {
+    if (r === null) delete resources[name];
+    else resources[name] = { ...(resources[name] as object), ...(r as object) };
+  }
+  return {
+    $schema: "https://www.openlogix.org/schemas/logix-board-v1.json",
+    name: patch.name ?? base.description,
+    fpga_id: base.fpga?.id,
+    variants: base.configurations.map((c) => ({ selector: c.when, tested: c.tested })),
+    resources,
+  };
+}
+
 /** A resource's pins, roughly as the engine words them (`pins_text`). */
 function fakePinsText(r: Record<string, unknown>): string {
   const pins: string[] = [];
@@ -1153,8 +1178,10 @@ export const backend: typeof Real.backend = {
     fake.savedBaud = serialBaud;
   },
 
-  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud) => {
+  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud, boardsDir) => {
     if (fake.saveAsError) throw fake.saveAsError;
+    // Board Setup's boards of a project not saved yet go with it.
+    if (boardsDir) fake.customBoardsOnDisk[`/fake/projects/${suggestedName}`] = { ...fake.customBoardsOnDisk[boardsDir] };
     fake.saved = { board, variant };
     fake.savedBaud = serialBaud;
     return {
@@ -1490,11 +1517,22 @@ export const backend: typeof Real.backend = {
     return fakeCompare(find(from), find(to));
   },
   // As project.rs's save_board_file, enough for the UI's tests.
+  stageBoards: async (source) => {
+    fake.customBoardsOnDisk[FAKE_STAGED_BOARDS] = { ...(source ? fake.customBoardsOnDisk[source] : {}) };
+    return FAKE_STAGED_BOARDS;
+  },
   readBoardFile: async (folder, id) => fake.customBoardsOnDisk[folder]?.[id] ?? null,
   saveBoardFile: async (folder, id, from, fields, newBoard) => {
     const files = (fake.customBoardsOnDisk[folder] ??= {});
     if (newBoard && files[id] !== undefined) throw `boards/${id}.json already exists.`;
-    const start = from !== null && files[from] !== undefined ? JSON.parse(files[from]) : { $schema: "https://www.openlogix.org/schemas/logix-board-v1.json" };
+    // A new board starts from the whole board, as Logix Engine's
+    // get_board_file gives it: no base, every field its own.
+    const start =
+      newBoard && from !== null
+        ? fakeBoardFile(from, files)
+        : from !== null && files[from] !== undefined
+          ? JSON.parse(files[from])
+          : { $schema: "https://www.openlogix.org/schemas/logix-board-v1.json" };
     for (const [k, v] of Object.entries(fields)) {
       if (v === null) delete start[k];
       else start[k] = v;

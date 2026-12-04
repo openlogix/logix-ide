@@ -17,6 +17,7 @@
     | "warning"
     | "edit"
     | "remove"
+    | "delete"
     | "restore";
 
   let { name, size = 18 }: { name: IconName; size?: number } = $props();
@@ -120,6 +121,13 @@
     <!-- Minus in a circle -->
     <circle cx="12" cy="12" r="8.5" />
     <line x1="8" y1="12" x2="16" y2="12" />
+  {:else if name === "delete"}
+    <!-- Trash can -->
+    <polyline points="4 7 20 7" />
+    <path d="M9 7V4.5h6V7" />
+    <path d="M6.5 7l1 12.5h9l1-12.5" />
+    <line x1="10.5" y1="11" x2="10.5" y2="16" />
+    <line x1="13.5" y1="11" x2="13.5" y2="16" />
   {:else if name === "restore"}
     <!-- Arrow turning back -->
     <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />

@@ -227,6 +227,7 @@ pub fn run() {
             commands::custom_boards_stamp,
             commands::save_board_file,
             commands::read_board_file,
+            commands::stage_boards,
             commands::get_examples,
             commands::open_example,
             commands::open_bare_minimum,

@@ -44,6 +44,13 @@ export interface WorkingProject {
   removed: string[];
   /** Files were added, renamed or deleted since the last save. */
   structureChanged: boolean;
+  /**
+   * A project not saved yet whose board Board Setup changed: the scratch
+   * folder holding its boards folder (`backend.stageBoards`), kept, like
+   * its files, until the project is saved, which copies it in. Null
+   * otherwise. It marks the project unsaved.
+   */
+  boardsDir: string | null;
 }
 
 export function fromDoc(doc: ProjectDoc): WorkingProject {
@@ -63,6 +70,7 @@ export function fromDoc(doc: ProjectDoc): WorkingProject {
     })),
     removed: [],
     structureChanged: false,
+    boardsDir: null,
   };
 }
 
@@ -73,11 +81,11 @@ export function isFileDirty(p: WorkingProject, f: OpenFile): boolean {
 export function isDirty(p: WorkingProject): boolean {
   return (
     p.structureChanged ||
+    p.boardsDir !== null ||
     p.board !== p.savedBoard ||
     p.files.some((f) => f.text !== f.savedText)
   );
 }
-
 
 /**
  * The module the cursor at `offset` is in: the last module declared before
@@ -140,7 +148,10 @@ export function tabFiles<F extends { name: string }>(files: F[]): F[] {
   return files.filter((f) => !isHidden(f.name));
 }
 
-export function findFile(p: WorkingProject, name: string): OpenFile | undefined {
+export function findFile(
+  p: WorkingProject,
+  name: string,
+): OpenFile | undefined {
   return p.files.find((f) => f.name === name);
 }
 
@@ -155,12 +166,7 @@ export function isTestbench(name: string): boolean {
 
 /** What a project file is for, as shown on its tab (icon and tooltip). */
 export type FileRole =
-  | "main"
-  | "design"
-  | "include"
-  | "testbench"
-  | "pins"
-  | "otherPins";
+  "main" | "design" | "include" | "testbench" | "pins" | "otherPins";
 
 /**
  * The project's own boards: a folder in the project, a board file each in
@@ -175,7 +181,11 @@ export const BOARDS_FOLDER_NAME = "boards folder";
 
 /** Whether `file` (as a diagnostic names it) is one of the project's board files. */
 export function isBoardFile(file: string): boolean {
-  return file.endsWith(".json") && (file.startsWith(`${CUSTOM_BOARDS_FOLDER}/`) || file.includes(`/${CUSTOM_BOARDS_FOLDER}/`));
+  return (
+    file.endsWith(".json") &&
+    (file.startsWith(`${CUSTOM_BOARDS_FOLDER}/`) ||
+      file.includes(`/${CUSTOM_BOARDS_FOLDER}/`))
+  );
 }
 
 /**
@@ -205,7 +215,10 @@ export function fileRole(
  * A tab's tooltip: what the file is for, and for others than the main
  * file, how to rename it. `pinExtension` as in `fileRole`.
  */
-export function roleTooltip(role: FileRole, pinExtension: string | null = null): string {
+export function roleTooltip(
+  role: FileRole,
+  pinExtension: string | null = null,
+): string {
   const what: Record<FileRole, string> = {
     main: "Main file: the design's top module, named main",
     design: "Design file: part of your design",
@@ -275,7 +288,9 @@ export function layoutOf(name: string): string | null {
 
 /** The testbench a design file would have (`adder.v`: `adder_tb.v`); null for testbenches and other files. */
 export function testbenchOf(name: string): string | null {
-  return /\.s?v$/i.test(name) && !isTestbench(name) ? name.replace(/(\.s?v)$/i, "_tb$1") : null;
+  return /\.s?v$/i.test(name) && !isTestbench(name)
+    ? name.replace(/(\.s?v)$/i, "_tb$1")
+    : null;
 }
 
 /**
@@ -283,7 +298,11 @@ export function testbenchOf(name: string): string | null {
  * 2026-11-20: left behind, it had no tab, so it stayed in the project
  * unseen, and Simulate lost the testbench's layout).
  */
-export function renameFile(p: WorkingProject, oldName: string, newName: string) {
+export function renameFile(
+  p: WorkingProject,
+  oldName: string,
+  newName: string,
+) {
   const f = findFile(p, oldName);
   if (!f || oldName === mainFile(p)) return;
   if (f.onDisk) p.removed.push(oldName);
@@ -326,6 +345,7 @@ export function markSaved(
 ) {
   p.dir = dir;
   p.templateDir = null;
+  p.boardsDir = null;
   p.name = name;
   p.savedBoard = board;
   for (const f of p.files) {
@@ -343,7 +363,10 @@ export function markSaved(
   // A file this save wrote that was deleted or renamed meanwhile is on
   // disk now: the next save deletes it.
   for (const s of saved) {
-    if (!p.files.some((f) => f.name === s.name) && !p.removed.includes(s.name)) {
+    if (
+      !p.files.some((f) => f.name === s.name) &&
+      !p.removed.includes(s.name)
+    ) {
       p.removed.push(s.name);
     }
   }
@@ -374,7 +397,10 @@ export interface DiskChanges {
  * come back as no change: the disk holds what it last saved, or what it
  * holds now. Files deleted in Logix IDE and not saved yet are left alone.
  */
-export function applyDiskChanges(p: WorkingProject, disk: DiskFile[]): DiskChanges {
+export function applyDiskChanges(
+  p: WorkingProject,
+  disk: DiskFile[],
+): DiskChanges {
   const out: DiskChanges = { reloaded: [], added: [], removed: [] };
   for (const { name, text } of disk) {
     const f = findFile(p, name);

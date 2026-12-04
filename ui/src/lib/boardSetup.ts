@@ -49,16 +49,21 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 /** Deep equality of JSON values (object key order doesn't matter). */
 export function jsonEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => jsonEqual(x, b[i]));
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((x, i) => jsonEqual(x, b[i]));
   if (isObject(a) && isObject(b)) {
     const ka = Object.keys(a);
     const kb = Object.keys(b);
-    return ka.length === kb.length && ka.every((k) => k in b && jsonEqual(a[k], b[k]));
+    return (
+      ka.length === kb.length &&
+      ka.every((k) => k in b && jsonEqual(a[k], b[k]))
+    );
   }
   return false;
 }
 
-const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+const clone = <T>(v: T): T =>
+  v === undefined ? v : JSON.parse(JSON.stringify(v));
 
 /**
  * The JSON Merge Patch (RFC 7386) that turns `from` into `to`, or undefined
@@ -107,7 +112,9 @@ export function stripResource(r: Res): Res {
 }
 
 const stripAll = (rs: Record<string, Res> | undefined): Record<string, Res> =>
-  Object.fromEntries(Object.entries(rs ?? {}).map(([n, r]) => [n, stripResource(r)]));
+  Object.fromEntries(
+    Object.entries(rs ?? {}).map(([n, r]) => [n, stripResource(r)]),
+  );
 
 /**
  * Board Setup's starting point for `board` (as the board list has it):
@@ -116,16 +123,30 @@ const stripAll = (rs: Record<string, Res> | undefined): Record<string, Res> =>
  * of the project's own starts from its resources alone. Null when the
  * supported board can't be found.
  */
-export function initialState(board: Board, catalog: Board[]): SetupState | null {
+export function initialState(
+  board: Board,
+  catalog: Board[],
+): SetupState | null {
   if (board.custom && !board.base) {
-    return { boardId: board.id, base: null, baseResources: {}, working: stripAll(board.resources) };
+    return {
+      boardId: board.id,
+      base: null,
+      baseResources: {},
+      working: stripAll(board.resources),
+    };
   }
   const baseId = board.custom ? board.base! : board.id;
   const base = catalog.find((b) => b.id === baseId && !b.custom);
   if (!base) return null;
   const working: Record<string, Res | null> = stripAll(board.resources);
-  for (const name of Object.keys(board.hiddenResources ?? {})) working[name] = null;
-  return { boardId: board.id, base: baseId, baseResources: stripAll(base.resources), working };
+  for (const name of Object.keys(board.hiddenResources ?? {}))
+    working[name] = null;
+  return {
+    boardId: board.id,
+    base: baseId,
+    baseResources: stripAll(base.resources),
+    working,
+  };
 }
 
 /** JSON Merge Patch (RFC 7396): `patch` over `target`. */
@@ -147,7 +168,11 @@ function applyMergePatch(target: unknown, patch: unknown): unknown {
  * over it; a board of the project's own starts from its resources. A
  * string says why it can't (not JSON, an unknown base), for people.
  */
-export function stateFromFile(boardId: string, text: string, catalog: Board[]): SetupState | string {
+export function stateFromFile(
+  boardId: string,
+  text: string,
+  catalog: Board[],
+): SetupState | string {
   const file = `boards/${boardId}.json`;
   let doc: unknown;
   try {
@@ -155,20 +180,31 @@ export function stateFromFile(boardId: string, text: string, catalog: Board[]): 
   } catch {
     return `${file} isn't valid JSON, so Board Setup can't read it: fix it in a text editor.`;
   }
-  if (!isObject(doc)) return `${file} isn't a JSON object, so Board Setup can't read it: fix it in a text editor.`;
+  if (!isObject(doc))
+    return `${file} isn't a JSON object, so Board Setup can't read it: fix it in a text editor.`;
   const resources = isObject(doc.resources) ? doc.resources : {};
   const own = (rs: Record<string, unknown>): Record<string, Res> =>
-    Object.fromEntries(Object.entries(rs).filter(([, r]) => isObject(r)).map(([n, r]) => [n, stripResource(r as Res)]));
+    Object.fromEntries(
+      Object.entries(rs)
+        .filter(([, r]) => isObject(r))
+        .map(([n, r]) => [n, stripResource(r as Res)]),
+    );
   if (typeof doc.base !== "string") {
     return { boardId, base: null, baseResources: {}, working: own(resources) };
   }
   const base = catalog.find((b) => b.id === doc.base && !b.custom);
-  if (!base) return `${file} is built on ${doc.base}, which isn't a supported board: fix it in a text editor.`;
+  if (!base)
+    return `${file} is built on ${doc.base}, which isn't a supported board: fix it in a text editor.`;
   const baseResources = stripAll(base.resources);
   const working: Record<string, Res | null> = {};
   for (const [name, r] of Object.entries(baseResources)) {
     const patch = resources[name];
-    working[name] = patch === undefined ? clone(r) : patch === null ? null : (applyMergePatch(r, patch) as Res);
+    working[name] =
+      patch === undefined
+        ? clone(r)
+        : patch === null
+          ? null
+          : (applyMergePatch(r, patch) as Res);
   }
   for (const [name, r] of Object.entries(resources)) {
     if (name in baseResources || !isObject(r)) continue;
@@ -210,7 +246,8 @@ export function resourcesPatch(s: SetupState): Record<string, Res | null> {
     }
   }
   // A base resource missing from `working` (renamed away) is hidden too.
-  for (const name of Object.keys(s.baseResources)) if (!(name in s.working)) patch[name] = null;
+  for (const name of Object.keys(s.baseResources))
+    if (!(name in s.working)) patch[name] = null;
   return patch;
 }
 
@@ -221,10 +258,28 @@ export function resourcesPatch(s: SetupState): Record<string, Res | null> {
  */
 export function fieldsToSave(s: SetupState): Record<string, unknown> {
   if (s.base === null) {
-    const resources = Object.fromEntries(Object.entries(s.working).filter(([, r]) => r !== null));
+    const resources = Object.fromEntries(
+      Object.entries(s.working).filter(([, r]) => r !== null),
+    );
     return { resources };
   }
   return { base: s.base, resources: resourcesPatch(s) };
+}
+
+/**
+ * The fields of a new board saved from this one (Save as New Board): it
+ * stands alone, with every resource as it shows, its own `name` and no
+ * `base`; the rest of its file comes from the board's complete file, as
+ * Logix Engine merges it.
+ */
+export function newBoardFields(
+  s: SetupState,
+  name: string,
+): Record<string, unknown> {
+  const resources = Object.fromEntries(
+    Object.entries(s.working).filter(([, r]) => r !== null),
+  );
+  return { base: null, name, resources };
 }
 
 /** Whether anything differs from the supported board (or, for a board of its own, from `before`). */
@@ -259,18 +314,32 @@ export function remove(s: SetupState, name: string): void {
  * Puts resource `r` under `name`, in place of `oldName` (null for a new
  * one). A renamed base resource is the base's hidden and a new one added.
  */
-export function put(s: SetupState, oldName: string | null, name: string, r: Res): void {
+export function put(
+  s: SetupState,
+  oldName: string | null,
+  name: string,
+  r: Res,
+): void {
   if (oldName !== null && oldName !== name) {
     if (s.baseResources[oldName] !== undefined) {
       // Keep its place, hidden, and add the new name right after it.
-      const entries = Object.entries(s.working).flatMap(([n, v]): [string, Res | null][] =>
-        n === oldName ? [[n, null], [name, r]] : n === name ? [] : [[n, v]],
+      const entries = Object.entries(s.working).flatMap(
+        ([n, v]): [string, Res | null][] =>
+          n === oldName
+            ? [
+                [n, null],
+                [name, r],
+              ]
+            : n === name
+              ? []
+              : [[n, v]],
       );
       s.working = Object.fromEntries(entries);
       return;
     }
-    const entries = Object.entries(s.working).flatMap(([n, v]): [string, Res | null][] =>
-      n === oldName ? [[name, r]] : n === name ? [] : [[n, v]],
+    const entries = Object.entries(s.working).flatMap(
+      ([n, v]): [string, Res | null][] =>
+        n === oldName ? [[name, r]] : n === name ? [] : [[n, v]],
     );
     s.working = Object.fromEntries(entries);
     return;
@@ -301,7 +370,11 @@ export const PMOD_POSITIONS = ["1", "2", "3", "4", "7", "8", "9", "10"];
  * A PMOD's 12 positions, in order, for Board Setup's form: each signal
  * position with its index in `pins`, each power position with its supply.
  */
-export const PMOD_LAYOUT: { position: string; index: number; power?: string }[] = [
+export const PMOD_LAYOUT: {
+  position: string;
+  index: number;
+  power?: string;
+}[] = [
   ...PMOD_POSITIONS.slice(0, 4).map((position, index) => ({ position, index })),
   { position: "5", index: -1, power: "GND" },
   { position: "6", index: -1, power: "3.3V" },
@@ -319,7 +392,9 @@ export const PMOD_LAYOUT: { position: string; index: number; power?: string }[] 
 export const PMOD_DRAWING = [
   ["6", "5", "4", "3", "2", "1"],
   ["12", "11", "10", "9", "8", "7"],
-].map((row) => row.map((position) => PMOD_LAYOUT.find((p) => p.position === position)!));
+].map((row) =>
+  row.map((position) => PMOD_LAYOUT.find((p) => p.position === position)!),
+);
 
 /**
  * A PMOD's 8 pins copied from a connector's positions 1 to 4 and 7 to 10
@@ -328,7 +403,9 @@ export const PMOD_DRAWING = [
 /** The PMOD's signal positions (as in `PMOD_POSITIONS`) whose pin is also at another. */
 export function pmodRepeated(pins: string[]): string[] {
   const t = pins.map((p) => p.trim());
-  return PMOD_POSITIONS.filter((_, i) => t[i] && t.indexOf(t[i]) !== t.lastIndexOf(t[i]));
+  return PMOD_POSITIONS.filter(
+    (_, i) => t[i] && t.indexOf(t[i]) !== t.lastIndexOf(t[i]),
+  );
 }
 
 /**
@@ -338,14 +415,17 @@ export function pmodRepeated(pins: string[]): string[] {
  */
 export function pmodPinProblems(pins: string[]): string[] {
   const t = PMOD_POSITIONS.map((_, i) => (pins[i] ?? "").trim());
-  const repeated = [...new Set(t.filter((p) => p && t.indexOf(p) !== t.lastIndexOf(p)))];
+  const repeated = [
+    ...new Set(t.filter((p) => p && t.indexOf(p) !== t.lastIndexOf(p))),
+  ];
   const out = repeated.map(
     (pin) =>
       `Pin ${pin} is at positions ${listed(PMOD_POSITIONS.filter((_, i) => t[i] === pin))}: a pin can be at only one position.`,
   );
   const bad = t.find((p) => p && !PIN.test(p));
   if (bad) out.push(`"${bad}" isn't a pin name (no spaces, quotes or ;).`);
-  if (t.some((p) => !p)) out.push("Give the FPGA pin of each of the PMOD's 8 positions.");
+  if (t.some((p) => !p))
+    out.push("Give the FPGA pin of each of the PMOD's 8 positions.");
   return out;
 }
 
@@ -356,11 +436,15 @@ function times(n: number): string {
 
 /** "a", "a and b", "a, b and c". */
 export function listed(items: string[]): string {
-  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return items.length < 2
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 export function pmodPinsFrom(c: Connector): string[] {
-  return PMOD_POSITIONS.map((pos) => c.pins.find((p) => p.position === pos)?.pin ?? "");
+  return PMOD_POSITIONS.map(
+    (pos) => c.pins.find((p) => p.position === pos)?.pin ?? "",
+  );
 }
 
 export function connectors(resources: Record<string, Res | null>): Connector[] {
@@ -370,11 +454,17 @@ export function connectors(resources: Record<string, Res | null>): Connector[] {
     if (r.type === "pmod" && Array.isArray(r.pins)) {
       out.push({
         name,
-        pins: r.pins.flatMap((p, i) => (typeof p === "string" && i < 8 ? [{ position: PMOD_POSITIONS[i], pin: p }] : [])),
+        pins: r.pins.flatMap((p, i) =>
+          typeof p === "string" && i < 8
+            ? [{ position: PMOD_POSITIONS[i], pin: p }]
+            : [],
+        ),
       });
     } else if (r.type === "header" && isObject(r.positions)) {
       const pins = Object.entries(r.positions).flatMap(([pos, v]) =>
-        isObject(v) && typeof v.pin === "string" ? [{ position: pos, pin: v.pin }] : [],
+        isObject(v) && typeof v.pin === "string"
+          ? [{ position: pos, pin: v.pin }]
+          : [],
       );
       if (pins.length) out.push({ name, pins });
     }
@@ -397,24 +487,32 @@ export function pinsOf(r: Res): string[] {
   if (Array.isArray(r.pins)) r.pins.forEach(add);
   for (const k of ["red", "green", "blue", "tx", "rx", "rts", "cts"]) add(r[k]);
   if (Array.isArray(r.leds)) r.leds.forEach(add);
-  if (isObject(r.colors)) for (const k of ["red", "green", "blue"]) add(r.colors[k]);
-  if (Array.isArray(r.requires)) for (const q of r.requires) if (isObject(q) && Array.isArray(q.pins)) q.pins.forEach(add);
+  if (isObject(r.colors))
+    for (const k of ["red", "green", "blue"]) add(r.colors[k]);
+  if (Array.isArray(r.requires))
+    for (const q of r.requires)
+      if (isObject(q) && Array.isArray(q.pins)) q.pins.forEach(add);
   return out;
 }
 
 /** Which resources use each FPGA pin as a port, by pin. */
-export function pinUsers(resources: Record<string, Res | null>): Map<string, string[]> {
+export function pinUsers(
+  resources: Record<string, Res | null>,
+): Map<string, string[]> {
   const users = new Map<string, string[]>();
   for (const [name, r] of Object.entries(resources)) {
     if (!r) continue;
-    for (const p of new Set(pinsOf(r))) users.set(p, [...(users.get(p) ?? []), name]);
+    for (const p of new Set(pinsOf(r)))
+      users.set(p, [...(users.get(p) ?? []), name]);
   }
   return users;
 }
 
 /** "1", "1 and 2", "1, 2 and 3". */
 function joinAnd(xs: string[]): string {
-  return xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  return xs.length <= 1
+    ? xs.join("")
+    : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }
 
 /**
@@ -464,7 +562,11 @@ export function pinFields(type: string): PinField[] {
     case "clock":
       return [{ key: "pin", label: "Pin", required: true }];
     case "rgb_led":
-      return ["red", "green", "blue"].map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1), required: true }));
+      return ["red", "green", "blue"].map((k) => ({
+        key: k,
+        label: k[0].toUpperCase() + k.slice(1),
+        required: true,
+      }));
     case "uart":
       return [
         { key: "tx", label: "TX (FPGA output)", required: true },
@@ -478,15 +580,27 @@ export function pinFields(type: string): PinField[] {
 }
 
 /** Whether the type has a list of pins (`pins`). */
-export const hasPinList = (type: string) => ["leds", "buttons", "switches", "unclassified", "pmod"].includes(type);
+export const hasPinList = (type: string) =>
+  ["leds", "buttons", "switches", "unclassified", "pmod"].includes(type);
 /** Whether the type has an active level. */
-export const hasActive = (type: string) => ["leds", "buttons", "switches", "rgb_led"].includes(type);
+export const hasActive = (type: string) =>
+  ["leds", "buttons", "switches", "rgb_led"].includes(type);
 
 /**
  * Every I/O standard, for an engine older than `get_catalog` families'
  * `io_standards`, which Board Setup offers instead.
  */
-export const IO_STANDARDS = ["LVCMOS33", "LVCMOS25", "LVCMOS18", "LVCMOS15", "LVCMOS12", "LVTTL", "LVDS", "SSTL15", "SSTL135"];
+export const IO_STANDARDS = [
+  "LVCMOS33",
+  "LVCMOS25",
+  "LVCMOS18",
+  "LVCMOS15",
+  "LVCMOS12",
+  "LVTTL",
+  "LVDS",
+  "SSTL15",
+  "SSTL135",
+];
 
 /** What a header position can be wired to (Logix Catalog's Position), with its label. */
 export const POSITION_KINDS: { kind: PositionKind; label: string }[] = [
@@ -500,7 +614,8 @@ export const POSITION_KINDS: { kind: PositionKind; label: string }[] = [
 export type PositionKind = "pin" | "power" | "net" | "unconnected" | "unknown";
 
 /** Whether a position of this kind has a value (a pin, a supply or a net name). */
-export const kindHasValue = (k: PositionKind) => k === "pin" || k === "power" || k === "net";
+export const kindHasValue = (k: PositionKind) =>
+  k === "pin" || k === "power" || k === "net";
 
 /** One row of a header's positions table, as text. */
 export interface PositionRow {
@@ -555,38 +670,61 @@ export function formOf(name: string, r: Res): ResourceForm {
   return {
     name,
     type,
-    pin: Object.fromEntries(pinFields(type).map((f) => [f.key, text(r[f.key])])),
-    pins: Array.isArray(r.pins) ? r.pins.map(text) : type === "pmod" ? Array(8).fill("") : [""],
+    pin: Object.fromEntries(
+      pinFields(type).map((f) => [f.key, text(r[f.key])]),
+    ),
+    pins: Array.isArray(r.pins)
+      ? r.pins.map(text)
+      : type === "pmod"
+        ? Array(8).fill("")
+        : [""],
     mhz: text(r.mhz),
     active: text(r.active),
     ioStandard: text(r.io_standard),
     userNotes: text(r.user_notes),
-    positions: isObject(r.positions) ? Object.entries(r.positions).map(([id, v]) => positionRow(id, v)) : [],
+    positions: isObject(r.positions)
+      ? Object.entries(r.positions).map(([id, v]) => positionRow(id, v))
+      : [],
   };
 }
 
 function positionRow(id: string, v: unknown): PositionRow {
   const p = isObject(v) ? v : {};
-  for (const k of ["pin", "power", "net"] as const) if (typeof p[k] === "string") return { id, kind: k, value: p[k] as string };
-  return { id, kind: p.unconnected === true ? "unconnected" : "unknown", value: "" };
+  for (const k of ["pin", "power", "net"] as const)
+    if (typeof p[k] === "string") return { id, kind: k, value: p[k] as string };
+  return {
+    id,
+    kind: p.unconnected === true ? "unconnected" : "unknown",
+    value: "",
+  };
 }
 
 /** Which grid a header keeps: its own when it has exactly the positions `ids`, or none. */
 function gridFor(before: Res | null, ids: string[]): unknown {
   if (!before || !Array.isArray(before.grid)) return undefined;
-  const inGrid = before.grid.flatMap((row) => (Array.isArray(row) ? row.filter((x) => typeof x === "string") : []));
-  const same = inGrid.length === ids.length && ids.every((id) => inGrid.includes(id));
+  const inGrid = before.grid.flatMap((row) =>
+    Array.isArray(row) ? row.filter((x) => typeof x === "string") : [],
+  );
+  const same =
+    inGrid.length === ids.length && ids.every((id) => inGrid.includes(id));
   return same ? clone(before.grid) : undefined;
 }
 
 /** Whether header `before`'s grid (its layout) stays with the positions in `rows`. */
 export function gridKept(before: Res, rows: PositionRow[]): boolean {
-  return gridFor(before, rows.map((row) => row.id.trim())) !== undefined;
+  return (
+    gridFor(
+      before,
+      rows.map((row) => row.id.trim()),
+    ) !== undefined
+  );
 }
 
 /** The ID for a new position: one more than the largest numeric ID. */
 export function nextPositionId(rows: PositionRow[]): string {
-  const nums = rows.map((row) => Number(row.id.trim())).filter((n) => Number.isInteger(n) && n >= 0);
+  const nums = rows
+    .map((row) => Number(row.id.trim()))
+    .filter((n) => Number.isInteger(n) && n >= 0);
   let n = nums.length ? Math.max(...nums) + 1 : rows.length + 1;
   while (rows.some((row) => row.id.trim() === String(n))) n++;
   return String(n);
@@ -602,8 +740,10 @@ const POWER = /^(GND|VIN|[0-9]+(\.[0-9]+)?V)$/;
  * `taken` is the other resources' names.
  */
 export function formProblem(f: ResourceForm, taken: string[]): string | null {
-  if (!NAME.test(f.name)) return "The name must be a Verilog identifier: letters, digits and _, not starting with a digit.";
-  if (taken.includes(f.name)) return `The board already has a resource named ${f.name}.`;
+  if (!NAME.test(f.name))
+    return "The name must be a Verilog identifier: letters, digits and _, not starting with a digit.";
+  if (taken.includes(f.name))
+    return `The board already has a resource named ${f.name}.`;
   if (f.type === "pmod") {
     const pins = pmodPinProblems(f.pins);
     if (pins.length) return pins[0];
@@ -612,23 +752,33 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
   const used = [
     ...pinFields(f.type).map((pf) => (f.pin[pf.key] ?? "").trim()),
     ...(hasPinList(f.type) ? f.pins.map((p) => p.trim()) : []),
-    ...(f.type === "header" ? f.positions.filter((row) => row.kind === "pin").map((row) => row.value.trim()) : []),
+    ...(f.type === "header"
+      ? f.positions
+          .filter((row) => row.kind === "pin")
+          .map((row) => row.value.trim())
+      : []),
   ].filter(Boolean);
-  const twice = [...new Set(used.filter((p) => used.indexOf(p) !== used.lastIndexOf(p)))];
+  const twice = [
+    ...new Set(used.filter((p) => used.indexOf(p) !== used.lastIndexOf(p))),
+  ];
   if (twice.length === 1) {
     const n = used.filter((p) => p === twice[0]).length;
     return `Pin ${twice[0]} is in this resource ${times(n)}: give each of its pins once.`;
   }
-  if (twice.length) return `Pins ${listed(twice)} are each in this resource more than once: give each of its pins once.`;
+  if (twice.length)
+    return `Pins ${listed(twice)} are each in this resource more than once: give each of its pins once.`;
   for (const pf of pinFields(f.type)) {
     const v = (f.pin[pf.key] ?? "").trim();
     if (!v && pf.required) return `${pf.label}: give its FPGA pin.`;
-    if (v && !PIN.test(v)) return `${pf.label}: "${v}" isn't a pin name (no spaces, quotes or ;).`;
+    if (v && !PIN.test(v))
+      return `${pf.label}: "${v}" isn't a pin name (no spaces, quotes or ;).`;
   }
   if (hasPinList(f.type)) {
     const pins = f.pins.map((p) => p.trim());
     if (f.type === "pmod" ? pins.some((p) => !p) : !pins.some((p) => p)) {
-      return f.type === "pmod" ? "Give the FPGA pin of each of the PMOD's 8 positions." : "Give at least one FPGA pin.";
+      return f.type === "pmod"
+        ? "Give the FPGA pin of each of the PMOD's 8 positions."
+        : "Give at least one FPGA pin.";
     }
     const bad = pins.find((p) => p && !PIN.test(p));
     if (bad) return `"${bad}" isn't a pin name (no spaces, quotes or ;).`;
@@ -638,18 +788,25 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
     const seen = new Set<string>();
     for (const row of f.positions) {
       const id = row.id.trim();
-      if (!POSITION_ID.test(id)) return `Position "${id}": an ID is letters, digits, _ and -, such as 1 or A3.`;
+      if (!POSITION_ID.test(id))
+        return `Position "${id}": an ID is letters, digits, _ and -, such as 1 or A3.`;
       if (seen.has(id)) return `Position ${id} is there twice.`;
       seen.add(id);
       const v = row.value.trim();
-      if (row.kind === "pin" && !PIN.test(v)) return v ? `Position ${id}: "${v}" isn't a pin name (no spaces, quotes or ;).` : `Position ${id}: give its FPGA pin.`;
-      if (row.kind === "power" && !POWER.test(v)) return `Position ${id}: power is GND, VIN or a voltage such as 3.3V.`;
-      if (row.kind === "net" && !v) return `Position ${id}: give the net's name, as the schematic has it.`;
+      if (row.kind === "pin" && !PIN.test(v))
+        return v
+          ? `Position ${id}: "${v}" isn't a pin name (no spaces, quotes or ;).`
+          : `Position ${id}: give its FPGA pin.`;
+      if (row.kind === "power" && !POWER.test(v))
+        return `Position ${id}: power is GND, VIN or a voltage such as 3.3V.`;
+      if (row.kind === "net" && !v)
+        return `Position ${id}: give the net's name, as the schematic has it.`;
     }
   }
   if (f.type === "clock") {
     const mhz = Number(f.mhz);
-    if (!f.mhz.trim() || !Number.isFinite(mhz) || mhz <= 0) return "Give the clock's frequency in MHz, such as 12.";
+    if (!f.mhz.trim() || !Number.isFinite(mhz) || mhz <= 0)
+      return "Give the clock's frequency in MHz, such as 12.";
   }
   return null;
 }
@@ -673,12 +830,18 @@ export function resourceOf(f: ResourceForm, before: Res | null): Res {
   if (f.type === "header") {
     const ids = f.positions.map((row) => row.id.trim());
     r.positions = Object.fromEntries(
-      f.positions.map((row, i) => [ids[i], kindHasValue(row.kind) ? { [row.kind]: row.value.trim() } : { [row.kind]: true }]),
+      f.positions.map((row, i) => [
+        ids[i],
+        kindHasValue(row.kind)
+          ? { [row.kind]: row.value.trim() }
+          : { [row.kind]: true },
+      ]),
     );
     const grid = before?.type === "header" ? gridFor(before, ids) : undefined;
     if (grid !== undefined) r.grid = grid;
   }
-  if (f.type === "uart" && before?.usb_interface !== undefined) r.usb_interface = before.usb_interface;
+  if (f.type === "uart" && before?.usb_interface !== undefined)
+    r.usb_interface = before.usb_interface;
   if (hasActive(f.type) && f.active) r.active = f.active;
   if (f.ioStandard) r.io_standard = f.ioStandard;
   if (f.userNotes.trim()) r.user_notes = f.userNotes.trim();
@@ -687,16 +850,44 @@ export function resourceOf(f: ResourceForm, before: Res | null): Res {
     if (before.ai_hints !== undefined) r.ai_hints = clone(before.ai_hints);
   }
   // Facts the form changed are the project's; unchanged ones keep their source.
-  const same = before && jsonEqual({ ...before, source: undefined }, { ...r, source: undefined });
-  r.source = same && before?.source !== undefined ? clone(before.source) : { kind: "user" };
+  const same =
+    before &&
+    jsonEqual({ ...before, source: undefined }, { ...r, source: undefined });
+  r.source =
+    same && before?.source !== undefined
+      ? clone(before.source)
+      : { kind: "user" };
   return orderLike(r);
 }
 
 /** The schema's field order, so files read the same. */
-const FIELD_ORDER = ["type", "positions", "grid", "pin", "mhz", "pins", "red", "green", "blue", "tx", "rx", "rts", "cts", "usb_interface", "active", "io_standard", "source", "requires", "user_notes", "ai_hints"];
+const FIELD_ORDER = [
+  "type",
+  "positions",
+  "grid",
+  "pin",
+  "mhz",
+  "pins",
+  "red",
+  "green",
+  "blue",
+  "tx",
+  "rx",
+  "rts",
+  "cts",
+  "usb_interface",
+  "active",
+  "io_standard",
+  "source",
+  "requires",
+  "user_notes",
+  "ai_hints",
+];
 
 function orderLike(r: Res): Res {
-  const keys = Object.keys(r).sort((a, b) => FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b));
+  const keys = Object.keys(r).sort(
+    (a, b) => FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b),
+  );
   return Object.fromEntries(keys.map((k) => [k, r[k]]));
 }
 
@@ -718,17 +909,30 @@ export interface FileProblem {
  * (or in a file that isn't JSON). Board Setup shows a problem on its
  * resource's row: the file's lines mean nothing in the form.
  */
-export function resourceAt(text: string, line: number, column: number | null): string | null {
+export function resourceAt(
+  text: string,
+  line: number,
+  column: number | null,
+): string | null {
   const lines = text.split("\n");
   if (line < 1 || line > lines.length) return null;
   let target = lines.slice(0, line - 1).reduce((n, l) => n + l.length + 1, 0);
   const own = lines[line - 1];
-  target += column !== null && column >= 1 ? Math.min(column - 1, own.length) : own.length - own.trimStart().length;
+  target +=
+    column !== null && column >= 1
+      ? Math.min(column - 1, own.length)
+      : own.length - own.trimStart().length;
   // Each open object or array, with its key (or index) now.
-  const stack: { array: boolean; key: string | number | null; expectKey: boolean }[] = [];
+  const stack: {
+    array: boolean;
+    key: string | number | null;
+    expectKey: boolean;
+  }[] = [];
   const at = () => {
     const path = stack.map((f) => f.key);
-    return path[0] === "resources" && typeof path[1] === "string" ? path[1] : null;
+    return path[0] === "resources" && typeof path[1] === "string"
+      ? path[1]
+      : null;
   };
   let i = 0;
   while (i < text.length) {
@@ -753,7 +957,12 @@ export function resourceAt(text: string, line: number, column: number | null): s
       continue;
     }
     if (i >= target) return at();
-    if (c === "{" || c === "[") stack.push({ array: c === "[", key: c === "[" ? 0 : null, expectKey: c === "{" });
+    if (c === "{" || c === "[")
+      stack.push({
+        array: c === "[",
+        key: c === "[" ? 0 : null,
+        expectKey: c === "{",
+      });
     else if (c === "}" || c === "]") stack.pop();
     else if (c === ":" && top) top.expectKey = false;
     else if (c === "," && top) {

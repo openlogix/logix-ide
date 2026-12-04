@@ -96,7 +96,7 @@ pub fn save_board_file(
     fields: &serde_json::Map<String, serde_json::Value>,
     new_board: bool,
 ) -> Result<BoardFileSaved> {
-    let text = board_file_text(folder, id, from, fields, new_board)?;
+    let text = board_file_text(folder, id, from, None, fields, new_board)?;
     write_board_file(folder, id, text.as_deref(), new_board)
 }
 
@@ -119,7 +119,10 @@ pub fn read_board_file(folder: &Path, id: &str) -> Result<Option<String>> {
 /// Setup's changes, from the file of board `from` (`id` when None; Save as
 /// New Board starts from the board being set up) when it exists: `fields`
 /// replaces its top-level fields, a `null` removing one, and every other
-/// field it has stays as it is, in its order. A new file starts with
+/// field it has stays as it is, in its order. `start`, when given, is the
+/// file to start from in place of `from`'s: Save as New Board starts from
+/// the board's complete file as Logix Engine merges it (`get_board_file`),
+/// so the new board stands alone, without `base`. A new file starts with
 /// `$schema`. With `new_board`, the file mustn't exist yet. None when a
 /// board built on another (`base`) is left with nothing but `$schema`,
 /// `base` and no resources: it says nothing, so its file goes.
@@ -127,6 +130,7 @@ pub fn board_file_text(
     folder: &Path,
     id: &str,
     from: Option<&str>,
+    start: Option<serde_json::Map<String, serde_json::Value>>,
     fields: &serde_json::Map<String, serde_json::Value>,
     new_board: bool,
 ) -> Result<Option<String>> {
@@ -146,16 +150,19 @@ pub fn board_file_text(
         bail!("This project already has a board {id} ({CUSTOM_BOARDS_FOLDER}/{id}.json).");
     }
     let source = dir.join(format!("{}.json", from.unwrap_or(id)));
-    let mut doc = match std::fs::read_to_string(&source) {
-        Ok(text) => match serde_json::from_str::<Value>(&text) {
-            Ok(Value::Object(o)) => o,
-            _ => bail!(
-                "{} isn't a JSON object Logix IDE can change. Fix it in an editor first.",
-                source.display()
-            ),
+    let mut doc = match start {
+        Some(doc) => doc,
+        None => match std::fs::read_to_string(&source) {
+            Ok(text) => match serde_json::from_str::<Value>(&text) {
+                Ok(Value::Object(o)) => o,
+                _ => bail!(
+                    "{} isn't a JSON object Logix IDE can change. Fix it in an editor first.",
+                    source.display()
+                ),
+            },
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
+            Err(e) => return Err(e).with_context(|| format!("Couldn't read {}", source.display())),
         },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
-        Err(e) => return Err(e).with_context(|| format!("Couldn't read {}", source.display())),
     };
     if !doc.contains_key("$schema") {
         let mut with = serde_json::Map::new();
@@ -244,6 +251,49 @@ pub fn board_check_folder(folder: &Path, scratch: &Path, id: &str, text: &str) -
     }
     std::fs::write(scratch.join(format!("{id}.json")), text)
         .with_context(|| format!("Couldn't write in {}", scratch.display()))?;
+    Ok(())
+}
+
+/// Board Setup in a project never saved (the user's request, 2026-12-04:
+/// its board files are kept until the project is saved, like its other
+/// files): makes `scratch` a folder whose boards folder is a copy of
+/// `source`'s (the example the project starts from; none: empty), where
+/// Board Setup then saves, and which Logix Engine reads as the project's
+/// boards folder. Save As copies it into the project (`replace_boards`).
+pub fn stage_boards(source: Option<&Path>, scratch: &Path) -> Result<()> {
+    if scratch.exists() {
+        std::fs::remove_dir_all(scratch)
+            .with_context(|| format!("Couldn't clear {}", scratch.display()))?;
+    }
+    let dir = scratch.join(CUSTOM_BOARDS_FOLDER);
+    std::fs::create_dir_all(&dir).with_context(|| format!("Couldn't create {}", dir.display()))?;
+    if let Some(from) = source.and_then(custom_boards_folder) {
+        copy_project_contents(&from, &dir, &[], CopyMode::All)?;
+    }
+    Ok(())
+}
+
+/// Save As of a project whose board files Board Setup kept in `staged`
+/// (`stage_boards`): the project's boards folder in `target` becomes a copy
+/// of `staged`'s, or goes when that has no board file.
+pub fn replace_boards(target: &Path, staged: &Path) -> Result<()> {
+    let dir = target.join(CUSTOM_BOARDS_FOLDER);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir)
+            .with_context(|| format!("Couldn't replace {}", dir.display()))?;
+    }
+    let Some(from) = custom_boards_folder(staged) else {
+        return Ok(());
+    };
+    let any = std::fs::read_dir(&from)
+        .with_context(|| format!("Couldn't read {}", from.display()))?
+        .filter_map(|e| e.ok())
+        .any(|e| e.file_name().to_string_lossy().ends_with(".json"));
+    if any {
+        std::fs::create_dir_all(&dir)
+            .with_context(|| format!("Couldn't create {}", dir.display()))?;
+        copy_project_contents(&from, &dir, &[], CopyMode::All)?;
+    }
     Ok(())
 }
 
@@ -1703,6 +1753,37 @@ mod tests {
     }
 
     #[test]
+    fn a_new_board_starts_from_the_given_file_without_base() {
+        use serde_json::json;
+        let tmp = tempfile::tempdir().unwrap();
+        let boards = tmp.path().join("boards");
+        std::fs::create_dir_all(&boards).unwrap();
+        // The board's own file says little: the start (Logix Engine's
+        // export) must be used in its place.
+        std::fs::write(boards.join("upduino31.json"), r#"{"base": "upduino31"}"#).unwrap();
+        let start = json!({"name": "UPduino v3.1", "fpga_id": "ice40up5k-sg48",
+            "resources": {"sys_clk": {"type": "clock", "pins": ["35"]}}});
+        let fields = json!({"name": "My UPduino", "base": null});
+        let text = board_file_text(
+            tmp.path(),
+            "my-upduino",
+            Some("upduino31"),
+            Some(start.as_object().unwrap().clone()),
+            fields.as_object().unwrap(),
+            true,
+        )
+        .unwrap()
+        .unwrap();
+        let doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(doc["$schema"], BOARD_SCHEMA);
+        assert_eq!(doc["name"], "My UPduino");
+        assert_eq!(doc["fpga_id"], "ice40up5k-sg48");
+        assert!(doc["resources"]["sys_clk"].is_object());
+        assert!(doc.get("base").is_none());
+        assert!(text.starts_with("{\n  \"$schema\""));
+    }
+
+    #[test]
     fn tells_the_resource_of_a_board_file_line() {
         use serde_json::json;
         let fields = json!({"base": "upduino3", "resources": {
@@ -1710,9 +1791,16 @@ mod tests {
             "pmod1": {"type": "pmod", "pins": ["a", "b"], "io_standard": "LVCMOS33"},
         }});
         let tmp = tempfile::tempdir().unwrap();
-        let text = board_file_text(tmp.path(), "mine", None, fields.as_object().unwrap(), false)
-            .unwrap()
-            .unwrap();
+        let text = board_file_text(
+            tmp.path(),
+            "mine",
+            None,
+            None,
+            fields.as_object().unwrap(),
+            false,
+        )
+        .unwrap()
+        .unwrap();
         let line_of = |s: &str| text.lines().position(|l| l.contains(s)).unwrap() as u32 + 1;
         assert_eq!(
             resource_at_line(&text, line_of("\"b\"")).as_deref(),

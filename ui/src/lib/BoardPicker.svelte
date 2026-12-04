@@ -17,7 +17,6 @@
   import type { Board } from "./backend";
   import { boardGroups, customNote, type BoardGroup } from "./boards";
   import { expandGroup, expanded, toggleGroup } from "./expandedGroups.svelte";
-  import Icon from "./Icon.svelte";
 
   let {
     boards,
@@ -188,8 +187,8 @@
     aria-expanded={open}
     onclick={() => (open ? hide() : show())}
   >
-    {#if selected?.custom}<span class="custom" aria-hidden="true"><Icon name="board" size={13} /></span>{/if}
     <span class="name">{label}</span>
+    {#if selected?.custom}<span class="custom">(custom)</span>{/if}
     <svg class="arrow" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"
       ><path
         d="M2.5 4.5 L6 8 L9.5 4.5"
@@ -250,7 +249,7 @@
               <!-- The selected board: a dot, unlike the groups' arrows. -->
               <span class="check" class:on={b.id === value} aria-hidden="true"></span>
               {b.description}
-              {#if b.custom}<span class="custom" aria-hidden="true"><Icon name="board" size={12} /></span>{/if}
+              {#if b.custom}<span class="custom">(custom)</span>{/if}
             </li>
           {/each}
           {#if shown && g.kind === "custom" && problemNote}
@@ -265,16 +264,13 @@
 </div>
 
 <style>
-  /* The project's own boards: a small board icon, in a muted color. */
+  /* A board that isn't a supported board as it is: "(custom)" after its
+     name, muted (the user's choice, 2026-12-04: clearer than an icon). */
   .custom {
-    display: inline-flex;
     flex: none;
-    opacity: 0.6;
-    vertical-align: -2px;
     margin-left: 4px;
-  }
-  .board-button .custom {
-    margin-left: 0;
+    color: var(--muted);
+    font-weight: normal;
   }
   .problem-note {
     margin: 0;
@@ -407,6 +403,10 @@
   [role="option"].active {
     background: var(--accent);
     color: #ffffff;
+  }
+  [role="option"].active .custom {
+    color: inherit;
+    opacity: 0.8;
   }
   .check {
     width: 12px;

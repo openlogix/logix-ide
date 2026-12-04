@@ -13,6 +13,7 @@
   import { untrack } from "svelte";
   import { focusOnMount } from "./focus";
   import Icon from "./Icon.svelte";
+  import ConfirmDialog from "./ConfirmDialog.svelte";
   import { backend, type FpgaPin } from "./backend";
   import {
     BOARD_ID,
@@ -104,10 +105,20 @@
   let editing = $state<{ oldName: string | null; form: ResourceForm; before: Res | null } | null>(null);
   /** Save as New Board's ID and name, while it's asked. */
   let saveAs = $state<{ id: string; name: string } | null>(null);
+  /** The resource whose Delete waits for the user's yes (null: none). */
+  let deleting = $state<string | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
 
   const fileName = $derived(`boards/${s.boardId}.json`);
+  /**
+   * The panel's title, true to what it does (the user's rule, 2026-12-04:
+   * no generic "Board Setup" title): saving a copy, or changing the board,
+   * which for a board built on a supported one means customizing it.
+   */
+  const title = $derived(
+    saveAs ? `Save ${boardName} as a New Board` : baseName ? `Customize ${boardName}` : `Edit ${boardName}`,
+  );
   const names = $derived(Object.keys(s.working));
   /** Connectors to copy a pin from: the board's others, not the one being edited. */
   const conns = $derived(connectors(s.working).filter((c) => c.name !== editing?.oldName));
@@ -305,7 +316,8 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
+    // A delete question open: its own Escape answers it.
+    if (e.key !== "Escape" || deleting) return;
     e.preventDefault();
     e.stopPropagation();
     if (editing) editing = null;
@@ -317,7 +329,7 @@
 <svelte:window onkeydowncapture={onKey} />
 
 <div class="overlay">
-  <div class="dialog" role="dialog" aria-modal="true" aria-label={`Board Setup: ${boardName}`}>
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={title}>
     {#if fpgaPins}
       <datalist id="fpga-pins">
         {#each fpgaPins as p (p.pin)}<option value={p.pin}>{p.function ?? ""}</option>{/each}
@@ -335,8 +347,17 @@
           A resource of the board <strong>{boardName}</strong>{#if partNumber}, whose FPGA is
             <strong>{partNumber}</strong>{/if}.
         </p>
+      {:else if saveAs}
+        <!-- Save as New Board: a copy that stands alone, so no inheritance. -->
+        <h2>{title}</h2>
+        <p class="lead">
+          A copy of <strong>{boardName}</strong> with its resources as they are now, saved in this project as a board of
+          its own. It stands alone{baseName
+            ? `: it doesn't follow ${baseName} or Logix Catalog's updates`
+            : ""}. The project switches to it.
+        </p>
       {:else}
-        <h2>Board Setup: {boardName}</h2>
+        <h2>{title}</h2>
         <dl class="facts">
           <dt>FPGA</dt>
           <dd>{partNumber ?? "Not known"}</dd>
@@ -594,10 +615,9 @@
       </footer>
     {:else if saveAs}
       <div class="body form">
-        <h3>Save as New Board</h3>
         <p class="muted">
-          A new board of this project, with these resources{s.base ? `, built on ${baseName}` : ""}. Its file is
-          <code>boards/{saveAs.id.trim() || "<id>"}.json</code>, and the project switches to it.
+          Give it an ID and a name of its own. Its file is <code>boards/{saveAs.id.trim() || "<id>"}.json</code>,
+          with every resource in it.
         </p>
         <label class="row"
           ><span>Board ID</span><input
@@ -697,15 +717,23 @@
                         title={fileOnly ? `${typeLabel(r.type)} resources are edited in ${fileName}` : `Edit ${name}`}
                         onclick={() => startEdit(name)}><Icon name="edit" size={16} /></button
                       >
-                      <button
-                        class="icon"
-                        aria-label={`Remove ${name}`}
-                        title={origin === "base" || origin === "changed"
-                          ? `Remove ${name} from this board: designs can't use it (Restore brings it back)`
-                          : `Remove ${name} from this board`}
-                        onclick={() => (origin === "base" || origin === "changed" ? hide(s, name) : remove(s, name))}
-                        ><Icon name="remove" size={16} /></button
-                      >
+                      {#if origin === "base" || origin === "changed"}
+                        <!-- The supported board's: hidden, so Restore brings it back. -->
+                        <button
+                          class="icon"
+                          aria-label={`Remove ${name}`}
+                          title={`Remove ${name} from this board: designs can't use it (Restore brings it back)`}
+                          onclick={() => hide(s, name)}><Icon name="remove" size={16} /></button
+                        >
+                      {:else}
+                        <!-- The project's own: gone with its settings, so it asks first (the user's request, 2026-12-04). -->
+                        <button
+                          class="icon"
+                          aria-label={`Delete ${name}`}
+                          title={`Delete ${name} and its settings`}
+                          onclick={() => (deleting = name)}><Icon name="delete" size={16} /></button
+                        >
+                      {/if}
                     {/if}
                   </div>
                 </td>
@@ -748,6 +776,22 @@
   </div>
 </div>
 
+{#if deleting}
+  <ConfirmDialog
+    content={{
+      title: `Delete ${deleting}?`,
+      lead: `${deleting} and its settings are deleted from this board. To have it back, add it again.`,
+      steps: [],
+      note: "Nothing is saved until you choose Save.",
+      okLabel: "Delete",
+    }}
+    onAnswer={(yes) => {
+      if (yes && deleting) remove(s, deleting);
+      deleting = null;
+    }}
+  />
+{/if}
+
 <style>
   .overlay {
     position: fixed;
@@ -777,11 +821,6 @@
   h2 {
     margin: 0 0 6px;
     font-size: 16px;
-    font-weight: 600;
-  }
-  h3 {
-    margin: 0 0 10px;
-    font-size: 14px;
     font-weight: 600;
   }
   .lead {

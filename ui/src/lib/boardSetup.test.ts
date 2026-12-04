@@ -9,6 +9,7 @@ import {
   hide,
   initialState,
   mergePatchDiff,
+  newBoardFields,
   newForm,
   nextPositionId,
   originOf,
@@ -108,6 +109,17 @@ describe("a supported board's setup", () => {
     undo(s, "led");
     remove(s, "uart");
     expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: {} });
+  });
+
+  it("saves a new board with every resource it has now and no base", () => {
+    const s = initialState(base, [base])!;
+    hide(s, "clk");
+    put(s, null, "uart", { type: "uart", tx: "46", rx: "44", source: { kind: "user" } });
+    const fields = newBoardFields(s, "My board");
+    expect(fields.base).toBeNull();
+    expect(fields.name).toBe("My board");
+    expect(Object.keys(fields.resources as object).sort()).toEqual(Object.keys(s.working).filter((n) => n !== "clk").sort());
+    expect(fields.resources).toHaveProperty("uart");
   });
 
   it("renames a base resource as hidden plus added", () => {
