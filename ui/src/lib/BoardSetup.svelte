@@ -382,26 +382,6 @@
                 spellcheck="false"
                 autocomplete="off"
               />
-              {#if conns.length}
-                <select
-                  aria-label={`${label}: choose a connector position`}
-                  title="Fills in the FPGA pin wired to a position of one of the board's connectors"
-                  value=""
-                  onchange={(e) => {
-                    if (e.currentTarget.value) set(e.currentTarget.value);
-                    e.currentTarget.value = "";
-                  }}
-                >
-                  <option value="">Choose a connector position…</option>
-                  {#each conns as c (c.name)}
-                    <optgroup label={c.name}>
-                      {#each c.pins as cp (cp.position)}
-                        <option value={cp.pin}>{c.name} pin {cp.position} ({cp.pin})</option>
-                      {/each}
-                    </optgroup>
-                  {/each}
-                </select>
-              {/if}
             </span>
             {#if notAPin(get())}
               <span class="hint bad">Not a pin of {partNumber ?? "the FPGA"}</span>
@@ -418,12 +398,6 @@
             pf.required ? pf.label : `${pf.label} (optional)`,
           )}
         {/each}
-        {#if f.type !== "pmod" && (hasPinList(f.type) || pinFields(f.type).length) && conns.length}
-          <p class="note">
-            Type each FPGA pin, or use <strong>Choose a connector position…</strong> next to it: choosing a position
-            of one of the board's connectors, such as a PMOD's pin 3, fills in the FPGA pin wired to it.
-          </p>
-        {/if}
         {#if f.type === "pmod"}
           {@const notPins = PMOD_POSITIONS.filter((_, i) => notAPin(f.pins[i] ?? ""))}
           <p class="note">

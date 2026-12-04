@@ -1752,6 +1752,8 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await row("sys_clk").getByRole("button", { name: "Remove" }).click();
   await expect(row("sys_clk").locator(".origin")).toHaveText("Removed");
   await dialog.getByLabel("Add a resource").selectOption("uart");
+  // Pins are typed: no connector position picker next to them.
+  await expect(dialog.getByLabel(/choose a connector position/)).toHaveCount(0);
   await expect(dialog.getByRole("heading", { name: "New Resource: UART" })).toBeVisible();
   const ok = dialog.getByRole("button", { name: "OK", exact: true });
   await expect(ok).toBeDisabled();

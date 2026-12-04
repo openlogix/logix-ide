@@ -37,11 +37,9 @@ Explorer's resources. Save the project first: the changes go in its
 **boards** folder.
 
 - **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
-  UART, a PMOD connector or other pins. Type each FPGA pin, or use **Choose
-  a connector position…** next to it: choosing a position of one of the
-  board's connectors, such as a PMOD's pin 3, fills in the FPGA pin wired to
-  it. A pin field suggests the FPGA's pins
-  as you type, and says so when a pin isn't one of them.
+  UART, a PMOD connector or other pins. Type each FPGA pin: a pin field
+  suggests the FPGA's pins as you type, and says so when a pin isn't one of
+  them.
 - A PMOD is drawn as you see the connector facing it, as in Digilent's PMOD
   specification: positions 6 to 1 on top, with pin 1 at the top right, and
   12 to 7 below. Positions 5 and 11 are GND and 6 and 12 are 3.3V, so you
