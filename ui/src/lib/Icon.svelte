@@ -14,11 +14,7 @@
     | "chip"
     | "board"
     | "error"
-    | "warning"
-    | "edit"
-    | "remove"
-    | "delete"
-    | "restore";
+    | "warning";
 
   let { name, size = 18 }: { name: IconName; size?: number } = $props();
 </script>
@@ -113,25 +109,6 @@
     <path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
     <line x1="12" y1="9" x2="12" y2="13.5" />
     <circle cx="12" cy="17" r="0.6" fill="currentColor" />
-  {:else if name === "edit"}
-    <!-- Pencil -->
-    <path d="M4 20h4L19 9l-4-4L4 16z" />
-    <line x1="13" y1="7" x2="17" y2="11" />
-  {:else if name === "remove"}
-    <!-- Minus in a circle -->
-    <circle cx="12" cy="12" r="8.5" />
-    <line x1="8" y1="12" x2="16" y2="12" />
-  {:else if name === "delete"}
-    <!-- Trash can -->
-    <polyline points="4 7 20 7" />
-    <path d="M9 7V4.5h6V7" />
-    <path d="M6.5 7l1 12.5h9l1-12.5" />
-    <line x1="10.5" y1="11" x2="10.5" y2="16" />
-    <line x1="13.5" y1="11" x2="13.5" y2="16" />
-  {:else if name === "restore"}
-    <!-- Arrow turning back -->
-    <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
-    <polyline points="4 4 4 9 9 9" />
   {:else if name === "folder"}
     <!-- Closed folder -->
     <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />

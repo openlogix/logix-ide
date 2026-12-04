@@ -151,8 +151,8 @@ describe("detailsOf", () => {
     // AI hints after the resources, only for boards that have some.
     expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.sections).toContain("AI hints: A board hint.");
     // Marked as the project's own, in the lists, the details and the links.
-    expect(detailsOf(model, { kind: "board", id: "mine" })!.kindLabel).toBe("Customized board");
-    expect(listGroups(model, "board", "mine")[0].items[0].custom).toBe("Customized board, in this project: boards/mine.json");
+    expect(detailsOf(model, { kind: "board", id: "mine" })!.kindLabel).toBe("Custom board");
+    expect(listGroups(model, "board", "mine")[0].items[0].custom).toBe("Custom board, in this project: boards/mine.json");
     const links = detailsOf(model, { kind: "fpga", id: "ice40up5k-sg48" })!.sections[0];
     expect(links.kind === "links" && links.links.map((l) => [l.label, !!l.custom])).toEqual([
       ["iCEBreaker", false],

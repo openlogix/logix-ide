@@ -10,8 +10,8 @@
   does: Change the Board or New Project (an example or Bare Minimum starts
   a new, unsaved project). Picking the project's own board again offers
   "Keep the current project" (button Keep the Project) instead. For a
-  customized board (one of the project's own), "New project" only says
-  customized boards have no examples (`customOnly`).
+  custom board, "New project" only says custom boards have no examples
+  (`customOnly`).
   Cancel, Esc and ✕ cancel the board change.
 -->
 <script lang="ts">
@@ -97,9 +97,10 @@
     currentProject !== null && currentProject.board?.id === onlyBoard,
   );
   /**
-   * The board picked is a customized board, one of the project's own: no
-   * examples and no new project (it wouldn't have the project's boards
-   * folder), so only the current-project choice is offered.
+   * The board picked is one of the project's custom boards: no examples
+   * (even with a catalog board's ID, whose examples were written for the
+   * catalog board) and no new project (it wouldn't have the project's
+   * boards folder), so only the current-project choice is offered.
    */
   const customOnly = $derived(onlyBoardInfo?.custom === true);
   /** The selected board's group, or the first one if it's filtered out. */
@@ -230,7 +231,7 @@
              "FPGA 101 - Workshop Badge" reads as a name (the user's
              request). -->
         {onlyBoard
-          ? `Project options for ${customOnly ? "customized board" : "board"} “${onlyBoardName}”`
+          ? `Project options for ${customOnly ? "custom board" : "board"} “${onlyBoardName}”`
           : "Examples"}
       </h2>
       {#if onlyBoard}
@@ -346,8 +347,8 @@
         {/if}
         {#if customOnly}
           <li class="empty custom-note">
-            Customized boards have no examples, and new projects can't use them:
-            they're stored in this project.
+            Custom boards have no examples, and new projects can't use them:
+            they're defined in this project's boards folder.
           </li>
         {:else if group}
           {#each group.examples as ex, i (ex.name)}

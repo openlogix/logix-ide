@@ -33,10 +33,6 @@ pub struct Board {
     /// Gowin's `.cst`), from the engine's `constraint_comment`, for
     /// Comment/Uncomment. `None` when the engine doesn't say.
     pub pin_comment: Option<String>,
-    /// The I/O standards the family's pin files can give a resource, such
-    /// as "LVCMOS33", from the engine's `io_standards` (empty for iCE40),
-    /// for Board Setup. `None` from an engine older than the list.
-    pub io_standards: Option<Vec<String>>,
     /// The board's choices for programming it, such as the connection or
     /// the memory, in the order to show them. Empty for most boards.
     pub dimensions: Vec<Dimension>,
@@ -241,26 +237,6 @@ impl BoardsProblem {
         }
     }
 
-    /// The problems in one board file, `file_name` (such as
-    /// `my-board.json`), leaving out the other files'. None when the engine
-    /// points at no file, since the problem may then be anywhere.
-    pub fn in_file(&self, file_name: &str) -> Option<Vec<crate::outcome::Diagnostic>> {
-        if self.diagnostics.is_empty() {
-            return None;
-        }
-        Some(
-            self.diagnostics
-                .iter()
-                .filter(|d| {
-                    d.file
-                        .as_deref()
-                        .is_some_and(|f| f.rsplit(['/', '\\']).next() == Some(file_name))
-                })
-                .cloned()
-                .collect(),
-        )
-    }
-
     /// The problems as console lines, in red: one per problem, at line and
     /// column (`/Users/you/blinky/custom-boards.json:4:3: error: Trailing
     /// comma.`), like build errors, so the user can find them in their own
@@ -374,55 +350,6 @@ pub async fn compare_boards(
     serde_json::from_value(answer).context("Logix Engine's compare_boards answer isn't readable")
 }
 
-/// Board `board`'s complete board file as Logix Engine has it
-/// (`get_board_file`), for Board Setup to start a new board from.
-pub async fn board_file(
-    engine: &Engine,
-    board: &str,
-    file: Option<&BoardsFolder>,
-) -> Result<serde_json::Map<String, Value>> {
-    let (boards_file, display_paths) = boards_fields(file);
-    let answer = engine
-        .call(
-            "get_board_file",
-            json!({
-                "board": board,
-                "custom_boards_folder": boards_file,
-                "display_paths": display_paths,
-            }),
-            None,
-        )
-        .await?
-        .map_err(|e| tool_error("get_board_file", &e))?;
-    match answer.get("file") {
-        Some(Value::Object(doc)) => Ok(doc.clone()),
-        _ => anyhow::bail!("Logix Engine's get_board_file answer has no board file"),
-    }
-}
-
-/// One of an FPGA's package pins, from Logix Engine's `get_fpga_pins`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct FpgaPin {
-    /// The pin's name, as board files and pin files name it, such as "35"
-    /// or "B2".
-    pub pin: String,
-    /// What the FPGA's device database says the pin is, where it says
-    /// (Gowin and Xilinx), such as "IOB12A/LPLL_T_in".
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub function: Option<String>,
-}
-
-/// The package pins of the catalog FPGA `fpga_id`, in the engine's
-/// natural order, for Board Setup's suggestions and checks.
-pub async fn fpga_pins(engine: &Engine, fpga_id: &str) -> Result<Vec<FpgaPin>> {
-    let answer = engine
-        .call("get_fpga_pins", json!({ "fpga_id": fpga_id }), None)
-        .await?
-        .map_err(|e| tool_error("get_fpga_pins", &e))?;
-    serde_json::from_value(answer["pins"].clone())
-        .context("Logix Engine's get_fpga_pins answer isn't readable")
-}
-
 /// Every FPGA of `get_catalog`'s answer, by family, in the engine's order
 /// (families the engine doesn't describe last, by ID).
 pub(super) fn parse_families(catalog: &Value) -> Vec<FpgaFamily> {
@@ -505,11 +432,6 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                 family_order: info["order"].as_u64().map_or(u32::MAX, |o| o as u32),
                 pin_extension: info["constraint_extension"].as_str().map(String::from),
                 pin_comment: info["constraint_comment"].as_str().map(String::from),
-                io_standards: info["io_standards"].as_array().map(|l| {
-                    l.iter()
-                        .filter_map(|s| s.as_str().map(String::from))
-                        .collect()
-                }),
                 family,
                 dimensions,
                 configurations,
@@ -625,31 +547,6 @@ mod tests {
     }
 
     #[test]
-    fn the_problems_in_one_board_file() {
-        let error = json!({
-            "message": "The custom boards folder has problems.",
-            "diagnostics": [
-                {"file": "boards/mine.json", "line": 11, "column": 5,
-                 "severity": "error", "text": "Pin dd is in this resource twice."},
-                {"file": "boards/other.json", "line": 2, "column": 1,
-                 "severity": "error", "text": "Trailing comma."},
-            ]
-        });
-        let p = BoardsProblem::from_error(&error);
-        let mine = p.in_file("mine.json").unwrap();
-        assert_eq!(mine.len(), 1);
-        assert_eq!(mine[0].message, "Pin dd is in this resource twice.");
-        // Another file's problems aren't this one's.
-        assert!(p.in_file("ok.json").unwrap().is_empty());
-        // No place: it may be anywhere.
-        let no_place = BoardsProblem {
-            message: "Can't read it.".into(),
-            diagnostics: Vec::new(),
-        };
-        assert!(no_place.in_file("mine.json").is_none());
-    }
-
-    #[test]
     fn a_boards_folder_reads_as_the_user_knows_it() {
         let path = std::path::PathBuf::from("/Users/you/blinky 3/boards");
         // Saved: its full path (Logix IDE doesn't show its files).
@@ -762,7 +659,7 @@ mod tests {
                 "other": {"family": "newfamily"},
             },
             "families": {
-                "artix7": {"label": "Xilinx Artix-7", "short_label": "Artix-7", "constraint_extension": "xdc", "constraint_comment": "#", "io_standards": ["LVCMOS33", "LVDS"], "order": 5, "toolchain": "openxc7"},
+                "artix7": {"label": "Xilinx Artix-7", "short_label": "Artix-7", "constraint_extension": "xdc", "constraint_comment": "#", "order": 5, "toolchain": "openxc7"},
             },
         });
         let boards = parse_boards(&catalog).unwrap();
@@ -776,10 +673,6 @@ mod tests {
             ("Xilinx Artix-7", 5, Some("xdc"))
         );
         assert_eq!(arty.pin_comment.as_deref(), Some("#"));
-        assert_eq!(
-            arty.io_standards.as_deref(),
-            Some(&["LVCMOS33".to_string(), "LVDS".to_string()][..])
-        );
         // A family the engine doesn't describe: its ID, last, no extension.
         let odd = boards.iter().find(|b| b.id == "odd").unwrap();
         assert_eq!(

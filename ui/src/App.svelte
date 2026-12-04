@@ -23,7 +23,6 @@
     type MenuId,
     type MenuState,
     type ProjectBoards,
-    type FpgaFamily,
     type ProjectDoc,
     type Task,
     type SetupEvent,
@@ -61,17 +60,6 @@
   } from "./lib/variants";
   import DevicesDialog from "./lib/DevicesDialog.svelte";
   import BoardExplorer from "./lib/BoardExplorer.svelte";
-  import BoardSetup from "./lib/BoardSetup.svelte";
-  import {
-    emptyState,
-    fieldsToSave,
-    IO_STANDARDS,
-    resourceAt,
-    stateFromDoc,
-    stateFromFile,
-    type FileProblem,
-    type SetupState,
-  } from "./lib/boardSetup";
   import type { Ref as ExplorerRef } from "./lib/explorer";
   import SystemInfoDialog from "./lib/SystemInfoDialog.svelte";
   import BuildReportDialog from "./lib/BuildReport.svelte";
@@ -1172,159 +1160,6 @@
   function openExplorer() {
     explorer = { initial: currentBoard ? { kind: "board", id: currentBoard } : null };
   }
-  /**
-   * Project > Board Setup…, while it's open: the project's own board read
-   * from its file (null: the project is on a supported board, so it starts
-   * with New Board), the problems Logix Engine found in that file, and
-   * Logix Engine's FPGA families for the FPGA menu.
-   */
-  let boardSetup = $state<{
-    initial: SetupState | null;
-    defaultFrom: string | null;
-    families: FpgaFamily[];
-    problems: FileProblem[];
-  } | null>(null);
-  /**
-   * Opens Board Setup for the project's board. A customized board (a file
-   * of the project's boards folder) is edited as it is; a supported board
-   * isn't changed, so Board Setup offers a new customized board, which may
-   * start as a copy of it. It saves in the project's boards folder, or, for
-   * a project not saved yet, in a scratch copy of it kept until the project
-   * is saved (`boardsDir`), like its files. When Logix Engine found
-   * problems in that folder, it gives none of its boards, so Board Setup
-   * reads the board's file itself and lists the file's problems, to fix
-   * them there.
-   */
-  async function openBoardSetup() {
-    // From the Board Explorer too: what follows shows in its place.
-    explorer = null;
-    if (!project) return;
-    const dir = boardsFolder;
-    const id = project.board;
-    const problem = boardsProblem;
-    let text: string | null = null;
-    if (id && dir && (problem || boards.find((b) => b.id === id)?.custom)) {
-      try {
-        text = await backend.readBoardFile(dir, id);
-      } catch (e) {
-        status = { text: toUserError(e).message, kind: "error" };
-        return;
-      }
-    }
-    let families: FpgaFamily[] = [];
-    try {
-      families = await backend.getFpgaFamilies();
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-      return;
-    }
-    if (text === null || !id) {
-      boardSetup = { initial: null, defaultFrom: id, families, problems: [] };
-      return;
-    }
-    const read = stateFromFile(id, text);
-    if (typeof read === "string") {
-      status = { text: read, kind: "error" };
-      return;
-    }
-    // The file's own problems, by the resource they're in: the form has no lines.
-    const file = `${id}.json`;
-    const problems: FileProblem[] = !problem
-      ? []
-      : problem.diagnostics.length === 0
-        ? [{ resource: null, message: problem.message }]
-        : problem.diagnostics
-            .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
-            .map((d) => ({
-              resource: d.line !== null ? resourceAt(text, d.line, d.column) : null,
-              message: d.message,
-            }));
-    boardSetup = { initial: read, defaultFrom: null, families, problems };
-  }
-  /** The I/O standards FPGA `fpgaId`'s family takes, from Logix Engine. */
-  function ioStandardsOf(fpgaId: string): string[] {
-    const same = [...boards, ...catalogBoards].find((b) => b.fpga?.id === fpgaId);
-    if (same?.ioStandards) return same.ioStandards;
-    const family = same?.family ?? boardSetup?.families.find((f) => f.fpgas.some((x) => x.id === fpgaId))?.id;
-    // An engine older than `io_standards`: every standard, none for iCE40.
-    return family === "ice40" ? [] : IO_STANDARDS;
-  }
-  /** A new board's state: board `from`'s file (null: empty), as `id` and `name`; rejects with a message for people. */
-  async function loadNewBoard(from: string | null, id: string, name: string): Promise<SetupState> {
-    if (from === null) return emptyState(id, name);
-    try {
-      const custom = boards.find((b) => b.id === from)?.custom ?? false;
-      const doc = await backend.boardFile(from, custom ? boardsFolder : null, boardsSaved);
-      return { ...stateFromDoc(id, doc), name };
-    } catch (e) {
-      throw new Error(toUserError(e).message);
-    }
-  }
-  /** Saves Board Setup's board file; rejects with a message for people. */
-  async function saveBoardSetup(s: SetupState, newBoard: boolean) {
-    const p = project;
-    if (!p) throw new Error("No project is open.");
-    const id = s.boardId;
-    try {
-      // Not saved yet: into a scratch copy of its boards folder, made the
-      // first time, which the project's save copies in.
-      let dir = p.dir ?? p.boardsDir;
-      if (!dir) {
-        dir = await backend.stageBoards(copySource(p));
-        p.boardsDir = dir;
-      }
-      const saved = await backend.saveBoardFile(dir, id, fieldsToSave(s), newBoard);
-      if (saved.result === "refused") {
-        throw new Error(
-          `Logix Engine found problems in the board, so it wasn't saved:\n${saved.problems.map((p) => `• ${p}`).join("\n")}`,
-        );
-      }
-    } catch (e) {
-      throw new Error(toUserError(e).message);
-    }
-    await checkCustomBoards();
-    boardSetup = null;
-    const file = `boards/${id}.json`;
-    // Saved, but another file of the folder may still have problems, which
-    // leave out every board of the folder, this one too: say so, or the
-    // board picker's "left out" would be a puzzle.
-    let others: string[] = [];
-    try {
-      const found = await backend.projectBoards(boardsFolder, boardsSaved);
-      if (found.problem) {
-        others = [
-          ...new Set(
-            found.problem.diagnostics
-              .map((d) => d.file?.split(/[/\\]/).pop() ?? null)
-              .filter((f): f is string => f !== null && f !== `${id}.json`)
-              .map((f) => `boards/${f}`),
-          ),
-        ];
-      }
-    } catch {
-      // The board list says so if the folder can't be read.
-    }
-    const leftOut = others.length
-      ? ` But ${others.join(", ")} ${others.length === 1 ? "has" : "have"} problems (see the output), so the ${BOARDS_FOLDER_NAME}'s boards, this one too, are left out until they're fixed.`
-      : "";
-    const kind = leftOut ? "error" : "ok";
-    if (newBoard) {
-      if (project) {
-        applyBoard(project, id);
-        // Chosen, so in Recently used too, as a board chosen in the picker is.
-        rememberBoard(id, project.variant);
-      }
-      status = { text: `Saved ${s.name} as a new board in ${file}; it's the project's board now.${leftOut}`, kind };
-    } else {
-      status = { text: `Saved ${s.name} in ${file}.${leftOut}`, kind };
-    }
-  }
-  /** The boards a new board can start from: the project's own first, then the supported ones. */
-  const boardChoices = $derived(
-    [...boards]
-      .sort((a, b) => Number(b.custom) - Number(a.custom) || a.description.localeCompare(b.description))
-      .map((b) => ({ id: b.id, label: b.custom ? `${b.description} (custom)` : b.description })),
-  );
   /** Help > System Info…, while it's open. */
   let systemInfoOpen = $state(false);
   // Raised whenever there is reason to believe System Info's content may
@@ -1880,12 +1715,11 @@
 
   /**
    * The folder whose boards folder holds the project's own boards:
-   * the project's (or, for a project not saved yet, the scratch copy Board
-   * Setup saved in, else the example it starts from).
+   * the project's (or, for a new project, the example it starts from).
    * The file is edited outside Logix IDE; its path goes with every engine call
    * that deals with boards, and Logix Engine reads it from disk.
    */
-  const boardsFolder = $derived(project ? (project.boardsDir ?? copySource(project)) : null);
+  const boardsFolder = $derived(project ? copySource(project) : null);
   /** Whether the project is saved: its boards folder then reads as its full path. */
   const boardsSaved = $derived(!!project?.dir);
   /** boards folder as last seen on disk: its folder and stamp (null without the file). */
@@ -2615,7 +2449,6 @@
         board,
         variant,
         p.serialBaud,
-        p.boardsDir,
       );
       if (!doc || !doc.dir) return false;
       // Keep the editor (and its undo history) as is.
@@ -2697,10 +2530,6 @@
       openExplorer();
       return;
     }
-    if (id === "board-setup") {
-      openBoardSetup();
-      return;
-    }
     if (id === "system-info") {
       systemInfoOpen = true;
       return;
@@ -2774,7 +2603,6 @@
         | "devices"
         | "serial-monitor"
         | "board-explorer"
-        | "board-setup"
         | "system-info"
         | "check-for-updates"
         | "settings"
@@ -2992,23 +2820,7 @@
       explorer = null;
       openExample(ex);
     }}
-    onBoardSetup={project ? openBoardSetup : undefined}
     onClose={() => (explorer = null)}
-  />
-{/if}
-
-{#if boardSetup}
-  <BoardSetup
-    initial={boardSetup.initial}
-    defaultFrom={boardSetup.defaultFrom}
-    families={boardSetup.families}
-    startFrom={boardChoices}
-    fileProblems={boardSetup.problems}
-    takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
-    {ioStandardsOf}
-    onLoad={loadNewBoard}
-    onSave={saveBoardSetup}
-    onClose={() => (boardSetup = null)}
   />
 {/if}
 

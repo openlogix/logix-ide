@@ -22,80 +22,10 @@ never FPGAs.
   [board format](https://www.openlogix.org/logix-catalog/model/). So you can
   start from a supported board's file, and a board you describe can be added
   to the supported boards for everyone, as it is.
-- You write the files with any text editor, such as VS Code, or let
-  Logix IDE's **Board Setup** write them for you (below).
+- You write the files with any text editor, such as VS Code. Logix IDE reads
+  them but never edits them.
 - They're part of the project: anyone who opens the project, on any
   computer, gets the same boards.
-
-## Board Setup: make and change a board
-
-Board Setup makes and edits the project's own boards, called **customized
-boards**, without editing files by hand. Open **Project > Board Setup…**, or
-the **Board Setup…** link in the Board Explorer's resources.
-
-- On a supported board, Board Setup opens **New Board**: give the new
-  board's **Board ID** (lowercase letters, digits and dashes, such as
-  `my-upduino`), its **Name**, and what it **starts from**: the project's
-  board, any other supported or customized board, or an empty board. Choose
-  **Next**, then change the copy. A supported board itself never changes.
-- On a customized board, Board Setup opens **Edit &lt;name&gt;**.
-- A customized board is a whole board of its own, saved in the project as
-  **boards/&lt;board ID&gt;.json**. It doesn't follow the board it started
-  from: updates to the supported boards don't change it.
-- **Board Details…** edits the board's name, FPGA and how it's programmed.
-- **Add a Resource…** adds a clock, LEDs, an RGB LED, buttons, switches, a
-  UART, a PMOD connector or other pins. Type each FPGA pin: a pin field
-  suggests the FPGA's pins as you type, and says so when a pin isn't one of
-  them.
-- A PMOD is drawn as you see the connector facing it, as in Digilent's PMOD
-  specification: positions 6 to 1 on top, with pin 1 at the top right, and
-  12 to 7 below. Positions 5 and 11 are GND and 6 and 12 are 3.3V, so you
-  give the FPGA pin of the other 8. **Same pins as a connector…** fills all 8
-  from one of the board's PMOD connectors. A position with a problem, such
-  as a pin that isn't the FPGA's or a pin at two positions, is marked in
-  red, with what's wrong right under the drawing.
-- The I/O standard field offers only the standards the board's FPGA has.
-  iCE40 FPGAs have none, so their resources don't ask for one.
-- The table lists each resource's name, type and pins (with the connector
-  they're on, if any). Click a row to highlight it; double-click it to edit
-  it. Each row's buttons, whose hover text says what they do: the pencil
-  edits a resource, the trash can deletes it, after you confirm.
-- Two resources on the same pin are marked: a design can't use both. A
-  resource can't use the same pin twice.
-- **Save** writes the board's file and makes it the project's board.
-  Logix Engine checks the board before it's saved: if it finds problems,
-  nothing is saved, and Board Setup lists them. Nothing is saved until you
-  choose Save.
-
-In a project that isn't saved yet, Board Setup keeps the board with the
-project's other unsaved changes, and **Save As** puts it in the new
-project's **boards** folder.
-
-If the board's file has problems, such as after editing it by hand, Board
-Setup still opens and shows each one in red under the resource it's in.
-Edit or remove those resources, then save. Problems it can't show as resources, such as text
-that isn't valid JSON, are fixed in a text editor.
-
-In the board list, customized boards are under **Custom boards**, marked
-**(custom)**. The Board Explorer says the board is customized and where
-it's stored, and the output of every command (Verify, Upload, Run Tests,
-Simulate) says so and names the file.
-
-If a file in the boards folder has problems, Logix Engine leaves out every
-board of the folder until they're fixed, so the board list shows the
-project's board as "left out: the boards folder has problems" and the
-output lists the problems.
-
-**Save as New Board…** asks for a new ID and name, saves a copy of the
-board as it is now, and makes it the project's board. The board you
-started from stays as it was.
-
-A header's form lists its positions: each one's ID, as printed on the board
-or its schematic (such as `1` or `A3`), and what it's wired to: an FPGA pin,
-power (`GND`, `VIN` or a voltage such as `3.3V`), a net named on the
-schematic, nothing (**Unconnected**) or **Unknown**. A header's layout (its
-`grid`) and LED matrices are edited in the file; changing a header's
-positions drops its layout.
 
 ## Add a custom board, step by step
 
@@ -129,7 +59,7 @@ positions drops its layout.
 
 6. **Save the file.** Logix IDE notices it within a second. Your board is
    listed first in the board list, under **Custom boards**, and in its FPGA
-   family's group too, marked with a small circuit board. Pick it.
+   family's group too, marked **(custom)**. Pick it.
 
 7. **Edit the pin file.** The project's pin file says which FPGA pin each of
    the design's signals is on. Change it to your board's pins: its clock,
@@ -282,9 +212,9 @@ Common mistakes:
 ## Replace a supported board
 
 A custom board with the same ID as a supported board replaces it in this
-project, such as to program it another way: copy the supported board's file
-to **boards/** with its name unchanged, and edit it. It's a whole board of
-its own, so updates to the supported board don't change it.
+project, such as to program it another way. Copy the supported board's
+file to **boards/** with its name unchanged, and edit it. The board list
+marks it **(custom)**, so you can tell it from the supported one.
 
 ## Share it with everyone
 

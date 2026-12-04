@@ -203,9 +203,9 @@ describe("boardsProblemLines", () => {
 });
 
 describe("customNote", () => {
-  it("says a customized board is stored in the project", () => {
+  it("says a custom board is stored in the project", () => {
     expect(customNote({ id: "icesugar", custom: false })).toBeNull();
-    expect(customNote({ id: "mine", custom: true })).toBe("Customized board, in this project: boards/mine.json");
+    expect(customNote({ id: "mine", custom: true })).toBe("Custom board, in this project: boards/mine.json");
   });
 });
 
@@ -213,7 +213,7 @@ describe("customOutputLine", () => {
   it("tells a task's output when the board isn't a supported board as it is", () => {
     expect(customOutputLine({ id: "icesugar", custom: false })).toBeNull();
     expect(customOutputLine({ id: "mine", custom: true })).toBe(
-      "The board is a customized board, in this project: boards/mine.json.",
+      "The board is a custom board, in this project: boards/mine.json.",
     );
   });
 });

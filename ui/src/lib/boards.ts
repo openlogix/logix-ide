@@ -191,11 +191,11 @@ export function boardChangeNote(c: BoardComparison | null, pinFile: string | nul
 }
 
 /**
- * The tooltip of a customized board's mark (board picker, Board Explorer):
+ * The tooltip of a custom board's mark (board picker, Board Explorer):
  * it says so and names its file in the project. Null for a supported board.
  */
 export function customNote(b: Pick<Board, "id" | "custom">): string | null {
-  return b.custom ? `Customized board, in this project: boards/${b.id}.json` : null;
+  return b.custom ? `Custom board, in this project: boards/${b.id}.json` : null;
 }
 
 /**
@@ -205,5 +205,5 @@ export function customNote(b: Pick<Board, "id" | "custom">): string | null {
  * the mark's tooltip (`customNote`). Null for a supported board as it is.
  */
 export function customOutputLine(b: Pick<Board, "id" | "custom">): string | null {
-  return b.custom ? `The board is a customized board, in this project: boards/${b.id}.json.` : null;
+  return b.custom ? `The board is a custom board, in this project: boards/${b.id}.json.` : null;
 }

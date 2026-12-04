@@ -76,16 +76,8 @@ function fakeCompare(a: Real.Board | undefined, b: Real.Board | undefined): Real
       aspect("size", "Size", "Same size", a.fpga?.size ?? "?", b.fpga?.size ?? "?", a.fpga?.size === b.fpga?.size),
       aspect("constraint_format", "Pin file format", "Same pin file format", ext(a), ext(b), ext(a) === ext(b)),
       a.id === b.id
-        ? {
-            aspect: "pins",
-            same: "yes" as const,
-            text: "Same pins: the same board.",
-          }
-        : {
-            aspect: "pins",
-            same: "unknown" as const,
-            text: "Pins: not known whether they match.",
-          },
+        ? { aspect: "pins", same: "yes" as const, text: "Same pins: the same board." }
+        : { aspect: "pins", same: "unknown" as const, text: "Pins: not known whether they match." },
     ],
   };
 }
@@ -107,17 +99,13 @@ function fakeProjectBoards(
 ): Real.ProjectBoards {
   if (files === null) return { boards: [], problem: null };
   const base = saved ? `${folder}/boards` : "boards";
-  // At `at` in the file's text (its first occurrence), as the engine points at a problem's place.
-  const problem = (message: string, id: string, at?: string): Real.ProjectBoards => {
+  const problem = (message: string, id: string): Real.ProjectBoards => {
     const file = `${base}/${id}.json`;
-    const text = files[id] ?? "";
-    const before = at && text.includes(at) ? text.slice(0, text.indexOf(at)).split("\n") : [""];
-    const [line, column] = [before.length, before[before.length - 1].length + 1];
     return {
       boards: [],
       problem: {
-        message: `The custom boards folder has problems. ${file}:${line}:${column}: ${message}`,
-        diagnostics: [{ severity: "error", file, line, column, message }],
+        message: `The custom boards folder has problems. ${file}:1:1: ${message}`,
+        diagnostics: [{ severity: "error", file, line: 1, column: 1, message }],
       },
     };
   };
@@ -144,70 +132,33 @@ function fakeProjectBoards(
     );
     return { boards: merged, problem: null };
   } catch (e) {
-    const { message, id, at } = e as {
-      message: string;
-      id: string;
-      at?: string;
-    };
-    return problem(message, id, at);
+    const { message, id } = e as { message: string; id: string };
+    return problem(message, id);
   }
 }
 
-/** The fake engine's one resource check beyond types: iCE40 boards have no I/O standards. */
-/** The scratch folder `stageBoards` gives, for Board Setup in a project not saved yet. */
-export const FAKE_STAGED_BOARDS = "/fake/scratch/unsaved-boards";
-const IO_STANDARD_PROBLEM = "`io_standard` isn't used by iCE40 FPGAs.";
-
-// The family of an FPGA ID, by the start of its part number.
-const FAMILY_PREFIXES: [string, string][] = [
-  ["ice40", "ice40"],
-  ["ice5", "ice40"],
-  ["lfe5", "ecp5"],
-  ["gw1n", "gw1n"],
-  ["gw2a", "gw2a"],
-  ["gw5a", "gw5a"],
-  ["xc7a", "artix7"],
-  ["xc7s", "spartan7"],
-  ["xc7z", "zynq7000"],
-];
-const family = (fpga: string) => FAMILY_PREFIXES.find(([p]) => fpga.startsWith(p))?.[1] ?? "";
-
 function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
   let current = "";
-  const fail = (message: string, at?: string): never => {
-    throw { message, id: current, at };
+  const fail = (message: string): never => {
+    throw { message, id: current };
   };
+  // The family of an FPGA ID, by the start of its part number.
+  const prefixes: [string, string][] = [
+    ["ice40", "ice40"], ["ice5", "ice40"], ["lfe5", "ecp5"], ["gw1n", "gw1n"], ["gw2a", "gw2a"],
+    ["gw5a", "gw5a"], ["xc7a", "artix7"], ["xc7s", "spartan7"], ["xc7z", "zynq7000"],
+  ];
+  const family = (fpga: string) => prefixes.find(([p]) => fpga.startsWith(p))?.[1] ?? "";
   // Value labels, as the catalog's boards have them.
   const labels = new Map<string, Real.Dimension["values"][number]>();
   for (const b of BOARDS) for (const d of b.dimensions) for (const v of d.values) labels.set(`${d.id}:${v.id}`, v);
   return Object.entries(boards).map(([id, item]) => {
     current = id;
-    const b = { ...(item as object), id } as {
-      id: string;
-      name?: string;
-      fpga_id?: string;
-      variants?: {
-        selector: { connection: string; memory: string };
-        tested: boolean;
-      }[];
-      resources?: Record<string, Record<string, unknown>>;
-    };
+    const b = { ...(item as object), id } as { id: string; name?: string; fpga_id?: string; variants?: { selector: { connection: string; memory: string }; tested: boolean }[] };
     if (!/^[a-z0-9-]+$/.test(b.id)) fail(`${JSON.stringify(b.id)} isn't a board ID: use lowercase letters, digits and hyphens.`);
     if (!b.fpga_id) fail("Missing field `fpga_id`.");
     if (!b.variants?.length) fail("A board needs at least one variant.");
     if (b.variants!.some((v) => !v.selector)) fail("Missing field `selector`.");
     const fam = family(b.fpga_id!);
-    // Its own resources, worded as get_catalog gives them.
-    const resources: Record<string, Record<string, unknown>> = {};
-    for (const [name, r] of Object.entries(b.resources ?? {})) {
-      if (r.io_standard !== undefined && fam === "ice40") fail(IO_STANDARD_PROBLEM, '"io_standard"');
-      resources[name] = {
-        ...r,
-        type_label: String(r.type),
-        pins_text: fakePinsText(r),
-        notes_text: "",
-      };
-    }
     const like = BOARDS.find((x) => x.family === fam)!;
     const dims = ["connection", "memory"].map((id) => ({
       id,
@@ -221,14 +172,8 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
       ...like,
       id: b.id!,
       description: b.name ?? b.id!,
-      fpga: sameFpga ?? {
-        id: b.fpga_id!,
-        partNumber: b.fpga_id!.toUpperCase(),
-        size: "",
-        label: b.fpga_id!.toUpperCase(),
-      },
+      fpga: sameFpga ?? { id: b.fpga_id!, partNumber: b.fpga_id!.toUpperCase(), size: "", label: b.fpga_id!.toUpperCase() },
       dimensions: dims,
-      resources,
       configurations: b.variants!.map((v) => ({
         when: { connection: v.selector.connection, memory: v.selector.memory },
         // As the engine labels it, from the dimension labels.
@@ -242,50 +187,6 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
     };
   });
 }
-/**
- * A board's whole file, as Logix Engine's get_board_file gives it: one of
- * the project's (`files`) as it is, or a supported board's.
- */
-function fakeBoardFile(id: string, files: Record<string, string>): Record<string, unknown> {
-  if (files[id] !== undefined)
-    return {
-      $schema: "https://www.openlogix.org/schemas/logix-board-v1.json",
-      ...JSON.parse(files[id]),
-    };
-  const board = BOARDS.find((b) => b.id === id);
-  if (!board) throw `Board ${JSON.stringify(id)} isn't a supported board.`;
-  return {
-    $schema: "https://www.openlogix.org/schemas/logix-board-v1.json",
-    name: board.description,
-    fpga_id: board.fpga?.id,
-    // As a board file has them: the programmer and its USB device too.
-    variants: board.configurations.map((c) => ({
-      selector: c.when,
-      programmer: "openfpgaloader",
-      args: "--vid ${VID} --pid ${PID} ${BITSTREAM}",
-      usb: { vid: "0403", pid: "6014" },
-      tested: c.tested,
-    })),
-    // Without what get_catalog adds for people.
-    resources: Object.fromEntries(
-      Object.entries(board.resources ?? {}).map(([name, r]) => {
-        const { type_label: _l, pins_text: _p, notes_text: _n, ...own } = r as unknown as Record<string, unknown>;
-        return [name, own];
-      }),
-    ),
-  };
-}
-
-/** A resource's pins, roughly as the engine words them (`pins_text`). */
-function fakePinsText(r: Record<string, unknown>): string {
-  const pins: string[] = [];
-  for (const [k, v] of Object.entries(r)) {
-    if (k === "pin" || ["tx", "rx", "red", "green", "blue", "sck", "mosi", "miso", "cs", "scl", "sda"].includes(k)) pins.push(String(v));
-    if (k === "pins" && Array.isArray(v)) pins.push(...v.map(String));
-  }
-  return pins.join(", ");
-}
-
 /** A console line, as the backend streams it (`TaskEvent` "line"). */
 type Line = Extract<TaskEvent, { kind: "line" }>;
 /** The console's events as `capture_fixtures` recorded them from Logix Engine. */
@@ -398,10 +299,7 @@ function bareDoc(board: string): ProjectDoc {
             { name: "pinout.pcf", text: sugarBarePins },
           ]
         : [
-            {
-              name: "main.v",
-              text: "module main (\n    input  sys_clk,\n    output led\n);\n\n  assign led = 0;\n\nendmodule\n",
-            },
+            { name: "main.v", text: "module main (\n    input  sys_clk,\n    output led\n);\n\n  assign led = 0;\n\nendmodule\n" },
             { name: "pinout.pcf", text: "set_io sys_clk 49\nset_io led 45\n" },
           ],
     board,
@@ -446,13 +344,7 @@ const fake = {
   serialSent: [] as string[],
   /** Text from the board, as Logix Engine's read_serial would return it. */
   serialReceive: (text: string, events: string[] = []) =>
-    handlers.serial?.({
-      kind: "read",
-      text,
-      events,
-      open: events.length === 0,
-      port: fake.serialOpened.at(-1)?.port ?? "",
-    }),
+    handlers.serial?.({ kind: "read", text, events, open: events.length === 0, port: fake.serialOpened.at(-1)?.port ?? "" }),
   /** The engine's session ended (such as an engine restart). */
   serialEnd: (message: string) => handlers.serial?.({ kind: "ended", message }),
   /** The speed Save wrote (`saveProject`). */
@@ -466,11 +358,7 @@ const fake = {
   },
   /** USB serial ports Logix Engine tied to no device (its
    * other_serial_ports), such as two lookalike CH340 adapters. */
-  otherPorts: [] as {
-    port: string;
-    interface: number | null;
-    description: string;
-  }[],
+  otherPorts: [] as { port: string; interface: number | null; description: string }[],
   /** The module the last editor right-click menu offered the diagram of. */
   editorMenuModule: null as string | null,
   /** The project and module the last Show Diagram opened its window on. */
@@ -502,11 +390,7 @@ const fake = {
   /** The window's title state last set (`setDocumentState`). */
   documentState: null as { name: string; dirty: boolean } | null,
   /** The last task's project (its build key), as the Waveforms window's events name it. */
-  lastRun: null as {
-    key: string;
-    task?: string;
-    target?: string | null;
-  } | null,
+  lastRun: null as { key: string; task?: string; target?: string | null } | null,
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
   /** The path Copy Project Folder Path copied last (`copyProjectPath`). */
@@ -566,46 +450,12 @@ const fake = {
    * simulate an edit).
    */
   customBoardsOnDisk: {} as Record<string, Record<string, string>>,
-  /** Board Setup's saves (`saveBoardFile`), in order. */
-  boardFileSaves: [] as {
-    id: string;
-    fields: Record<string, unknown>;
-    newBoard: boolean;
-  }[],
   /** The design's nets, as Logix Engine's list_nets gives them (`listDebugNets`). */
   debugNets: [
-    {
-      path: "main.clk",
-      width: 1,
-      kind: "input",
-      can_watch: true,
-      can_drive: false,
-      why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only.",
-    },
-    {
-      path: "main.count",
-      width: 24,
-      kind: "internal",
-      can_watch: true,
-      can_drive: true,
-    },
-    {
-      path: "main.led",
-      width: 1,
-      kind: "output",
-      can_watch: true,
-      can_drive: false,
-      why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only.",
-    },
-    {
-      path: "main.rgb",
-      width: 3,
-      kind: "internal",
-      can_watch: false,
-      can_drive: false,
-      why_not:
-        "It is wired to SB_RGBA_DRV's RGB0, the RGB LED driver's output, which only its pin may take: watch or drive the driver's input, RGB0PWM (main.count), instead.",
-    },
+    { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
+    { path: "main.count", width: 24, kind: "internal", can_watch: true, can_drive: true },
+    { path: "main.led", width: 1, kind: "output", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
+    { path: "main.rgb", width: 3, kind: "internal", can_watch: false, can_drive: false, why_not: "It is wired to SB_RGBA_DRV's RGB0, the RGB LED driver's output, which only its pin may take: watch or drive the driver's input, RGB0PWM (main.count), instead." },
   ] as Real.DebugNet[],
   /** Each choice of the net picker, as `updateDebugConfig` wrote it into debug.toml. */
   debugUpdates: [] as { clock: string; watch: string[]; drive: string[] }[],
@@ -679,25 +529,12 @@ function boardsOnDisk(folder: string | null): Record<string, string> | null {
 // boards, and see what the engine sends.
 
 /** A driver's raw fields, as tests set them up. */
-type RawDriver = {
-  needed: string;
-  interface: number | null;
-  current: string | null;
-  ready: boolean;
-};
+type RawDriver = { needed: string; interface: number | null; current: string | null; ready: boolean };
 
 function windowsName(service: string): string {
   return (
-    (
-      {
-        winusb: "WinUSB",
-        libusbk: "libusbK",
-        libusb0: "libusb0",
-        ftdibus: "FTDI's driver",
-        usbser: "the serial port driver",
-      } as Record<string, string>
-    )[service] ?? service
-  );
+    { winusb: "WinUSB", libusbk: "libusbK", libusb0: "libusb0", ftdibus: "FTDI's driver", usbser: "the serial port driver" } as Record<string, string>
+  )[service] ?? service;
 }
 
 /** A device's name for people, as Logix Engine's who. */
@@ -789,18 +626,11 @@ function engineDriver(d: RawDriver, who: string): Real.Driver {
 }
 
 /** A device as Logix Engine lists it: its who, and its driver's texts. */
-function engineDevice<
-  T extends {
-    label: string;
-    boards: { board: string }[];
-    driver: RawDriver | null;
-  },
->(d: T, chosen: string | null): Omit<T, "driver"> & { who: string; driver: Real.Driver | null } {
-  const who = engineWho(
-    d.label,
-    d.boards.map((b) => b.board),
-    chosen,
-  );
+function engineDevice<T extends { label: string; boards: { board: string }[]; driver: RawDriver | null }>(
+  d: T,
+  chosen: string | null,
+): Omit<T, "driver"> & { who: string; driver: Real.Driver | null } {
+  const who = engineWho(d.label, d.boards.map((b) => b.board), chosen);
   return { ...d, who, driver: d.driver ? engineDriver(d.driver, who) : null };
 }
 
@@ -828,11 +658,7 @@ function engineList<U extends Omit<Real.UsbDevice, "otherBoards" | "rank">, L ex
     usb: usb.map((d) => {
       const rest = ids(d).filter((b) => !d.likelyBoards.includes(b));
       const strong = d.boards.some((b) => b.level === "strong");
-      return {
-        ...d,
-        otherBoards: strong ? rest.filter((b) => b === board) : rest,
-        rank: rank(d),
-      };
+      return { ...d, otherBoards: strong ? rest.filter((b) => b === board) : rest, rank: rank(d) };
     }),
     unreachable: unreachable.map((u) => {
       const boards = ids(u);
@@ -887,12 +713,7 @@ const icesugarDevice: Real.UsbDevice = {
   buildMatch: "strong", driver: null, who: "the iCESugar v1.5",
   // The DAPLink's one serial port, the board's UART.
   serialPorts: [
-    {
-      port: "/dev/cu.usbmodem114202",
-      interface: 2,
-      role: "uart",
-      description: "The iCESugar v1.5's serial port",
-    },
+    { port: "/dev/cu.usbmodem114202", interface: 2, role: "uart", description: "The iCESugar v1.5's serial port" },
   ],
   serialPort: "/dev/cu.usbmodem114202",
 };
@@ -920,18 +741,8 @@ const alhambraDevice: Real.UsbDevice = {
   buildMatch: "strong", driver: null, who: "USB device (0403:6010)",
   // The FTDI chip's two channels: programming, then the UART.
   serialPorts: [
-    {
-      port: "/dev/cu.usbserial-FTATANKC0",
-      interface: 0,
-      role: "programmer",
-      description: "USB device (0403:6010)'s programming port",
-    },
-    {
-      port: "/dev/cu.usbserial-FTATANKC1",
-      interface: 1,
-      role: "uart",
-      description: "USB device (0403:6010)'s serial port",
-    },
+    { port: "/dev/cu.usbserial-FTATANKC0", interface: 0, role: "programmer", description: "USB device (0403:6010)'s programming port" },
+    { port: "/dev/cu.usbserial-FTATANKC1", interface: 1, role: "uart", description: "USB device (0403:6010)'s serial port" },
   ],
   serialPort: "/dev/cu.usbserial-FTATANKC1",
 };
@@ -1064,10 +875,7 @@ export const backend: typeof Real.backend = {
     // IDE's first, then the engine's once it runs, as the real setup sends
     // them.
     if (new URLSearchParams(location.search).has("developerSettings")) {
-      onEvent({
-        kind: "developerSettings",
-        names: ["LOGIX_DEV_ENGINE_FOLDER"],
-      });
+      onEvent({ kind: "developerSettings", names: ["LOGIX_DEV_ENGINE_FOLDER"] });
       onEvent({
         kind: "developerSettings",
         names: ["LOGIX_DEV_ENGINE_FOLDER", "LOGIX_ENGINE_CHANNEL"],
@@ -1190,25 +998,10 @@ export const backend: typeof Real.backend = {
     if (phases && programs && outcome.ok && needsDriver) {
       const picked = fits.find((d) => d.id === uploadId) ?? fits[0];
       const label = picked.label;
-      const who = engineWho(
-        label,
-        picked.boards.map((b) => b.board),
-        board,
-      );
-      const driverDevice = {
-        id: uploadId,
-        label,
-        who,
-        driver: engineDriver(needsDriver, who),
-      };
+      const who = engineWho(label, picked.boards.map((b) => b.board), board);
+      const driverDevice = { id: uploadId, label, who, driver: engineDriver(needsDriver, who) };
       if (!driver.install) {
-        return {
-          ...outcome,
-          ok: false,
-          report: null,
-          action: "install_drivers",
-          driverDevice,
-        };
+        return { ...outcome, ok: false, report: null, action: "install_drivers", driverDevice };
       }
       if (fake.sameIdsMessage && !driver.allowSameIds) {
         return {
@@ -1223,16 +1016,9 @@ export const backend: typeof Real.backend = {
       onEvent({ kind: "status", text: statusText });
       onLine(statusText);
       fake.driverStatuses.push(statusText);
-      fake.driverInstalls.push({
-        device: uploadId,
-        allowSameIds: driver.allowSameIds,
-      });
+      fake.driverInstalls.push({ device: uploadId, allowSameIds: driver.allowSameIds });
       fake.uploadDriver = udev
-        ? {
-            ...needsDriver,
-            current: "70-logix-engine-0403-6010.rules",
-            ready: true,
-          }
+        ? { ...needsDriver, current: "70-logix-engine-0403-6010.rules", ready: true }
         : { ...needsDriver, current: "winusb", ready: true };
       // The engine reads the serial number once the driver lets it.
       uploadId = `${uploadId}FT1`;
@@ -1307,13 +1093,8 @@ export const backend: typeof Real.backend = {
     fake.savedBaud = serialBaud;
   },
 
-  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud, boardsDir) => {
+  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud) => {
     if (fake.saveAsError) throw fake.saveAsError;
-    // Board Setup's boards of a project not saved yet go with it.
-    if (boardsDir)
-      fake.customBoardsOnDisk[`/fake/projects/${suggestedName}`] = {
-        ...fake.customBoardsOnDisk[boardsDir],
-      };
     fake.saved = { board, variant };
     fake.savedBaud = serialBaud;
     return {
@@ -1409,12 +1190,7 @@ export const backend: typeof Real.backend = {
     // As the real one: with new examples (`__fake.updateBringsExample`),
     // the backend tells the UI to fetch the lists again.
     if (fake.updateBringsExample) {
-      updateExamples.push({
-        board: "alhambra-ii",
-        name: "fresh-from-update",
-        summary: "An example the update brought",
-        notes: [],
-      });
+      updateExamples.push({ board: "alhambra-ii", name: "fresh-from-update", summary: "An example the update brought", notes: [] });
       handlers.listsChanged?.();
     }
     return ["Updated logix-catalog to 2026.11.30."];
@@ -1430,35 +1206,15 @@ export const backend: typeof Real.backend = {
       channel: "prod",
       children: [
         {
-          ...leaf(
-            "Logix Engine",
-            "2026.11.14",
-            "program",
-            ["channel prod, commit a1b2c3d, remote config 001"],
-            [
-              {
-                label: "Pinned in",
-                value: "Logix IDE's remote config 001, prod-channel.jsonc",
-              },
-            ],
-          ),
+          ...leaf("Logix Engine", "2026.11.14", "program", ["channel prod, commit a1b2c3d, remote config 001"],
+            [{ label: "Pinned in", value: "Logix IDE's remote config 001, prod-channel.jsonc" }]),
           channel: "prod",
           children: [
             {
               ...leaf("logix-core", "2026.11.14", "package"),
               children: [
-                leaf(
-                  "OSS CAD Suite",
-                  "2026-11-04",
-                  "third_party",
-                  ["from YosysHQ/oss-cad-suite-build"],
-                  [
-                    {
-                      label: "Uses",
-                      value: "yosys, nextpnr-ice40, openFPGALoader",
-                    },
-                  ],
-                ),
+                leaf("OSS CAD Suite", "2026-11-04", "third_party", ["from YosysHQ/oss-cad-suite-build"],
+                  [{ label: "Uses", value: "yosys, nextpnr-ice40, openFPGALoader" }]),
               ],
             },
             leaf("logix-catalog", catalogRelease, "package"),
@@ -1470,10 +1226,7 @@ export const backend: typeof Real.backend = {
     return {
       facts: [
         { label: "Operating system", value: "macOS 26.5 (darwin-arm64)" },
-        {
-          label: "Log file",
-          value: "/Users/you/.logix/ide/logs/20261115-171205-4412/ide.log",
-        },
+        { label: "Log file", value: "/Users/you/.logix/ide/logs/20261115-171205-4412/ide.log" },
       ],
       developerSettings: [],
       versions,
@@ -1512,13 +1265,7 @@ export const backend: typeof Real.backend = {
     const nets = (kind: string) => [...text.matchAll(new RegExp(`\\[\\[${kind}\\]\\]\\nnet = "(.*)"`, "g"))].map((m) => m[1]);
     const watch = nets("watch");
     const drive = nets("drive");
-    return {
-      exists: true,
-      clock,
-      watch,
-      drive,
-      hasNets: watch.length + drive.length > 0,
-    };
+    return { exists: true, clock, watch, drive, hasNets: watch.length + drive.length > 0 };
   },
   updateDebugConfig: async (_text, clock, watch, drive) => {
     fake.debugUpdates.push({ clock, watch, drive });
@@ -1610,56 +1357,28 @@ export const backend: typeof Real.backend = {
     ),
   installDeviceDriver: async (_folder, _saved, device, allowSameIds, board, onEvent) => {
     const listed = [...(fake.usb ?? []), ...fake.unreachable].find((d) => d.id === device);
-    const who = listed
-      ? engineWho(
-          listed.label,
-          listed.boards.map((b) => b.board),
-          board,
-        )
-      : device;
-    if (fake.sameIdsMessage && !allowSameIds)
-      return {
-        installed: false,
-        summary: [],
-        sameIds: sameIdsConsent(fake.sameIdsMessage),
-      };
+    const who = listed ? engineWho(listed.label, listed.boards.map((b) => b.board), board) : device;
+    if (fake.sameIdsMessage && !allowSameIds) return { installed: false, summary: [], sameIds: sameIdsConsent(fake.sameIdsMessage) };
     if (fake.driverError) throw fake.driverError;
     // Logix Engine's phases and output, as install_driver sends them.
-    onEvent({
-      kind: "progress",
-      message: "Waiting for permission",
-      percent: null,
-    });
-    onEvent({
-      kind: "line",
-      line: "Installing WinUSB for the Alhambra II (USB interface 0).",
-    });
+    onEvent({ kind: "progress", message: "Waiting for permission", percent: null });
+    onEvent({ kind: "line", line: "Installing WinUSB for the Alhambra II (USB interface 0)." });
     if (fake.driverHold) await fake.driverHold;
     onEvent({ kind: "progress", message: "Installing driver", percent: null });
-    onEvent({
-      kind: "line",
-      line: "\x1b[2m$ wdi-simple.exe --vid 0x0403 --pid 0x6010\x1b[0m",
-    });
+    onEvent({ kind: "line", line: "\x1b[2m$ wdi-simple.exe --vid 0x0403 --pid 0x6010\x1b[0m" });
     onEvent({ kind: "line", line: "Success", tool: "wdi-simple" });
     fake.driverInstalls.push({ device, allowSameIds });
     fake.usb = (fake.usb ?? []).map((d) =>
       d.id === device && d.driver ? { ...d, driver: { ...d.driver, current: "winusb", ready: true } } : d,
     );
     fake.unreachable = fake.unreachable.filter((u) => u.id !== device);
-    return {
-      installed: true,
-      summary: [`Installed the WinUSB driver for ${who}.`],
-      sameIds: null,
-    };
+    return { installed: true, summary: [`Installed the WinUSB driver for ${who}.`], sameIds: null };
   },
   uninstallDeviceDriver: async (_folder, _saved, device, board, onEvent) => {
     const listed = (fake.usb ?? []).find((d) => d.id === device);
     const who = listed ? engineWho(listed.label, listed.boards.map((b) => b.board), board) : device;
     onEvent({ kind: "progress", message: "Removing driver", percent: null });
-    onEvent({
-      kind: "line",
-      line: "\x1b[2m$ pnputil /delete-driver oem12.inf /uninstall /force\x1b[0m",
-    });
+    onEvent({ kind: "line", line: "\x1b[2m$ pnputil /delete-driver oem12.inf /uninstall /force\x1b[0m" });
     fake.driverRemovals.push(device);
     fake.usb = (fake.usb ?? []).map((d) =>
       d.id === device && d.driver ? { ...d, driver: { ...d.driver, current: "ftdibus", ready: false } } : d,
@@ -1698,44 +1417,11 @@ export const backend: typeof Real.backend = {
     fake.scannedBoardsFolder = folder;
     return fake.connected;
   },
-  fpgaPins: async (fpgaId) => {
-    if (fpgaId !== "ice40up5k-sg48") throw `Logix Engine has no get_fpga_pins for ${fpgaId}.`;
-    return "2 3 4 6 9 10 11 12 13 14 15 16 17 18 19 20 21 23 25 26 27 28 31 32 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48"
-      .split(" ")
-      .map((pin) => ({ pin }));
-  },
   projectBoards: async (folder, saved) => fakeProjectBoards(boardsOnDisk(folder), folder, saved),
   compareBoards: async (from, to, folder, saved) => {
     const own = fakeProjectBoards(boardsOnDisk(folder), folder, saved).boards;
     const find = (id: string) => own.find((b) => b.id === id) ?? BOARDS.find((b) => b.id === id);
     return fakeCompare(find(from), find(to));
-  },
-  // As project.rs's save_board_file, enough for the UI's tests.
-  stageBoards: async (source) => {
-    fake.customBoardsOnDisk[FAKE_STAGED_BOARDS] = {
-      ...(source ? fake.customBoardsOnDisk[source] : {}),
-    };
-    return FAKE_STAGED_BOARDS;
-  },
-  readBoardFile: async (folder, id) => fake.customBoardsOnDisk[folder]?.[id] ?? null,
-  boardFile: async (board, folder) => fakeBoardFile(board, (folder ? fake.customBoardsOnDisk[folder] : null) ?? {}),
-  saveBoardFile: async (folder, id, fields, newBoard) => {
-    const files = (fake.customBoardsOnDisk[folder] ??= {});
-    if (newBoard && files[id] !== undefined) throw `boards/${id}.json already exists.`;
-    const start: Record<string, unknown> =
-      !newBoard && files[id] !== undefined ? JSON.parse(files[id]) : { $schema: "https://www.openlogix.org/schemas/logix-board-v1.json" };
-    for (const [k, v] of Object.entries(fields)) {
-      if (v === null) delete start[k];
-      else start[k] = v;
-    }
-    // Logix Engine reads the new file first: a file it finds problems in isn't written.
-    const bad = Object.entries((start.resources ?? {}) as Record<string, Record<string, unknown> | null>)
-      .filter(([, r]) => r !== null && r.io_standard !== undefined && family(String(start.fpga_id ?? "")) === "ice40")
-      .map(([name]) => `${name}: ${IO_STANDARD_PROBLEM}`);
-    if (bad.length) return { result: "refused", problems: bad };
-    fake.boardFileSaves.push({ id, fields, newBoard });
-    files[id] = JSON.stringify(start, null, 2);
-    return { result: "written", problems: [] };
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {

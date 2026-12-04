@@ -144,9 +144,6 @@ family, its FPGA ID (what a board file of your own names) and the boards
 that use it; and so on. Everything named there is a link: click it to see
 its details, and **Back** returns. **Select This Board** selects the board
 shown, and **Open Example** opens the example shown.
-For the project's board, **Board Setup…** next to its resources changes
-them (see [Your own boards](#your-own-boards)), and resources the project
-changed, added or hid are marked so.
 
 To find a board like yours, look at its FPGA's boards, or type the FPGA in
 the board list's search, such as `up5k` or `xc7a35t`.
@@ -424,19 +421,9 @@ A board that isn't in Logix IDE's board list can be added to a project as a
 custom board: a file per board in a **boards** folder in the project
 folder, in the same format as the
 [supported boards](https://www.openlogix.org/logix-catalog/boards/).
-Its boards are listed first in the board list, under **Custom boards**, and
-the commands use them like any other board.
+Its boards are listed first in the board list, under **Custom boards**,
+marked **(custom)**, and the commands use them like any other board.
 [Custom boards](custom-boards.md) says how to write one, step by step.
-
-To change the resources of the project's board, such as a UART on a PMOD
-connector or a button you wired yourself, use **Project > Board Setup…**:
-it adds, changes and hides resources, and saves the changes in the
-**boards** folder, on top of the supported board. **Save as New Board…**
-makes them a board of the project's own, with its own name.
-A board the project changed is marked in the board list, with
-"Customized in this project" in its hover text.
-[Board Setup](custom-boards.md#board-setup-change-the-boards-resources)
-says more.
 
 ## Help
 

@@ -1,7 +1,7 @@
 //! Tauri commands: the backend side of the UI<->backend interface.
 //! Each command here has a typed wrapper in `src/lib/backend.ts`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use anyhow::{anyhow, Context};
@@ -584,129 +584,6 @@ pub fn custom_boards_stamp(folder: Option<String>) -> Option<String> {
     project::custom_boards_stamp(Path::new(&folder?))
 }
 
-/// The text of the project's board file `boards/<id>.json` (None: no
-/// file), for Board Setup when Logix Engine found problems in the boards
-/// folder.
-#[tauri::command]
-pub async fn read_board_file(folder: String, id: String) -> Result<Option<String>, UserError> {
-    Ok(blocking(move || project::read_board_file(Path::new(&folder), &id)).await??)
-}
-
-/// Board Setup in a project never saved: a scratch folder whose boards
-/// folder starts as a copy of `source`'s (the example it starts from), where
-/// its board files are kept until Save As copies them into the project
-/// (`project::stage_boards`). One at a time: a new one replaces the last.
-#[tauri::command]
-pub async fn stage_boards(source: Option<String>) -> Result<String, UserError> {
-    let scratch = platform::current_implemented()?
-        .data_dir()?
-        .join("_scratch")
-        .join("unsaved-boards");
-    let path = scratch.clone();
-    blocking(move || project::stage_boards(source.as_deref().map(Path::new), &scratch)).await??;
-    Ok(path.to_string_lossy().into_owned())
-}
-
-/// Board `board`'s complete file, as Logix Engine has it
-/// (`get_board_file`): a supported board's, or one of the project's in
-/// `folder` (`saved`: whether it's the saved project's, not an unsaved
-/// project's scratch folder, for how the engine names its files). Board Setup starts a new
-/// board from it.
-#[tauri::command]
-pub async fn board_file(
-    state: State<'_, AppState>,
-    board: String,
-    folder: Option<String>,
-    saved: bool,
-) -> Result<serde_json::Map<String, serde_json::Value>, UserError> {
-    let engine = ready_engine(&state).await?;
-    Ok(engine::board_file(
-        &engine,
-        &board,
-        boards_file(folder.as_deref(), saved).as_ref(),
-    )
-    .await
-    .context("Couldn't read the board from Logix Engine.")?)
-}
-
-/// What Board Setup's Save did: `written`, or `refused` with the problems
-/// Logix Engine found in the new file, which was then left as it was.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct BoardSave {
-    result: &'static str,
-    problems: Vec<String>,
-}
-
-/// Writes the project's board file `boards/<id>.json` from Board Setup
-/// (`project::board_file_text`): `fields` sets or, with `null`, removes its
-/// top-level fields, and `new_board` starts an empty file, refusing an
-/// existing one. `folder` is the project's, or an unsaved project's
-/// scratch folder (`stage_boards`). Logix Engine reads the new file first,
-/// in a scratch copy of the boards folder, and a file it finds problems in isn't written: every
-/// engine tool would reject the project's boards folder. Problems in the
-/// folder's other files don't stop it.
-#[tauri::command]
-pub async fn save_board_file(
-    state: State<'_, AppState>,
-    folder: String,
-    id: String,
-    fields: serde_json::Map<String, serde_json::Value>,
-    new_board: bool,
-) -> Result<BoardSave, UserError> {
-    let dir = PathBuf::from(&folder);
-    let text = {
-        let (dir, id) = (dir.clone(), id.clone());
-        blocking(move || project::board_file_text(&dir, &id, &fields, new_board)).await??
-    };
-    {
-        let scratch = platform::current_implemented()?
-            .data_dir()?
-            .join("_scratch")
-            .join("board-check");
-        {
-            let (dir, scratch, id, text) = (dir.clone(), scratch.clone(), id.clone(), text.clone());
-            blocking(move || project::board_check_folder(&dir, &scratch, &id, &text)).await??;
-        }
-        let engine = ready_engine(&state).await?;
-        // Named as the real folder reads in the project: boards/<id>.json.
-        let check = engine::BoardsFolder {
-            path: scratch,
-            shown_as: project::CUSTOM_BOARDS_FOLDER.into(),
-        };
-        let found = engine::project_boards(&engine, Some(&check))
-            .await
-            .context("Couldn't check the board with Logix Engine.")?;
-        if let Err(problem) = found {
-            // Named by resource: the file's lines mean nothing to people,
-            // since the file isn't written.
-            let problems = match problem.in_file(&format!("{id}.json")) {
-                None => vec![problem.message],
-                Some(found) => found
-                    .iter()
-                    .map(
-                        |d| match d.line.and_then(|n| project::resource_at_line(&text, n)) {
-                            Some(name) => format!("{name}: {}", d.message),
-                            None => d.message.clone(),
-                        },
-                    )
-                    .collect(),
-            };
-            if !problems.is_empty() {
-                return Ok(BoardSave {
-                    result: "refused",
-                    problems,
-                });
-            }
-        }
-    }
-    blocking(move || project::write_board_file(&dir, &id, &text)).await??;
-    Ok(BoardSave {
-        result: "written",
-        problems: Vec::new(),
-    })
-}
-
 /// The project's own boards from its `custom-boards.json` (in `folder`),
 /// as Logix Engine reads them, for the board list, or the problems the
 /// engine found in it.
@@ -750,20 +627,6 @@ pub async fn compare_boards(
     Ok(engine::compare_boards(&engine, &from, &to, file.as_ref())
         .await
         .context("Couldn't compare the boards.")?)
-}
-
-/// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
-/// `get_fpga_pins`), for Board Setup's pin suggestions and checks. An
-/// engine without the tool fails here, and Board Setup goes without them.
-#[tauri::command]
-pub async fn fpga_pins(
-    state: State<'_, AppState>,
-    fpga_id: String,
-) -> Result<Vec<engine::FpgaPin>, UserError> {
-    let engine = ready_engine(&state).await?;
-    Ok(engine::fpga_pins(&engine, &fpga_id)
-        .await
-        .context("Couldn't list the FPGA's pins.")?)
 }
 
 /// The examples Logix IDE supports, and how many unsupported ones were hidden.
@@ -2086,9 +1949,7 @@ pub fn copy_project_path(dir: String) -> Result<String, UserError> {
 /// Asks for a new project name and location, then creates the project
 /// there, copying the other contents of `source_dir` (except `removed`) if
 /// given. The dialog starts next to `project_dir`, the project's own
-/// folder (none for a project never saved). `boards_dir`: where Board Setup
-/// kept the board files of a project never saved (`stage_boards`), which
-/// become its boards folder. `None` if cancelled.
+/// folder (none for a project never saved). `None` if cancelled.
 #[tauri::command]
 // A Tauri command: its arguments are the UI call's named fields.
 #[allow(clippy::too_many_arguments)]
@@ -2102,7 +1963,6 @@ pub async fn save_project_as_dialog(
     board: Option<String>,
     variant: project::Variant,
     serial_baud: Option<u32>,
-    boards_dir: Option<String>,
 ) -> Result<Option<ProjectDoc>, UserError> {
     let mut dialog = app.dialog().file().set_title("Save Project As");
     // Start next to the project's own folder (a project never saved, even
@@ -2143,9 +2003,6 @@ pub async fn save_project_as_dialog(
                 Ok(())
             },
         )?;
-        if let Some(staged) = &boards_dir {
-            project::replace_boards(&target, Path::new(staged))?;
-        }
         project::load(&target)
     })
     .await??;

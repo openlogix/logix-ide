@@ -102,7 +102,10 @@ export interface SystemInfo {
 }
 
 export type SetupStage =
-  "checking" | "downloadingEngine" | "downloadingEnginePackages" | "ready";
+  | "checking"
+  | "downloadingEngine"
+  | "downloadingEnginePackages"
+  | "ready";
 
 /**
  * Progress events sent while setting up Logix Engine (see
@@ -121,14 +124,6 @@ export type SetupEvent =
   /** The board and example lists are ready, before the FPGA tools are. */
   | { kind: "catalogReady" };
 
-/** One of an FPGA's package pins (Logix Engine's get_fpga_pins). */
-export interface FpgaPin {
-  /** The pin's name, as board files use it, such as 35 or B2. */
-  pin: string;
-  /** Its function, where the FPGA tools' database gives one (Gowin and Xilinx). */
-  function?: string;
-}
-
 export interface ProjectFile {
   name: string;
   text: string;
@@ -139,11 +134,7 @@ export interface ProjectChanges {
   /** Each file's text, or null when it's gone (or isn't text). */
   files: { name: string; text: string | null }[];
   /** The project file's values, when it changed. */
-  settings: {
-    board: string | null;
-    variant: Variant;
-    serialBaud: number | null;
-  } | null;
+  settings: { board: string | null; variant: Variant; serialBaud: number | null } | null;
 }
 
 /** A project as the UI sees it. `dir` is null for a new, unsaved project. */
@@ -201,15 +192,6 @@ export interface ProjectBoards {
 }
 
 /**
- * What Board Setup's Save did (`saveBoardFile`): wrote the board file, or
- * left it as it was because Logix Engine found `problems` in it.
- */
-export interface BoardSave {
-  result: "written" | "refused";
-  problems: string[];
-}
-
-/**
  * Two boards compared by Logix Engine's `compare_boards`: facts only (the
  * IDE words them, `boardChangeNote`).
  */
@@ -262,12 +244,6 @@ export interface Board {
   pinExtension: string | null;
   /** What starts a comment line in those pin files, from Logix Engine: "#", or "//" for Gowin's .cst (null if unknown). */
   pinComment: string | null;
-  /**
-   * The I/O standards the family's pin files can give a resource, from
-   * Logix Engine's `io_standards`, e.g. ["LVCMOS33", ...] (empty for iCE40),
-   * for Board Setup. Null or missing from an engine older than the list.
-   */
-  ioStandards?: string[] | null;
   /** How the board is programmed: Connection and Memory, for every board. */
   dimensions: Dimension[];
   /** The combinations that exist; the first is the default. */
@@ -324,8 +300,7 @@ export interface Example {
 
 /** "report" is Board Utilization: a build without lint, then the report. */
 /** "debug" is Debug: a debug build (the project's debug.toml), Upload, then the debug panel. */
-export type Task =
-  "build" | "upload" | "test" | "simulate" | "diagram" | "report" | "debug";
+export type Task = "build" | "upload" | "test" | "simulate" | "diagram" | "report" | "debug";
 
 /** What the net picker needs from the project's debug.toml (`debug_config`). */
 /**
@@ -595,12 +570,7 @@ export interface UsbDevice {
   /** On Windows and Linux, the driver or udev rule its board needs and has; null elsewhere. */
   driver: Driver | null;
   /** Its serial ports, each with its USB interface when known, and what it's for, by the engine. */
-  serialPorts: {
-    port: string;
-    interface: number | null;
-    role: "uart" | "programmer" | null;
-    description: string;
-  }[];
+  serialPorts: { port: string; interface: number | null; role: "uart" | "programmer" | null; description: string }[];
   /** Its board's UART port, by the engine; null when it can't tell. */
   serialPort: string | null;
 }
@@ -628,13 +598,7 @@ export interface SerialChoice {
 
 /** What the Serial Monitor's read loop sends. */
 export type SerialEvent =
-  | {
-      kind: "read";
-      text: string;
-      events: string[];
-      open: boolean;
-      port: string;
-    }
+  | { kind: "read"; text: string; events: string[]; open: boolean; port: string }
   | { kind: "ended"; message: string };
 
 /**
@@ -784,7 +748,6 @@ export type MenuId =
   | "devices"
   | "serial-monitor"
   | "board-explorer"
-  | "board-setup"
   | "settings"
   | "go-to-definition"
   | "go-to-file"
@@ -823,9 +786,7 @@ export const backend = {
    * gets what downloads meanwhile, with its percentage (`progress` events),
    * for the status bar.
    */
-  checkForUpdates: (
-    onProgress: (event: TaskEvent) => void,
-  ): Promise<string[]> => {
+  checkForUpdates: (onProgress: (event: TaskEvent) => void): Promise<string[]> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onProgress;
     return invoke<string[]>("check_for_updates", { onProgress: channel });
@@ -836,8 +797,7 @@ export const backend = {
    * or null (none, or the banner was dismissed in the last week). Looks at
    * most once a day; never fails.
    */
-  newerIdeNotice: (): Promise<NewerIde | null> =>
-    invoke<NewerIde | null>("newer_ide_notice"),
+  newerIdeNotice: (): Promise<NewerIde | null> => invoke<NewerIde | null>("newer_ide_notice"),
 
   /** The banner's Dismiss: it stays away for a week. */
   dismissNewerIde: (): Promise<void> => invoke<void>("dismiss_newer_ide"),
@@ -846,8 +806,7 @@ export const backend = {
   openNewerIdePage: (): Promise<void> => invoke<void>("open_newer_ide_page"),
 
   /** Puts text on the clipboard. */
-  copyText: (text: string): Promise<void> =>
-    invoke<void>("copy_text", { text }),
+  copyText: (text: string): Promise<void> => invoke<void>("copy_text", { text }),
 
   /**
    * Makes sure Logix Engine and its packages (the FPGA tools) are
@@ -871,14 +830,14 @@ export const backend = {
    * family's FPGAs by part number (the Board Explorer). Needs the FPGA
    * tools ready.
    */
-  getFpgaFamilies: (): Promise<FpgaFamily[]> =>
-    invoke<FpgaFamily[]>("get_fpga_families"),
+  getFpgaFamilies: (): Promise<FpgaFamily[]> => invoke<FpgaFamily[]>("get_fpga_families"),
 
   /**
    * The examples Logix IDE supports, sorted by board and name, and the number
    * hidden. Needs the FPGA tools ready.
    */
-  getExamples: (): Promise<ExampleList> => invoke<ExampleList>("get_examples"),
+  getExamples: (): Promise<ExampleList> =>
+    invoke<ExampleList>("get_examples"),
 
   /**
    * A board's Bare Minimum (Examples): its pins and a design that does
@@ -942,7 +901,10 @@ export const backend = {
    * `format` (Verible), without touching the project folder. Verible's
    * output comes through `onToolOutput`.
    */
-  formatFile: (name: string, text: string): Promise<FormatResult> =>
+  formatFile: (
+    name: string,
+    text: string,
+  ): Promise<FormatResult> =>
     invoke<FormatResult>("format_file", { name, text }),
 
   /**
@@ -993,14 +955,7 @@ export const backend = {
     variant: Variant,
     serialBaud: number | null,
   ): Promise<void> =>
-    invoke<void>("save_project", {
-      dir,
-      files,
-      removed,
-      board,
-      variant,
-      serialBaud,
-    }),
+    invoke<void>("save_project", { dir, files, removed, board, variant, serialBaud }),
 
   /**
    * Asks for a name and location, then creates the project there (copying
@@ -1017,11 +972,6 @@ export const backend = {
     board: string | null,
     variant: Variant,
     serialBaud: number | null,
-    /**
-     * Board Setup's board files of a project not saved yet (`stageBoards`),
-     * which replace the copied boards folder; null to keep the source's.
-     */
-    boardsDir: string | null = null,
   ): Promise<ProjectDoc | null> =>
     invoke<ProjectDoc | null>("save_project_as_dialog", {
       projectDir,
@@ -1032,7 +982,6 @@ export const backend = {
       board,
       variant,
       serialBaud,
-      boardsDir,
     }),
 
   /** Opens the project in `dir` (File > Open Recent). */
@@ -1079,25 +1028,17 @@ export const backend = {
    * The connected devices' serial ports, the selected board's UART first
    * (Logix Engine finds it from the board's data).
    */
-  serialPorts: (
-    folder: string | null,
-    saved: boolean,
-    board: string | null,
-  ): Promise<SerialChoice[]> =>
+  serialPorts: (folder: string | null, saved: boolean, board: string | null): Promise<SerialChoice[]> =>
     invoke<SerialChoice[]>("serial_ports", { folder, saved, board }),
   /**
    * Opens the Serial Monitor's port (closing one already open); what arrives
    * comes through `onSerial`. `device` lets Logix Engine pause it during
    * Upload and reopen it after an unplug.
    */
-  serialOpen: (
-    port: string,
-    baud: number,
-    device: string | null,
-  ): Promise<string> => invoke<string>("serial_open", { port, baud, device }),
+  serialOpen: (port: string, baud: number, device: string | null): Promise<string> =>
+    invoke<string>("serial_open", { port, baud, device }),
   /** Sends text as it is (add the line ending). */
-  serialWrite: (text: string): Promise<void> =>
-    invoke<void>("serial_write", { text }),
+  serialWrite: (text: string): Promise<void> => invoke<void>("serial_write", { text }),
   serialClose: (): Promise<void> => invoke<void>("serial_close"),
   onSerial: (handler: (event: SerialEvent) => void): Promise<UnlistenFn> =>
     listen<SerialEvent>("serial", (e) => handler(e.payload)),
@@ -1114,9 +1055,7 @@ export const backend = {
   onWaveView: (
     handler: (view: { key: string; name: string; text: string }) => void,
   ): Promise<UnlistenFn> =>
-    listen<{ key: string; name: string; text: string }>("wave-view", (e) =>
-      handler(e.payload),
-    ),
+    listen<{ key: string; name: string; text: string }>("wave-view", (e) => handler(e.payload)),
 
   /**
    * A signal's name or a failure clicked in the waveform window: the
@@ -1126,23 +1065,19 @@ export const backend = {
   onWaveOpenSource: (
     handler: (at: { key: string; file: string; line: number }) => void,
   ): Promise<UnlistenFn> =>
-    listen<{ key: string; file: string; line: number }>(
-      "wave-open-source",
-      (e) => handler(e.payload),
+    listen<{ key: string; file: string; line: number }>("wave-open-source", (e) =>
+      handler(e.payload),
     ),
 
   /** Tools > Add AI Agent Guide: writes AGENTS.md and CLAUDE.md unless they exist; the files written. */
 
   /** Watches the open project's folder for changes other programs make (null: stops). */
-  watchProject: (dir: string | null): Promise<void> =>
-    invoke("watch_project", { dir }),
+  watchProject: (dir: string | null): Promise<void> => invoke("watch_project", { dir }),
   /** Files that changed in the watched project folder (names only; read them with readProjectChanges). */
   onProjectFilesChanged: (
     handler: (change: { dir: string; names: string[] }) => void,
   ): Promise<UnlistenFn> =>
-    listen<{ dir: string; names: string[] }>("project-files-changed", (e) =>
-      handler(e.payload),
-    ),
+    listen<{ dir: string; names: string[] }>("project-files-changed", (e) => handler(e.payload)),
   /** The files `names` of the project in `dir` as they are on disk now. */
   readProjectChanges: (dir: string, names: string[]): Promise<ProjectChanges> =>
     invoke<ProjectChanges>("read_project_changes", { dir, names }),
@@ -1154,9 +1089,8 @@ export const backend = {
   onDiagramOpenSource: (
     handler: (at: { key: string; file: string; line: number }) => void,
   ): Promise<UnlistenFn> =>
-    listen<{ key: string; file: string; line: number }>(
-      "diagram-open-source",
-      (e) => handler(e.payload),
+    listen<{ key: string; file: string; line: number }>("diagram-open-source", (e) =>
+      handler(e.payload),
     ),
 
   /** The language server stopped. */
@@ -1177,11 +1111,7 @@ export const backend = {
    * null for none). `saved`: whether the project is saved, which decides
    * how messages name the file (its full path, or `boards folder`).
    */
-  scanDevices: (
-    folder: string | null,
-    saved: boolean,
-    board: string | null,
-  ): Promise<Devices> =>
+  scanDevices: (folder: string | null, saved: boolean, board: string | null): Promise<Devices> =>
     invoke<Devices>("scan_devices", { folder, saved, board }),
 
   /**
@@ -1200,14 +1130,7 @@ export const backend = {
   ): Promise<DriverInstalled> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onEvent;
-    return invoke<DriverInstalled>("install_device_driver", {
-      folder,
-      saved,
-      device,
-      allowSameIds,
-      board,
-      onEvent: channel,
-    });
+    return invoke<DriverInstalled>("install_device_driver", { folder, saved, device, allowSameIds, board, onEvent: channel });
   },
 
   /**
@@ -1225,23 +1148,14 @@ export const backend = {
   ): Promise<string[]> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onEvent;
-    return invoke<string[]>("uninstall_device_driver", {
-      folder,
-      saved,
-      device,
-      board,
-      onEvent: channel,
-    });
+    return invoke<string[]>("uninstall_device_driver", { folder, saved, device, board, onEvent: channel });
   },
 
   /**
    * The connected USB devices that fit boards (the catalog's and those of
    * the boards folder in `folder`), with their boards (silent).
    */
-  connectedDevices: (
-    folder: string | null,
-    saved: boolean,
-  ): Promise<ConnectedDevice[]> =>
+  connectedDevices: (folder: string | null, saved: boolean): Promise<ConnectedDevice[]> =>
     invoke<ConnectedDevice[]>("connected_devices", { folder, saved }),
 
   /**
@@ -1251,9 +1165,6 @@ export const backend = {
    * named as the user knows it: its full path when the project is `saved`,
    * `boards folder` when it isn't.
    */
-  /** The board FPGA's package pins, for Board Setup's pin fields. */
-  fpgaPins: (fpgaId: string): Promise<FpgaPin[]> =>
-    invoke<FpgaPin[]>("fpga_pins", { fpgaId }),
   compareBoards: (
     from: string,
     to: string,
@@ -1262,10 +1173,7 @@ export const backend = {
   ): Promise<BoardComparison> =>
     invoke<BoardComparison>("compare_boards", { from, to, folder, saved }),
 
-  projectBoards: (
-    folder: string | null,
-    saved: boolean,
-  ): Promise<ProjectBoards> =>
+  projectBoards: (folder: string | null, saved: boolean): Promise<ProjectBoards> =>
     invoke<ProjectBoards>("project_boards", { folder, saved }),
 
   /**
@@ -1276,80 +1184,18 @@ export const backend = {
   customBoardsStamp: (folder: string | null): Promise<string | null> =>
     invoke<string | null>("custom_boards_stamp", { folder }),
 
-  /**
-   * The text of the board file `boards/<id>.json` of the project in
-   * `folder` (null: none), which Board Setup reads itself when Logix Engine
-   * found problems in the boards folder.
-   */
-  readBoardFile: (folder: string, id: string): Promise<string | null> =>
-    invoke<string | null>("read_board_file", { folder, id }),
-
-  /**
-   * Board `board`'s complete file as Logix Engine has it (`get_board_file`):
-   * a supported board's, or one of the project's in `folder` (`saved`:
-   * whether it's the saved project's, not an unsaved project's scratch
-   * folder). Board Setup starts a new board from it.
-   */
-  boardFile: (
-    board: string,
-    folder: string | null,
-    saved: boolean,
-  ): Promise<Record<string, unknown>> =>
-    invoke<Record<string, unknown>>("board_file", { board, folder, saved }),
-
-  /**
-   * Board Setup: writes `fields` into the board file `boards/<id>.json` of
-   * the project in `folder`, keeping the file's other fields (null removes
-   * one); `newBoard` starts an empty file and refuses an existing one.
-   * Logix Engine reads the new file first: when it finds problems, the file
-   * is left as it was (`refused`) and `problems` says what they are, each
-   * led by its resource's name where it's in one. `folder` is the project's,
-   * or an unsaved project's scratch folder (`stageBoards`).
-   */
-  saveBoardFile: (
-    folder: string,
-    id: string,
-    fields: Record<string, unknown>,
-    newBoard: boolean,
-  ): Promise<BoardSave> =>
-    invoke<BoardSave>("save_board_file", {
-      folder,
-      id,
-      fields,
-      newBoard,
-    }),
-
-  /**
-   * Board Setup in a project not saved yet: a scratch folder holding a copy
-   * of `source`'s boards folder (the example it came from; null for none),
-   * where Board Setup saves its board files until the project is saved
-   * (`saveProjectAsDialog`'s `boardsDir` copies them in). One at a time:
-   * each call starts it afresh. Returns its path.
-   */
-  stageBoards: (source: string | null): Promise<string> =>
-    invoke<string>("stage_boards", { source }),
-
   /** Stops the running build, upload, test or simulation. */
   cancelTask: (): Promise<boolean> => invoke<boolean>("cancel_task"),
 
   /** The project's debug.toml (its text in memory, or null for none), as far as the net picker needs it. */
-  debugConfig: (text: string | null): Promise<DebugConfig> =>
-    invoke<DebugConfig>("debug_config", { text }),
+  debugConfig: (text: string | null): Promise<DebugConfig> => invoke<DebugConfig>("debug_config", { text }),
 
   /** The project's debug.toml with the net picker's choice written in, keeping the rest of it (a new file from null). */
-  updateDebugConfig: (
-    text: string | null,
-    clock: string,
-    watch: string[],
-    drive: string[],
-  ): Promise<string> =>
+  updateDebugConfig: (text: string | null, clock: string, watch: string[], drive: string[]): Promise<string> =>
     invoke<string>("update_debug_config", { text, clock, watch, drive }),
 
   /** The project's debug.toml with the Debugger window's layout written in (row order, read rate, chart span), or null when nothing changes. */
-  updateDebugLayout: (
-    text: string,
-    layout: DebugLayout,
-  ): Promise<string | null> =>
+  updateDebugLayout: (text: string, layout: DebugLayout): Promise<string | null> =>
     invoke<string | null>("update_debug_layout", { text, layout }),
 
   /** The design's nets, for the net picker (Logix Engine's list_nets), from the current files. */
@@ -1361,33 +1207,21 @@ export const backend = {
     board: string,
     variant: Variant,
   ): Promise<DebugNet[]> =>
-    invoke<DebugNet[]>("list_debug_nets", {
-      key,
-      sourceDir,
-      projectDir,
-      files,
-      board,
-      variant,
-    }),
+    invoke<DebugNet[]>("list_debug_nets", { key, sourceDir, projectDir, files, board, variant }),
 
   /** Ends the debug session (Stop) and closes its window. True if one was open. */
   stopDebug: (): Promise<boolean> => invoke<boolean>("stop_debug"),
 
   /** The Debugger window was closed, which ended its session. */
-  onDebugEnded: (handler: () => void): Promise<UnlistenFn> =>
-    listen("debug-ended", () => handler()),
+  onDebugEnded: (handler: () => void): Promise<UnlistenFn> => listen("debug-ended", () => handler()),
 
   /** The Debugger window's "Choose nets…": the project's key. */
   onDebugChooseNets: (handler: (key: string) => void): Promise<UnlistenFn> =>
     listen<string>("debug-choose-nets", (e) => handler(e.payload)),
 
   /** The Debugger window's layout changed (rows dragged, read rate, chart span), for debug.toml. */
-  onDebugLayout: (
-    handler: (event: { key: string; layout: DebugLayout }) => void,
-  ): Promise<UnlistenFn> =>
-    listen<{ key: string; layout: DebugLayout }>("debug-layout", (e) =>
-      handler(e.payload),
-    ),
+  onDebugLayout: (handler: (event: { key: string; layout: DebugLayout }) => void): Promise<UnlistenFn> =>
+    listen<{ key: string; layout: DebugLayout }>("debug-layout", (e) => handler(e.payload)),
 
   /** File > Open Recent: the folder of the project to open. */
   onOpenRecent: (handler: (dir: string) => void): Promise<UnlistenFn> =>

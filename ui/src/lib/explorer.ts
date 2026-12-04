@@ -345,7 +345,7 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
     case "board": {
       const b = m.boards.get(ref.id);
       if (!b) return null;
-      if (b.custom) base.kindLabel = "Customized board";
+      if (b.custom) base.kindLabel = "Custom board";
       const same = b.fpga ? (m.boardsOfFpga.get(b.fpga.id) ?? []).filter((x) => x.id !== b.id) : [];
       return {
         ...base,

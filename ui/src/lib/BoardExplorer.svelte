@@ -33,7 +33,6 @@
     selected,
     onPickBoard,
     onOpenExample,
-    onBoardSetup,
     onClose,
   }: {
     /** The boards offered (the catalog's and the project's). */
@@ -47,8 +46,6 @@
     onPickBoard: (id: string) => void;
     /** Open Example. */
     onOpenExample: (example: Example) => void;
-    /** Project > Board Setup… for the toolbar's board; absent where there's none. */
-    onBoardSetup?: () => void;
     onClose: () => void;
   } = $props();
 
@@ -222,13 +219,7 @@
             </tbody>
           </table>
           {#each details.sections as s (s.title)}
-            <h4 class="section">
-              {s.title}{#if s.kind === "resources" && onBoardSetup && currentBoard && currentBoard.id === selected}<button
-                  class="link setup"
-                  title="Add, change or hide this board's resources, for this project"
-                  onclick={onBoardSetup}>Board Setup…</button
-                >{/if}
-            </h4>
+            <h4 class="section">{s.title}</h4>
             {#if s.kind === "lines"}
               <ul class="lines">
                 {#each s.lines as line, i (i)}<li>{line}</li>{/each}
@@ -457,11 +448,6 @@
     color: var(--muted);
     font-size: 12px;
     white-space: nowrap;
-  }
-  .section .setup {
-    margin-left: 10px;
-    font-size: 12px;
-    font-weight: normal;
   }
   /* A board that isn't a supported board as it is: the board picker's
      "(custom)". */
