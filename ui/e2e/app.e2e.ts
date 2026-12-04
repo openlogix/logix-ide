@@ -1737,6 +1737,20 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await ok.click();
   await expect(row("uart").locator(".origin")).toHaveText("Added");
 
+  // A PMOD: its 12 positions, 5 and 11 GND and 6 and 12 3.3V fixed, the other 8 pins;
+  // no I/O standard on an iCE40 board.
+  await dialog.getByLabel("Add a resource").selectOption("pmod");
+  await expect(dialog.getByRole("heading", { name: /^New PMOD/ })).toBeVisible();
+  const position = (n: number) => dialog.locator(".row", { has: page.locator(`span:text-is("Position ${n}")`) });
+  await expect(dialog.locator(".row", { has: page.locator('span:text-matches("^Position [0-9]+$")') })).toHaveCount(12);
+  for (const [n, power] of [[5, "GND"], [6, "3.3V"], [11, "GND"], [12, "3.3V"]] as const) {
+    await expect(position(n).locator(".fixed")).toHaveText(power);
+    await expect(position(n).locator("input")).toHaveCount(0);
+  }
+  await expect(position(7).locator("input")).toHaveCount(1);
+  await expect(dialog.locator(".row", { hasText: "I/O standard" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).first().click();
+
   // A header: a table of positions, each wired to a pin, power, a net, nothing or unknown.
   await dialog.getByLabel("Add a resource").selectOption("header");
   await expect(dialog.getByRole("heading", { name: "New Header" })).toBeVisible();

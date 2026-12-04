@@ -18,6 +18,7 @@
     FILE_ONLY_TYPES,
     FORM_TYPES,
     IO_STANDARDS,
+    PMOD_LAYOUT,
     POSITION_KINDS,
     connectors,
     formOf,
@@ -52,6 +53,7 @@
     takenIds,
     fpgaId,
     partNumber,
+    family = "",
     fileProblems = [],
     onSave,
     onSaveAsNew,
@@ -69,6 +71,12 @@
     fpgaId: string | null;
     /** The FPGA's part number, for the "Not a pin of" hint. */
     partNumber: string | null;
+    /**
+     * The FPGA's family, e.g. "ice40" ("" if unknown). iCE40 pin files have
+     * no I/O standards (Logix Engine's tool API), so its boards get no
+     * I/O standard field, unless the resource already has one, to clear.
+     */
+    family?: string;
     /**
      * The problems Logix Engine found in the board's file as it is on disk,
      * which keep the project from using its boards (empty: none).
@@ -93,7 +101,8 @@
 
   const fileName = $derived(`boards/${s.boardId}.json`);
   const names = $derived(Object.keys(s.working));
-  const conns = $derived(connectors(s.working));
+  /** Connectors to copy a pin from: the board's others, not the one being edited. */
+  const conns = $derived(connectors(s.working).filter((c) => c.name !== editing?.oldName));
   const users = $derived(pinUsers(s.working));
   const changed = $derived(JSON.stringify(s.working) !== JSON.stringify(initial.working));
   const differsFromBase = $derived(
@@ -293,15 +302,15 @@
               />
               {#if conns.length}
                 <select
-                  aria-label={`${label}: a connector position`}
-                  title="Pick a connector position instead of the FPGA pin"
+                  aria-label={`${label}: copy from a connector`}
+                  title="Fills in the FPGA pin wired to a position of one of the board's connectors"
                   value=""
                   onchange={(e) => {
                     if (e.currentTarget.value) set(e.currentTarget.value);
                     e.currentTarget.value = "";
                   }}
                 >
-                  <option value="">On a connector…</option>
+                  <option value="">Copy from a connector…</option>
                   {#each conns as c (c.name)}
                     <optgroup label={c.name}>
                       {#each c.pins as cp (cp.position)}
@@ -327,25 +336,47 @@
             pf.required ? pf.label : `${pf.label} (optional)`,
           )}
         {/each}
-        {#if hasPinList(f.type)}
+        {#if (hasPinList(f.type) || pinFields(f.type).length) && conns.length}
+          <p class="note">
+            Type each FPGA pin, or use <strong>Copy from a connector…</strong> to fill it in from a position of
+            one of the board's connectors, where the pin is wired.
+          </p>
+        {/if}
+        {#if f.type === "pmod"}
+          <p class="note">
+            A PMOD has 12 positions in two rows: 1 to 6 on top, 7 to 12 below. Positions 5 and 11 are GND and 6
+            and 12 are 3.3V, so give the FPGA pin of the other 8.
+          </p>
+          {#each PMOD_LAYOUT as pos (pos.position)}
+            {#if pos.power}
+              <div class="row">
+                <span>Position {pos.position}</span><span class="fixed">{pos.power}</span>
+              </div>
+            {:else}
+              {@render pinInput(
+                () => f.pins[pos.index],
+                (v) => (f.pins[pos.index] = v),
+                `Position ${pos.position}`,
+              )}
+            {/if}
+          {/each}
+        {:else if hasPinList(f.type)}
           {#each f.pins as _, i (i)}
             {@render pinInput(
               () => f.pins[i],
               (v) => (f.pins[i] = v),
-              f.type === "pmod" ? `Position ${["1", "2", "3", "4", "7", "8", "9", "10"][i]}` : `Pin ${i + 1}`,
+              `Pin ${i + 1}`,
             )}
           {/each}
-          {#if f.type !== "pmod"}
-            <div class="row">
-              <span></span>
-              <span>
-                <button class="small" onclick={() => f.pins.push("")}>Add a Pin</button>
-                {#if f.pins.length > 1}
-                  <button class="small" onclick={() => f.pins.pop()}>Remove the Last Pin</button>
-                {/if}
-              </span>
-            </div>
-          {/if}
+          <div class="row">
+            <span></span>
+            <span>
+              <button class="small" onclick={() => f.pins.push("")}>Add a Pin</button>
+              {#if f.pins.length > 1}
+                <button class="small" onclick={() => f.pins.pop()}>Remove the Last Pin</button>
+              {/if}
+            </span>
+          </div>
         {/if}
         {#if f.type === "header"}
           <div class="row">
@@ -418,12 +449,17 @@
             </select></label
           >
         {/if}
-        <label class="row"
-          ><span>I/O standard</span><select bind:value={editing.form.ioStandard}>
-            <option value="">Not given</option>
-            {#each IO_STANDARDS as io (io)}<option value={io}>{io}</option>{/each}
-          </select></label
-        >
+        {#if family !== "ice40" || editing.form.ioStandard}
+          <label class="row"
+            ><span>I/O standard</span><select bind:value={editing.form.ioStandard}>
+              <option value="">Not given</option>
+              {#each IO_STANDARDS as io (io)}<option value={io}>{io}</option>{/each}
+            </select></label
+          >
+          {#if family === "ice40"}
+            <p class="note warn">iCE40 boards have no I/O standards: choose Not given.</p>
+          {/if}
+        {/if}
         <label class="row"><span>Notes</span><input bind:value={editing.form.userNotes} /></label>
         {#if problem}<p class="problem" role="status">{problem}</p>{/if}
       </div>
@@ -690,6 +726,19 @@
   }
   .form .row .hint {
     grid-column: 2;
+  }
+  .note {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 8px 0 4px;
+  }
+  .note.warn {
+    color: #b26a00;
+    margin-left: 160px;
+  }
+  /* A PMOD's GND and 3.3V positions: fixed, nothing to give. */
+  .fixed {
+    color: var(--muted);
   }
   .pin {
     display: flex;

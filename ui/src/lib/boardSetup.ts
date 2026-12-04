@@ -297,6 +297,19 @@ export interface Connector {
 /** A PMOD's positions for its 8 pins: 1 to 4, then 7 to 10 (5 and 11 are GND, 6 and 12 are 3.3V). */
 export const PMOD_POSITIONS = ["1", "2", "3", "4", "7", "8", "9", "10"];
 
+/**
+ * A PMOD's 12 positions, in order, for Board Setup's form: each signal
+ * position with its index in `pins`, each power position with its supply.
+ */
+export const PMOD_LAYOUT: { position: string; index: number; power?: string }[] = [
+  ...PMOD_POSITIONS.slice(0, 4).map((position, index) => ({ position, index })),
+  { position: "5", index: -1, power: "GND" },
+  { position: "6", index: -1, power: "3.3V" },
+  ...PMOD_POSITIONS.slice(4).map((position, i) => ({ position, index: i + 4 })),
+  { position: "11", index: -1, power: "GND" },
+  { position: "12", index: -1, power: "3.3V" },
+];
+
 /** The board's connectors (PMODs and headers) and their positions wired to FPGA pins. */
 export function connectors(resources: Record<string, Res | null>): Connector[] {
   const out: Connector[] = [];

@@ -12,6 +12,7 @@ import {
   newForm,
   nextPositionId,
   originOf,
+  PMOD_LAYOUT,
   pinUsers,
   put,
   remove,
@@ -307,5 +308,13 @@ describe("stateFromFile", () => {
     expect(stateFromFile("x", "{ bad", [base])).toMatch(/isn't valid JSON/);
     expect(stateFromFile("x", "[]", [base])).toMatch(/isn't a JSON object/);
     expect(stateFromFile("x", JSON.stringify({ base: "nope" }), [base])).toMatch(/built on nope, which isn't a supported board/);
+  });
+});
+
+describe("PMOD_LAYOUT", () => {
+  it("draws the 12 positions, the 8 pins in order and 5, 6, 11, 12 as power", () => {
+    expect(PMOD_LAYOUT.map((p) => p.position)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
+    expect(PMOD_LAYOUT.filter((p) => !p.power).map((p) => p.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(PMOD_LAYOUT.filter((p) => p.power).map((p) => `${p.position} ${p.power}`)).toEqual(["5 GND", "6 3.3V", "11 GND", "12 3.3V"]);
   });
 });

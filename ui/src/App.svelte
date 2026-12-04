@@ -1171,6 +1171,8 @@
     initial: SetupState;
     boardName: string;
     fpga: Board["fpga"];
+    /** The FPGA's family, e.g. "ice40" ("" if unknown). */
+    family: string;
     baseName: string | null;
     problems: string[];
   } | null>(null);
@@ -1253,7 +1255,11 @@
           : problem.diagnostics
               .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
               .map((d) => (d.line !== null ? `Line ${d.line}: ${d.message}` : d.message));
-    boardSetup = { initial, boardName, fpga, baseName: base?.description ?? null, problems };
+    const family =
+      boards.find((b) => b.id === id)?.family ||
+      catalogBoards.find((b) => fpga && b.fpga?.id === fpga.id)?.family ||
+      "";
+    boardSetup = { initial, boardName, fpga, family, baseName: base?.description ?? null, problems };
   }
   /** Saves Board Setup's board file; rejects with a message for people. */
   async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
@@ -2966,6 +2972,7 @@
     takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
     fpgaId={boardSetup.fpga?.id ?? null}
     partNumber={boardSetup.fpga?.partNumber ?? null}
+    family={boardSetup.family}
     onSave={(s) => saveBoardSetup(s, s.boardId, null)}
     onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
     onClose={() => (boardSetup = null)}
