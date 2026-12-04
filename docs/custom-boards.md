@@ -46,7 +46,9 @@ Explorer's resources. Save the project first: the changes go in its
   specification: positions 6 to 1 on top, with pin 1 at the top right, and
   12 to 7 below. Positions 5 and 11 are GND and 6 and 12 are 3.3V, so you
   give the FPGA pin of the other 8. **Same pins as a connector…** fills all 8
-  from one of the board's PMOD connectors.
+  from one of the board's PMOD connectors. A position with a problem, such
+  as a pin that isn't the FPGA's or a pin at two positions, is marked in
+  red, with what's wrong right under the drawing.
 - iCE40 boards have no I/O standards, so their resources don't ask for one.
 - **Edit** changes a resource, **Hide** hides one of the supported board's
   resources (designs then can't use it), and **Undo** puts it back as the

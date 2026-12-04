@@ -19,15 +19,18 @@
     FORM_TYPES,
     IO_STANDARDS,
     PMOD_DRAWING,
+    PMOD_POSITIONS,
     pmodPinsFrom,
     pmodRepeated,
     POSITION_KINDS,
     connectors,
     formOf,
     formProblem,
+    pmodPinProblems,
     gridKept,
     hasActive,
     hasPinList,
+    listed,
     hide,
     jsonEqual,
     kindHasValue,
@@ -189,6 +192,8 @@
 
   const taken = $derived(editing ? names.filter((n) => n !== editing!.oldName) : names);
   const problem = $derived(editing ? formProblem(editing.form, taken) : null);
+  /** A PMOD's pin problems, shown under its drawing, not again at the bottom. */
+  const pmodProblems = $derived(editing?.form.type === "pmod" ? pmodPinProblems(editing.form.pins) : []);
 
   function applyEdit() {
     if (!editing || problem) return;
@@ -355,7 +360,7 @@
               {/if}
             </span>
             {#if notAPin(get())}
-              <span class="hint warn">Not a pin of {partNumber ?? "the FPGA"}</span>
+              <span class="hint bad">Not a pin of {partNumber ?? "the FPGA"}</span>
             {:else if alsoUsedBy(get()).length}
               <span class="hint">Also used by {alsoUsedBy(get()).join(", ")}</span>
             {/if}
@@ -376,9 +381,7 @@
           </p>
         {/if}
         {#if f.type === "pmod"}
-          {@const pmodWarnings = PMOD_DRAWING.flat()
-            .filter((pos) => !pos.power && notAPin(f.pins[pos.index] ?? ""))
-            .map((pos) => pos.position)}
+          {@const notPins = PMOD_POSITIONS.filter((_, i) => notAPin(f.pins[i] ?? ""))}
           <p class="note">
             Give the FPGA pin wired to each of the PMOD's 8 signal positions. It's drawn as you see it facing the
             connector, as in Digilent's PMOD specification: pin 1 at the top right (often a square pad), 7 below it;
@@ -395,8 +398,7 @@
                   {:else}
                     <input
                       aria-label={`Position ${pos.position}`}
-                      class:warn={notAPin(f.pins[pos.index] ?? "")}
-                      class:repeated={repeated.includes(pos.position)}
+                      class:bad={notAPin(f.pins[pos.index] ?? "") || repeated.includes(pos.position)}
                       title={repeated.includes(pos.position)
                         ? `Pin ${(f.pins[pos.index] ?? "").trim()} is at another position too`
                         : notAPin(f.pins[pos.index] ?? "")
@@ -415,13 +417,19 @@
               {/each}
             {/each}
           </div>
-          {#if pmodWarnings.length}
-            <p class="note warn">
-              Not {pmodWarnings.length === 1 ? "a pin" : "pins"} of {partNumber ?? "the FPGA"}: position{pmodWarnings.length === 1
-                ? ""
-                : "s"}
-              {pmodWarnings.join(", ")}.
-            </p>
+          {#if notPins.length || pmodProblems.length}
+            <div class="pin-problems" role="status">
+              {#if notPins.length}
+                <p>
+                  Not {notPins.length === 1 ? "a pin" : "pins"} of {partNumber ?? "the FPGA"}: position{notPins.length ===
+                  1
+                    ? ""
+                    : "s"}
+                  {listed(notPins)}.
+                </p>
+              {/if}
+              {#each pmodProblems as text (text)}<p>{text}</p>{/each}
+            </div>
           {/if}
           {#if conns.length}
             <div class="row">
@@ -501,7 +509,7 @@
                 >
               </span>
               {#if row.kind === "pin" && notAPin(row.value)}
-                <span class="hint warn">Not a pin of {partNumber ?? "the FPGA"}</span>
+                <span class="hint bad">Not a pin of {partNumber ?? "the FPGA"}</span>
               {:else if row.kind === "pin" && alsoUsedBy(row.value).length}
                 <span class="hint">Also used by {alsoUsedBy(row.value).join(", ")}</span>
               {/if}
@@ -542,11 +550,11 @@
             </select></label
           >
           {#if family === "ice40"}
-            <p class="note warn">iCE40 boards have no I/O standards: choose Not given.</p>
+            <p class="note bad">iCE40 boards have no I/O standards: choose Not given.</p>
           {/if}
         {/if}
         <label class="row"><span>Notes</span><input bind:value={editing.form.userNotes} /></label>
-        {#if problem}<p class="problem" role="status">{problem}</p>{/if}
+        {#if problem && !pmodProblems.includes(problem)}<p class="problem" role="status">{problem}</p>{/if}
       </div>
       <footer>
         <span class="spacer"></span>
@@ -594,7 +602,7 @@
         {/if}
         <table class="resources">
           <thead
-            ><tr><th>Port</th><th>Type</th><th>Pins</th><th>Where</th><th>Change</th><th class="actions"></th></tr></thead
+            ><tr><th>Resource</th><th>Type</th><th>Pins</th><th>Where</th><th>Change</th><th class="actions"></th></tr></thead
           >
           <tbody>
             {#each names as name (name)}
@@ -752,12 +760,8 @@
   .row-problems td {
     box-shadow: inset 3px 0 #c62828;
   }
-  tr.has-problem code,
   .row-problems td {
     color: #c62828;
-  }
-  tr.has-problem code {
-    font-weight: 600;
   }
   .row-problems td {
     padding-top: 0;
@@ -802,8 +806,10 @@
     color: var(--muted);
     font-size: 12px;
   }
-  .hint.warn {
-    color: #b26a00;
+  /* Every problem in the dialog is red, the same red, with no other mark. */
+  .hint.bad,
+  .note.bad {
+    color: #c62828;
   }
   .muted {
     color: var(--muted);
@@ -881,20 +887,29 @@
   .pmod-cell.first input {
     border-radius: 0;
   }
-  .pmod-cell input.repeated {
+  .pmod-cell input.bad {
     border-color: #c62828;
     box-shadow: 0 0 0 1px #c62828;
   }
-  .pmod-cell input.warn {
-    border-color: #b26a00;
+  /* A bad cell stays red while it has the focus. */
+  .pmod-cell input.bad:focus-visible {
+    outline-color: #c62828;
+  }
+  /* A PMOD's pin problems, right under its drawing. */
+  .pin-problems {
+    color: #c62828;
+    font-size: 12px;
+    margin: 4px 0 4px 160px;
+  }
+  .pin-problems p {
+    margin: 2px 0;
   }
   .note {
     color: var(--muted);
     font-size: 12px;
     margin: 8px 0 4px;
   }
-  .note.warn {
-    color: #b26a00;
+  .note.bad {
     margin-left: 160px;
   }
   /* A PMOD's GND and 3.3V positions: fixed, nothing to give. */

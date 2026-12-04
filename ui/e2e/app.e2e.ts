@@ -1734,9 +1734,9 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(rx.locator("input")).toHaveAttribute("list", "fpga-pins");
   await expect(dialog.locator("datalist#fpga-pins option")).toHaveCount(39);
   await rx.locator("input").fill("99");
-  await expect(rx.locator(".hint.warn")).toHaveText("Not a pin of ICE40UP5K-SG48");
+  await expect(rx.locator(".hint.bad")).toHaveText("Not a pin of ICE40UP5K-SG48");
   await rx.locator("input").fill("42");
-  await expect(rx.locator(".hint.warn")).toHaveCount(0);
+  await expect(rx.locator(".hint.bad")).toHaveCount(0);
   await ok.click();
   await expect(row("uart").locator(".origin")).toHaveText("Added");
 
@@ -1755,16 +1755,23 @@ test("Board Setup customizes the project's board, saving its changes in the boar
   await expect(dialog.locator(".pmod input")).toHaveCount(8);
   // A pin that isn't the FPGA's is marked in its cell and named under the drawing.
   await dialog.getByLabel("Position 7", { exact: true }).fill("99");
-  await expect(dialog.getByLabel("Position 7", { exact: true })).toHaveClass(/warn/);
-  await expect(dialog.locator(".note.warn")).toHaveText("Not a pin of ICE40UP5K-SG48: position 7.");
+  await expect(dialog.getByLabel("Position 7", { exact: true })).toHaveClass(/bad/);
+  await expect(dialog.locator(".pin-problems p")).toHaveText([
+    "Not a pin of ICE40UP5K-SG48: position 7.",
+    "Give the FPGA pin of each of the PMOD's 8 positions.",
+  ]);
   // A pin at two positions marks both cells and names them.
   await dialog.getByLabel("Position 7", { exact: true }).fill("");
   await dialog.getByLabel("Position 1", { exact: true }).fill("6");
   await dialog.getByLabel("Position 2", { exact: true }).fill("6");
-  await expect(dialog.locator(".pmod input.repeated")).toHaveCount(2);
-  await expect(dialog.getByText("A pin can be in this PMOD only once: pin 6 at positions 1 and 2.")).toBeVisible();
+  await expect(dialog.locator(".pmod input.bad")).toHaveCount(2);
+  // Under the drawing, not again at the bottom of the form.
+  await expect(dialog.locator(".pin-problems p").first()).toHaveText(
+    "Pin 6 is at positions 1 and 2: a pin can be at only one position.",
+  );
+  await expect(dialog.locator(".problem")).toHaveCount(0);
   await dialog.getByLabel("Position 2", { exact: true }).fill("9");
-  await expect(dialog.locator(".pmod input.repeated")).toHaveCount(0);
+  await expect(dialog.locator(".pmod input.bad")).toHaveCount(0);
   await expect(dialog.locator(".row", { hasText: "I/O standard" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).first().click();
 

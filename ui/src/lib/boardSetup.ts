@@ -331,8 +331,31 @@ export function pmodRepeated(pins: string[]): string[] {
   return PMOD_POSITIONS.filter((_, i) => t[i] && t.indexOf(t[i]) !== t.lastIndexOf(t[i]));
 }
 
+/**
+ * What's wrong with a PMOD's 8 pins, one sentence each (none when nothing
+ * is): each repeated pin with its positions, a malformed pin, and empty
+ * positions. Board Setup shows them all under the PMOD's drawing.
+ */
+export function pmodPinProblems(pins: string[]): string[] {
+  const t = PMOD_POSITIONS.map((_, i) => (pins[i] ?? "").trim());
+  const repeated = [...new Set(t.filter((p) => p && t.indexOf(p) !== t.lastIndexOf(p)))];
+  const out = repeated.map(
+    (pin) =>
+      `Pin ${pin} is at positions ${listed(PMOD_POSITIONS.filter((_, i) => t[i] === pin))}: a pin can be at only one position.`,
+  );
+  const bad = t.find((p) => p && !PIN.test(p));
+  if (bad) out.push(`"${bad}" isn't a pin name (no spaces, quotes or ;).`);
+  if (t.some((p) => !p)) out.push("Give the FPGA pin of each of the PMOD's 8 positions.");
+  return out;
+}
+
+/** "twice", "3 times". */
+function times(n: number): string {
+  return n === 2 ? "twice" : `${n} times`;
+}
+
 /** "a", "a and b", "a, b and c". */
-function listed(items: string[]): string {
+export function listed(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
@@ -578,6 +601,10 @@ const POWER = /^(GND|VIN|[0-9]+(\.[0-9]+)?V)$/;
 export function formProblem(f: ResourceForm, taken: string[]): string | null {
   if (!NAME.test(f.name)) return "The name must be a Verilog identifier: letters, digits and _, not starting with a digit.";
   if (taken.includes(f.name)) return `The board already has a resource named ${f.name}.`;
+  if (f.type === "pmod") {
+    const pins = pmodPinProblems(f.pins);
+    if (pins.length) return pins[0];
+  }
   // Logix Engine refuses a pin twice in one resource (two resources may share one).
   const used = [
     ...pinFields(f.type).map((pf) => (f.pin[pf.key] ?? "").trim()),
@@ -585,14 +612,10 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
     ...(f.type === "header" ? f.positions.filter((row) => row.kind === "pin").map((row) => row.value.trim()) : []),
   ].filter(Boolean);
   const twice = [...new Set(used.filter((p) => used.indexOf(p) !== used.lastIndexOf(p)))];
-  if (f.type === "pmod" && twice.length) {
-    const where = twice.map((pin) => {
-      const at = PMOD_POSITIONS.filter((_, i) => (f.pins[i] ?? "").trim() === pin);
-      return `pin ${pin} at positions ${listed(at)}`;
-    });
-    return `A pin can be in this PMOD only once: ${where.join("; ")}.`;
+  if (twice.length === 1) {
+    const n = used.filter((p) => p === twice[0]).length;
+    return `Pin ${twice[0]} is in this resource ${times(n)}: give each of its pins once.`;
   }
-  if (twice.length === 1) return `Pin ${twice[0]} is in this resource twice: give each of its pins once.`;
   if (twice.length) return `Pins ${listed(twice)} are each in this resource more than once: give each of its pins once.`;
   for (const pf of pinFields(f.type)) {
     const v = (f.pin[pf.key] ?? "").trim();

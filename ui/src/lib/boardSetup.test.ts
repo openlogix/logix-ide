@@ -15,6 +15,7 @@ import {
   PMOD_DRAWING,
   PMOD_LAYOUT,
   pmodPinsFrom,
+  pmodPinProblems,
   pmodRepeated,
   resourceAt,
   pinUsers,
@@ -204,17 +205,28 @@ describe("the resource form", () => {
     // The file Board Setup once wrote and the engine then refused.
     const p = newForm("pmod", []);
     p.pins = ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"];
-    expect(formProblem(p, [])).toBe("A pin can be in this PMOD only once: pin dd at positions 3, 4, 7, 8, 9 and 10.");
+    expect(formProblem(p, [])).toBe("Pin dd is at positions 3, 4, 7, 8, 9 and 10: a pin can be at only one position.");
     p.pins = ["9", "6", "6", "10", "9", "10", "20", "26"];
-    expect(formProblem(p, [])).toBe(
-      "A pin can be in this PMOD only once: pin 9 at positions 1 and 7; pin 6 at positions 2 and 3; pin 10 at positions 4 and 8.",
-    );
+    expect(pmodPinProblems(p.pins)).toEqual([
+      "Pin 9 is at positions 1 and 7: a pin can be at only one position.",
+      "Pin 6 is at positions 2 and 3: a pin can be at only one position.",
+      "Pin 10 is at positions 4 and 8: a pin can be at only one position.",
+    ]);
+    expect(formProblem(p, [])).toBe("Pin 9 is at positions 1 and 7: a pin can be at only one position.");
+    // Repeats count even while the PMOD is partly filled in.
+    expect(pmodPinProblems(["6", "6", "", "", "", "", "", ""])).toEqual([
+      "Pin 6 is at positions 1 and 2: a pin can be at only one position.",
+      "Give the FPGA pin of each of the PMOD's 8 positions.",
+    ]);
     expect(pmodRepeated(p.pins)).toEqual(["1", "2", "3", "4", "7", "8"]);
     p.pins = ["1", "2", "3", "4", "5", "6", "7", "8"];
     expect(formProblem(p, [])).toBeNull();
     const u = newForm("uart", []);
     u.pin = { tx: "46", rx: "46" };
     expect(formProblem(u, [])).toMatch(/Pin 46 is in this resource twice/);
+    const three = newForm("leds", []);
+    three.pins = ["5", "5", "5"];
+    expect(formProblem(three, [])).toMatch(/Pin 5 is in this resource 3 times/);
     const l = newForm("leds", []);
     l.pins = ["1", "1", "2", "2"];
     expect(formProblem(l, [])).toMatch(/Pins 1 and 2 are each in this resource more than once/);
