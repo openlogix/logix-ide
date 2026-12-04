@@ -137,6 +137,9 @@ function fakeProjectBoards(
   }
 }
 
+/** The fake engine's one resource check beyond types: iCE40 boards have no I/O standards. */
+const IO_STANDARD_PROBLEM = "`io_standard` isn't used by iCE40 FPGAs.";
+
 function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
   let current = "";
   const fail = (message: string): never => {
@@ -178,6 +181,7 @@ function fakeBoards(boards: Record<string, unknown>): Real.Board[] {
           origins[name] = "changed";
         } else {
           if (!r.type) fail(`Resource ${JSON.stringify(name)} is new, so it needs its \`type\`.`);
+          if (r.io_standard !== undefined) fail(IO_STANDARD_PROBLEM);
           resources[name] = { ...r, type_label: String(r.type), pins_text: fakePinsText(r), notes_text: "" };
           origins[name] = "added";
         }
@@ -1482,6 +1486,7 @@ export const backend: typeof Real.backend = {
     return fakeCompare(find(from), find(to));
   },
   // As project.rs's save_board_file, enough for the UI's tests.
+  readBoardFile: async (folder, id) => fake.customBoardsOnDisk[folder]?.[id] ?? null,
   saveBoardFile: async (folder, id, from, fields, newBoard) => {
     const files = (fake.customBoardsOnDisk[folder] ??= {});
     if (newBoard && files[id] !== undefined) throw `boards/${id}.json already exists.`;
@@ -1492,13 +1497,18 @@ export const backend: typeof Real.backend = {
     }
     const keys = Object.keys(start).filter((k) => k !== "$schema");
     const empty = start.base !== undefined && keys.every((k) => k === "base" || (k === "resources" && Object.keys(start.resources).length === 0));
+    // Logix Engine reads the new file first: a file it finds problems in isn't written.
+    const bad = Object.entries((start.resources ?? {}) as Record<string, Record<string, unknown> | null>)
+      .filter(([, r]) => r !== null && r.io_standard !== undefined)
+      .map(([name]) => `${name}: ${IO_STANDARD_PROBLEM}`);
+    if (bad.length) return { result: "refused", problems: bad };
     fake.boardFileSaves.push({ id, fields, newBoard });
     if (empty) {
       delete files[id];
-      return "deleted";
+      return { result: "deleted", problems: [] };
     }
     files[id] = JSON.stringify(start, null, 2);
-    return "written";
+    return { result: "written", problems: [] };
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {

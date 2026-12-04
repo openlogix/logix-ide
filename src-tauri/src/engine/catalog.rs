@@ -248,6 +248,26 @@ impl BoardsProblem {
         }
     }
 
+    /// The problems in one board file, `file_name` (such as
+    /// `my-board.json`), leaving out the other files'. None when the engine
+    /// points at no file, since the problem may then be anywhere.
+    pub fn in_file(&self, file_name: &str) -> Option<Vec<crate::outcome::Diagnostic>> {
+        if self.diagnostics.is_empty() {
+            return None;
+        }
+        Some(
+            self.diagnostics
+                .iter()
+                .filter(|d| {
+                    d.file
+                        .as_deref()
+                        .is_some_and(|f| f.rsplit(['/', '\\']).next() == Some(file_name))
+                })
+                .cloned()
+                .collect(),
+        )
+    }
+
     /// The problems as console lines, in red: one per problem, at line and
     /// column (`/Users/you/blinky/custom-boards.json:4:3: error: Trailing
     /// comma.`), like build errors, so the user can find them in their own
@@ -607,6 +627,31 @@ mod tests {
             diagnostics: Vec::new(),
         };
         assert_eq!(no_place.console_lines(), ["\x1b[31mCan't read it.\x1b[0m"]);
+    }
+
+    #[test]
+    fn the_problems_in_one_board_file() {
+        let error = json!({
+            "message": "The custom boards folder has problems.",
+            "diagnostics": [
+                {"file": "boards/mine.json", "line": 11, "column": 5,
+                 "severity": "error", "text": "Pin dd is in this resource twice."},
+                {"file": "boards/other.json", "line": 2, "column": 1,
+                 "severity": "error", "text": "Trailing comma."},
+            ]
+        });
+        let p = BoardsProblem::from_error(&error);
+        let mine = p.in_file("mine.json").unwrap();
+        assert_eq!(mine.len(), 1);
+        assert_eq!(mine[0].message, "Pin dd is in this resource twice.");
+        // Another file's problems aren't this one's.
+        assert!(p.in_file("ok.json").unwrap().is_empty());
+        // No place: it may be anywhere.
+        let no_place = BoardsProblem {
+            message: "Can't read it.".into(),
+            diagnostics: Vec::new(),
+        };
+        assert!(no_place.in_file("mine.json").is_none());
     }
 
     #[test]

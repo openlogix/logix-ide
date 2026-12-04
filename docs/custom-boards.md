@@ -43,9 +43,16 @@ Explorer's resources. Save the project first: the changes go in its
 - **Edit** changes a resource, **Hide** hides one of the supported board's
   resources (designs then can't use it), and **Undo** puts it back as the
   supported board has it.
-- Two resources on the same pin are marked: a design can't use both.
+- Two resources on the same pin are marked: a design can't use both. A
+  resource can't use the same pin twice.
 - **Save** keeps the changes, **Undo All Changes** goes back to the
-  supported board.
+  supported board. Logix Engine checks the board before it's saved: if it
+  finds problems, nothing is saved, and Board Setup lists them.
+
+If the board's file has problems, such as after editing it by hand, Board
+Setup still opens and lists them at the top. Edit or remove the resources
+they're in, then save. Problems it can't show as resources, such as text
+that isn't valid JSON, are fixed in a text editor.
 
 On a supported board, Board Setup saves only your changes, in
 **boards/&lt;board ID&gt;.json**, such as **boards/icesugar-1-5.json**: the

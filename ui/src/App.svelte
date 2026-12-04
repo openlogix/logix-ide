@@ -23,6 +23,7 @@
     type MenuId,
     type MenuState,
     type ProjectBoards,
+    type BoardSave,
     type ProjectDoc,
     type Task,
     type SetupEvent,
@@ -61,7 +62,7 @@
   import DevicesDialog from "./lib/DevicesDialog.svelte";
   import BoardExplorer from "./lib/BoardExplorer.svelte";
   import BoardSetup from "./lib/BoardSetup.svelte";
-  import { fieldsToSave, initialState, type SetupState } from "./lib/boardSetup";
+  import { fieldsToSave, initialState, stateFromFile, type SetupState } from "./lib/boardSetup";
   import type { Ref as ExplorerRef } from "./lib/explorer";
   import SystemInfoDialog from "./lib/SystemInfoDialog.svelte";
   import BuildReportDialog from "./lib/BuildReport.svelte";
@@ -1162,51 +1163,112 @@
   function openExplorer() {
     explorer = { initial: currentBoard ? { kind: "board", id: currentBoard } : null };
   }
-  /** Project > Board Setup…, while it's open: the board and its resources then. */
-  let boardSetup = $state<{ initial: SetupState; board: Board; baseName: string | null } | null>(null);
+  /**
+   * Project > Board Setup…, while it's open: the board's resources then, its
+   * name and FPGA, and the problems Logix Engine found in its file.
+   */
+  let boardSetup = $state<{
+    initial: SetupState;
+    boardName: string;
+    fpga: Board["fpga"];
+    baseName: string | null;
+    problems: string[];
+  } | null>(null);
   /**
    * Opens Board Setup for the project's board. It saves in the project's
-   * boards folder, so the project must be saved, and that folder free of
-   * problems (the engine would leave its boards out).
+   * boards folder, so the project must be saved. When Logix Engine found
+   * problems in that folder, it gives none of its boards, so Board Setup
+   * reads the board's file itself and lists the file's problems, to fix
+   * them there.
    */
-  function openBoardSetup() {
+  async function openBoardSetup() {
     // From the Board Explorer too: what follows shows in its place.
     explorer = null;
-    if (!project?.dir) {
+    const dir = project?.dir;
+    if (!project || !dir) {
       status = { text: "Save the project first: Board Setup saves the board in its boards folder.", kind: "info" };
       return;
     }
-    if (boardsProblem) {
-      status = {
-        text: `Fix the problems in the ${BOARDS_FOLDER_NAME} first: they're listed in the output.`,
-        kind: "error",
-      };
+    const id = project.board;
+    if (!id) {
+      status = { text: "Choose the project's board first.", kind: "info" };
       return;
     }
-    const board = boards.find((b) => b.id === project!.board);
-    if (!board) {
-      status = { text: `Board ${project.board} isn't available, so it can't be set up.`, kind: "error" };
-      return;
+    const problem = boardsProblem;
+    let text: string | null = null;
+    if (problem) {
+      try {
+        text = await backend.readBoardFile(dir, id);
+      } catch (e) {
+        status = { text: toUserError(e).message, kind: "error" };
+        return;
+      }
     }
-    const initial = initialState(board, catalogBoards);
-    if (!initial) {
-      status = {
-        text: `${board.description} is built on ${board.base}, which isn't a supported board.`,
-        kind: "error",
-      };
-      return;
+    let initial: SetupState;
+    let boardName: string;
+    let fpga: Board["fpga"];
+    if (text !== null) {
+      const read = stateFromFile(id, text, catalogBoards);
+      if (typeof read === "string") {
+        status = { text: read, kind: "error" };
+        return;
+      }
+      initial = read;
+      const doc = JSON.parse(text) as { name?: unknown; fpga_id?: unknown };
+      boardName = typeof doc.name === "string" ? doc.name : id;
+      const base = catalogBoards.find((b) => b.id === read.base);
+      fpga = base ? base.fpga : (catalogBoards.find((b) => b.fpga?.id === doc.fpga_id)?.fpga ?? null);
+      if (base && typeof doc.name !== "string") boardName = base.description;
+    } else {
+      const board = boards.find((b) => b.id === id);
+      if (!board) {
+        status = {
+          text: problem
+            ? `Fix the problems in the ${BOARDS_FOLDER_NAME} first: they're listed in the output.`
+            : `Board ${id} isn't available, so it can't be set up.`,
+          kind: "error",
+        };
+        return;
+      }
+      const made = initialState(board, catalogBoards);
+      if (!made) {
+        status = {
+          text: `${board.description} is built on ${board.base}, which isn't a supported board.`,
+          kind: "error",
+        };
+        return;
+      }
+      initial = made;
+      boardName = board.description;
+      fpga = board.fpga;
     }
     const base = initial.base ? catalogBoards.find((b) => b.id === initial.base) : null;
-    boardSetup = { initial, board, baseName: base?.description ?? null };
+    // The file's own problems, at their lines in it (it's on disk as it is).
+    const file = `${id}.json`;
+    const problems =
+      text === null || !problem
+        ? []
+        : problem.diagnostics.length === 0
+          ? [problem.message]
+          : problem.diagnostics
+              .filter((d) => d.file !== null && d.file.split(/[/\\]/).pop() === file)
+              .map((d) => (d.line !== null ? `Line ${d.line}: ${d.message}` : d.message));
+    boardSetup = { initial, boardName, fpga, baseName: base?.description ?? null, problems };
   }
   /** Saves Board Setup's board file; rejects with a message for people. */
   async function saveBoardSetup(s: SetupState, id: string, name: string | null) {
     const dir = project?.dir;
     if (!dir) throw new Error("The project isn't saved.");
     const fields = name === null ? fieldsToSave(s) : { ...fieldsToSave(s), name };
-    let result: "written" | "deleted";
+    let result: BoardSave["result"];
     try {
-      result = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null);
+      const saved = await backend.saveBoardFile(dir, id, s.boardId, fields, name !== null);
+      if (saved.result === "refused") {
+        throw new Error(
+          `Logix Engine found problems in the board, so it wasn't saved:\n${saved.problems.map((p) => `• ${p}`).join("\n")}`,
+        );
+      }
+      result = saved.result;
     } catch (e) {
       throw new Error(toUserError(e).message);
     }
@@ -2898,11 +2960,12 @@
 {#if boardSetup}
   <BoardSetup
     initial={boardSetup.initial}
-    boardName={boardSetup.board.description}
+    boardName={boardSetup.boardName}
     baseName={boardSetup.baseName}
+    fileProblems={boardSetup.problems}
     takenIds={[...new Set([...catalogBoards, ...projectBoards].map((b) => b.id))]}
-    fpgaId={boardSetup.board.fpga?.id ?? null}
-    partNumber={boardSetup.board.fpga?.partNumber ?? null}
+    fpgaId={boardSetup.fpga?.id ?? null}
+    partNumber={boardSetup.fpga?.partNumber ?? null}
     onSave={(s) => saveBoardSetup(s, s.boardId, null)}
     onSaveAsNew={(s, id, name) => saveBoardSetup(s, id, name)}
     onClose={() => (boardSetup = null)}

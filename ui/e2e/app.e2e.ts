@@ -1648,6 +1648,51 @@ test("a project's boards folder, edited outside Logix IDE, adds its own boards",
   await expect(page.getByRole("option", { name: "My UPduino", exact: true })).toHaveCount(0);
 });
 
+test("Board Setup opens a board file with problems, and saves only a file Logix Engine accepts", async ({ page }) => {
+  type Fake = { customBoardsOnDisk: Record<string, Record<string, string>> };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  const folder = "/Users/you/Documents/OpenLogix/IDE/mine";
+  // boards/upduino31.json with a resource Logix Engine rejects, so it gives none of the folder's boards.
+  const text = JSON.stringify({
+    base: "upduino31",
+    resources: { pmod9: { type: "pmod", pins: ["2", "3", "4", "5", "6", "9", "10", "11"], io_standard: "LVCMOS33" } },
+  });
+  await page.goto(`/?recents=${folder}`);
+  await page.evaluate(
+    ([dir, t]) => {
+      (window as unknown as { __fake: Fake }).__fake.customBoardsOnDisk[dir] = { upduino31: t };
+    },
+    [folder, text],
+  );
+  await expect(output(page)).toContainText("Ready.");
+  await page.getByRole("button", { name: /mine/ }).click();
+  await expect(output(page)).toContainText("has problems; its boards are left out until they're fixed");
+
+  // It opens anyway, from the file itself, and lists the file's problems.
+  await menu(page, "board-setup");
+  const dialog = page.getByRole("dialog", { name: "Board Setup: UPduino v3.1" });
+  const row = (name: string) => dialog.locator("tbody tr", { has: page.locator(`code:text-is("${name}")`) });
+  await expect(dialog.locator(".file-problems")).toContainText("Logix Engine found problems in boards/upduino31.json");
+  await expect(dialog.locator(".file-problems li")).toHaveText(["Line 1: `io_standard` isn't used by iCE40 FPGAs."]);
+  await expect(row("pmod9").locator(".origin")).toHaveText("Added");
+
+  // A Save that keeps the problem is refused, naming the resource, and the file stays as it was.
+  await row("sys_clk").getByRole("button", { name: "Hide" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog.getByRole("alert").last()).toHaveText(
+    "Logix Engine found problems in the board, so it wasn't saved:\n• pmod9: `io_standard` isn't used by iCE40 FPGAs.",
+  );
+  expect((await fake()).customBoardsOnDisk[folder].upduino31).toBe(text);
+
+  // Without it, the file is saved, and the folder has no problems now.
+  await row("pmod9").getByRole("button", { name: "Remove" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(status(page)).toHaveText("Saved the board's changes in boards/upduino31.json.");
+  await expect(output(page)).toContainText("has no problems now");
+  expect(JSON.parse((await fake()).customBoardsOnDisk[folder].upduino31).resources).toEqual({ sys_clk: null });
+});
+
 test("Board Setup customizes the project's board, saving its changes in the boards folder", async ({ page }) => {
   type Fake = {
     customBoardsOnDisk: Record<string, Record<string, string>>;

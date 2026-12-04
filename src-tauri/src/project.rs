@@ -84,14 +84,11 @@ pub enum BoardFileSaved {
     Deleted,
 }
 
-/// Writes the project's board file `boards/<id>.json` (Board Setup), from
-/// the file of board `from` (`id` when None; Save as New Board starts from
-/// the board being set up) when it exists: `fields` replaces its top-level
-/// fields, a `null` removing one, and every other field it has stays as it
-/// is, in its order. A new file starts with `$schema`. With `new_board`,
-/// the file mustn't exist yet. A board built on another (`base`) whose
-/// file is left with nothing but `$schema`, `base` and no resources says
-/// nothing, so its file is deleted.
+/// Writes the project's board file `boards/<id>.json` (Board Setup): the
+/// text `board_file_text` gives, or, when it says nothing, deletes the file.
+/// Without Logix Engine's check (`commands::save_board_file` has it), so for
+/// tests.
+#[cfg(test)]
 pub fn save_board_file(
     folder: &Path,
     id: &str,
@@ -99,6 +96,40 @@ pub fn save_board_file(
     fields: &serde_json::Map<String, serde_json::Value>,
     new_board: bool,
 ) -> Result<BoardFileSaved> {
+    let text = board_file_text(folder, id, from, fields, new_board)?;
+    write_board_file(folder, id, text.as_deref(), new_board)
+}
+
+/// The text of the project's board file `boards/<id>.json`, or None when
+/// there's none: Board Setup reads it itself when Logix Engine found
+/// problems in the boards folder (it then gives no boards from it).
+pub fn read_board_file(folder: &Path, id: &str) -> Result<Option<String>> {
+    if id.is_empty() || id.contains(['/', '\\', '.']) {
+        bail!("{id} isn't a board ID.");
+    }
+    let path = folder.join(CUSTOM_BOARDS_FOLDER).join(format!("{id}.json"));
+    match std::fs::read_to_string(&path) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("Couldn't read {}", path.display())),
+    }
+}
+
+/// The text of the project's board file `boards/<id>.json` after Board
+/// Setup's changes, from the file of board `from` (`id` when None; Save as
+/// New Board starts from the board being set up) when it exists: `fields`
+/// replaces its top-level fields, a `null` removing one, and every other
+/// field it has stays as it is, in its order. A new file starts with
+/// `$schema`. With `new_board`, the file mustn't exist yet. None when a
+/// board built on another (`base`) is left with nothing but `$schema`,
+/// `base` and no resources: it says nothing, so its file goes.
+pub fn board_file_text(
+    folder: &Path,
+    id: &str,
+    from: Option<&str>,
+    fields: &serde_json::Map<String, serde_json::Value>,
+    new_board: bool,
+) -> Result<Option<String>> {
     use serde_json::Value;
     let valid = |s: &str| {
         !s.is_empty()
@@ -146,17 +177,74 @@ pub fn save_board_file(
             _ => false,
         });
     if says_nothing {
+        return Ok(None);
+    }
+    let mut text = serde_json::to_string_pretty(&Value::Object(doc))?;
+    text.push('\n');
+    Ok(Some(text))
+}
+
+/// Writes `text` as the project's board file `boards/<id>.json`, or with
+/// None deletes it (a new board's is then never written).
+pub fn write_board_file(
+    folder: &Path,
+    id: &str,
+    text: Option<&str>,
+    new_board: bool,
+) -> Result<BoardFileSaved> {
+    let dir = folder.join(CUSTOM_BOARDS_FOLDER);
+    let path = dir.join(format!("{id}.json"));
+    let Some(text) = text else {
         if !new_board && path.exists() {
             std::fs::remove_file(&path)
                 .with_context(|| format!("Couldn't delete {}", path.display()))?;
         }
         return Ok(BoardFileSaved::Deleted);
-    }
+    };
     std::fs::create_dir_all(&dir).with_context(|| format!("Couldn't create {}", dir.display()))?;
-    let mut text = serde_json::to_string_pretty(&Value::Object(doc))?;
-    text.push('\n');
     std::fs::write(&path, text).with_context(|| format!("Couldn't write {}", path.display()))?;
     Ok(BoardFileSaved::Written)
+}
+
+/// The resource line `line` (1-based) of a board file's text is in, as
+/// `board_file_text` writes it (pretty printed, two spaces a level): the
+/// name of the `resources` entry around it. None outside `resources`.
+pub fn resource_at_line(text: &str, line: u32) -> Option<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    let upto = lines.get(..usize::try_from(line).ok()?)?;
+    let key_at = |l: &str, depth: usize| {
+        let rest = l.strip_prefix(&" ".repeat(depth * 2))?.strip_prefix('"')?;
+        Some(rest.split('"').next()?.to_string())
+    };
+    let mut name = None;
+    for l in upto.iter().rev() {
+        if name.is_none() {
+            name = key_at(l, 2);
+        }
+        if let Some(top) = key_at(l, 1) {
+            return if top == "resources" { name } else { None };
+        }
+    }
+    None
+}
+
+/// Prepares `scratch` for Logix Engine to check board file `<id>.json`
+/// before Board Setup writes it: a copy of the project's boards folder (in
+/// `folder`) with `text` in place of that file, so the engine reads it as it
+/// will be, with the project's other boards around it.
+pub fn board_check_folder(folder: &Path, scratch: &Path, id: &str, text: &str) -> Result<()> {
+    if scratch.exists() {
+        std::fs::remove_dir_all(scratch)
+            .with_context(|| format!("Couldn't clear {}", scratch.display()))?;
+    }
+    std::fs::create_dir_all(scratch)
+        .with_context(|| format!("Couldn't create {}", scratch.display()))?;
+    if let Some(dir) = custom_boards_folder(folder) {
+        copy_project_contents(&dir, scratch, &[], CopyMode::All)?;
+    }
+    std::fs::write(scratch.join(format!("{id}.json")), text)
+        .with_context(|| format!("Couldn't write in {}", scratch.display()))?;
+    Ok(())
 }
 
 /// Waveform views (`.view`: what the waveform viewer shows for a testbench,
@@ -1612,6 +1700,66 @@ mod tests {
             std::fs::read_to_string(to.join("boards").join("mine.json")).unwrap(),
             "{}"
         );
+    }
+
+    #[test]
+    fn tells_the_resource_of_a_board_file_line() {
+        use serde_json::json;
+        let fields = json!({"base": "upduino3", "resources": {
+            "led": null,
+            "pmod1": {"type": "pmod", "pins": ["a", "b"], "io_standard": "LVCMOS33"},
+        }});
+        let tmp = tempfile::tempdir().unwrap();
+        let text = board_file_text(tmp.path(), "mine", None, fields.as_object().unwrap(), false)
+            .unwrap()
+            .unwrap();
+        let line_of = |s: &str| text.lines().position(|l| l.contains(s)).unwrap() as u32 + 1;
+        assert_eq!(
+            resource_at_line(&text, line_of("\"b\"")).as_deref(),
+            Some("pmod1")
+        );
+        assert_eq!(
+            resource_at_line(&text, line_of("LVCMOS33")).as_deref(),
+            Some("pmod1")
+        );
+        assert_eq!(
+            resource_at_line(&text, line_of("\"led\"")).as_deref(),
+            Some("led")
+        );
+        assert_eq!(resource_at_line(&text, line_of("upduino3")), None);
+        assert_eq!(resource_at_line(&text, 999), None);
+        assert_eq!(resource_at_line(&text, 0), None);
+    }
+
+    #[test]
+    fn copies_the_boards_folder_to_check_a_board_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (project, scratch) = (tmp.path().join("p"), tmp.path().join("check"));
+        std::fs::create_dir_all(project.join("boards")).unwrap();
+        std::fs::write(project.join("boards/other.json"), "{}").unwrap();
+        std::fs::write(project.join("boards/mine.json"), "old").unwrap();
+        std::fs::create_dir_all(&scratch).unwrap();
+        std::fs::write(scratch.join("stale.json"), "{}").unwrap();
+        board_check_folder(&project, &scratch, "mine", "new").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(scratch.join("mine.json")).unwrap(),
+            "new"
+        );
+        assert_eq!(
+            std::fs::read_to_string(scratch.join("other.json")).unwrap(),
+            "{}"
+        );
+        // The last check's files are gone, and the project's are untouched.
+        assert!(!scratch.join("stale.json").exists());
+        assert_eq!(
+            std::fs::read_to_string(project.join("boards/mine.json")).unwrap(),
+            "old"
+        );
+        // A project without a boards folder yet.
+        let bare = tmp.path().join("bare");
+        std::fs::create_dir_all(&bare).unwrap();
+        board_check_folder(&bare, &scratch, "mine", "new").unwrap();
+        assert!(!scratch.join("other.json").exists());
     }
 
     #[test]

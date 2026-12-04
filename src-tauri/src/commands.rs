@@ -1,7 +1,7 @@
 //! Tauri commands: the backend side of the UI<->backend interface.
 //! Each command here has a typed wrapper in `src/lib/backend.ts`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use anyhow::{anyhow, Context};
@@ -584,25 +584,97 @@ pub fn custom_boards_stamp(folder: Option<String>) -> Option<String> {
     project::custom_boards_stamp(Path::new(&folder?))
 }
 
-/// Writes the project's board file `boards/<id>.json` from Board Setup
-/// (`project::save_board_file`): `fields` sets or, with `null`, removes its
-/// top-level fields; the file starts from board `from`'s when given (Save as
-/// New Board), and `new_board` refuses an existing file.
+/// The text of the project's board file `boards/<id>.json` (None: no
+/// file), for Board Setup when Logix Engine found problems in the boards
+/// folder.
 #[tauri::command]
-pub fn save_board_file(
+pub async fn read_board_file(folder: String, id: String) -> Result<Option<String>, UserError> {
+    Ok(blocking(move || project::read_board_file(Path::new(&folder), &id)).await??)
+}
+
+/// What Board Setup's Save did: `written` or `deleted`, or `refused` with
+/// the problems Logix Engine found in the new file, which was then left as
+/// it was.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardSave {
+    result: &'static str,
+    problems: Vec<String>,
+}
+
+/// Writes the project's board file `boards/<id>.json` from Board Setup
+/// (`project::board_file_text`): `fields` sets or, with `null`, removes its
+/// top-level fields; the file starts from board `from`'s when given (Save as
+/// New Board), and `new_board` refuses an existing file. Logix Engine reads
+/// the new file first, in a scratch copy of the boards folder, and a file it
+/// finds problems in isn't written: every engine tool would reject the
+/// project's boards folder. Problems in the folder's other files don't stop
+/// it.
+#[tauri::command]
+pub async fn save_board_file(
+    state: State<'_, AppState>,
     folder: String,
     id: String,
     from: Option<String>,
     fields: serde_json::Map<String, serde_json::Value>,
     new_board: bool,
-) -> Result<project::BoardFileSaved, UserError> {
-    Ok(project::save_board_file(
-        Path::new(&folder),
-        &id,
-        from.as_deref(),
-        &fields,
-        new_board,
-    )?)
+) -> Result<BoardSave, UserError> {
+    let dir = PathBuf::from(&folder);
+    let text = {
+        let (dir, id) = (dir.clone(), id.clone());
+        blocking(move || project::board_file_text(&dir, &id, from.as_deref(), &fields, new_board))
+            .await??
+    };
+    if let Some(text) = &text {
+        let scratch = platform::current_implemented()?
+            .data_dir()?
+            .join("_scratch")
+            .join("board-check");
+        {
+            let (dir, scratch, id, text) = (dir.clone(), scratch.clone(), id.clone(), text.clone());
+            blocking(move || project::board_check_folder(&dir, &scratch, &id, &text)).await??;
+        }
+        let engine = ready_engine(&state).await?;
+        // Named as the real folder reads in the project: boards/<id>.json.
+        let check = engine::BoardsFolder {
+            path: scratch,
+            shown_as: project::CUSTOM_BOARDS_FOLDER.into(),
+        };
+        let found = engine::project_boards(&engine, Some(&check))
+            .await
+            .context("Couldn't check the board with Logix Engine.")?;
+        if let Err(problem) = found {
+            // Named by resource: the file's lines mean nothing to people,
+            // since the file isn't written.
+            let problems = match problem.in_file(&format!("{id}.json")) {
+                None => vec![problem.message],
+                Some(found) => found
+                    .iter()
+                    .map(
+                        |d| match d.line.and_then(|n| project::resource_at_line(text, n)) {
+                            Some(name) => format!("{name}: {}", d.message),
+                            None => d.message.clone(),
+                        },
+                    )
+                    .collect(),
+            };
+            if !problems.is_empty() {
+                return Ok(BoardSave {
+                    result: "refused",
+                    problems,
+                });
+            }
+        }
+    }
+    let saved = blocking(move || project::write_board_file(&dir, &id, text.as_deref(), new_board))
+        .await??;
+    Ok(BoardSave {
+        result: match saved {
+            project::BoardFileSaved::Written => "written",
+            project::BoardFileSaved::Deleted => "deleted",
+        },
+        problems: Vec::new(),
+    })
 }
 
 /// The project's own boards from its `custom-boards.json` (in `folder`),

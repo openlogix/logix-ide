@@ -200,6 +200,15 @@ export interface ProjectBoards {
 }
 
 /**
+ * What Board Setup's Save did (`saveBoardFile`): wrote or deleted the board
+ * file, or left it as it was because Logix Engine found `problems` in it.
+ */
+export interface BoardSave {
+  result: "written" | "deleted" | "refused";
+  problems: string[];
+}
+
+/**
  * Two boards compared by Logix Engine's `compare_boards`: facts only (the
  * IDE words them, `boardChangeNote`).
  */
@@ -1202,10 +1211,21 @@ export const backend = {
     invoke<string | null>("custom_boards_stamp", { folder }),
 
   /**
+   * The text of the board file `boards/<id>.json` of the project in
+   * `folder` (null: none), which Board Setup reads itself when Logix Engine
+   * found problems in the boards folder.
+   */
+  readBoardFile: (folder: string, id: string): Promise<string | null> =>
+    invoke<string | null>("read_board_file", { folder, id }),
+
+  /**
    * Board Setup: writes `fields` into the board file `boards/<id>.json` of
    * the project in `folder`, keeping the rest of the file (`from`'s for a
    * new board saved from another; null removes a field). A file built on a
-   * supported board that no longer changes anything is deleted.
+   * supported board that no longer changes anything is deleted. Logix
+   * Engine reads the new file first: when it finds problems, the file is
+   * left as it was (`refused`) and `problems` says what they are, each led
+   * by its resource's name where it's in one.
    */
   saveBoardFile: (
     folder: string,
@@ -1213,8 +1233,7 @@ export const backend = {
     from: string | null,
     fields: Record<string, unknown>,
     newBoard: boolean,
-  ): Promise<"written" | "deleted"> =>
-    invoke<"written" | "deleted">("save_board_file", { folder, id, from, fields, newBoard }),
+  ): Promise<BoardSave> => invoke<BoardSave>("save_board_file", { folder, id, from, fields, newBoard }),
 
   /** Stops the running build, upload, test or simulation. */
   cancelTask: (): Promise<boolean> => invoke<boolean>("cancel_task"),

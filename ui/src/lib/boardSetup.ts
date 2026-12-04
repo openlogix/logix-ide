@@ -128,6 +128,55 @@ export function initialState(board: Board, catalog: Board[]): SetupState | null 
   return { boardId: board.id, base: baseId, baseResources: stripAll(base.resources), working };
 }
 
+/** JSON Merge Patch (RFC 7396): `patch` over `target`. */
+function applyMergePatch(target: unknown, patch: unknown): unknown {
+  if (!isObject(patch)) return clone(patch);
+  const out: Record<string, unknown> = isObject(target) ? clone(target) : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) delete out[k];
+    else out[k] = applyMergePatch(out[k], v);
+  }
+  return out;
+}
+
+/**
+ * Board Setup's starting point read from the board's file itself (its
+ * text), for when Logix Engine found problems in the boards folder and so
+ * gives none of its boards: a file built on a supported board (`base`)
+ * starts from that board in `catalog`, with the file's resources merged
+ * over it; a board of the project's own starts from its resources. A
+ * string says why it can't (not JSON, an unknown base), for people.
+ */
+export function stateFromFile(boardId: string, text: string, catalog: Board[]): SetupState | string {
+  const file = `boards/${boardId}.json`;
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    return `${file} isn't valid JSON, so Board Setup can't read it: fix it in a text editor.`;
+  }
+  if (!isObject(doc)) return `${file} isn't a JSON object, so Board Setup can't read it: fix it in a text editor.`;
+  const resources = isObject(doc.resources) ? doc.resources : {};
+  const own = (rs: Record<string, unknown>): Record<string, Res> =>
+    Object.fromEntries(Object.entries(rs).filter(([, r]) => isObject(r)).map(([n, r]) => [n, stripResource(r as Res)]));
+  if (typeof doc.base !== "string") {
+    return { boardId, base: null, baseResources: {}, working: own(resources) };
+  }
+  const base = catalog.find((b) => b.id === doc.base && !b.custom);
+  if (!base) return `${file} is built on ${doc.base}, which isn't a supported board: fix it in a text editor.`;
+  const baseResources = stripAll(base.resources);
+  const working: Record<string, Res | null> = {};
+  for (const [name, r] of Object.entries(baseResources)) {
+    const patch = resources[name];
+    working[name] = patch === undefined ? clone(r) : patch === null ? null : (applyMergePatch(r, patch) as Res);
+  }
+  for (const [name, r] of Object.entries(resources)) {
+    if (name in baseResources || !isObject(r)) continue;
+    working[name] = stripResource(r as Res);
+  }
+  return { boardId, base: doc.base, baseResources, working };
+}
+
 /** Where resource `name` comes from now. */
 export function originOf(s: SetupState, name: string): Origin {
   if (s.base === null) return "own";
@@ -500,6 +549,14 @@ export function formProblem(f: ResourceForm, taken: string[]): string | null {
     const bad = pins.find((p) => p && !PIN.test(p));
     if (bad) return `"${bad}" isn't a pin name (no spaces, quotes or ;).`;
   }
+  // Logix Engine refuses a pin twice in one resource (two resources may share one).
+  const used = [
+    ...pinFields(f.type).map((pf) => (f.pin[pf.key] ?? "").trim()),
+    ...(hasPinList(f.type) ? f.pins.map((p) => p.trim()) : []),
+    ...(f.type === "header" ? f.positions.filter((row) => row.kind === "pin").map((row) => row.value.trim()) : []),
+  ].filter(Boolean);
+  const twice = used.find((p, i) => used.indexOf(p) !== i);
+  if (twice) return `Pin ${twice} is in this resource twice: give each of its pins once.`;
   if (f.type === "header") {
     if (!f.positions.length) return "Give the header at least one position.";
     const seen = new Set<string>();

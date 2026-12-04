@@ -52,6 +52,7 @@
     takenIds,
     fpgaId,
     partNumber,
+    fileProblems = [],
     onSave,
     onSaveAsNew,
     onClose,
@@ -68,6 +69,11 @@
     fpgaId: string | null;
     /** The FPGA's part number, for the "Not a pin of" hint. */
     partNumber: string | null;
+    /**
+     * The problems Logix Engine found in the board's file as it is on disk,
+     * which keep the project from using its boards (empty: none).
+     */
+    fileProblems?: string[];
     /** Saves the board's file; rejects with a message for people. */
     onSave: (s: SetupState) => Promise<void>;
     /** Saves as a new board of the project; rejects with a message for people. */
@@ -453,6 +459,17 @@
       </footer>
     {:else}
       <div class="body">
+        {#if fileProblems.length}
+          <div class="file-problems" role="alert">
+            <p>
+              Logix Engine found problems in <code>{fileName}</code>, so the project can't use its boards until they're
+              fixed. Edit or remove the resources they're in, then save:
+            </p>
+            <ul>
+              {#each fileProblems as p, i (i)}<li>{p}</li>{/each}
+            </ul>
+          </div>
+        {/if}
         <table class="resources">
           <thead
             ><tr><th>Port</th><th>Type</th><th>Pins</th><th>Where</th><th></th><th class="actions"></th></tr></thead
@@ -640,6 +657,23 @@
   .problem {
     color: #c62828;
     margin: 8px 0 0;
+    /* Logix Engine's problems, one a line. */
+    white-space: pre-line;
+  }
+  .file-problems {
+    color: #c62828;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 0 0 10px;
+  }
+  .file-problems p,
+  .file-problems ul {
+    margin: 0;
+  }
+  .file-problems ul {
+    padding-left: 18px;
+    margin-top: 4px;
   }
   .add {
     display: flex;

@@ -17,6 +17,7 @@ import {
   remove,
   resourceOf,
   show,
+  stateFromFile,
   stripResource,
   undo,
   whereText,
@@ -194,6 +195,24 @@ describe("the resource form", () => {
     expect(formProblem(p, [])).toMatch(/8 positions/);
   });
 
+  it("refuses a pin twice in one resource, as Logix Engine does", () => {
+    // The file Board Setup once wrote and the engine then refused.
+    const p = newForm("pmod", []);
+    p.pins = ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"];
+    expect(formProblem(p, [])).toMatch(/Pin dd is in this resource twice/);
+    p.pins = ["1", "2", "3", "4", "5", "6", "7", "8"];
+    expect(formProblem(p, [])).toBeNull();
+    const u = newForm("uart", []);
+    u.pin = { tx: "46", rx: "46" };
+    expect(formProblem(u, [])).toMatch(/Pin 46/);
+    const h = newForm("header", []);
+    h.positions = [
+      { id: "1", kind: "pin", value: "12" },
+      { id: "2", kind: "pin", value: "12" },
+    ];
+    expect(formProblem(h, [])).toMatch(/Pin 12/);
+  });
+
   describe("a header", () => {
     const j1 = {
       type: "header",
@@ -248,5 +267,45 @@ describe("the resource form", () => {
         j1: { positions: { "4": null, "5": { pin: "22", unknown: null } }, grid: null, source: { kind: "user" } },
       });
     });
+  });
+});
+
+describe("stateFromFile", () => {
+  it("merges a file built on a supported board over it, as Logix Engine does", () => {
+    const text = JSON.stringify({
+      base: "icesugar",
+      resources: {
+        led: { active: "high", source: null },
+        pmod2: null,
+        pmod9: { type: "pmod", pins: ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"], io_standard: "LVCMOS33" },
+      },
+    });
+    const s = stateFromFile("mine", text, [base]);
+    expect(s).toEqual({
+      boardId: "mine",
+      base: "icesugar",
+      baseResources: initialState(base, [base])!.baseResources,
+      working: {
+        clk: { type: "clock", pin: "35", mhz: 12 },
+        led: { type: "leds", pins: ["39", "40"], active: "high" },
+        pmod2: null,
+        pmod9: { type: "pmod", pins: ["uuuu", "jj", "dd", "dd", "dd", "dd", "dd", "dd"], io_standard: "LVCMOS33" },
+      },
+    });
+    if (typeof s === "string") throw new Error(s);
+    expect(originOf(s, "led")).toBe("changed");
+    expect(originOf(s, "pmod9")).toBe("added");
+    // Removing the bad resource leaves the file as it was otherwise.
+    remove(s, "pmod9");
+    expect(fieldsToSave(s)).toEqual({ base: "icesugar", resources: { led: { active: "high", source: null }, pmod2: null } });
+  });
+  it("takes a board of the project's own as its file has it", () => {
+    const s = stateFromFile("own", JSON.stringify({ fpga_id: "up5k-sg48", resources: { clk: { type: "clock", pin: "35" } } }), []);
+    expect(s).toEqual({ boardId: "own", base: null, baseResources: {}, working: { clk: { type: "clock", pin: "35" } } });
+  });
+  it("says why it can't read a file", () => {
+    expect(stateFromFile("x", "{ bad", [base])).toMatch(/isn't valid JSON/);
+    expect(stateFromFile("x", "[]", [base])).toMatch(/isn't a JSON object/);
+    expect(stateFromFile("x", JSON.stringify({ base: "nope" }), [base])).toMatch(/built on nope, which isn't a supported board/);
   });
 });
