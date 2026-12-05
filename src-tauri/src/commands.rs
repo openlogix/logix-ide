@@ -1489,6 +1489,26 @@ pub async fn list_debug_nets(
         .data_dir()?
         .join("_scratch")
         .join("nets");
+    // The pin file, so each port gets its pin and the board clock its MHz
+    // (Debug's settings show them): only one of the board's kind, since
+    // the engine refuses another; none when the board isn't found.
+    let known = match engine::project_boards(&engine, boards_file.as_ref()).await {
+        Ok(Ok(merged)) if boards_file.is_some() => merged,
+        _ => catalog(&state).await?.boards,
+    };
+    let constraint = known
+        .iter()
+        .find(|b| b.id == board)
+        .and_then(|info| {
+            let wanted = info.pin_extension.as_deref()?;
+            build_dir::constraint_file(&files, Some(wanted)).filter(|name| {
+                Path::new(name)
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e.eq_ignore_ascii_case(wanted))
+            })
+        })
+        .map(str::to_owned);
     let names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
     let dir = blocking(move || {
         build_dir::prepare(
@@ -1509,6 +1529,7 @@ pub async fn list_debug_nets(
         boards_file.as_ref(),
         &dir,
         &names,
+        constraint.as_deref(),
     )
     .await
     .context("Couldn't list the design's nets.")?)

@@ -34,7 +34,9 @@
     type DebugConfig,
     type DebugSettings,
     type DebugLayout,
+    type BoardUart,
     type DebugNet,
+    type UartPort,
   } from "./lib/backend";
   import Editor from "./lib/Editor.svelte";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
@@ -1395,7 +1397,7 @@
   let netPicker = $state<{
     nets: DebugNet[];
     config: DebugConfig;
-    uarts: string[];
+    uarts: BoardUart[];
     notice: string | null;
   } | null>(null);
   /**
@@ -1457,7 +1459,11 @@
     // The board's UARTs, for the debugger's uplink (Debugger settings).
     const uarts = Object.entries(boardInfo?.resources ?? {})
       .filter(([, r]) => r.type === "uart")
-      .map(([name]) => name);
+      .map(([name, r]) => ({
+        name,
+        tx: typeof r.tx === "string" ? r.tx : null,
+        rx: typeof r.rx === "string" ? r.rx : null,
+      }));
     netPicker = { nets, config, uarts, notice };
   }
 
@@ -1467,7 +1473,7 @@
    * naming the ports, to choose another UART (the user's request,
    * 2026-12-04). The error stays in the output and the status bar.
    */
-  async function askDebugUart(p: WorkingProject, ports: string[]) {
+  async function askDebugUart(p: WorkingProject, ports: UartPort[]) {
     try {
       const config = await backend.debugConfig(findFile(p, DEBUG_FILE)?.text ?? null);
       if (project === p) await pickNets(p, config, debugUartNotice(ports));

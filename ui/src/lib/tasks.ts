@@ -1,4 +1,4 @@
-import type { Diagnostic, Task, TaskOutcome } from "./backend";
+import type { Diagnostic, Task, TaskOutcome, UartPort } from "./backend";
 import { BOARDS_FOLDER_NAME, isBoardFile, isHidden } from "./workingProject";
 
 const VERB: Record<Task, { running: string; done: string; noun: string }> = {
@@ -117,16 +117,12 @@ function plural(n: number, word: string, many = `${word}s`): string {
 
 /**
  * Debug's settings, reopened after Logix Engine refused a debug build whose
- * design uses the debugger's UART ("choose_debug_uart"): what's wrong, the
- * ports by name, and the two ways out.
+ * design uses the debugger's UART ("choose_debug_uart"): the pins and the
+ * ports on them, and the two ways out, in short.
  */
-export function debugUartNotice(ports: string[]): string {
-  const names =
-    ports.length === 0
-      ? "Some of its ports are"
-      : ports.length === 1
-        ? `Its port ${ports[0]} is`
-        : `Its ports ${ports.slice(0, -1).join(", ")} and ${ports[ports.length - 1]} are`;
-  const them = ports.length === 1 ? "it" : "them";
-  return `The design uses the UART the debugger needs. ${names} on the UART's pins, which the debugger can't share. Remove ${them} from the design, or choose another UART for the debugger below, such as TX and RX pins with a USB serial adapter.`;
+export function debugUartNotice(ports: UartPort[]): string {
+  const placed = ports.map((p) => (p.pin ? `${p.role ? `${p.role} ` : ""}pin ${p.pin} (${p.port})` : p.port));
+  const list = placed.length <= 1 ? (placed[0] ?? "") : `${placed.slice(0, -1).join(", ")} and ${placed[placed.length - 1]}`;
+  const what = list ? `: ${list}` : "";
+  return `The debugger's UART pins are already used by the design${what}. Remove ${ports.length === 1 ? "this port" : "these ports"} from the design, or choose another UART below.`;
 }

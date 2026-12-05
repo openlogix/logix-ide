@@ -742,6 +742,27 @@ where
 }
 
 /// A list of texts, such as the engine's `checked_files`.
+/// The ports of a choose_debug_uart error, each with its pin and which of
+/// the UART's pins it is (TX or RX).
+fn uart_ports(data: &Value) -> Vec<crate::outcome::UartPort> {
+    strings(&data["ports"])
+        .into_iter()
+        .map(|port| {
+            let pin = data["pins"][&port].as_str().map(String::from);
+            let role = pin.as_deref().and_then(|p| {
+                if data["tx"].as_str() == Some(p) {
+                    Some("TX".to_string())
+                } else if data["rx"].as_str() == Some(p) {
+                    Some("RX".to_string())
+                } else {
+                    None
+                }
+            });
+            crate::outcome::UartPort { port, pin, role }
+        })
+        .collect()
+}
+
 fn strings(v: &Value) -> Vec<String> {
     v.as_array()
         .into_iter()
@@ -789,7 +810,7 @@ fn failed(outcome: &mut TaskOutcome, error: &Value, line: &impl Fn(String)) {
     outcome.action = error["action"]["code"].as_str().map(String::from);
     // Debug: the design's ports on the debugger's UART pins.
     if outcome.action.as_deref() == Some("choose_debug_uart") {
-        outcome.uart_ports = strings(&error["data"]["ports"]);
+        outcome.uart_ports = uart_ports(&error["data"]);
     }
     // A design error's message repeats the tool's error line, which the
     // console already shows.
@@ -1217,10 +1238,18 @@ mod tests {
             "category": "design",
             "message": "The design uses the debugger's UART.",
             "action": {"code": "choose_debug_uart", "description": "Choose another UART."},
-            "data": {"ports": ["uart_rx", "uart_tx"]}
+            "data": {"ports": ["uart_tx", "uart_rx"], "pins": {"uart_rx": "62", "uart_tx": "61"}, "tx": "61", "rx": "62"}
         });
         failed(&mut debug, &uart, &|_| {});
-        assert_eq!(debug.uart_ports, ["uart_rx", "uart_tx"]);
+        let port = |port: &str, pin: &str, role: &str| crate::outcome::UartPort {
+            port: port.into(),
+            pin: Some(pin.into()),
+            role: Some(role.into()),
+        };
+        assert_eq!(
+            debug.uart_ports,
+            [port("uart_tx", "61", "TX"), port("uart_rx", "62", "RX")]
+        );
         assert_eq!(
             outcome.diagnostics[0].message,
             "No Alhambra II is connected. Connect the Alhambra II by USB, then retry."

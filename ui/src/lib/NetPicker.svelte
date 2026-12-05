@@ -14,7 +14,7 @@
      Nets. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
-  import type { DebugConfig, DebugNet, DebugSettings, SerialChoice } from "./backend";
+  import type { BoardUart, DebugConfig, DebugNet, DebugSettings, SerialChoice } from "./backend";
 
   let {
     nets,
@@ -29,8 +29,8 @@
     nets: DebugNet[];
     /** What the project's debug.toml already says. */
     config: DebugConfig;
-    /** The board's UART resources, by name (Logix Engine's catalog). */
-    uarts: string[];
+    /** The board's UART resources, with their pins (Logix Engine's catalog). */
+    uarts: BoardUart[];
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
@@ -90,9 +90,17 @@
   /** The uplink: a board UART resource by name, or PINS for TX and RX pins. */
   const PINS = "";
   // svelte-ignore state_referenced_locally
-  let uart = $state(config.tx || config.rx ? PINS : (config.uart ?? uarts[0] ?? PINS));
+  let uart = $state(config.tx || config.rx ? PINS : (config.uart ?? uarts[0]?.name ?? PINS));
+  const uartNames = $derived(uarts.map((u) => u.name));
   /** The UARTs to offer: the board's, and debug.toml's if the board has no such UART. */
-  const uartChoices = $derived(config.uart && !uarts.includes(config.uart) ? [...uarts, config.uart] : uarts);
+  const uartChoices = $derived(config.uart && !uartNames.includes(config.uart) ? [...uartNames, config.uart] : uartNames);
+  /** The chosen board UART's pins, shown grayed: the board fixes them. */
+  const boardUart = $derived(uarts.find((u) => u.name === uart) ?? null);
+  /** The chosen clock net, and the board's clock on its pin (Logix Engine's
+   *  list_nets gives a port's pin and, on a board clock, its MHz). */
+  const clockNet = $derived(clocks.find((n) => clockName(n) === clock) ?? null);
+  /** The board clock's frequency, shown grayed: the board fixes it. */
+  const boardMhz = $derived(clockNet?.clock_mhz ?? null);
   // svelte-ignore state_referenced_locally
   let tx = $state(config.tx ?? "");
   // svelte-ignore state_referenced_locally
@@ -119,7 +127,9 @@
     if (uart === PINS && ports === null) refreshPorts();
   });
 
-  const mhzValue = $derived(mhz.trim() === "" ? null : Number(mhz));
+  /** The frequency for debug.toml: none on a board clock (Logix Engine
+   *  takes the board's). */
+  const mhzValue = $derived(boardMhz !== null || mhz.trim() === "" ? null : Number(mhz));
   const baudValue = $derived(baud.trim() === "" ? null : Number(baud));
   /** What's missing or wrong in the settings, for people; empty when they're complete. */
   const settingsProblem = $derived.by(() => {
@@ -136,7 +146,7 @@
   /** The settings in one line, shown when their section is folded. */
   const settingsSummary = $derived(
     [
-      clock ? `clock ${clock}${mhzValue ? ` (${mhzValue} MHz)` : ""}` : "no clock",
+      clock ? `clock ${clock}${(mhzValue ?? boardMhz) ? ` (${mhzValue ?? boardMhz} MHz)` : ""}` : "no clock",
       uart === PINS ? `TX ${tx || "?"}, RX ${rx || "?"}${serialPort ? ` on ${serialPort}` : ""}` : uart,
       `${baudValue ?? 115200} baud`,
     ].join(" · "),
@@ -407,27 +417,47 @@
               </div>
               <label for="dbg-mhz">Frequency</label>
               <div class="field">
-                <input
-                  id="dbg-mhz"
-                  class="num"
-                  inputmode="decimal"
-                  bind:value={mhz}
-                  placeholder={internalClock ? "required" : "the board's"}
-                />
-                MHz
-                <span class="hint">
-                  {internalClock ? "An internal clock, such as a PLL's output, needs it." : "Needed when the clock pin isn't the board's clock."}
-                </span>
+                {#if boardMhz !== null}
+                  <input id="dbg-mhz" class="num" value={boardMhz} disabled />
+                  MHz
+                  {#if clockNet?.pin}
+                    <span class="fixed">pin <input class="pin" aria-label="Clock pin" value={clockNet.pin} disabled /></span>
+                  {/if}
+                  <span class="hint">The board's clock.</span>
+                {:else}
+                  <input
+                    id="dbg-mhz"
+                    class="num"
+                    inputmode="decimal"
+                    bind:value={mhz}
+                    placeholder={internalClock ? "required" : "the board's"}
+                  />
+                  MHz
+                  {#if clockNet?.pin}
+                    <span class="fixed">pin <input class="pin" aria-label="Clock pin" value={clockNet.pin} disabled /></span>
+                  {/if}
+                  <span class="hint">
+                    {internalClock ? "An internal clock, such as a PLL's output, needs it." : "Needed when the clock pin isn't the board's clock."}
+                  </span>
+                {/if}
               </div>
               <label for="dbg-uart">UART</label>
               <div class="field">
                 <select id="dbg-uart" bind:value={uart}>
                   {#each uartChoices as u (u)}
-                    <option value={u}>{u}{uarts.includes(u) ? " (the board's)" : " (not on this board)"}</option>
+                    <option value={u}>{u}{uartNames.includes(u) ? " (the board's)" : " (not on this board)"}</option>
                   {/each}
                   <option value={PINS}>TX and RX pins (a USB serial adapter)</option>
                 </select>
               </div>
+              {#if boardUart}
+                <span class="label">Pins</span>
+                <div class="field">
+                  TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
+                  RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
+                  <span class="hint">The board's UART.</span>
+                </div>
+              {/if}
               {#if uart === PINS}
                 <label for="dbg-tx">Pins</label>
                 <div class="field">
@@ -686,6 +716,15 @@
   .pin {
     width: 56px;
   }
+  /* Values the board fixes: shown, grayed, not to be changed. */
+  .field input:disabled {
+    opacity: 1;
+    color: var(--muted);
+    background: var(--soft, color-mix(in srgb, var(--fg) 6%, transparent));
+  }
+  .fixed {
+    margin-left: 6px;
+  }
   .hint {
     color: var(--muted);
     font-size: 12px;
@@ -704,7 +743,7 @@
     color: var(--error, #c0392b);
   }
   .fold {
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
     font-family: inherit;
     color: var(--muted);
@@ -762,8 +801,8 @@
     font-weight: 600;
   }
   h3 {
-    margin: 4px 0 2px;
-    font-size: 12px;
+    margin: 6px 0 4px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--muted);
   }
@@ -784,7 +823,9 @@
   }
   .arrow {
     display: inline-block;
-    width: 12px;
+    width: 20px;
+    font-size: 20px;
+    line-height: 1;
     color: var(--muted);
   }
   .none {

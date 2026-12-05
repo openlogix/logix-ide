@@ -473,7 +473,7 @@ const fake = {
   debugSession: null as string | null,
   /** Set: the next Debug fails as Logix Engine does when the design has
    *  these ports on the debugger's UART pins (`choose_debug_uart`). */
-  debugUartPorts: null as string[] | null,
+  debugUartPorts: null as Real.UartPort[] | null,
   /** How often Stop ended a debug session (`stopDebug`). */
   debugStops: 0,
   /** The folder whose boards folder the last task run used (`runTask`). */
@@ -957,7 +957,7 @@ export const backend: typeof Real.backend = {
       return {
         ok: false,
         diagnostics: [{ severity: "error", file: null, line: null, column: null,
-          message: `The design uses the debugger's UART: pinout.pcf puts ${ports.join(" and ")} on its pins.` }],
+          message: `The debugger's UART pins are already used by the design: ${ports.map((p) => `${p.role} pin ${p.pin} (${p.port})`).join(" and ")}. Remove them from the design, or choose another UART for the debugger.` }],
         testbenches: [], report: null, cancelled: false, seconds: 0.1, action: "choose_debug_uart",
         devices: [], driverDevice: null, sameIds: null, checkedFiles: [], uartPorts: ports,
       };

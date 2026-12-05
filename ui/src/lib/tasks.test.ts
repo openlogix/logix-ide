@@ -182,12 +182,19 @@ describe("stopped tasks", () => {
 });
 
 describe("debugUartNotice", () => {
-  it("names the ports on the debugger's UART and the ways out", () => {
-    expect(debugUartNotice(["uart_rx", "uart_tx"])).toBe(
-      "The design uses the UART the debugger needs. Its ports uart_rx and uart_tx are on the UART's pins, which the debugger can't share. Remove them from the design, or choose another UART for the debugger below, such as TX and RX pins with a USB serial adapter.",
+  it("names the debugger's UART pins, the ports on them and the ways out", () => {
+    expect(
+      debugUartNotice([
+        { port: "uart_tx", pin: "61", role: "TX" },
+        { port: "uart_rx", pin: "62", role: "RX" },
+      ]),
+    ).toBe(
+      "The debugger's UART pins are already used by the design: TX pin 61 (uart_tx) and RX pin 62 (uart_rx). Remove these ports from the design, or choose another UART below.",
     );
-    expect(debugUartNotice(["rx"])).toContain("Its port rx is on the UART's pins");
-    expect(debugUartNotice(["rx"])).toContain("Remove it from the design");
-    expect(debugUartNotice(["a", "b", "c"])).toContain("Its ports a, b and c are");
+    expect(debugUartNotice([{ port: "rx", pin: "4", role: "RX" }])).toBe(
+      "The debugger's UART pins are already used by the design: RX pin 4 (rx). Remove this port from the design, or choose another UART below.",
+    );
+    expect(debugUartNotice([{ port: "a", pin: null, role: null }])).toContain("design: a. Remove this port");
+    expect(debugUartNotice([])).toBe("The debugger's UART pins are already used by the design. Remove these ports from the design, or choose another UART below.");
   });
 });

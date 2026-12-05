@@ -357,6 +357,25 @@ export interface DebugNet {
   can_drive: boolean;
   /** Why it can't be watched or driven, when either is false. */
   why_not?: string;
+  /** A 1-bit port's pin in the project's pin file, when it has one. */
+  pin?: string;
+  /** The board clock's frequency on that pin, when it's the board's clock. */
+  clock_mhz?: number;
+}
+
+/** A board UART resource, for the debugger's uplink, with its FPGA pins. */
+export interface BoardUart {
+  name: string;
+  tx: string | null;
+  rx: string | null;
+}
+
+/** A design port on the debugger's UART pins (Logix Engine's choose_debug_uart). */
+export interface UartPort {
+  port: string;
+  /** Its pin, and "TX" or "RX": the debugger's line on that pin. */
+  pin: string | null;
+  role: string | null;
 }
 
 export interface Diagnostic {
@@ -431,7 +450,7 @@ export interface TaskOutcome {
    * For Debug's "choose_debug_uart": the design's ports on the debugger's
    * UART pins, which it can't share. Absent otherwise.
    */
-  uartPorts?: string[];
+  uartPorts?: UartPort[];
   /**
    * The files Logix Engine read and checked (its `checked_files`): their
    * earlier problems are replaced with these; the others' stay. Empty when

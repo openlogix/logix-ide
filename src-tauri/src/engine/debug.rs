@@ -11,7 +11,7 @@ use super::client::{Engine, ToolFailure};
 use super::{boards_fields, BoardsFolder, Variant};
 
 /// A net the debug file can name, as `list_nets` gives it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Net {
     /// Its path from the top module, such as `main.count`.
     pub path: String,
@@ -30,6 +30,12 @@ pub struct Net {
     /// Why it can't be watched or driven, when either is false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why_not: Option<String>,
+    /// The pin file's pin for a one-bit port (engines since 2026-12-04).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pin: Option<String>,
+    /// The board clock's frequency in MHz, when `pin` is the board's clock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock_mhz: Option<f64>,
 }
 
 impl Net {
@@ -82,21 +88,23 @@ pub async fn list_nets(
     custom_boards: Option<&BoardsFolder>,
     source_folder: &std::path::Path,
     files: &[String],
+    constraint_file: Option<&str>,
 ) -> Result<Vec<Net>> {
     let sources = super::task::design_files(files);
-    let result = call(
-        engine,
-        "list_nets",
-        json!({
-            "board": board,
-            "board_variant": variant,
-            "custom_boards_folder": boards_fields(custom_boards).0,
-            "top_module": super::TOP_MODULE,
-            "source_folder": source_folder,
-            "source_files": sources,
-        }),
-    )
-    .await?;
+    let mut args = json!({
+        "board": board,
+        "board_variant": variant,
+        "custom_boards_folder": boards_fields(custom_boards).0,
+        "top_module": super::TOP_MODULE,
+        "source_folder": source_folder,
+        "source_files": sources,
+    });
+    // Each port's pin, and the board clock's MHz, for Debug's settings
+    // (Logix Engine since 2026-12-04).
+    if let Some(file) = constraint_file {
+        args["constraint_file"] = json!(file);
+    }
+    let result = call(engine, "list_nets", args).await?;
     let nets: Vec<Net> = serde_json::from_value(result["nets"].clone())?;
     Ok(nets.into_iter().map(Net::with_defaults).collect())
 }
