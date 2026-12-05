@@ -255,10 +255,11 @@
   function caretAt(l: SerialLine, i: number): boolean {
     return typing && i === lines.length - 1 && l.kind === "rx" && !l.done;
   }
-  /** The line's text before the cursor, under it (a space at the end) and after. */
-  function caretParts(l: SerialLine): [string, string, string] {
+  /** The line's text before the cursor and after it: the cursor is a
+   * blinking bar between characters (the user's request, 2026-12-05). */
+  function caretParts(l: SerialLine): [string, string] {
     const chars = [...l.text];
-    return [chars.slice(0, l.column).join(""), chars[l.column] ?? " ", chars.slice(l.column + 1).join("")];
+    return [chars.slice(0, l.column).join(""), chars.slice(l.column).join("")];
   }
 
   function onEvent(ev: SerialEvent) {
@@ -395,13 +396,13 @@
     >
       {#each lines as l, i (i)}
         <div class="line" class:system={l.kind === "note"}>
-          {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, at, after] = caretParts(
+          {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, after] = caretParts(
               l,
-            )}{before}<span class="caret">{at}</span>{after}{:else}{l.text}{/if}
+            )}{before}<span class="caret"></span>{after}{:else}{l.text}{/if}
         </div>
       {/each}
       {#if typing && !(lines.length && lines[lines.length - 1].kind === "rx" && !lines[lines.length - 1].done)}
-        <div class="line"><span class="caret"> </span></div>
+        <div class="line"><span class="caret"></span></div>
       {/if}
     </div>
     {#if liveKeys}
@@ -426,17 +427,10 @@
       ></textarea>
     {/if}
   </div>
-  <div class="send">
-    {#if liveKeys}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <span class="hint" onclick={focusKeys}>
-        {!open
-          ? "Connect to send keys to the board."
-          : typing
-            ? "Each key you type goes to the board as you press it."
-            : "Click the output and type: each key goes to the board as you press it."}
-      </span>
-    {:else}
+  <!-- Send each key has no bar: keys are typed in the output (the user's
+       request, 2026-12-05). -->
+  {#if !liveKeys}
+    <div class="send">
       <input
         aria-label="Message to send"
         placeholder="Type a message, then Enter to send it to the board"
@@ -445,8 +439,8 @@
         disabled={!open}
       />
       <button onclick={sendLine} disabled={!open}>Send</button>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -554,15 +548,20 @@
     resize: none;
     pointer-events: none;
   }
+  /* A bar between characters, taking no room, blinking. */
   .caret {
-    background: var(--console-fg);
-    color: var(--console-bg);
+    display: inline-block;
+    width: 0;
+    height: 1.15em;
+    vertical-align: text-bottom;
+    border-left: 2px solid var(--console-fg);
+    margin-right: -2px;
+    animation: blink 1s steps(1) infinite;
   }
-  .hint {
-    flex: 1;
-    color: var(--muted);
-    padding: 3px 0;
-    cursor: default;
+  @keyframes blink {
+    50% {
+      border-left-color: transparent;
+    }
   }
   .line {
     white-space: pre-wrap;

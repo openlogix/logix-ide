@@ -2013,11 +2013,10 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(monitor.locator(".line").nth(-3)).toHaveText("CD");
   await expect(monitor.locator(".line").nth(-2)).toHaveText("CD");
   await page.getByRole("checkbox", { name: "Local echo" }).uncheck();
-  // Send each key: no message field; typed in the output, each key goes
+  // Send each key: no message bar; typed in the output, each key goes
   // out as it's pressed, with a cursor where the next character shows.
   await page.getByRole("checkbox", { name: "Send each key" }).check();
   await expect(input).toBeHidden();
-  await expect(page.getByText("Click the output and type")).toBeVisible();
   await monitor.click();
   await expect(monitor.locator(".caret")).toHaveCount(1);
   await page.keyboard.type("xy");
