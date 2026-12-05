@@ -123,7 +123,8 @@
   const problems = $derived.by(() => {
     const pinProblem = () => {
       if (uart !== PINS) return "";
-      if (!tx.trim() || !rx.trim()) return "Give the TX and RX pins.";
+      const missing = [!tx.trim() && "TX", !rx.trim() && "RX"].filter(Boolean);
+      if (missing.length) return `Enter the ${missing.join(" and ")} pin${missing.length > 1 ? "s" : ""}.`;
       const bad = pins.length ? [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.value === p)) : undefined;
       return bad ? `${bad} isn't one of the FPGA's pins.` : "";
     };
@@ -133,7 +134,7 @@
         mhzValue !== null && !(mhzValue > 0)
           ? "Must be a number above 0."
           : boardMhz === null && mhzValue === null
-            ? "Required: only the board's clock has one Logix Engine knows."
+            ? "Required"
             : "",
       uart: pinProblem(),
       baud: baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0) ? "Must be a whole number above 0." : "",

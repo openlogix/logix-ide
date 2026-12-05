@@ -2541,7 +2541,7 @@ test("The net picker's Debugger settings: a clock that isn't the board's needs i
   await picker.getByLabel("Clock", { exact: true }).selectOption("main.pll_clk");
   await expect(all.getByLabel("Watch main.pll_clk")).toHaveCount(0);
   // The problem is next to its field, not in the footer.
-  await expect(picker.locator("#dbg-mhz-err")).toHaveText("Required: only the board's clock has one Logix Engine knows.");
+  await expect(picker.locator("#dbg-mhz-err")).toHaveText("Required");
   await expect(picker.getByLabel("Frequency")).toHaveAttribute("aria-invalid", "true");
   await expect(picker.locator("footer")).not.toContainText("Required");
   await expect(go).toBeDisabled();
@@ -2564,7 +2564,7 @@ test("The net picker's Debugger settings: a clock that isn't the board's needs i
   // The uplink on pins: TX and RX. No serial port here: the Debugger
   // window's Port menu has it.
   await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
-  await expect(picker.locator("#dbg-uart-err")).toHaveText("Give the TX and RX pins.");
+  await expect(picker.locator("#dbg-uart-err")).toHaveText("Enter the TX and RX pins.");
   await expect(go).toBeDisabled();
   // The TX pin's menu: the FPGA's pins, with the board's resources on them,
   // filtered by what's typed.
@@ -2587,6 +2587,10 @@ test("The net picker's Debugger settings: a clock that isn't the board's needs i
   await picker.getByLabel("TX pin", { exact: true }).press("Enter");
   await expect(picker.getByLabel("TX pin", { exact: true })).toHaveValue("2");
   await expect(txMenu).toHaveCount(0);
+  // Only RX missing: the message names it alone.
+  await expect(picker.locator("#dbg-uart-err")).toHaveText("Enter the RX pin.");
+  await expect(picker.getByLabel("RX pin", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(picker.getByLabel("TX pin", { exact: true })).toHaveAttribute("aria-invalid", "false");
   // Escape closes the menu, not the dialog.
   await picker.getByLabel("RX pin", { exact: true }).fill("9");
   await picker.getByLabel("RX pin", { exact: true }).press("Escape");
