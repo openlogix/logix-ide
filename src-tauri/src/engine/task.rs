@@ -474,14 +474,20 @@ where
         outcome: &mut TaskOutcome,
     ) -> Result<bool> {
         let mut args = json!({"build_folder": self.build_folder(), "device": device});
+        // An uplink on pins: the port is a guess (the last one used, or the
+        // first that isn't the board's), possibly none, so the session opens
+        // without a link if need be, and the user picks the port in the
+        // Debugger window's Port menu (the engine's panel).
         if let Some(port) = port {
             args["port"] = json!(port);
+            args["allow_no_link"] = json!(true);
         }
         let opened = self.call("open_debug", args).await?;
-        let (session, port) = match opened {
+        let (session, port, link_problem) = match opened {
             Ok(v) => (
                 v["session"].as_str().unwrap_or_default().to_string(),
                 v["port"].as_str().unwrap_or_default().to_string(),
+                v["link_problem"].as_str().map(String::from),
             ),
             Err(e) if is_cancelled(&e) => return Ok(false),
             Err(e) => {
@@ -499,7 +505,12 @@ where
         match panel {
             Ok(v) => {
                 outcome.debug_url = v["url"].as_str().map(String::from);
-                self.line(format!("Debugging on {port}."));
+                self.line(match link_problem {
+                    Some(problem) => format!(
+                        "{problem} Choose the serial port of the debugger's USB serial adapter in the Debugger window's Port menu."
+                    ),
+                    None => format!("Debugging on {port}."),
+                });
             }
             Err(e) => {
                 // No panel, no way to use the session: close it.

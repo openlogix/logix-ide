@@ -329,6 +329,7 @@ const handlers: {
   debugEnded?: () => void;
   debugChooseNets?: (key: string) => void;
   debugLayout?: (event: { key: string; layout: Real.DebugLayout }) => void;
+  debugPort?: (event: { key: string; port: string }) => void;
   waveOpenSource?: (at: { key: string; file: string; line: number }) => void;
   projectFilesChanged?: (change: { dir: string; names: string[] }) => void;
   diagramOpenSource?: (at: { key: string; file: string; line: number }) => void;
@@ -469,6 +470,8 @@ const fake = {
   debugChooseNets: (key: string) => handlers.debugChooseNets?.(key),
   /** The Debugger window's layout changed (the backend's "debug-layout"). */
   debugLayout: (event: { key: string; layout: Real.DebugLayout }) => handlers.debugLayout?.(event),
+  /** The Debugger window's Port menu chose another port (the backend's "debug-port"). */
+  debugPortChosen: (event: { key: string; port: string }) => handlers.debugPort?.(event),
   /** The debug session the last Debug opened, until Stop, Upload or the window closes. */
   debugSession: null as string | null,
   /** Set: the next Debug fails as Logix Engine does when the design has
@@ -1330,6 +1333,10 @@ export const backend: typeof Real.backend = {
   },
   onDebugLayout: async (handler) => {
     handlers.debugLayout = handler;
+    return () => {};
+  },
+  onDebugPort: async (handler) => {
+    handlers.debugPort = handler;
     return () => {};
   },
   onDebugEnded: async (handler) => {

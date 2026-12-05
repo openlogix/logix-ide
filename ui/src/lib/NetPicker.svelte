@@ -9,19 +9,19 @@
      and a filter box that keeps only the branches with matches, opened.
      Three sections that fold (the user's request, 2026-12-04): Debugger
      settings (the debugger's clock, any 1-bit net with its frequency, such
-     as a PLL's output, and its uplink, a board UART or TX and RX pins with a
-     USB serial adapter's port, and its baud rate), Chosen Nets and All
-     Nets. -->
+     as a PLL's output, and its uplink's pins, a board UART resource or
+     pins the user gives (with a USB serial adapter, whose port the
+     Debugger window's Port menu picks), and its baud rate), Chosen Nets and
+     All Nets. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
-  import type { BoardUart, DebugConfig, DebugNet, DebugSettings, SerialChoice } from "./backend";
+  import type { BoardUart, DebugConfig, DebugNet, DebugSettings } from "./backend";
 
   let {
     nets,
     config,
     uarts,
     notice = null,
-    loadPorts,
     onChoose,
     onClose,
   }: {
@@ -34,11 +34,8 @@
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
-    /** The computer's serial ports, for an uplink on pins. */
-    loadPorts: () => Promise<SerialChoice[]>;
-    /** The choice: the settings and nets for debug.toml, and the serial
-     *  port of an uplink on pins (null on a board UART), which isn't. */
-    onChoose: (settings: DebugSettings, watch: string[], drive: string[], port: string | null) => void;
+    /** The choice: the settings and nets for debug.toml. */
+    onChoose: (settings: DebugSettings, watch: string[], drive: string[]) => void;
     onClose: () => void;
   } = $props();
 
@@ -107,26 +104,6 @@
   let rx = $state(config.rx ?? "");
   // svelte-ignore state_referenced_locally
   let baud = $state(config.baud == null ? "" : String(config.baud));
-  /** The serial port of an uplink on pins (a USB serial adapter). */
-  let serialPort = $state("");
-  let ports = $state<SerialChoice[] | null>(null);
-  let portsError = $state("");
-
-  async function refreshPorts() {
-    portsError = "";
-    try {
-      ports = (await loadPorts()).filter((c) => c.port);
-      if (!ports.some((c) => c.port === serialPort)) serialPort = ports.find((c) => !c.boardUart)?.port ?? ports[0]?.port ?? "";
-    } catch (e) {
-      ports = [];
-      portsError = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  $effect(() => {
-    if (uart === PINS && ports === null) refreshPorts();
-  });
-
   /** The frequency for debug.toml: none on a board clock (Logix Engine
    *  takes the board's). */
   const mhzValue = $derived(boardMhz !== null || mhz.trim() === "" ? null : Number(mhz));
@@ -136,10 +113,7 @@
     if (!clock) return "Choose the debugger's clock.";
     if (mhzValue !== null && !(mhzValue > 0)) return "The clock's frequency must be a number of MHz above 0.";
     if (internalClock && mhzValue === null) return "An internal clock needs its frequency in MHz.";
-    if (uart === PINS) {
-      if (!tx.trim() || !rx.trim()) return "Give the FPGA's TX and RX pins.";
-      if (!serialPort) return "Choose the serial port of the USB serial adapter.";
-    }
+    if (uart === PINS && (!tx.trim() || !rx.trim())) return "Give the FPGA's TX and RX pins.";
     if (baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0)) return "The baud rate must be a whole number above 0.";
     return "";
   });
@@ -147,7 +121,7 @@
   const settingsSummary = $derived(
     [
       clock ? `clock ${clock}${(mhzValue ?? boardMhz) ? ` (${mhzValue ?? boardMhz} MHz)` : ""}` : "no clock",
-      uart === PINS ? `TX ${tx || "?"}, RX ${rx || "?"}${serialPort ? ` on ${serialPort}` : ""}` : uart,
+      uart === PINS ? `TX ${tx || "?"}, RX ${rx || "?"}` : uart,
       `${baudValue ?? 115200} baud`,
     ].join(" · "),
   );
@@ -334,7 +308,6 @@
       },
       keep(watch, (n) => n.can_watch),
       keep(drive, (n) => n.can_drive),
-      pins ? serialPort : null,
     );
   }
 
@@ -420,10 +393,6 @@
                 {#if boardMhz !== null}
                   <input id="dbg-mhz" class="num" value={boardMhz} disabled />
                   MHz
-                  {#if clockNet?.pin}
-                    <span class="fixed">pin <input class="pin" aria-label="Clock pin" value={clockNet.pin} disabled /></span>
-                  {/if}
-                  <span class="hint">The board's clock.</span>
                 {:else}
                   <input
                     id="dbg-mhz"
@@ -433,54 +402,24 @@
                     placeholder={internalClock ? "required" : "the board's"}
                   />
                   MHz
-                  {#if clockNet?.pin}
-                    <span class="fixed">pin <input class="pin" aria-label="Clock pin" value={clockNet.pin} disabled /></span>
-                  {/if}
-                  <span class="hint">
-                    {internalClock ? "An internal clock, such as a PLL's output, needs it." : "Needed when the clock pin isn't the board's clock."}
-                  </span>
                 {/if}
               </div>
-              <label for="dbg-uart">UART</label>
+              <label for="dbg-uart">UART pins</label>
               <div class="field">
                 <select id="dbg-uart" bind:value={uart}>
                   {#each uartChoices as u (u)}
-                    <option value={u}>{u}{uartNames.includes(u) ? " (the board's)" : " (not on this board)"}</option>
+                    <option value={u}>{u}{uartNames.includes(u) ? "" : " (not on this board)"}</option>
                   {/each}
-                  <option value={PINS}>TX and RX pins (a USB serial adapter)</option>
+                  <option value={PINS}>User specified</option>
                 </select>
-              </div>
-              {#if boardUart}
-                <span class="label">Pins</span>
-                <div class="field">
+                {#if boardUart}
                   TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
                   RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
-                  <span class="hint">The board's UART.</span>
-                </div>
-              {/if}
-              {#if uart === PINS}
-                <label for="dbg-tx">Pins</label>
-                <div class="field">
+                {:else if uart === PINS}
                   TX <input id="dbg-tx" class="pin" aria-label="TX pin" bind:value={tx} placeholder="pin" />
                   RX <input id="dbg-rx" class="pin" aria-label="RX pin" bind:value={rx} placeholder="pin" />
-                  <span class="hint">The FPGA's pins: TX goes to the adapter's RX.</span>
-                </div>
-                <label for="dbg-port">Serial port</label>
-                <div class="field">
-                  <select id="dbg-port" bind:value={serialPort} disabled={!ports || ports.length === 0}>
-                    {#if ports === null}
-                      <option value="">Looking…</option>
-                    {:else if ports.length === 0}
-                      <option value="">No serial ports found</option>
-                    {/if}
-                    {#each ports ?? [] as c (c.port)}
-                      <option value={c.port}>{c.port} · {c.description || c.label}</option>
-                    {/each}
-                  </select>
-                  <button class="small" title="Look for serial ports again" onclick={refreshPorts}>Refresh</button>
-                  <span class="hint">{portsError || "Not saved in debug.toml: it's this computer's."}</span>
-                </div>
-              {/if}
+                {/if}
+              </div>
               <label for="dbg-baud">Baud rate</label>
               <div class="field">
                 <input id="dbg-baud" class="num" inputmode="numeric" bind:value={baud} placeholder="115200" />
@@ -721,17 +660,6 @@
     opacity: 1;
     color: var(--muted);
     background: var(--soft, color-mix(in srgb, var(--fg) 6%, transparent));
-  }
-  .fixed {
-    margin-left: 6px;
-  }
-  .hint {
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .small {
-    padding: 1px 8px;
-    font-size: 12px;
   }
   .problem {
     color: var(--error, #c0392b);

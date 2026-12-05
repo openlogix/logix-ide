@@ -1401,11 +1401,28 @@
     notice: string | null;
   } | null>(null);
   /**
-   * The serial port of a debugger uplink on pins (a USB serial adapter),
-   * chosen in the net picker; null for the board's UART. Not in debug.toml:
-   * a port is the computer's, not the project's.
+   * The serial port Debug starts a debugger uplink on pins on (a USB serial
+   * adapter); null for the board's UART. The user picks it in the Debugger
+   * window's Port menu (Logix Engine's panel), which tells us; Debug starts
+   * on the one last used for the project, else the first serial port that
+   * isn't the board's, else none ("": the window asks for it). Not in
+   * debug.toml: a port is the computer's, not the project's.
    */
   let debugPort: string | null = null;
+  /** The port last used for each project's debugger (by build key), this run. */
+  const debugPorts = new Map<string, string>();
+
+  /** The port to start a debugger uplink on pins on, for project `p`. */
+  async function guessDebugPort(p: WorkingProject): Promise<string> {
+    const last = debugPorts.get(buildKey(p));
+    if (last) return last;
+    try {
+      const ports = await backend.serialPorts(boardsFolder, boardsSaved, currentBoard);
+      return ports.find((c) => c.port && !c.boardUart && c.role !== "programmer")?.port ?? "";
+    } catch {
+      return "";
+    }
+  }
 
   /**
    * Debug: the net picker first, every time (from Logix Engine's list_nets,
@@ -1486,12 +1503,12 @@
     settings: DebugSettings,
     watch: string[],
     drive: string[],
-    port: string | null,
   ) {
     netPicker = null;
     const p = project;
     if (!p) return;
-    debugPort = port;
+    debugPort = settings.tx ? await guessDebugPort(p) : null;
+    if (project !== p) return;
     try {
       const old = findFile(p, DEBUG_FILE);
       const text = await backend.updateDebugConfig(old?.text ?? null, settings, watch, drive);
@@ -1535,6 +1552,11 @@
     } catch (e) {
       status = { text: toUserError(e).message, kind: "error" };
     }
+  }
+
+  /** The Debugger window's Port menu chose another port: Debug starts there next time. */
+  function onDebugPort(event: { key: string; port: string }) {
+    if (event.port) debugPorts.set(event.key, event.port);
   }
 
   /** The Debugger window was closed, which ended its session. */
@@ -2740,6 +2762,7 @@
       backend.onDebugEnded(onDebugEnded),
       backend.onDebugChooseNets(onDebugChooseNets),
       backend.onDebugLayout(onDebugLayout),
+      backend.onDebugPort(onDebugPort),
       backend.onWaveOpenSource(onDiagramOpenSource),
       backend.onProjectFilesChanged(onProjectFilesChanged),
       backend.onDiagramOpenSource(onDiagramOpenSource),
@@ -2900,7 +2923,6 @@
     config={netPicker.config}
     uarts={netPicker.uarts}
     notice={netPicker.notice}
-    loadPorts={() => backend.serialPorts(boardsFolder, boardsSaved, currentBoard)}
     onChoose={chooseNets}
     onClose={() => {
       netPicker = null;

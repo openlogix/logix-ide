@@ -12,13 +12,15 @@
 //!
 //! The page's host calls (the engine's page contract, `window.logixHost`:
 //! its docs/tool-api.md): the window defines `chooseNets` (the panel's
-//! "Choose nets…", which opens the net picker in the main window) and
+//! "Choose nets…", which opens the net picker in the main window),
 //! `saveDebugLayout` (the panel's row order, rate and chart span, which the
-//! main window writes into the project's debug.toml). With no Tauri access,
-//! each call is a navigation to `/__logix-host/...` on the panel's server,
-//! which the window stops here and passes to the main window as an event
-//! (`debug-choose-nets`, `debug-layout`); the engine answers such an
-//! address with nothing, should one get through.
+//! main window writes into the project's debug.toml) and `debugPortChanged`
+//! (the panel's Port menu chose another serial port, which the main window
+//! remembers for the project's next Debug). With no Tauri access, each call
+//! is a navigation to `/__logix-host/...` on the panel's server, which the
+//! window stops here and passes to the main window as an event
+//! (`debug-choose-nets`, `debug-layout`, `debug-port`); the engine answers
+//! such an address with nothing, should one get through.
 
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
@@ -48,8 +50,9 @@ fn allowed(url: &Url, panel: &Url) -> bool {
 /// The page's host, defined before the panel's own script runs.
 const HOST_SCRIPT: &str = r#"window.logixHost = Object.freeze({
   version: 1,
-  features: ["chooseNets", "saveDebugLayout"],
+  features: ["chooseNets", "saveDebugLayout", "debugPortChanged"],
   chooseNets: () => location.assign("/__logix-host/choose-nets"),
+  debugPortChanged: (port) => location.assign("/__logix-host/debug-port?port=" + encodeURIComponent(port)),
   saveDebugLayout: (layout) =>
     location.assign("/__logix-host/debug-layout?data=" + encodeURIComponent(JSON.stringify(layout))),
 });"#;
@@ -83,6 +86,7 @@ pub struct DebugLayout {
 enum HostCall {
     ChooseNets,
     SaveLayout(DebugLayout),
+    PortChanged(String),
     /// A host call this window doesn't know, or one it couldn't read.
     Unknown,
 }
@@ -100,6 +104,12 @@ fn host_call(url: &Url, panel: &Url) -> Option<HostCall> {
             .find(|(k, _)| k == "data")
             .and_then(|(_, v)| serde_json::from_str(&v).ok())
             .map_or(HostCall::Unknown, HostCall::SaveLayout),
+        "debug-port" => url
+            .query_pairs()
+            .find(|(k, _)| k == "port")
+            .map_or(HostCall::Unknown, |(_, v)| {
+                HostCall::PortChanged(v.into_owned())
+            }),
         _ => HostCall::Unknown,
     })
 }
@@ -109,6 +119,13 @@ fn host_call(url: &Url, panel: &Url) -> Option<HostCall> {
 struct LayoutEvent {
     key: String,
     layout: DebugLayout,
+}
+
+/// The `debug-port` event: the serial port a project's panel now uses.
+#[derive(Clone, Serialize)]
+struct PortEvent {
+    key: String,
+    port: String,
 }
 
 /// Passes a host call to the main window.
@@ -127,6 +144,15 @@ fn pass_on(app: &AppHandle, key: &str, call: HostCall) {
                 LayoutEvent {
                     key: key.to_string(),
                     layout,
+                },
+            );
+        }
+        HostCall::PortChanged(port) => {
+            let _ = main.emit(
+                "debug-port",
+                PortEvent {
+                    key: key.to_string(),
+                    port,
                 },
             );
         }
@@ -234,6 +260,10 @@ mod tests {
         assert_eq!(
             call("http://127.0.0.1:4321/__logix-host/debug-layout?data=nope"),
             Some(HostCall::Unknown)
+        );
+        assert_eq!(
+            call("http://127.0.0.1:4321/__logix-host/debug-port?port=%2Fdev%2Fcu.usbserial-A1"),
+            Some(HostCall::PortChanged("/dev/cu.usbserial-A1".into()))
         );
         // Not a host call: the panel itself, or another server.
         assert_eq!(call("http://127.0.0.1:4321/?t=abc"), None);

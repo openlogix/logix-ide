@@ -247,18 +247,22 @@ until they're set, then folded to one line:
 - **Clock**: the clock the debugger runs on, a top-level input or a 1-bit
   net inside the design, such as a PLL's output.
 - **Frequency**: the clock's frequency in MHz. On the board's clock it's
-  shown grayed, with the clock's pin, since the board fixes it; a clock
-  inside the design needs it.
-- **UART**: the board's serial port, its pins shown grayed, or **TX and RX pins** for a USB serial
-  adapter: then give the FPGA pins it's wired to (TX is the FPGA's output)
-  and choose the adapter's **Serial port**. The port isn't saved in
-  `debug.toml`, since it's this computer's.
+  shown grayed, since the board fixes it; a clock inside the design needs it.
+- **UART pins**: the board's UART, its pins shown grayed, or **User
+  specified**, for a USB serial adapter: then give the FPGA pins it's wired
+  to (TX is the FPGA's output).
 - **Baud rate**: the serial speed, 115200 when empty.
+
+With a USB serial adapter, choose its serial port in the Debugger window's
+**Port** menu. Debug starts on the port you chose last for the project, or
+else on the first serial port that isn't the board's. The port isn't saved
+in `debug.toml`, since it's this computer's.
 
 The debugger can't share its UART with the design. If your design uses the
 board's serial port, Debug stops, says so in the output, and opens Debugger
 settings again with a note naming the UART's pins and the design's ports on
-them: remove those ports from the design, or choose **TX and RX pins** for a USB serial adapter on other pins.
+them: remove those ports from the design, or choose **User specified** for a
+USB serial adapter on other pins.
 
 Then the nets to **Watch**, and the nets to **Drive** (set from the Debugger window;
 only nets inside the design, not its top module's ports). What a net

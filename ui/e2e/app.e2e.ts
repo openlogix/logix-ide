@@ -2491,7 +2491,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
 });
 
-test("The net picker's Debugger settings: an internal clock needs its MHz, and a USB serial adapter its pins and port", async ({ page }) => {
+test("The net picker's Debugger settings: an internal clock needs its MHz, and user-specified UART pins their pins, whose port Debug guesses", async ({ page }) => {
   await start(page);
   const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
   await page.evaluate(
@@ -2514,12 +2514,12 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and a
   // No debug.toml yet: the settings are open, with the top-level clock and
   // the board's UART.
   await expect(picker.getByLabel("Clock", { exact: true })).toHaveValue("clk");
-  await expect(picker.getByLabel("UART")).toHaveValue("uart");
+  await expect(picker.getByLabel("UART pins")).toHaveValue("uart");
   // The board's clock and UART: their frequency and pins shown, grayed,
-  // since the board fixes them.
+  // since the board fixes them (no clock pin: the clock is a net).
   await expect(picker.getByLabel("Frequency")).toBeDisabled();
   await expect(picker.getByLabel("Frequency")).toHaveValue("12");
-  await expect(picker.getByLabel("Clock pin")).toHaveValue("35");
+  await expect(picker.getByLabel("Clock pin")).toHaveCount(0);
   await expect(picker.getByLabel("Board TX pin")).toBeDisabled();
   await expect(picker.getByLabel("Board TX pin")).toHaveValue("6");
   await expect(picker.getByLabel("Board RX pin")).toHaveValue("4");
@@ -2533,14 +2533,14 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and a
   await expect(go).toBeDisabled();
   await picker.getByLabel("Frequency").fill("48");
   await expect(go).toBeEnabled();
-  // The uplink on pins: TX and RX, and the adapter's serial port, which
-  // defaults to a port that isn't the board's own UART.
-  await picker.getByLabel("UART").selectOption({ label: "TX and RX pins (a USB serial adapter)" });
+  // The uplink on pins: TX and RX. No serial port here: the Debugger
+  // window's Port menu has it.
+  await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
   await expect(picker).toContainText("Give the FPGA's TX and RX pins.");
   await expect(go).toBeDisabled();
   await picker.getByLabel("TX pin").fill("2");
   await picker.getByLabel("RX pin").fill("3");
-  await expect(picker.getByLabel("Serial port")).toHaveValue("/dev/cu.usbserial-A1");
+  await expect(picker.getByLabel("Serial port")).toHaveCount(0);
   await picker.getByLabel("Baud rate").fill("abc");
   await expect(picker).toContainText("The baud rate must be a whole number above 0.");
   await picker.getByLabel("Baud rate").fill("921600");
@@ -2548,7 +2548,7 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and a
   // Folding: each section keeps a one-line note.
   await settings.getByRole("button", { name: "Debugger settings" }).click();
   await expect(picker.getByLabel("Clock")).toHaveCount(0);
-  await expect(settings).toContainText("clock main.pll_clk (48 MHz) · TX 2, RX 3 on /dev/cu.usbserial-A1 · 921600 baud");
+  await expect(settings).toContainText("clock main.pll_clk (48 MHz) · TX 2, RX 3 · 921600 baud");
   await all.getByRole("button", { name: "All Nets" }).click();
   await expect(all.getByLabel("Watch main.count")).toHaveCount(0);
   // main.clk is offered now that it isn't the clock.
@@ -2561,8 +2561,22 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and a
     return { settings: f.debugSettings, port: f.debugPort };
   });
   expect(f.settings).toEqual([{ clock: "main.pll_clk", clockMhz: 48, uart: null, tx: "2", rx: "3", baud: 921600 }]);
-  // The port isn't in debug.toml: it goes with the run.
+  // The port isn't in debug.toml: it goes with the run, guessed: the first
+  // serial port that isn't the board's.
   expect(f.port).toBe("/dev/cu.usbserial-A1");
+  // Another port chosen in the Debugger window: the next Debug starts there.
+  await page.evaluate(() => {
+    const f = (window as unknown as {
+      __fake: { lastRun: { key: string }; debugPortChosen: (e: { key: string; port: string }) => void };
+    }).__fake;
+    f.debugPortChosen({ key: f.lastRun.key, port: "/dev/cu.usbserial-B2" });
+  });
+  await menu(page, "debug");
+  await go.click();
+  await expect(picker).toBeHidden();
+  await expect(status(page)).toContainText("Debugger ready");
+  const port = await page.evaluate(() => (window as unknown as { __fake: { debugPort: string | null } }).__fake.debugPort);
+  expect(port).toBe("/dev/cu.usbserial-B2");
 });
 
 test("Debug on a design that uses the debugger's UART: its settings open again, naming the ports", async ({ page }) => {
@@ -2584,9 +2598,9 @@ test("Debug on a design that uses the debugger's UART: its settings open again, 
   await expect(picker.getByRole("alert")).toHaveText(
     "The debugger's UART pins are already used by the design: TX pin 6 (uart_tx) and RX pin 4 (uart_rx). Remove these ports from the design, or choose another UART below.",
   );
-  await expect(picker.getByLabel("UART")).toBeVisible();
+  await expect(picker.getByLabel("UART pins")).toBeVisible();
   // Another UART: Debug goes on.
-  await picker.getByLabel("UART").selectOption({ label: "TX and RX pins (a USB serial adapter)" });
+  await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
   await picker.getByLabel("TX pin").fill("2");
   await picker.getByLabel("RX pin").fill("3");
   await picker.getByRole("button", { name: "Debug", exact: true }).click();

@@ -898,7 +898,8 @@ export const backend = {
    * project's folder (null for a project never saved). `device` is the
    * device Upload uses (a `UsbDevice` id the user chose), or null to let
    * Upload use the only one that fits. `debugPort` is, for Debug, the serial
-   * port of a debugger uplink on pins (null for the board's UART). The tools' output and the engine's
+   * port to start a debugger uplink on pins on ("" for none yet; null for
+   * the board's UART): the user may pick another in the Debugger window. The tools' output and the engine's
    * phases go to `onEvent`. Resolves with the outcome
    * (including failures); rejects only if the engine couldn't run.
    */
@@ -1265,6 +1266,10 @@ export const backend = {
   /** The Debugger window's layout changed (rows dragged, read rate, chart span), for debug.toml. */
   onDebugLayout: (handler: (event: { key: string; layout: DebugLayout }) => void): Promise<UnlistenFn> =>
     listen<{ key: string; layout: DebugLayout }>("debug-layout", (e) => handler(e.payload)),
+
+  /** The Debugger window's Port menu chose another serial port (`key`: the project's). */
+  onDebugPort: (handler: (event: { key: string; port: string }) => void): Promise<UnlistenFn> =>
+    listen<{ key: string; port: string }>("debug-port", (e) => handler(e.payload)),
 
   /** File > Open Recent: the folder of the project to open. */
   onOpenRecent: (handler: (dir: string) => void): Promise<UnlistenFn> =>
