@@ -15,7 +15,7 @@
      All Nets. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
-  import PinCombo, { type PinChoice } from "./PinCombo.svelte";
+  import ComboField, { type Choice } from "./ComboField.svelte";
   import type { BoardUart, DebugConfig, DebugNet, DebugSettings } from "./backend";
 
   let {
@@ -36,7 +36,7 @@
     /** The FPGA's pins, for the TX and RX pins' menus (Logix Engine's
      *  get_fpga_pins, each with the board's resources on it); empty
      *  without them, and the fields take any text. */
-    pins?: PinChoice[];
+    pins?: Choice[];
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
@@ -99,7 +99,8 @@
   /** The chosen clock net, and the board's clock on its pin (Logix Engine's
    *  list_nets gives a port's pin and, on a board clock, its MHz). */
   const clockNet = $derived(clocks.find((n) => clockName(n) === clock) ?? null);
-  /** The board clock's frequency, shown grayed: the board fixes it. */
+  /** The board clock's frequency: the field's placeholder, which a typed
+   *  frequency overrides (the user's request, 2026-12-04). */
   const boardMhz = $derived(clockNet?.clock_mhz ?? null);
   // svelte-ignore state_referenced_locally
   let tx = $state(config.tx ?? "");
@@ -107,24 +108,39 @@
   let rx = $state(config.rx ?? "");
   // svelte-ignore state_referenced_locally
   let baud = $state(config.baud == null ? "" : String(config.baud));
-  /** The frequency for debug.toml: none on a board clock (Logix Engine
-   *  takes the board's). */
-  const mhzValue = $derived(boardMhz !== null || mhz.trim() === "" ? null : Number(mhz));
+  /** The frequency for debug.toml: none when it's empty (on a board clock,
+   *  Logix Engine then takes the board's). */
+  const mhzValue = $derived(mhz.trim() === "" ? null : Number(mhz));
   const baudValue = $derived(baud.trim() === "" ? null : Number(baud));
-  /** What's missing or wrong in the settings, for people; empty when they're complete. */
-  const settingsProblem = $derived.by(() => {
-    if (!clock) return "Choose the debugger's clock.";
-    if (mhzValue !== null && !(mhzValue > 0)) return "The clock's frequency must be a number of MHz above 0.";
-    if (boardMhz === null && mhzValue === null)
-      return "Give the clock's frequency in MHz: only the board's clock has one Logix Engine knows.";
-    if (uart === PINS && (!tx.trim() || !rx.trim())) return "Give the FPGA's TX and RX pins.";
-    if (uart === PINS && pins.length) {
-      const bad = [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.pin === p));
-      if (bad) return `${bad} isn't one of the FPGA's pins.`;
-    }
-    if (baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0)) return "The baud rate must be a whole number above 0.";
-    return "";
+  /** The baud rates to suggest: the standard ones, up to 1 Mbaud; any other
+   *  can be typed (the user's request, 2026-12-04). */
+  const BAUDS: Choice[] = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1000000].map((b) => ({
+    value: String(b),
+    label: "",
+  }));
+  /** What's missing or wrong in each field, shown next to it (the user's
+   *  request, 2026-12-04); empty when it's fine. */
+  const problems = $derived.by(() => {
+    const pinProblem = () => {
+      if (uart !== PINS) return "";
+      if (!tx.trim() || !rx.trim()) return "Give the TX and RX pins.";
+      const bad = pins.length ? [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.value === p)) : undefined;
+      return bad ? `${bad} isn't one of the FPGA's pins.` : "";
+    };
+    return {
+      clock: clock ? "" : "Choose a clock.",
+      mhz:
+        mhzValue !== null && !(mhzValue > 0)
+          ? "Must be a number above 0."
+          : boardMhz === null && mhzValue === null
+            ? "Required: only the board's clock has one Logix Engine knows."
+            : "",
+      uart: pinProblem(),
+      baud: baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0) ? "Must be a whole number above 0." : "",
+    };
   });
+  /** Whether a setting is missing or wrong: Debug waits for it. */
+  const settingsProblem = $derived(Object.values(problems).some((p) => p));
   /** The settings in one line, shown when their section is folded. */
   const settingsSummary = $derived(
     [
@@ -372,51 +388,66 @@
       {#if nets.length === 0}
         <p>The design has no named nets to debug.</p>
       {:else}
-        {#snippet fold(key: "settings" | "chosen" | "all", title: string, note: string)}
+        {#snippet fold(key: "settings" | "chosen" | "all", title: string, note: string, bad = false)}
           <h3>
             <button class="twist fold" aria-expanded={open[key]} onclick={() => (open[key] = !open[key])}>
               <span class="arrow" aria-hidden="true">{open[key] ? "▾" : "▸"}</span>{title}
             </button>
-            {#if note}<span class="count-n">{note}</span>{/if}
+            {#if note}<span class="count-n" class:problem={bad}>{note}</span>{/if}
           </h3>
         {/snippet}
         <section class="settings-section" aria-label="Debugger settings">
-          {@render fold("settings", "Debugger settings", open.settings ? "" : settingsSummary)}
+          {@render fold(
+            "settings",
+            "Debugger settings",
+            open.settings ? "" : settingsProblem ? `${settingsSummary} · needs a fix` : settingsSummary,
+            !open.settings && settingsProblem,
+          )}
           {#if open.settings}
             {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
             <div class="settings">
               <label for="dbg-clock">Clock</label>
               <div class="field">
-                <select id="dbg-clock" bind:value={clock} onchange={() => (mhz = "")}>
+                <select
+                  id="dbg-clock"
+                  class:invalid={!!problems.clock}
+                  aria-invalid={!!problems.clock}
+                  aria-describedby="dbg-clock-err"
+                  bind:value={clock}
+                  onchange={() => (mhz = "")}
+                >
                   {#if clock && !clocks.some((n) => clockName(n) === clock)}
                     <option value={clock}>{clock} (not in the design)</option>
                   {/if}
                   {#each clocks as n (n.path)}
-                    <option value={clockName(n)}>{clockName(n)}{n.kind === "input" ? "" : " (internal)"}</option>
+                    <option value={clockName(n)}>{clockName(n)}</option>
                   {/each}
                 </select>
+                {@render err("dbg-clock-err", problems.clock)}
               </div>
               <label for="dbg-mhz">Frequency</label>
               <div class="field">
-                {#if boardMhz !== null}
-                  <input id="dbg-mhz" class="num" value={boardMhz} disabled />
-                  MHz
-                {:else}
-                  <input
-                    id="dbg-mhz"
-                    class="num"
-                    inputmode="decimal"
-                    bind:value={mhz}
-                    placeholder="required"
-                  />
-                  MHz
-                {/if}
+                <input
+                  id="dbg-mhz"
+                  class="num"
+                  class:invalid={!!problems.mhz}
+                  aria-invalid={!!problems.mhz}
+                  aria-describedby="dbg-mhz-err"
+                  inputmode="decimal"
+                  bind:value={mhz}
+                  placeholder={boardMhz === null ? "" : String(boardMhz)}
+                  title={boardMhz === null
+                    ? "The clock's frequency in MHz"
+                    : `The board's clock runs at ${boardMhz} MHz: type another frequency only if the design changes it`}
+                />
+                MHz
+                {@render err("dbg-mhz-err", problems.mhz)}
               </div>
               <label for="dbg-uart">UART pins</label>
               <div class="field">
                 <select id="dbg-uart" bind:value={uart}>
                   {#each uartChoices as u (u)}
-                    <option value={u}>{u}{uartNames.includes(u) ? "" : " (not on this board)"}</option>
+                    <option value={u}>Resource: {u}{uartNames.includes(u) ? "" : " (not on this board)"}</option>
                   {/each}
                   <option value={PINS}>User specified</option>
                 </select>
@@ -424,17 +455,49 @@
                   TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
                   RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
                 {:else if uart === PINS}
-                  TX <PinCombo id="dbg-tx" label="TX pin" bind:value={tx} {pins} />
-                  RX <PinCombo id="dbg-rx" label="RX pin" bind:value={rx} {pins} />
+                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())))}
+                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())))}
+                  TX <ComboField
+                    id="dbg-tx"
+                    label="TX pin"
+                    placeholder="pin"
+                    bind:value={tx}
+                    choices={pins}
+                    invalid={badTx}
+                    describedby="dbg-uart-err"
+                  />
+                  RX <ComboField
+                    id="dbg-rx"
+                    label="RX pin"
+                    placeholder="pin"
+                    bind:value={rx}
+                    choices={pins}
+                    invalid={badRx}
+                    describedby="dbg-uart-err"
+                  />
+                  {@render err("dbg-uart-err", problems.uart)}
                 {/if}
               </div>
               <label for="dbg-baud">Baud rate</label>
               <div class="field">
-                <input id="dbg-baud" class="num" inputmode="numeric" bind:value={baud} placeholder="115200" />
+                <ComboField
+                  id="dbg-baud"
+                  label="Baud rate"
+                  placeholder="115200"
+                  width="80px"
+                  bind:value={baud}
+                  choices={BAUDS}
+                  invalid={!!problems.baud}
+                  describedby="dbg-baud-err"
+                />
+                {@render err("dbg-baud-err", problems.baud)}
               </div>
             </div>
           {/if}
         </section>
+        {#snippet err(id: string, problem: string)}
+          {#if problem}<span class="field-problem" {id}>{problem}</span>{/if}
+        {/snippet}
         {#snippet port(n: DebugNet)}
           {#if portLabel(n)}<span class="kind">{portLabel(n)}</span>{/if}
         {/snippet}
@@ -538,11 +601,7 @@
     </div>
     <footer>
       <span class="count" aria-live="polite">
-        {#if settingsProblem}
-          <span class="problem">{settingsProblem}</span>
-        {:else}
-          {watched} watched, {driven} driven · {filtering ? `${matchCount} of ${offered.length} nets match` : plural(offered.length, "net")}
-        {/if}
+        {watched} watched, {driven} driven · {filtering ? `${matchCount} of ${offered.length} nets match` : plural(offered.length, "net")}
       </span>
       <span class="spacer"></span>
       <button onclick={onClose}>Cancel</button>
@@ -669,8 +728,16 @@
     color: var(--muted);
     background: var(--soft, color-mix(in srgb, var(--fg) 6%, transparent));
   }
-  .problem {
+  .problem,
+  .field-problem {
     color: var(--error, #c0392b);
+  }
+  .field-problem {
+    font-size: 12px;
+  }
+  .field input.invalid,
+  .field select.invalid {
+    border-color: var(--error, #c0392b);
   }
   .notice {
     margin: 6px 0 8px 16px;

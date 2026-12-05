@@ -70,7 +70,7 @@
   import DevicePicker from "./lib/DevicePicker.svelte";
   import TestbenchPicker from "./lib/TestbenchPicker.svelte";
   import NetPicker from "./lib/NetPicker.svelte";
-  import type { PinChoice } from "./lib/PinCombo.svelte";
+  import type { Choice } from "./lib/ComboField.svelte";
   import {
     loadSimulated,
     saveSimulated,
@@ -1400,7 +1400,7 @@
     nets: DebugNet[];
     config: DebugConfig;
     uarts: BoardUart[];
-    pins: PinChoice[];
+    pins: Choice[];
     notice: string | null;
   } | null>(null);
   /**
@@ -1497,7 +1497,7 @@
    */
   /** A resource's fields for people, not wiring: no pins in them. */
   const TEXT_FIELDS = new Set(["type", "type_label", "pins_text", "notes_text", "source", "user_notes", "maintainer_notes", "ai_hints"]);
-  async function debugPins(board: Board | null): Promise<PinChoice[]> {
+  async function debugPins(board: Board | null): Promise<Choice[]> {
     if (!board?.fpga) return [];
     let pins: FpgaPin[];
     try {
@@ -1524,7 +1524,7 @@
       }
     };
     for (const [name, r] of Object.entries(board.resources ?? {})) walk(r, name);
-    return pins.map((p) => ({ pin: p.pin, label: (on.get(p.pin) ?? []).join(", ") }));
+    return pins.map((p) => ({ value: p.pin, label: (on.get(p.pin) ?? []).join(", ") }));
   }
 
   /**
