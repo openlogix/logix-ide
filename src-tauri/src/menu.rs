@@ -31,6 +31,13 @@ pub const DEBUG: &str = "debug";
 pub const RUN_TESTS: &str = "run-tests";
 pub const AUTO_FORMAT: &str = "auto-format";
 pub const TOGGLE_OUTPUT: &str = "toggle-output";
+/// View > Debugger, Waveforms and Diagram: bring Logix IDE's other windows
+/// to the front, which hide behind the main window once it has the focus
+/// (the user's request, 2026-12-05). Each is greyed out while no window of
+/// its kind is open (`update_windows`).
+pub const SHOW_DEBUGGER_WINDOW: &str = "show-debugger-window";
+pub const SHOW_WAVEFORMS_WINDOW: &str = "show-waveforms-window";
+pub const SHOW_DIAGRAM_WINDOW: &str = "show-diagram-window";
 pub const SIMULATE: &str = "simulate";
 pub const SHOW_FOLDER: &str = "show-folder";
 pub const COPY_PATH: &str = "copy-path";
@@ -224,6 +231,7 @@ const CLOSE: &str = "close";
 /// File > Open Recent, and Tools: submenus `refresh` changes in place.
 const OPEN_RECENT: &str = "open-recent";
 const TOOLS_MENU: &str = "tools-menu";
+const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
 
 /// The About box's text. It names the Logix Engine release in use, so it
@@ -391,8 +399,18 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
         .build()?;
 
-    let view = SubmenuBuilder::new(app, "View")
+    // The windows' items, enabled while one of their kind is open.
+    let window_item = |id: &str, text: &str| {
+        MenuItemBuilder::with_id(id, text)
+            .enabled(!kind_windows(app, id, None).is_empty())
+            .build(app)
+    };
+    let view = SubmenuBuilder::with_id(app, VIEW_MENU, "View")
         .item(&item(TOGGLE_OUTPUT, "Toggle Output", "CmdOrCtrl+J")?)
+        .separator()
+        .item(&window_item(SHOW_DEBUGGER_WINDOW, "Debugger")?)
+        .item(&window_item(SHOW_WAVEFORMS_WINDOW, "Waveforms")?)
+        .item(&window_item(SHOW_DIAGRAM_WINDOW, "Diagram")?)
         .build()?;
 
     // Same shortcuts as the Arduino IDE.
@@ -507,6 +525,53 @@ fn bring_main_forward<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// The label prefix of the windows a View item brings forward.
+fn window_prefix(id: &str) -> Option<&'static str> {
+    match id {
+        SHOW_DEBUGGER_WINDOW => Some(crate::debug_window::LABEL_PREFIX),
+        SHOW_WAVEFORMS_WINDOW => Some(crate::wave_window::LABEL_PREFIX),
+        SHOW_DIAGRAM_WINDOW => Some(crate::diagram_window::LABEL_PREFIX),
+        _ => None,
+    }
+}
+
+/// The open windows of the kind the View item `id` brings forward, leaving
+/// out `closing` (a window being destroyed may still be listed).
+fn kind_windows<R: Runtime>(
+    app: &AppHandle<R>,
+    id: &str,
+    closing: Option<&str>,
+) -> Vec<tauri::WebviewWindow<R>> {
+    let Some(prefix) = window_prefix(id) else {
+        return Vec::new();
+    };
+    app.webview_windows()
+        .into_iter()
+        .filter(|(label, _)| label.starts_with(prefix) && Some(label.as_str()) != closing)
+        .map(|(_, w)| w)
+        .collect()
+}
+
+/// Greys out or enables View's window items after a window opened or
+/// closed (`closing`: the window being destroyed).
+pub fn update_windows<R: Runtime>(app: &AppHandle<R>, closing: Option<&str>) {
+    let Some(view) = app.menu().and_then(|m| m.get(VIEW_MENU)) else {
+        return;
+    };
+    let Some(view) = view.as_submenu() else {
+        return;
+    };
+    for id in [
+        SHOW_DEBUGGER_WINDOW,
+        SHOW_WAVEFORMS_WINDOW,
+        SHOW_DIAGRAM_WINDOW,
+    ] {
+        if let Some(item) = view.get(id).as_ref().and_then(|i| i.as_menuitem()) {
+            let _ = item.set_enabled(!kind_windows(app, id, closing).is_empty());
+        }
+    }
+}
+
 /// Whether a command shows something in the main window, so the main window
 /// comes to the front first. Not Simulate and the diagram commands, which
 /// bring their own windows up, and not the text commands, which act where
@@ -523,6 +588,9 @@ pub fn shows_in_main(id: &str) -> bool {
             | GO_TO_DEFINITION
             | OUTPUT_SELECT_ALL
             | SHOW_FOLDER
+            | SHOW_DEBUGGER_WINDOW
+            | SHOW_WAVEFORMS_WINDOW
+            | SHOW_DIAGRAM_WINDOW
     )
 }
 
@@ -554,6 +622,13 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 bring_main_forward(app);
             }
             let _ = app.emit("menu", id);
+        }
+        SHOW_DEBUGGER_WINDOW | SHOW_WAVEFORMS_WINDOW | SHOW_DIAGRAM_WINDOW => {
+            for window in kind_windows(app, id, None) {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
         }
         SHOW_LOGS => {
             // This session's folder, with every program's log in it.
@@ -879,6 +954,9 @@ mod tests {
             SHOW_MODULE_DIAGRAM,
             SELECT_ALL,
             TOGGLE_COMMENT,
+            SHOW_DEBUGGER_WINDOW,
+            SHOW_WAVEFORMS_WINDOW,
+            SHOW_DIAGRAM_WINDOW,
         ] {
             assert!(!shows_in_main(id), "{id}");
         }

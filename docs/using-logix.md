@@ -46,6 +46,10 @@
   it comes back with **Show**, by dragging the bar up, and by default when
   you Verify, Upload, Run Tests or Simulate (see **Show the output** in
   Settings).
+- **Other windows**: Simulate, Show Diagram and Debug open the Waveforms,
+  Diagram and Debugger windows. When one is hidden behind the main window,
+  **View > Debugger**, **View > Waveforms** or **View > Diagram** brings it
+  to the front.
 
 ## Projects
 

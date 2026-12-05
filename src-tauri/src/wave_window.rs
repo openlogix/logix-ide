@@ -27,7 +27,7 @@ use crate::page_host::{self, Call, Request};
 /// The scheme the pages are served on.
 pub const SCHEME: &str = "logix-wave";
 /// Window labels start with this.
-const LABEL_PREFIX: &str = "wave-";
+pub const LABEL_PREFIX: &str = "wave-";
 
 /// A window's page and what it may do.
 struct Page {
@@ -139,6 +139,7 @@ pub fn show(
     })
     .build()?;
     crate::commands::apply_stored_window_preferences(&window);
+    crate::menu::update_windows(app, None);
     Ok(())
 }
 

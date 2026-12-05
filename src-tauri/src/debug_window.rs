@@ -199,6 +199,7 @@ pub fn show(app: &AppHandle, key: &str, title: &str, url: &str) -> tauri::Result
     })
     .build()?;
     crate::commands::apply_stored_window_preferences(&window);
+    crate::menu::update_windows(app, None);
     Ok(())
 }
 

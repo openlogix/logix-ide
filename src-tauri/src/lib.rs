@@ -146,6 +146,10 @@ pub fn run() {
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             if let WindowEvent::Destroyed = event {
+                if window.label() != "main" {
+                    // View's Debugger, Waveforms and Diagram items.
+                    menu::update_windows(window.app_handle(), Some(window.label()));
+                }
                 if diagram_window::is_diagram(window.label()) {
                     diagram_window::forget(window.label());
                 } else if wave_window::is_wave(window.label()) {
