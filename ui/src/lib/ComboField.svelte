@@ -1,14 +1,16 @@
 <!--
-  A pin field with a menu of the FPGA's pins (the debugger's TX and RX pins
-  in the net picker): typing filters the menu to the pins, or the board
-  resources on them, that start with what's typed; ↓ and ↑ move in it, Enter
-  or a click picks, Escape closes it. Any text can still be typed, so it
-  works without a list (an engine without get_fpga_pins).
+  A text field with a menu of suggestions (the debugger's TX and RX pins,
+  with the board resources on each, and its baud rate in the net picker):
+  typing filters the menu to the values, or the labels' parts, that start
+  with what's typed; ↓ and ↑ move in it, Enter or a click picks, Escape
+  closes it. Any text can still be typed, so it works without a list (an
+  engine without get_fpga_pins) and with values the list doesn't have.
 -->
 <script lang="ts" module>
-  /** A pin to offer: its name, and the board resources wired to it. */
-  export interface PinChoice {
-    pin: string;
+  /** A value to offer, and what to show next to it (such as the board
+   *  resources on a pin), comma-separated, or empty. */
+  export interface Choice {
+    value: string;
     label: string;
   }
 </script>
@@ -16,16 +18,26 @@
 <script lang="ts">
   let {
     value = $bindable(""),
-    pins,
+    choices,
     id,
     label,
+    placeholder = "",
+    invalid = false,
+    describedby = undefined,
+    width = "56px",
   }: {
     value: string;
-    /** The FPGA's pins, in the engine's order; empty for a plain field. */
-    pins: PinChoice[];
+    /** The suggestions, in the order to show; empty for a plain field. */
+    choices: Choice[];
     id: string;
     /** The field's accessible name, such as "TX pin". */
     label: string;
+    placeholder?: string;
+    /** Marks the field as wrong (a red border); the message is the caller's. */
+    invalid?: boolean;
+    /** The id of the element with the field's message, for screen readers. */
+    describedby?: string;
+    width?: string;
   } = $props();
 
   let open = $state(false);
@@ -33,29 +45,29 @@
   let active = $state(-1);
   let list: HTMLUListElement | null = $state(null);
 
-  /** The pins whose name, or a resource on them, starts with the text. */
+  /** The choices whose value, or a part of their label, starts with the text. */
   const shown = $derived.by(() => {
     const q = value.trim().toLowerCase();
-    if (!q) return pins;
-    return pins.filter(
-      (p) =>
-        p.pin.toLowerCase().startsWith(q) ||
-        p.label
+    if (!q) return choices;
+    return choices.filter(
+      (c) =>
+        c.value.toLowerCase().startsWith(q) ||
+        c.label
           .toLowerCase()
           .split(/,\s*/)
           .some((l) => l.startsWith(q)),
     );
   });
 
-  function pick(p: PinChoice) {
-    value = p.pin;
+  function pick(c: Choice) {
+    value = c.value;
     open = false;
   }
 
   function show() {
-    if (!pins.length) return;
+    if (!choices.length) return;
     open = true;
-    active = shown.findIndex((p) => p.pin === value.trim());
+    active = shown.findIndex((c) => c.value === value.trim());
   }
 
   function move(by: number) {
@@ -85,15 +97,18 @@
 <span class="combo">
   <input
     {id}
-    class="pin"
     role="combobox"
+    style:width
+    class:invalid
     aria-label={label}
+    aria-invalid={invalid}
+    aria-describedby={describedby}
     aria-expanded={open}
     aria-controls="{id}-list"
     aria-autocomplete="list"
     autocomplete="off"
     spellcheck="false"
-    placeholder="pin"
+    {placeholder}
     bind:value
     oninput={() => {
       show();
@@ -106,7 +121,7 @@
   />
   {#if open && shown.length}
     <ul id="{id}-list" role="listbox" aria-label="{label}s" bind:this={list}>
-      {#each shown as p, i (p.pin)}
+      {#each shown as c, i (c.value)}
         <li
           role="option"
           aria-selected={i === active}
@@ -114,11 +129,11 @@
           onmousedown={(e) => {
             // Keeps the focus in the field until the pick.
             e.preventDefault();
-            pick(p);
+            pick(c);
           }}
         >
-          <span class="name">{p.pin}</span>
-          {#if p.label}<span class="label">{p.label}</span>{/if}
+          <span class="name">{c.value}</span>
+          {#if c.label}<span class="label">{c.label}</span>{/if}
         </li>
       {/each}
     </ul>
@@ -131,7 +146,6 @@
     display: inline-block;
   }
   input {
-    width: 56px;
     padding: 3px 6px;
     font: inherit;
     border: 1px solid var(--border);
@@ -139,12 +153,15 @@
     background: var(--bg);
     color: var(--fg);
   }
+  input.invalid {
+    border-color: var(--error, #c0392b);
+  }
   ul {
     position: absolute;
     top: calc(100% + 2px);
     left: 0;
     z-index: 5;
-    min-width: 180px;
+    min-width: 100%;
     max-height: 220px;
     margin: 0;
     padding: 2px 0;

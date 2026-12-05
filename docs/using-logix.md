@@ -246,15 +246,22 @@ until they're set, then folded to one line:
 
 - **Clock**: the clock the debugger runs on, a top-level input or a 1-bit
   net inside the design, such as a PLL's output.
-- **Frequency**: the clock's frequency in MHz. On the board's clock it's
-  shown grayed, since the board fixes it; any other clock needs it, and
-  choosing another clock empties it, so you give the new clock's.
-- **UART pins**: the board's UART, its pins shown grayed, or **User
+- **Frequency**: the clock's frequency in MHz. On the board's clock the
+  field shows the board's frequency in gray, which is used when it's
+  empty: type another only if your design changes it. Any other clock
+  needs it, and choosing another clock empties it, so you give the new
+  clock's.
+- **UART pins**: one of the board's UARTs (**Resource: uart**), its pins
+  shown grayed, or **User
   specified**, for a USB serial adapter: then give the FPGA pins it's wired
   to (TX is the FPGA's output). Each pin field has a menu of the FPGA's
   pins, with what the board wires to each; type to narrow it to the pins,
   or the board's parts (such as `pmod2`), that start with what you typed.
-- **Baud rate**: the serial speed, 115200 when empty.
+- **Baud rate**: the serial speed, 115200 when empty. Its menu has the
+  standard rates up to 1000000; you can also type another.
+
+A field that is missing or wrong is marked in red, with what to fix next
+to it, and Debug waits until it's fixed.
 
 With a USB serial adapter, choose its serial port in the Debugger window's
 **Port** menu. Debug starts on the port you chose last for the project, or
