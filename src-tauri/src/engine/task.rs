@@ -466,21 +466,27 @@ where
     /// session on the debugger's uplink, the board's UART (which the engine
     /// finds from the device) or, for an uplink on pins, the serial port
     /// the user chose, and asks for its panel's address, which the backend
-    /// shows in the Debugger window.
+    /// shows in the Debugger window. A port that can't be opened (another
+    /// program has it) or a debugger that doesn't answer still opens the
+    /// session, without a link: the Debugger window says why and offers
+    /// its Port menu. The engine pauses its own serial sessions on the
+    /// port, the Serial Monitor's, while the session uses it.
     async fn open_debug(
         &self,
         device: &str,
         port: Option<&str>,
         outcome: &mut TaskOutcome,
     ) -> Result<bool> {
-        let mut args = json!({"build_folder": self.build_folder(), "device": device});
+        let mut args = json!({
+            "build_folder": self.build_folder(),
+            "device": device,
+            "allow_no_link": true,
+        });
         // An uplink on pins: the port is a guess (the last one used, or the
-        // first that isn't the board's), possibly none, so the session opens
-        // without a link if need be, and the user picks the port in the
-        // Debugger window's Port menu (the engine's panel).
+        // first that isn't the board's), possibly none, which the user
+        // corrects in the Debugger window's Port menu (the engine's panel).
         if let Some(port) = port {
             args["port"] = json!(port);
-            args["allow_no_link"] = json!(true);
         }
         let opened = self.call("open_debug", args).await?;
         let (session, port, link_problem) = match opened {
@@ -507,7 +513,7 @@ where
                 outcome.debug_url = v["url"].as_str().map(String::from);
                 self.line(match link_problem {
                     Some(problem) => format!(
-                        "{problem} Choose the serial port of the debugger's USB serial adapter in the Debugger window's Port menu."
+                        "{problem} Choose the debugger's serial port in the Debugger window's Port menu."
                     ),
                     None => format!("Debugging on {port}."),
                 });
