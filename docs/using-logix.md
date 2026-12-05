@@ -185,8 +185,9 @@ The boards are grouped by FPGA family in the same way.
 ![The Examples window: boards on the left, the selected board's examples on the right](images/examples.png)
 
 Every board's list starts with **bare-minimum**, like the Arduino IDE's BareMinimum: the
-board's pins and a design that does nothing yet: its LEDs are off and its
-serial port is idle. Your design goes where its comment says.
+board's pins and a design that does nothing yet: its LEDs are off. It leaves
+the board's serial port out, so Debug can use it (the **serial** example shows
+how a design uses it). Your design goes where its comment says.
 
 An example opens as a new, unsaved project; saving it asks where to put it.
 
@@ -252,6 +253,11 @@ until they're set, then folded to one line:
   and choose the adapter's **Serial port**. The port isn't saved in
   `debug.toml`, since it's this computer's.
 - **Baud rate**: the serial speed, 115200 when empty.
+
+The debugger can't share its UART with the design. If your design uses the
+board's serial port, Debug stops, says so in the output, and opens Debugger
+settings again with a note naming the design's ports: remove them from the
+design, or choose **TX and RX pins** for a USB serial adapter on other pins.
 
 Then the nets to **Watch**, and the nets to **Drive** (set from the Debugger window;
 only nets inside the design, not its top module's ports). What a net

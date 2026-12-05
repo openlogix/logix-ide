@@ -98,7 +98,7 @@ test("starts with the start screen, and New / Close Project", async ({ page }) =
   await start.getByRole("button", { name: "New Project" }).click();
   await expect(tab(page, "pinout.pcf")).toBeVisible();
   await expect(tab(page, "main_tb.v")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("output uart_tx,");
+  await expect(page.locator(".cm-content")).toContainText("input [3:0] switches");
   await expect(output(page)).toContainText(/New project\.\s*Ready\./);
   // Close Project: back to the start screen, with the recent projects.
   await page.evaluate(() => {
@@ -796,7 +796,7 @@ test("opens a board's bare-minimum from the examples", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(tab(page, "pinout.pcf")).toBeVisible();
   await expect(tab(page, "main_tb.v")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("output uart_tx,");
+  await expect(page.locator(".cm-content")).toContainText("input [3:0] switches");
   await expect(status(page)).toHaveText("Opened bare-minimum for iCESugar v1.5.");
   // Like every command, its output ends with the result, then "Ready.".
   await expect(output(page)).toContainText(
@@ -2555,6 +2555,32 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and a
   expect(f.settings).toEqual([{ clock: "main.pll_clk", clockMhz: 48, uart: null, tx: "2", rx: "3", baud: 921600 }]);
   // The port isn't in debug.toml: it goes with the run.
   expect(f.port).toBe("/dev/cu.usbserial-A1");
+});
+
+test("Debug on a design that uses the debugger's UART: its settings open again, naming the ports", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { debugUartPorts: string[] } }).__fake.debugUartPorts = ["uart_rx", "uart_tx"];
+  });
+  await menu(page, "debug");
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  await picker.getByRole("region", { name: "All nets" }).getByLabel("Watch main.led").check();
+  await picker.getByRole("button", { name: "Debug", exact: true }).click();
+  // The engine's error stays in the status bar; the picker opens again with
+  // the settings open and the notice.
+  await expect(status(page)).toContainText("The design uses the debugger's UART");
+  await expect(picker).toBeVisible();
+  await expect(picker.getByRole("alert")).toHaveText(
+    "The design uses the UART the debugger needs. Its ports uart_rx and uart_tx are on the UART's pins, which the debugger can't share. Remove them from the design, or choose another UART for the debugger below, such as TX and RX pins with a USB serial adapter.",
+  );
+  await expect(picker.getByLabel("UART")).toBeVisible();
+  // Another UART: Debug goes on.
+  await picker.getByLabel("UART").selectOption({ label: "TX and RX pins (a USB serial adapter)" });
+  await picker.getByLabel("TX pin").fill("2");
+  await picker.getByLabel("RX pin").fill("3");
+  await picker.getByRole("button", { name: "Debug", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await expect(status(page)).toContainText("Debugger ready");
 });
 
 test("The net picker shows the design's hierarchy, and the filter opens the branches with matches", async ({ page }) => {

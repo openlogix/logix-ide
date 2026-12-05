@@ -471,6 +471,9 @@ const fake = {
   debugLayout: (event: { key: string; layout: Real.DebugLayout }) => handlers.debugLayout?.(event),
   /** The debug session the last Debug opened, until Stop, Upload or the window closes. */
   debugSession: null as string | null,
+  /** Set: the next Debug fails as Logix Engine does when the design has
+   *  these ports on the debugger's UART pins (`choose_debug_uart`). */
+  debugUartPorts: null as string[] | null,
   /** How often Stop ended a debug session (`stopDebug`). */
   debugStops: 0,
   /** The folder whose boards folder the last task run used (`runTask`). */
@@ -946,6 +949,17 @@ export const backend: typeof Real.backend = {
         ok: false, diagnostics: own.problem.diagnostics, testbenches: [], report: null,
         cancelled: false, seconds: 0.1, action: null, devices: [], driverDevice: null, sameIds: null,
         checkedFiles: [],
+      };
+    }
+    if (task === "debug" && fake.debugUartPorts) {
+      const ports = fake.debugUartPorts;
+      fake.debugUartPorts = null;
+      return {
+        ok: false,
+        diagnostics: [{ severity: "error", file: null, line: null, column: null,
+          message: `The design uses the debugger's UART: pinout.pcf puts ${ports.join(" and ")} on its pins.` }],
+        testbenches: [], report: null, cancelled: false, seconds: 0.1, action: "choose_debug_uart",
+        devices: [], driverDevice: null, sameIds: null, checkedFiles: [], uartPorts: ports,
       };
     }
     const onLine = (line: string) => onEvent(plain(line));

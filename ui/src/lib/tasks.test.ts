@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Diagnostic } from "./backend";
-import { byFile, firstLocated, outcomeText, testbenchLines } from "./tasks";
+import { byFile, debugUartNotice, firstLocated, outcomeText, testbenchLines } from "./tasks";
 
 const err = (file: string | null, line: number | null, message: string): Diagnostic => ({
   severity: "error",
@@ -178,5 +178,16 @@ describe("stopped tasks", () => {
     expect(
       outcomeText("debug", { ok: false, diagnostics: [err], report: null, cancelled: false, testbenches: [], seconds: 1, action: null, devices: [], driverDevice: null, sameIds: null, checkedFiles: [] }),
     ).toBe('Debug failed: debug.toml:4: Two watch entries are named "a".');
+  });
+});
+
+describe("debugUartNotice", () => {
+  it("names the ports on the debugger's UART and the ways out", () => {
+    expect(debugUartNotice(["uart_rx", "uart_tx"])).toBe(
+      "The design uses the UART the debugger needs. Its ports uart_rx and uart_tx are on the UART's pins, which the debugger can't share. Remove them from the design, or choose another UART for the debugger below, such as TX and RX pins with a USB serial adapter.",
+    );
+    expect(debugUartNotice(["rx"])).toContain("Its port rx is on the UART's pins");
+    expect(debugUartNotice(["rx"])).toContain("Remove it from the design");
+    expect(debugUartNotice(["a", "b", "c"])).toContain("Its ports a, b and c are");
   });
 });

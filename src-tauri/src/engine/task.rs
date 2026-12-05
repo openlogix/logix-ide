@@ -204,6 +204,7 @@ pub fn boards_problem_outcome(problem: &super::catalog::BoardsProblem) -> TaskOu
         devices: Vec::new(),
         driver_device: None,
         same_ids: None,
+        uart_ports: Vec::new(),
         wave_page: None,
         checked_files: Vec::new(),
         debug_session: None,
@@ -225,6 +226,7 @@ fn new_outcome() -> TaskOutcome {
         devices: Vec::new(),
         driver_device: None,
         same_ids: None,
+        uart_ports: Vec::new(),
         wave_page: None,
         checked_files: Vec::new(),
         debug_session: None,
@@ -785,6 +787,10 @@ fn failed(outcome: &mut TaskOutcome, error: &Value, line: &impl Fn(String)) {
         outcome.diagnostics.push(self::error(&message(error)));
     }
     outcome.action = error["action"]["code"].as_str().map(String::from);
+    // Debug: the design's ports on the debugger's UART pins.
+    if outcome.action.as_deref() == Some("choose_debug_uart") {
+        outcome.uart_ports = strings(&error["data"]["ports"]);
+    }
     // A design error's message repeats the tool's error line, which the
     // console already shows.
     if error["category"] != "design" && !closing_line {
@@ -1188,6 +1194,7 @@ mod tests {
             devices: Vec::new(),
             driver_device: None,
             same_ids: None,
+            uart_ports: Vec::new(),
             wave_page: None,
             checked_files: Vec::new(),
             debug_session: None,
@@ -1203,6 +1210,17 @@ mod tests {
         failed(&mut outcome, &e, &|l| lines.lock().unwrap().push(l));
         assert!(!outcome.ok);
         assert_eq!(outcome.action.as_deref(), Some("connect_board"));
+        assert!(outcome.uart_ports.is_empty());
+        // Debug's choose_debug_uart: the ports on the debugger's UART pins.
+        let mut debug = outcome.clone();
+        let uart = json!({
+            "category": "design",
+            "message": "The design uses the debugger's UART.",
+            "action": {"code": "choose_debug_uart", "description": "Choose another UART."},
+            "data": {"ports": ["uart_rx", "uart_tx"]}
+        });
+        failed(&mut debug, &uart, &|_| {});
+        assert_eq!(debug.uart_ports, ["uart_rx", "uart_tx"]);
         assert_eq!(
             outcome.diagnostics[0].message,
             "No Alhambra II is connected. Connect the Alhambra II by USB, then retry."

@@ -12,17 +12,19 @@ Every board.
 ## Ports
 
 Every resource that works as shipped, of these types: `clock`, `leds`,
-`rgb_led`, `led_matrix`, `buttons`, `switches` and `uart`; plus every
-drive (COMMON.md). Connectors (`pmod`, `header`) and `unclassified` pins
-are left out: what's on them is the user's choice.
+`rgb_led`, `led_matrix`, `buttons` and `switches`; plus every drive
+(COMMON.md). Connectors (`pmod`, `header`) and `unclassified` pins are
+left out: what's on them is the user's choice. A `uart` is left out too,
+so Logix IDE's Debug, whose debugger uses the board's UART, works on a new
+project as it is (Logix Engine refuses a debug build whose design has
+ports on the debugger's UART pins); the `serial` example shows how to use
+it. On a board with a UART, `main.v`'s first comment says so.
 
 Ports in this order: clocks, LEDs (`leds`, `rgb_led`, `led_matrix`),
-buttons, switches, UARTs, drives; by name within each type.
+buttons, switches, drives; by name within each type.
 
-- Clocks, buttons, switches and a UART's `rx` and `cts` are inputs, left
-  unused.
+- Clocks, buttons and switches are inputs, left unused.
 - LEDs are outputs, held off (at the level opposite `active`).
-- A UART's `tx` and `rts` are outputs, held at 1 (idle).
 - Drives are outputs, held at their levels.
 
 `main.v`'s first comment says the design does nothing yet, and where the
@@ -39,7 +41,7 @@ line for a port named `led` with `<pin>` in place of a pin.
 
 - With a clock: runs 32 clock cycles, then checks. Without one: waits
   100 ns, then checks.
-- Checks that every LED is off, every `tx` and `rts` is 1, and every drive
+- Checks that every LED is off, and every drive
   is at its level.
 - Without ports: waits 100 ns and finishes, with no checks but the comment
   for the user's.

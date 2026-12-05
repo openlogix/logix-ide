@@ -20,6 +20,7 @@
     nets,
     config,
     uarts,
+    notice = null,
     loadPorts,
     onChoose,
     onClose,
@@ -30,6 +31,9 @@
     config: DebugConfig;
     /** The board's UART resources, by name (Logix Engine's catalog). */
     uarts: string[];
+    /** Why Debug asks again, shown in the settings, which open for it (such
+     *  as a design that uses the debugger's UART). */
+    notice?: string | null;
     /** The computer's serial ports, for an uplink on pins. */
     loadPorts: () => Promise<SerialChoice[]>;
     /** The choice: the settings and nets for debug.toml, and the serial
@@ -139,7 +143,7 @@
   );
   /** Which sections are open: the settings when they need something. */
   // svelte-ignore state_referenced_locally
-  let open = $state({ settings: !config.exists || !config.clock, chosen: true, all: true });
+  let open = $state({ settings: !!notice || !config.exists || !config.clock, chosen: true, all: true });
   // svelte-ignore state_referenced_locally
   let watch = $state(new Set(config.watch));
   // svelte-ignore state_referenced_locally
@@ -388,6 +392,7 @@
         <section class="settings-section" aria-label="Debugger settings">
           {@render fold("settings", "Debugger settings", open.settings ? "" : settingsSummary)}
           {#if open.settings}
+            {#if notice}<p class="notice" role="alert">{notice}</p>{/if}
             <div class="settings">
               <label for="dbg-clock">Clock</label>
               <div class="field">
@@ -690,6 +695,12 @@
     font-size: 12px;
   }
   .problem {
+    color: var(--error, #c0392b);
+  }
+  .notice {
+    margin: 6px 0 8px 16px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--error, #c0392b);
     color: var(--error, #c0392b);
   }
   .fold {

@@ -126,6 +126,7 @@
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
     byFile,
+    debugUartNotice,
     firstLocated,
     location,
     outcomeText,
@@ -1391,7 +1392,12 @@
   /** Whether a debug session is open (its panel in the Debugger window). */
   let debugging = $state(false);
   /** The net picker, while Debug asks which nets to watch and drive. */
-  let netPicker = $state<{ nets: DebugNet[]; config: DebugConfig; uarts: string[] } | null>(null);
+  let netPicker = $state<{
+    nets: DebugNet[];
+    config: DebugConfig;
+    uarts: string[];
+    notice: string | null;
+  } | null>(null);
   /**
    * The serial port of a debugger uplink on pins (a USB serial adapter),
    * chosen in the net picker; null for the board's UART. Not in debug.toml:
@@ -1431,12 +1437,13 @@
    * Debug's net picker, with debug.toml's clock and nets ticked; its choice
    * rewrites only those (names, formats and comments stay), then Debug runs.
    */
-  async function pickNets(p: WorkingProject, config: DebugConfig) {
+  async function pickNets(p: WorkingProject, config: DebugConfig, notice: string | null = null) {
     if (!p.board) return;
     const board = p.board;
     const boardInfo = boards.find((b) => b.id === board) ?? null;
     const variant = boardInfo ? toStore(boardInfo, p.variant) : p.variant;
-    status = { text: "Reading the design's nets…", kind: "info" };
+    // With a notice, the status bar keeps the error it's about.
+    if (!notice) status = { text: "Reading the design's nets…", kind: "info" };
     const nets = await backend.listDebugNets(
       buildKey(p),
       copySource(p),
@@ -1446,12 +1453,27 @@
       variant,
     );
     if (project !== p) return;
-    status = { text: "Choose the nets to debug.", kind: "info" };
+    if (!notice) status = { text: "Choose the nets to debug.", kind: "info" };
     // The board's UARTs, for the debugger's uplink (Debugger settings).
     const uarts = Object.entries(boardInfo?.resources ?? {})
       .filter(([, r]) => r.type === "uart")
       .map(([name]) => name);
-    netPicker = { nets, config, uarts };
+    netPicker = { nets, config, uarts, notice };
+  }
+
+  /**
+   * Debug stopped because the design uses the debugger's UART (Logix
+   * Engine's choose_debug_uart): its settings open again, saying so and
+   * naming the ports, to choose another UART (the user's request,
+   * 2026-12-04). The error stays in the output and the status bar.
+   */
+  async function askDebugUart(p: WorkingProject, ports: string[]) {
+    try {
+      const config = await backend.debugConfig(findFile(p, DEBUG_FILE)?.text ?? null);
+      if (project === p) await pickNets(p, config, debugUartNotice(ports));
+    } catch (e) {
+      status = { text: toUserError(e).message, kind: "error" };
+    }
   }
 
   async function chooseNets(
@@ -1695,6 +1717,8 @@
         text: outcomeText(task, outcome),
         kind: outcome.ok ? "ok" : outcome.cancelled ? "info" : "error",
       };
+      if (task === "debug" && outcome.action === "choose_debug_uart")
+        setTimeout(() => askDebugUart(p, outcome.uartPorts ?? []), 0);
       const first =
         outcome.ok || outcome.cancelled
           ? null
@@ -2869,6 +2893,7 @@
     nets={netPicker.nets}
     config={netPicker.config}
     uarts={netPicker.uarts}
+    notice={netPicker.notice}
     loadPorts={() => backend.serialPorts(boardsFolder, boardsSaved, currentBoard)}
     onChoose={chooseNets}
     onClose={() => {

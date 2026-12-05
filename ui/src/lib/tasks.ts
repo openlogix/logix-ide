@@ -114,3 +114,19 @@ export function testbenchLines(outcome: TaskOutcome): string[] {
 function plural(n: number, word: string, many = `${word}s`): string {
   return `${n} ${n === 1 ? word : many}`;
 }
+
+/**
+ * Debug's settings, reopened after Logix Engine refused a debug build whose
+ * design uses the debugger's UART ("choose_debug_uart"): what's wrong, the
+ * ports by name, and the two ways out.
+ */
+export function debugUartNotice(ports: string[]): string {
+  const names =
+    ports.length === 0
+      ? "Some of its ports are"
+      : ports.length === 1
+        ? `Its port ${ports[0]} is`
+        : `Its ports ${ports.slice(0, -1).join(", ")} and ${ports[ports.length - 1]} are`;
+  const them = ports.length === 1 ? "it" : "them";
+  return `The design uses the UART the debugger needs. ${names} on the UART's pins, which the debugger can't share. Remove ${them} from the design, or choose another UART for the debugger below, such as TX and RX pins with a USB serial adapter.`;
+}

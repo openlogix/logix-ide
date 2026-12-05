@@ -428,6 +428,11 @@ export interface TaskOutcome {
   driverDevice: DriverDevice | null;
   sameIds: Consent | null;
   /**
+   * For Debug's "choose_debug_uart": the design's ports on the debugger's
+   * UART pins, which it can't share. Absent otherwise.
+   */
+  uartPorts?: string[];
+  /**
    * The files Logix Engine read and checked (its `checked_files`): their
    * earlier problems are replaced with these; the others' stay. Empty when
    * no tool ran.

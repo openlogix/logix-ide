@@ -12,7 +12,3 @@ set_io leds[4] 41
 set_io leds[5] 39
 set_io leds[6] 38
 set_io leds[7] 37
-
-# uart: USB serial port, through the FTDI chip's second channel.
-set_io uart_tx 61
-set_io uart_rx 62
