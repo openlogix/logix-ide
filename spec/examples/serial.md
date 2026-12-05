@@ -80,7 +80,7 @@ for 5 seconds at 12 MHz"), not computed with `$clog2`, so beginners read a
 plain size.
 
 The top comment says what the example does and how to try it (Tools >
-Serial Monitor, at `BAUD`'s default, as in `serial-debug`; a terminal program
+Serial Monitor, at `BAUD`'s default; a terminal program
 such as PuTTY isn't needed). Then a "Which port" paragraph from the
 UART's `user_notes`, in plain words: when they
 say the computer lists several serial ports for the board (such as an

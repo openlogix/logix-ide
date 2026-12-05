@@ -238,7 +238,7 @@ now.
 The examples are in `examples/<board>/<name>/`, each a Logix IDE project with
 a `logix-ide.toml` holding its board, a one-line summary and optional notes.
 The standard ones (every board's `blinky`, `bare-minimum`, `serial` and
-`serial-debug`) are written by an AI from [`spec/examples/`](spec/examples/README.md):
+`rgb-fade`) are written by an AI from [`spec/examples/`](spec/examples/README.md):
 change the spec and write them again, never edit them by hand. The others
 are maintained here: edit them in place.
 

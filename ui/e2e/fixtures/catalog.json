@@ -7641,12 +7641,6 @@
       "notes": []
     },
     {
-      "board": "alhambra-ii",
-      "name": "serial-debug",
-      "summary": "Watch and set a value inside the design over the USB serial port: a simple debugger.",
-      "notes": []
-    },
-    {
       "board": "alinx-ax7035",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
@@ -7680,12 +7674,6 @@
       "board": "arty-a7-35t",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
-      "notes": []
-    },
-    {
-      "board": "arty-a7-35t",
-      "name": "serial-debug",
-      "summary": "Watch and set a value inside the design over the USB serial port: a simple debugger.",
       "notes": []
     },
     {
@@ -8003,12 +7991,6 @@
       "notes": []
     },
     {
-      "board": "icesugar-1-5",
-      "name": "serial-debug",
-      "summary": "Watch and set a value inside the design over the USB serial port: a simple debugger.",
-      "notes": []
-    },
-    {
       "board": "icesugar-nano",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
@@ -8030,12 +8012,6 @@
       "board": "icesugar-pro",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
-      "notes": []
-    },
-    {
-      "board": "icesugar-pro",
-      "name": "serial-debug",
-      "summary": "Watch and set a value inside the design over the USB serial port: a simple debugger.",
       "notes": []
     },
     {
@@ -8208,12 +8184,6 @@
       "board": "sipeed-tang-nano-9k",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
-      "notes": []
-    },
-    {
-      "board": "sipeed-tang-nano-9k",
-      "name": "serial-debug",
-      "summary": "Watch and set a value inside the design over the USB serial port: a simple debugger.",
       "notes": []
     },
     {

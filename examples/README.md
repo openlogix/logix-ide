@@ -8,7 +8,7 @@ installed Logix IDEs without a new Logix IDE release. Each
 folder `<board>/<name>/` is a Logix IDE project: its files and a `logix-ide.toml`
 with the board, a one-line summary and optional notes.
 
-Every board's `blinky`, `bare-minimum`, `serial` and `serial-debug` (the last two on boards with a serial port) are standard examples, written
+Every board's `blinky`, `bare-minimum`, `serial` (on boards with a serial port) and `rgb-fade` (on boards with an RGB LED) are standard examples, written
 by an AI from the spec in [`spec/examples/`](../spec/examples/README.md) and
 the board's file in [Logix Catalog](https://github.com/openlogix/logix-catalog),
 which Logix Engine serves: change the spec or the board's file, not these
