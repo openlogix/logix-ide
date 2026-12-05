@@ -459,6 +459,10 @@ const fake = {
   ] as Real.DebugNet[],
   /** Each choice of the net picker, as `updateDebugConfig` wrote it into debug.toml. */
   debugUpdates: [] as { clock: string; watch: string[]; drive: string[] }[],
+  /** Each choice's Debugger settings, as `updateDebugConfig` wrote them into debug.toml. */
+  debugSettings: [] as Real.DebugSettings[],
+  /** The serial port the last task was given for a debugger uplink on pins (`runTask`'s `debugPort`). */
+  debugPort: null as string | null,
   /** Each Debugger window layout written into debug.toml (`updateDebugLayout`). */
   debugLayouts: [] as Real.DebugLayout[],
   /** The Debugger window's "Choose nets…" (the backend's "debug-choose-nets"), for the project's key. */
@@ -925,8 +929,10 @@ export const backend: typeof Real.backend = {
     device,
     onEvent,
     driver = { install: false, allowSameIds: false },
+    debugPort = null,
   ) => {
     fake.taskVariant = variant;
+    fake.debugPort = debugPort;
     fake.taskBoardsFolder = sourceDir;
     fake.lastRun = { key, task, target };
     // As the backend: Upload and Debug end the open debug session.
@@ -1258,19 +1264,40 @@ export const backend: typeof Real.backend = {
   cancelTask: async () => false,
 
   // debug.toml's text, in memory like the other project files: the fake
-  // writes and reads only its clock and single-net entries.
+  // writes and reads only its settings and single-net entries.
   debugConfig: async (text) => {
-    if (text == null) return { exists: false, clock: "", watch: [], drive: [], hasNets: false };
-    const clock = /^clock = "(.*)"$/m.exec(text)?.[1] ?? "";
+    const none = { clockMhz: null, uart: null, tx: null, rx: null, baud: null };
+    if (text == null) return { exists: false, clock: "", ...none, watch: [], drive: [], hasNets: false };
+    const str = (key: string) => new RegExp(`\\b${key} = "([^"]*)"`).exec(text)?.[1] ?? null;
+    const num = (key: string) => {
+      const m = new RegExp(`\\b${key} = ([0-9.]+)`).exec(text);
+      return m ? Number(m[1]) : null;
+    };
     const nets = (kind: string) => [...text.matchAll(new RegExp(`\\[\\[${kind}\\]\\]\\nnet = "(.*)"`, "g"))].map((m) => m[1]);
     const watch = nets("watch");
     const drive = nets("drive");
-    return { exists: true, clock, watch, drive, hasNets: watch.length + drive.length > 0 };
+    return {
+      exists: true,
+      clock: /^clock = "(.*)"$/m.exec(text)?.[1] ?? "",
+      clockMhz: num("clock_mhz"),
+      uart: str("resource"),
+      tx: str("tx"),
+      rx: str("rx"),
+      baud: num("baud"),
+      watch,
+      drive,
+      hasNets: watch.length + drive.length > 0,
+    };
   },
-  updateDebugConfig: async (_text, clock, watch, drive) => {
+  updateDebugConfig: async (_text, settings, watch, drive) => {
+    const { clock } = settings;
     fake.debugUpdates.push({ clock, watch, drive });
+    fake.debugSettings.push(settings);
     const entries = (kind: string, nets: string[]) => nets.map((n) => `\n[[${kind}]]\nnet = "${n}"\n`).join("");
-    return `#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\nclock = "${clock}"\n${entries("watch", watch)}${entries("drive", drive)}`;
+    const mhz = settings.clockMhz == null ? "" : `clock_mhz = ${settings.clockMhz}\n`;
+    const on = settings.tx != null ? `tx = "${settings.tx}", rx = "${settings.rx}"` : `resource = "${settings.uart ?? "uart"}"`;
+    const baud = settings.baud == null ? "" : `, baud = ${settings.baud}`;
+    return `#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\nclock = "${clock}"\n${mhz}uplink = { kind = "uart", ${on}${baud} }\n${entries("watch", watch)}${entries("drive", drive)}`;
   },
   listDebugNets: async () => fake.debugNets,
   stopDebug: async () => {

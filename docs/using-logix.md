@@ -234,17 +234,31 @@ code yourself. It builds the design with a small debugger added, programs
 the board and opens the **Debugger** window, which shows the nets you chose
 as the board runs, and lets you set the ones you drive.
 
-The debugger talks to your computer over the board's USB serial port, so
-Debug works on the boards that have one. It keeps its choice of nets in
-the project's `debug.toml`, saved with the project's other files.
+The debugger talks to your computer over a serial port: the board's own USB
+serial port, or a USB serial adapter wired to two of the FPGA's pins. It
+keeps its settings and its choice of nets in the project's `debug.toml`,
+saved with the project's other files.
 
-Debug first asks which nets to use: the design's clock, the nets
-to **Watch**, and the nets to **Drive** (set from the Debugger window;
+Debug first opens its choice, in three sections you can fold: **Debugger
+settings**, **Chosen Nets** and **All Nets**. Debugger settings are open
+until they're set, then folded to one line:
+
+- **Clock**: the clock the debugger runs on, a top-level input or a 1-bit
+  net inside the design, such as a PLL's output.
+- **Frequency**: the clock's frequency in MHz. Leave it empty for the
+  board's clock; a clock inside the design needs it.
+- **UART**: the board's serial port, or **TX and RX pins** for a USB serial
+  adapter: then give the FPGA pins it's wired to (TX is the FPGA's output)
+  and choose the adapter's **Serial port**. The port isn't saved in
+  `debug.toml`, since it's this computer's.
+- **Baud rate**: the serial speed, 115200 when empty.
+
+Then the nets to **Watch**, and the nets to **Drive** (set from the Debugger window;
 only nets inside the design, not its top module's ports). What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
-The nets you chose are listed at the top, under **Chosen**. Below it, every
+The nets you chose are listed under **Chosen Nets**. Under **All Nets**, every
 net is listed by the design's hierarchy: the top module's own nets first,
 then its instances, closed, each with how many nets it holds (and how many
 you chose). Click an instance to open it; an array of instances, such as
@@ -254,13 +268,13 @@ them all, such as `bram 3 addr`): only the instances with matches stay,
 opened, and an instance whose own name matches stays closed, with its count.
 Clear the filter to get the instances back as you had them open.
 Your choice goes into `debug.toml`, and each later Debug opens the same
-choice under **Chosen**: change it, or just press Enter (or
+choice under **Chosen Nets**: change it, or just press Enter (or
 click **Debug**) to debug with it as it is.
 `debug.toml` can do more than this choice (several nets in one entry,
 names, formats, triggers); for that, edit it in another editor (its format
 is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):
-the choice changes only the clock and the single-net entries, and keeps the
-rest.
+the choice changes only the settings above and the single-net entries, and
+keeps the rest.
 
 In the Debugger window, **Choose nets…** opens the same choice. Click a row's
 name to select it, and drag a Watch or Drive row by its name to move it.

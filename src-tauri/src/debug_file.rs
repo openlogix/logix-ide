@@ -5,8 +5,9 @@
 //! (`build`'s `debug_file`, from the build folder's copy) and
 //! owns its format (its `docs/debugger.md`, schema `logix-debug-v1.json`).
 //! The IDE reads it here to know which nets are chosen, and its net picker
-//! rewrites only the parts it owns (`clock`, a missing `uplink`, the
-//! `[[watch]]` and `[[drive]]` entries), with `toml_edit`, so the user's
+//! rewrites only the parts it owns (its Debugger settings: `clock`,
+//! `clock_mhz` and the `uplink`'s UART and baud rate; the `[[watch]]` and
+//! `[[drive]]` entries), with `toml_edit`, so the user's
 //! comments and other settings (triggers, counters, formats, names) stay.
 //! The Debugger window's layout (its rows dragged into a new order, its
 //! read rate and chart span, and the formats and colors chosen for its rows)
@@ -15,7 +16,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use toml_edit::{value, ArrayOfTables, DocumentMut, InlineTable, Item, Table};
 
 use crate::engine::DEBUG_FILE;
@@ -23,14 +24,36 @@ use crate::engine::DEBUG_FILE;
 /// The first line of a new debug file, so editors can check it.
 const SCHEMA_LINE: &str = "#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\n";
 
+/// The net picker's Debugger settings (the user's request, 2026-12-04):
+/// what the debugger runs on and how it reaches the computer.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Settings {
+    /// The clock: a top-level port (`clk`) or an internal net's path from
+    /// the top module (`main.u_pll.clk_out`); empty when unset.
+    pub clock: String,
+    /// The clock's frequency in MHz: needed for an internal clock, else
+    /// the board's clock pin gives it.
+    pub clock_mhz: Option<f64>,
+    /// The board's UART, by its resource name (`uart`); None with pins.
+    pub uart: Option<String>,
+    /// Instead of `uart`, the FPGA pins the debugger transmits and
+    /// receives on, such as a USB serial adapter's.
+    pub tx: Option<String>,
+    pub rx: Option<String>,
+    /// Bits per second; None is the engine's default, 115200.
+    pub baud: Option<u32>,
+}
+
 /// What the IDE needs from a project's debug file.
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DebugConfig {
     /// Whether the project has a debug file.
     pub exists: bool,
-    /// The clock net, empty when unset.
-    pub clock: String,
+    /// Its Debugger settings.
+    #[serde(flatten)]
+    pub settings: Settings,
     /// The watched nets, by path (only entries with one net).
     pub watch: Vec<String>,
     /// The driven nets, by path (only entries with one net).
@@ -61,13 +84,28 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
     };
     let (watch, nw) = nets("watch");
     let (drive, nd) = nets("drive");
+    let text_of = |item: Option<&Item>, key: &str| {
+        item.and_then(|i| i.get(key))
+            .and_then(Item::as_str)
+            .map(str::to_string)
+    };
+    let uplink = doc.get("uplink");
+    let settings = Settings {
+        clock: text_of(Some(doc.as_item()), "clock").unwrap_or_default(),
+        clock_mhz: doc
+            .get("clock_mhz")
+            .and_then(|i| i.as_float().or_else(|| i.as_integer().map(|n| n as f64))),
+        uart: text_of(uplink, "resource"),
+        tx: text_of(uplink, "tx"),
+        rx: text_of(uplink, "rx"),
+        baud: uplink
+            .and_then(|u| u.get("baud"))
+            .and_then(Item::as_integer)
+            .and_then(|n| u32::try_from(n).ok()),
+    };
     Ok(DebugConfig {
         exists: true,
-        clock: doc
-            .get("clock")
-            .and_then(Item::as_str)
-            .unwrap_or("")
-            .to_string(),
+        settings,
         watch,
         drive,
         has_nets: nw + nd > 0,
@@ -78,7 +116,7 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
 /// the rest of it; a new file when there's none.
 pub fn update(
     old: Option<&str>,
-    clock: &str,
+    settings: &Settings,
     watch: &[String],
     drive: &[String],
 ) -> Result<String, String> {
@@ -86,15 +124,21 @@ pub fn update(
         .unwrap_or("")
         .parse()
         .map_err(|e| format!("{DEBUG_FILE} isn't valid TOML: {e}"))?;
-    doc["clock"] = value(clock);
-    if !doc.contains_key("uplink") {
-        // The board's UART, as the catalog names it.
-        let mut up = InlineTable::new();
-        up.insert("kind", "uart".into());
-        up.insert("resource", "uart".into());
-        up.insert("baud", 115200i64.into());
-        doc["uplink"] = value(up);
+    doc["clock"] = value(settings.clock.as_str());
+    match settings.clock_mhz {
+        Some(mhz) => {
+            // Whole numbers as integers (12, not 12.0), as people write them.
+            doc["clock_mhz"] = if mhz.fract() == 0.0 && mhz.abs() < 1e9 {
+                value(mhz as i64)
+            } else {
+                value(mhz)
+            }
+        }
+        None => {
+            doc.remove("clock_mhz");
+        }
     }
+    set_uplink(&mut doc, settings);
     set_nets(&mut doc, "watch", watch);
     set_nets(&mut doc, "drive", drive);
     // A new file starts with the schema line (as a document's only line,
@@ -105,6 +149,44 @@ pub fn update(
     } else {
         text
     })
+}
+
+/// Writes the uplink's UART (a resource, or tx and rx pins) and baud rate
+/// into the file's `uplink`, inline or a table, keeping its other keys and
+/// comments; a new inline one when there's none. Without a UART or pins,
+/// the board's `uart`.
+fn set_uplink(doc: &mut DocumentMut, s: &Settings) {
+    if !doc.get("uplink").is_some_and(Item::is_table_like) {
+        let mut up = InlineTable::new();
+        up.insert("kind", "uart".into());
+        doc["uplink"] = value(up);
+    }
+    let Some(up) = doc["uplink"].as_table_like_mut() else {
+        return;
+    };
+    if up.get("kind").is_none() {
+        up.insert("kind", value("uart"));
+    }
+    match (s.uart.as_deref(), s.tx.as_deref().zip(s.rx.as_deref())) {
+        (None, Some((tx, rx))) => {
+            up.remove("resource");
+            up.insert("tx", value(tx));
+            up.insert("rx", value(rx));
+        }
+        (uart, _) => {
+            up.insert("resource", value(uart.unwrap_or("uart")));
+            up.remove("tx");
+            up.remove("rx");
+        }
+    }
+    match s.baud {
+        Some(b) => {
+            up.insert("baud", value(i64::from(b)));
+        }
+        None => {
+            up.remove("baud");
+        }
+    }
 }
 
 /// Keeps the entries whose net is still chosen (and those with a net list,
@@ -259,13 +341,22 @@ mod tests {
         v.iter().map(|x| x.to_string()).collect()
     }
 
+    fn clk(clock: &str) -> Settings {
+        Settings {
+            clock: clock.into(),
+            uart: Some("uart".into()),
+            baud: Some(115200),
+            ..Settings::default()
+        }
+    }
+
     #[test]
     fn a_new_file_has_the_schema_line_and_the_uart() {
-        let text = update(None, "clk", &s(&["main.count"]), &s(&["main.led"])).unwrap();
+        let text = update(None, &clk("clk"), &s(&["main.count"]), &s(&["main.led"])).unwrap();
         assert!(text.starts_with(SCHEMA_LINE), "{text}");
         assert!(text.contains("uplink = { kind = \"uart\", resource = \"uart\", baud = 115200 }"));
         let c = parse(&text).unwrap();
-        assert_eq!(c.clock, "clk");
+        assert_eq!(c.settings.clock, "clk");
         assert_eq!(c.watch, s(&["main.count"]));
         assert_eq!(c.drive, s(&["main.led"]));
         assert!(c.has_nets);
@@ -276,13 +367,16 @@ mod tests {
         let old = "# My debug setup\nclock = \"clk\"\nuplink = { kind = \"uart\", resource = \"uart2\" }\n\n\
                    [[watch]]\n# the counter\nname = \"counter\"\nnet = \"main.count\"\nformat = \"dec\"\n\n\
                    [[watch]]\nnet = \"main.old\"\n\n[[watch]]\nname = \"bus\"\nnet = [\"main.a\", \"main.b\"]\n";
-        let text = update(Some(old), "clk", &s(&["main.count", "main.new"]), &[]).unwrap();
+        let mut set = clk("clk");
+        set.uart = Some("uart2".into());
+        set.baud = None;
+        let text = update(Some(old), &set, &s(&["main.count", "main.new"]), &[]).unwrap();
         assert!(text.contains("# My debug setup"));
         assert!(text.contains("# the counter"));
         assert!(text.contains("format = \"dec\""));
         assert!(
-            text.contains("resource = \"uart2\""),
-            "the uplink isn't replaced"
+            text.contains("uplink = { kind = \"uart\", resource = \"uart2\" }"),
+            "{text}"
         );
         assert!(!text.contains("main.old"));
         assert!(
@@ -295,9 +389,66 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_round_trip() {
+        // An internal clock on a USB serial adapter's pins.
+        let pll = Settings {
+            clock: "main.u_pll.clk_out".into(),
+            clock_mhz: Some(48.0),
+            tx: Some("31".into()),
+            rx: Some("32".into()),
+            baud: Some(1_000_000),
+            ..Settings::default()
+        };
+        let text = update(None, &pll, &s(&["main.x"]), &[]).unwrap();
+        assert!(text.contains("clock_mhz = 48\n"), "{text}");
+        assert!(
+            text.contains("uplink = { kind = \"uart\", tx = \"31\", rx = \"32\", baud = 1000000 }"),
+            "{text}"
+        );
+        assert_eq!(parse(&text).unwrap().settings, pll);
+        // Back to the board's UART and clock pin, at the default rate: the
+        // pins and the frequency go.
+        let board = Settings {
+            clock: "clk".into(),
+            uart: Some("uart".into()),
+            ..Settings::default()
+        };
+        let text = update(Some(&text), &board, &s(&["main.x"]), &[]).unwrap();
+        assert!(
+            !text.contains("clock_mhz") && !text.contains("tx") && !text.contains("baud"),
+            "{text}"
+        );
+        assert_eq!(parse(&text).unwrap().settings, board);
+        // A fraction stays one.
+        let odd = Settings {
+            clock_mhz: Some(25.175),
+            ..pll
+        };
+        let text = update(None, &odd, &[], &[]).unwrap();
+        assert_eq!(parse(&text).unwrap().settings.clock_mhz, Some(25.175));
+    }
+
+    #[test]
+    fn an_uplink_table_keeps_its_comments() {
+        let old =
+            "clock = \"clk\"\n\n[uplink]\n# the adapter\nkind = \"uart\"\ntx = \"1\"\nrx = \"2\"\n";
+        let mut set = clk("clk");
+        set.uart = None;
+        set.tx = Some("3".into());
+        set.rx = Some("4".into());
+        let text = update(Some(old), &set, &[], &[]).unwrap();
+        assert!(
+            text.contains(
+                "[uplink]\n# the adapter\nkind = \"uart\"\ntx = \"3\"\nrx = \"4\"\nbaud = 115200\n"
+            ),
+            "{text}"
+        );
+    }
+
+    #[test]
     fn a_missing_file_is_empty() {
         assert_eq!(read(None).unwrap(), DebugConfig::default());
-        let text = update(None, "clk", &s(&["main.x"]), &[]).unwrap();
+        let text = update(None, &clk("clk"), &s(&["main.x"]), &[]).unwrap();
         let c = read(Some(&text)).unwrap();
         assert!(c.exists && c.has_nets);
     }

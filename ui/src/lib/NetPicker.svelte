@@ -6,14 +6,21 @@
      have hundreds of nets (the user's requests, 2026-11-28): the Chosen
      section lists the current choice, whatever the filter; below it, the
      design's hierarchy as a tree (instances closed at first, with counts),
-     and a filter box that keeps only the branches with matches, opened. -->
+     and a filter box that keeps only the branches with matches, opened.
+     Three sections that fold (the user's request, 2026-12-04): Debugger
+     settings (the debugger's clock, any 1-bit net with its frequency, such
+     as a PLL's output, and its uplink, a board UART or TX and RX pins with a
+     USB serial adapter's port, and its baud rate), Chosen Nets and All
+     Nets. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
-  import type { DebugConfig, DebugNet } from "./backend";
+  import type { DebugConfig, DebugNet, DebugSettings, SerialChoice } from "./backend";
 
   let {
     nets,
     config,
+    uarts,
+    loadPorts,
     onChoose,
     onClose,
   }: {
@@ -21,15 +28,29 @@
     nets: DebugNet[];
     /** What the project's debug.toml already says. */
     config: DebugConfig;
-    onChoose: (clock: string, watch: string[], drive: string[]) => void;
+    /** The board's UART resources, by name (Logix Engine's catalog). */
+    uarts: string[];
+    /** The computer's serial ports, for an uplink on pins. */
+    loadPorts: () => Promise<SerialChoice[]>;
+    /** The choice: the settings and nets for debug.toml, and the serial
+     *  port of an uplink on pins (null on a board UART), which isn't. */
+    onChoose: (settings: DebugSettings, watch: string[], drive: string[], port: string | null) => void;
     onClose: () => void;
   } = $props();
 
-  /** The clocks to offer: 1-bit inputs, those named like a clock first. */
+  /** The clocks to offer: every 1-bit net (a PLL's output is an internal
+   *  net), the top module's inputs first, those named like a clock first. */
   const clocks = $derived(
     nets
-      .filter((n) => n.kind === "input" && n.width === 1)
-      .sort((a, b) => Number(isClockName(b)) - Number(isClockName(a))),
+      .filter((n) => n.width === 1)
+      .map((n, i) => ({ n, i }))
+      .sort(
+        (a, b) =>
+          Number(b.n.kind === "input") - Number(a.n.kind === "input") ||
+          Number(isClockName(b.n)) - Number(isClockName(a.n)) ||
+          a.i - b.i,
+      )
+      .map(({ n }) => n),
   );
 
   function isClockName(n: DebugNet): boolean {
@@ -48,9 +69,77 @@
     return path.split(".").slice(1).join(".");
   }
 
+  /** How debug.toml names a clock: an input of the top module by its port
+   *  name (a pin), any other net by its path from the top module. */
+  function clockName(n: DebugNet): string {
+    return n.kind === "input" ? portName(n.path) : n.path;
+  }
+
   // The initial choice comes from the props, once (the dialog edits it).
   // svelte-ignore state_referenced_locally
-  let clock = $state(config.clock || (clocks[0] ? portName(clocks[0].path) : ""));
+  let clock = $state(config.clock || (clocks[0] ? clockName(clocks[0]) : ""));
+  /** A clock named by its path (with a dot) is an internal net: Logix
+   *  Engine needs its frequency (Logix Engine's `docs/debugger.md`). */
+  const internalClock = $derived(clock.includes("."));
+  // svelte-ignore state_referenced_locally
+  let mhz = $state(config.clockMhz == null ? "" : String(config.clockMhz));
+  /** The uplink: a board UART resource by name, or PINS for TX and RX pins. */
+  const PINS = "";
+  // svelte-ignore state_referenced_locally
+  let uart = $state(config.tx || config.rx ? PINS : (config.uart ?? uarts[0] ?? PINS));
+  /** The UARTs to offer: the board's, and debug.toml's if the board has no such UART. */
+  const uartChoices = $derived(config.uart && !uarts.includes(config.uart) ? [...uarts, config.uart] : uarts);
+  // svelte-ignore state_referenced_locally
+  let tx = $state(config.tx ?? "");
+  // svelte-ignore state_referenced_locally
+  let rx = $state(config.rx ?? "");
+  // svelte-ignore state_referenced_locally
+  let baud = $state(config.baud == null ? "" : String(config.baud));
+  /** The serial port of an uplink on pins (a USB serial adapter). */
+  let serialPort = $state("");
+  let ports = $state<SerialChoice[] | null>(null);
+  let portsError = $state("");
+
+  async function refreshPorts() {
+    portsError = "";
+    try {
+      ports = (await loadPorts()).filter((c) => c.port);
+      if (!ports.some((c) => c.port === serialPort)) serialPort = ports.find((c) => !c.boardUart)?.port ?? ports[0]?.port ?? "";
+    } catch (e) {
+      ports = [];
+      portsError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  $effect(() => {
+    if (uart === PINS && ports === null) refreshPorts();
+  });
+
+  const mhzValue = $derived(mhz.trim() === "" ? null : Number(mhz));
+  const baudValue = $derived(baud.trim() === "" ? null : Number(baud));
+  /** What's missing or wrong in the settings, for people; empty when they're complete. */
+  const settingsProblem = $derived.by(() => {
+    if (!clock) return "Choose the debugger's clock.";
+    if (mhzValue !== null && !(mhzValue > 0)) return "The clock's frequency must be a number of MHz above 0.";
+    if (internalClock && mhzValue === null) return "An internal clock needs its frequency in MHz.";
+    if (uart === PINS) {
+      if (!tx.trim() || !rx.trim()) return "Give the FPGA's TX and RX pins.";
+      if (!serialPort) return "Choose the serial port of the USB serial adapter.";
+    }
+    if (baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0)) return "The baud rate must be a whole number above 0.";
+    return "";
+  });
+  /** The settings in one line, shown when their section is folded. */
+  const settingsSummary = $derived(
+    [
+      clock ? `clock ${clock}${mhzValue ? ` (${mhzValue} MHz)` : ""}` : "no clock",
+      uart === PINS ? `TX ${tx || "?"}, RX ${rx || "?"}${serialPort ? ` on ${serialPort}` : ""}` : uart,
+      `${baudValue ?? 115200} baud`,
+    ].join(" · "),
+  );
+  /** Which sections are open: the settings when they need something. */
+  // svelte-ignore state_referenced_locally
+  let open = $state({ settings: !config.exists || !config.clock, chosen: true, all: true });
   // svelte-ignore state_referenced_locally
   let watch = $state(new Set(config.watch));
   // svelte-ignore state_referenced_locally
@@ -83,7 +172,7 @@
   }
 
   /** The nets the clock leaves: the clock isn't offered as a net. */
-  const offered = $derived(nets.filter((n) => portName(n.path) !== clock));
+  const offered = $derived(nets.filter((n) => clockName(n) !== clock));
   // Counted from the nets offered, so a stale name in debug.toml (a net
   // the design no longer has) isn't counted.
   const watched = $derived(offered.filter((n) => n.can_watch && watch.has(n.path)).length);
@@ -219,19 +308,30 @@
   function choose() {
     const keep = (s: Set<string>, can: (n: DebugNet) => boolean) =>
       nets.filter((n) => s.has(n.path) && can(n)).map((n) => n.path);
+    const pins = uart === PINS;
     onChoose(
-      clock,
+      {
+        clock,
+        clockMhz: mhzValue,
+        uart: pins ? null : uart,
+        tx: pins ? tx.trim() : null,
+        rx: pins ? rx.trim() : null,
+        baud: baudValue,
+      },
       keep(watch, (n) => n.can_watch),
       keep(drive, (n) => n.can_drive),
+      pins ? serialPort : null,
     );
   }
+
+  const ready = $derived(chosen && !settingsProblem);
 
   function onKey(e: KeyboardEvent) {
     // Enter in the filter box debugs with the choice as it is, so a repeat
     // Debug is one key (elsewhere Enter keeps its usual meaning).
     if (e.key === "Enter" && e.target === filterBox) {
       e.preventDefault();
-      if (chosen && clock) choose();
+      if (ready) choose();
       return;
     }
     if (e.key === "Escape") {
@@ -277,14 +377,82 @@
       {#if nets.length === 0}
         <p>The design has no named nets to debug.</p>
       {:else}
-        <label class="clock">
-          Clock
-          <select bind:value={clock}>
-            {#each clocks as n (n.path)}
-              <option value={portName(n.path)}>{portName(n.path)}</option>
-            {/each}
-          </select>
-        </label>
+        {#snippet fold(key: "settings" | "chosen" | "all", title: string, note: string)}
+          <h3>
+            <button class="twist fold" aria-expanded={open[key]} onclick={() => (open[key] = !open[key])}>
+              <span class="arrow" aria-hidden="true">{open[key] ? "▾" : "▸"}</span>{title}
+            </button>
+            {#if note}<span class="count-n">{note}</span>{/if}
+          </h3>
+        {/snippet}
+        <section class="settings-section" aria-label="Debugger settings">
+          {@render fold("settings", "Debugger settings", open.settings ? "" : settingsSummary)}
+          {#if open.settings}
+            <div class="settings">
+              <label for="dbg-clock">Clock</label>
+              <div class="field">
+                <select id="dbg-clock" bind:value={clock}>
+                  {#if clock && !clocks.some((n) => clockName(n) === clock)}
+                    <option value={clock}>{clock} (not in the design)</option>
+                  {/if}
+                  {#each clocks as n (n.path)}
+                    <option value={clockName(n)}>{clockName(n)}{n.kind === "input" ? "" : " (internal)"}</option>
+                  {/each}
+                </select>
+              </div>
+              <label for="dbg-mhz">Frequency</label>
+              <div class="field">
+                <input
+                  id="dbg-mhz"
+                  class="num"
+                  inputmode="decimal"
+                  bind:value={mhz}
+                  placeholder={internalClock ? "required" : "the board's"}
+                />
+                MHz
+                <span class="hint">
+                  {internalClock ? "An internal clock, such as a PLL's output, needs it." : "Needed when the clock pin isn't the board's clock."}
+                </span>
+              </div>
+              <label for="dbg-uart">UART</label>
+              <div class="field">
+                <select id="dbg-uart" bind:value={uart}>
+                  {#each uartChoices as u (u)}
+                    <option value={u}>{u}{uarts.includes(u) ? " (the board's)" : " (not on this board)"}</option>
+                  {/each}
+                  <option value={PINS}>TX and RX pins (a USB serial adapter)</option>
+                </select>
+              </div>
+              {#if uart === PINS}
+                <label for="dbg-tx">Pins</label>
+                <div class="field">
+                  TX <input id="dbg-tx" class="pin" aria-label="TX pin" bind:value={tx} placeholder="pin" />
+                  RX <input id="dbg-rx" class="pin" aria-label="RX pin" bind:value={rx} placeholder="pin" />
+                  <span class="hint">The FPGA's pins: TX goes to the adapter's RX.</span>
+                </div>
+                <label for="dbg-port">Serial port</label>
+                <div class="field">
+                  <select id="dbg-port" bind:value={serialPort} disabled={!ports || ports.length === 0}>
+                    {#if ports === null}
+                      <option value="">Looking…</option>
+                    {:else if ports.length === 0}
+                      <option value="">No serial ports found</option>
+                    {/if}
+                    {#each ports ?? [] as c (c.port)}
+                      <option value={c.port}>{c.port} · {c.description || c.label}</option>
+                    {/each}
+                  </select>
+                  <button class="small" title="Look for serial ports again" onclick={refreshPorts}>Refresh</button>
+                  <span class="hint">{portsError || "Not saved in debug.toml: it's this computer's."}</span>
+                </div>
+              {/if}
+              <label for="dbg-baud">Baud rate</label>
+              <div class="field">
+                <input id="dbg-baud" class="num" inputmode="numeric" bind:value={baud} placeholder="115200" />
+              </div>
+            </div>
+          {/if}
+        </section>
         {#snippet port(n: DebugNet)}
           {#if portLabel(n)}<span class="kind">{portLabel(n)}</span>{/if}
         {/snippet}
@@ -313,8 +481,10 @@
         <div use:arrowNav={{ items: "td input, td button.twist" }}>
           <!-- The current choice, always in sight, whatever the filter. -->
           <section aria-label="Chosen nets">
-            <h3>Chosen</h3>
-            {#if chosenNets.length === 0}
+            {@render fold("chosen", "Chosen Nets", open.chosen ? "" : plural(chosenNets.length, "net"))}
+            {#if !open.chosen}
+              <!-- Folded. -->
+            {:else if chosenNets.length === 0}
               <p class="muted none">No nets chosen yet.</p>
             {:else}
               <table>
@@ -333,7 +503,8 @@
             {/if}
           </section>
           <section aria-label="All nets">
-            <h3>All nets</h3>
+            {@render fold("all", "All Nets", open.all ? "" : plural(offered.length, "net"))}
+            {#if open.all}
             <div class="find">
               <input
                 type="search"
@@ -378,17 +549,22 @@
             {#if rows.length === 0}
               <p class="muted none">No nets match.</p>
             {/if}
+            {/if}
           </section>
         </div>
       {/if}
     </div>
     <footer>
       <span class="count" aria-live="polite">
-        {watched} watched, {driven} driven · {filtering ? `${matchCount} of ${offered.length} nets match` : plural(offered.length, "net")}
+        {#if settingsProblem}
+          <span class="problem">{settingsProblem}</span>
+        {:else}
+          {watched} watched, {driven} driven · {filtering ? `${matchCount} of ${offered.length} nets match` : plural(offered.length, "net")}
+        {/if}
       </span>
       <span class="spacer"></span>
       <button onclick={onClose}>Cancel</button>
-      <button class="primary" disabled={!chosen || !clock} onclick={choose}>Debug</button>
+      <button class="primary" disabled={!ready} onclick={choose}>Debug</button>
     </footer>
   </div>
 </div>
@@ -473,11 +649,54 @@
     padding: 4px 16px 14px;
     font-size: 13px;
   }
-  .clock {
-    display: flex;
+  .settings-section {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+  }
+  .settings {
+    display: grid;
+    grid-template-columns: max-content 1fr;
     align-items: center;
-    gap: 8px;
-    margin: 6px 0 10px;
+    gap: 8px 12px;
+    margin: 6px 0 4px 16px;
+  }
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .field input {
+    padding: 3px 6px;
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .num {
+    width: 80px;
+  }
+  .pin {
+    width: 56px;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .small {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  .problem {
+    color: var(--error, #c0392b);
+  }
+  .fold {
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--muted);
   }
   .find {
     position: sticky;

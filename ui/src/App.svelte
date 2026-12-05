@@ -32,6 +32,7 @@
     type ProjectFile,
     type NewerIde,
     type DebugConfig,
+    type DebugSettings,
     type DebugLayout,
     type DebugNet,
   } from "./lib/backend";
@@ -1390,7 +1391,13 @@
   /** Whether a debug session is open (its panel in the Debugger window). */
   let debugging = $state(false);
   /** The net picker, while Debug asks which nets to watch and drive. */
-  let netPicker = $state<{ nets: DebugNet[]; config: DebugConfig } | null>(null);
+  let netPicker = $state<{ nets: DebugNet[]; config: DebugConfig; uarts: string[] } | null>(null);
+  /**
+   * The serial port of a debugger uplink on pins (a USB serial adapter),
+   * chosen in the net picker; null for the board's UART. Not in debug.toml:
+   * a port is the computer's, not the project's.
+   */
+  let debugPort: string | null = null;
 
   /**
    * Debug: the net picker first, every time (from Logix Engine's list_nets,
@@ -1440,16 +1447,26 @@
     );
     if (project !== p) return;
     status = { text: "Choose the nets to debug.", kind: "info" };
-    netPicker = { nets, config };
+    // The board's UARTs, for the debugger's uplink (Debugger settings).
+    const uarts = Object.entries(boardInfo?.resources ?? {})
+      .filter(([, r]) => r.type === "uart")
+      .map(([name]) => name);
+    netPicker = { nets, config, uarts };
   }
 
-  async function chooseNets(clock: string, watch: string[], drive: string[]) {
+  async function chooseNets(
+    settings: DebugSettings,
+    watch: string[],
+    drive: string[],
+    port: string | null,
+  ) {
     netPicker = null;
     const p = project;
     if (!p) return;
+    debugPort = port;
     try {
       const old = findFile(p, DEBUG_FILE);
-      const text = await backend.updateDebugConfig(old?.text ?? null, clock, watch, drive);
+      const text = await backend.updateDebugConfig(old?.text ?? null, settings, watch, drive);
       if (project !== p) return;
       // An edit like any other, saved with the project (auto save, or Save Project).
       if (old) old.text = text;
@@ -1632,6 +1649,7 @@
           else taskStep = { message: event.message, percent: event.percent };
         },
         programs ? driver : NO_DRIVER,
+        task === "debug" ? debugPort : null,
       );
       taskStep = null;
       if (project !== p) return; // Another project was opened meanwhile.
@@ -2850,6 +2868,8 @@
   <NetPicker
     nets={netPicker.nets}
     config={netPicker.config}
+    uarts={netPicker.uarts}
+    loadPorts={() => backend.serialPorts(boardsFolder, boardsSaved, currentBoard)}
     onChoose={chooseNets}
     onClose={() => {
       netPicker = null;

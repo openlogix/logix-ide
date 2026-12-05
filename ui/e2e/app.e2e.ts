@@ -2435,7 +2435,9 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   // Changing the choice: the new one goes into debug.toml and Debug runs.
   await menu(page, "debug");
   await expect(picker).toBeVisible();
-  await expect(picker.getByLabel("Clock")).toHaveValue("clk");
+  // With a clock in debug.toml, the settings are folded to one line.
+  await expect(picker.getByLabel("Clock")).toHaveCount(0);
+  await expect(picker.getByRole("region", { name: "Debugger settings" })).toContainText("clock clk · uart · 115200 baud");
   await expect(picked.getByLabel("Watch main.led")).toBeChecked();
   await expect(picked.getByLabel("Drive main.count")).toBeChecked();
   // Unchecking a net in the Chosen section drops it from there; it stays
@@ -2487,6 +2489,72 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   });
   await expect(picker).toBeVisible();
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
+});
+
+test("The net picker's Debugger settings: an internal clock needs its MHz, and a USB serial adapter its pins and port", async ({ page }) => {
+  await start(page);
+  const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
+  await page.evaluate(
+    (nets) => {
+      const f = (window as unknown as { __fake: { debugNets: unknown[]; otherPorts: unknown[] } }).__fake;
+      f.debugNets = nets;
+      f.otherPorts = [{ port: "/dev/cu.usbserial-A1", interface: null, description: "A serial port of a USB serial adapter" }];
+    },
+    [
+      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false },
+      net("main.pll_clk"),
+      net("main.count", 8),
+    ],
+  );
+  await menu(page, "debug");
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  const settings = picker.getByRole("region", { name: "Debugger settings" });
+  const all = picker.getByRole("region", { name: "All nets" });
+  const go = picker.getByRole("button", { name: "Debug", exact: true });
+  // No debug.toml yet: the settings are open, with the top-level clock and
+  // the board's UART.
+  await expect(picker.getByLabel("Clock")).toHaveValue("clk");
+  await expect(picker.getByLabel("UART")).toHaveValue("uart");
+  await all.getByLabel("Watch main.count").check();
+  await expect(go).toBeEnabled();
+  // An internal net as the clock: it's no longer offered as a net, and it
+  // needs its frequency.
+  await picker.getByLabel("Clock").selectOption("main.pll_clk");
+  await expect(all.getByLabel("Watch main.pll_clk")).toHaveCount(0);
+  await expect(picker).toContainText("An internal clock needs its frequency in MHz.");
+  await expect(go).toBeDisabled();
+  await picker.getByLabel("Frequency").fill("48");
+  await expect(go).toBeEnabled();
+  // The uplink on pins: TX and RX, and the adapter's serial port, which
+  // defaults to a port that isn't the board's own UART.
+  await picker.getByLabel("UART").selectOption({ label: "TX and RX pins (a USB serial adapter)" });
+  await expect(picker).toContainText("Give the FPGA's TX and RX pins.");
+  await expect(go).toBeDisabled();
+  await picker.getByLabel("TX pin").fill("2");
+  await picker.getByLabel("RX pin").fill("3");
+  await expect(picker.getByLabel("Serial port")).toHaveValue("/dev/cu.usbserial-A1");
+  await picker.getByLabel("Baud rate").fill("abc");
+  await expect(picker).toContainText("The baud rate must be a whole number above 0.");
+  await picker.getByLabel("Baud rate").fill("921600");
+  await expect(go).toBeEnabled();
+  // Folding: each section keeps a one-line note.
+  await settings.getByRole("button", { name: "Debugger settings" }).click();
+  await expect(picker.getByLabel("Clock")).toHaveCount(0);
+  await expect(settings).toContainText("clock main.pll_clk (48 MHz) · TX 2, RX 3 on /dev/cu.usbserial-A1 · 921600 baud");
+  await all.getByRole("button", { name: "All Nets" }).click();
+  await expect(all.getByLabel("Watch main.count")).toHaveCount(0);
+  // main.clk is offered now that it isn't the clock.
+  await expect(all).toContainText("2 nets");
+  await go.click();
+  await expect(picker).toBeHidden();
+  await expect(status(page)).toContainText("Debugger ready");
+  const f = await page.evaluate(() => {
+    const f = (window as unknown as { __fake: { debugSettings: unknown[]; debugPort: string | null } }).__fake;
+    return { settings: f.debugSettings, port: f.debugPort };
+  });
+  expect(f.settings).toEqual([{ clock: "main.pll_clk", clockMhz: 48, uart: null, tx: "2", rx: "3", baud: 921600 }]);
+  // The port isn't in debug.toml: it goes with the run.
+  expect(f.port).toBe("/dev/cu.usbserial-A1");
 });
 
 test("The net picker shows the design's hierarchy, and the filter opens the branches with matches", async ({ page }) => {

@@ -127,6 +127,10 @@ pub struct TaskInput<'a> {
     /// For Upload: the device the user chose (an engine device ID), when
     /// several fit the board. `None` lets Upload pick the only one.
     pub device: Option<&'a str>,
+    /// For Debug: the serial port the debugger's uplink is on, when it's
+    /// on pins (a USB serial adapter's port, chosen in the net picker);
+    /// `None` opens the board's UART.
+    pub debug_port: Option<&'a str>,
     /// For Upload (Windows): install the driver the device needs first
     /// (`install_driver`), which the user agreed to; with `allow_same_ids`
     /// also when other connected devices have the same USB IDs.
@@ -450,23 +454,28 @@ where
                 }
             }
             if task == Task::Debug {
-                return self.open_debug(&device, outcome).await;
+                return self.open_debug(&device, input.debug_port, outcome).await;
             }
         }
         Ok(true)
     }
 
     /// Debug, once the board is programmed: opens the engine's debug
-    /// session on the board's UART (the debugger's uplink), which the
-    /// engine finds from the device, and asks for its panel's address,
-    /// which the backend shows in the Debugger window.
-    async fn open_debug(&self, device: &str, outcome: &mut TaskOutcome) -> Result<bool> {
-        let opened = self
-            .call(
-                "open_debug",
-                json!({"build_folder": self.build_folder(), "device": device}),
-            )
-            .await?;
+    /// session on the debugger's uplink, the board's UART (which the engine
+    /// finds from the device) or, for an uplink on pins, the serial port
+    /// the user chose, and asks for its panel's address, which the backend
+    /// shows in the Debugger window.
+    async fn open_debug(
+        &self,
+        device: &str,
+        port: Option<&str>,
+        outcome: &mut TaskOutcome,
+    ) -> Result<bool> {
+        let mut args = json!({"build_folder": self.build_folder(), "device": device});
+        if let Some(port) = port {
+            args["port"] = json!(port);
+        }
+        let opened = self.call("open_debug", args).await?;
         let (session, port) = match opened {
             Ok(v) => (
                 v["session"].as_str().unwrap_or_default().to_string(),
@@ -1344,6 +1353,7 @@ mod tests {
             lint: true,
             target: None,
             device: None,
+            debug_port: None,
             install_driver: false,
             allow_same_ids: false,
             redraw_diagram: false,
@@ -1582,6 +1592,7 @@ mod tests {
                     lint: true,
                     target: None,
                     device: None,
+                    debug_port: None,
                     install_driver: false,
                     allow_same_ids: false,
                     redraw_diagram: false,
@@ -1840,6 +1851,7 @@ mod tests {
                 lint: true,
                 target,
                 device: None,
+                debug_port: None,
                 install_driver: false,
                 allow_same_ids: false,
                 redraw_diagram: false,

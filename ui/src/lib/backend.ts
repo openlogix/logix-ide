@@ -316,11 +316,27 @@ export interface DebugLayout {
   colors?: Record<string, string> | null;
 }
 
-export interface DebugConfig {
+/**
+ * The Debugger settings of debug.toml, as the net picker edits them: the
+ * debugger's clock and its uplink (Logix Engine's `docs/debugger.md`).
+ */
+export interface DebugSettings {
+  /** The clock net: a port of the top module by its name, or an internal net by its path ("main.pll_clk"); empty when unset. */
+  clock: string;
+  /** The clock's frequency in MHz: needed for an internal clock; null takes the board's clock pin's. */
+  clockMhz: number | null;
+  /** The uplink on a board UART resource, by its name ("uart"); null when it's on pins. */
+  uart: string | null;
+  /** The uplink on pins: the FPGA's TX and RX pins, by the board's pin names; null on a resource. */
+  tx: string | null;
+  rx: string | null;
+  /** The uplink's baud rate; null for the engine's default (115200). */
+  baud: number | null;
+}
+
+export interface DebugConfig extends DebugSettings {
   /** Whether the project has a debug.toml. */
   exists: boolean;
-  /** The clock net, empty when unset. */
-  clock: string;
   /** The watched and driven nets, by path (entries with one net). */
   watch: string[];
   drive: string[];
@@ -857,7 +873,8 @@ export const backend = {
    * whose other files are copied along; `projectDir` is the saved
    * project's folder (null for a project never saved). `device` is the
    * device Upload uses (a `UsbDevice` id the user chose), or null to let
-   * Upload use the only one that fits. The tools' output and the engine's
+   * Upload use the only one that fits. `debugPort` is, for Debug, the serial
+   * port of a debugger uplink on pins (null for the board's UART). The tools' output and the engine's
    * phases go to `onEvent`. Resolves with the outcome
    * (including failures); rejects only if the engine couldn't run.
    */
@@ -873,6 +890,7 @@ export const backend = {
     device: string | null,
     onEvent: (event: TaskEvent) => void,
     driver: UploadDriver = NO_DRIVER,
+    debugPort: string | null = null,
   ): Promise<TaskOutcome> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onEvent;
@@ -886,6 +904,7 @@ export const backend = {
       board,
       variant,
       device,
+      debugPort,
       installDriver: driver.install,
       allowSameIds: driver.allowSameIds,
       onEvent: channel,
@@ -1191,8 +1210,8 @@ export const backend = {
   debugConfig: (text: string | null): Promise<DebugConfig> => invoke<DebugConfig>("debug_config", { text }),
 
   /** The project's debug.toml with the net picker's choice written in, keeping the rest of it (a new file from null). */
-  updateDebugConfig: (text: string | null, clock: string, watch: string[], drive: string[]): Promise<string> =>
-    invoke<string>("update_debug_config", { text, clock, watch, drive }),
+  updateDebugConfig: (text: string | null, settings: DebugSettings, watch: string[], drive: string[]): Promise<string> =>
+    invoke<string>("update_debug_config", { text, settings, watch, drive }),
 
   /** The project's debug.toml with the Debugger window's layout written in (row order, read rate, chart span), or null when nothing changes. */
   updateDebugLayout: (text: string, layout: DebugLayout): Promise<string | null> =>

@@ -696,6 +696,7 @@ pub async fn run_task(
     board: String,
     variant: engine::Variant,
     device: Option<String>,
+    debug_port: Option<String>,
     install_driver: Option<bool>,
     allow_same_ids: Option<bool>,
     on_event: Channel<outcome::TaskEvent>,
@@ -806,6 +807,7 @@ pub async fn run_task(
         lint: lint_on_verify(),
         target: testbench.as_deref(),
         device: device.as_deref(),
+        debug_port: debug_port.as_deref(),
         install_driver: install_driver.unwrap_or(false),
         allow_same_ids: allow_same_ids.unwrap_or(false),
         redraw_diagram: task == outcome::Task::Build && diagram_window::is_open(&app, &key_kept),
@@ -1434,17 +1436,18 @@ pub fn debug_config(text: Option<String>) -> Result<debug_file::DebugConfig, Use
     Ok(debug_file::read(text.as_deref()).map_err(|e| anyhow!(e))?)
 }
 
-/// The project's `debug.toml` with the net picker's choice written in,
+/// The project's `debug.toml` with the net picker's choice (its Debugger
+/// settings and nets) written in,
 /// keeping the rest of the file (a new file from none). The UI takes it in
 /// as an edit, saved with the project.
 #[tauri::command]
 pub fn update_debug_config(
     text: Option<String>,
-    clock: String,
+    settings: debug_file::Settings,
     watch: Vec<String>,
     drive: Vec<String>,
 ) -> Result<String, UserError> {
-    Ok(debug_file::update(text.as_deref(), &clock, &watch, &drive).map_err(|e| anyhow!(e))?)
+    Ok(debug_file::update(text.as_deref(), &settings, &watch, &drive).map_err(|e| anyhow!(e))?)
 }
 
 /// The project's `debug.toml` with the Debugger window's layout written in
