@@ -15,12 +15,14 @@
      All Nets. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
+  import PinCombo, { type PinChoice } from "./PinCombo.svelte";
   import type { BoardUart, DebugConfig, DebugNet, DebugSettings } from "./backend";
 
   let {
     nets,
     config,
     uarts,
+    pins = [],
     notice = null,
     onChoose,
     onClose,
@@ -31,6 +33,10 @@
     config: DebugConfig;
     /** The board's UART resources, with their pins (Logix Engine's catalog). */
     uarts: BoardUart[];
+    /** The FPGA's pins, for the TX and RX pins' menus (Logix Engine's
+     *  get_fpga_pins, each with the board's resources on it); empty
+     *  without them, and the fields take any text. */
+    pins?: PinChoice[];
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
@@ -79,9 +85,6 @@
   // The initial choice comes from the props, once (the dialog edits it).
   // svelte-ignore state_referenced_locally
   let clock = $state(config.clock || (clocks[0] ? clockName(clocks[0]) : ""));
-  /** A clock named by its path (with a dot) is an internal net: Logix
-   *  Engine needs its frequency (Logix Engine's `docs/debugger.md`). */
-  const internalClock = $derived(clock.includes("."));
   // svelte-ignore state_referenced_locally
   let mhz = $state(config.clockMhz == null ? "" : String(config.clockMhz));
   /** The uplink: a board UART resource by name, or PINS for TX and RX pins. */
@@ -112,8 +115,13 @@
   const settingsProblem = $derived.by(() => {
     if (!clock) return "Choose the debugger's clock.";
     if (mhzValue !== null && !(mhzValue > 0)) return "The clock's frequency must be a number of MHz above 0.";
-    if (internalClock && mhzValue === null) return "An internal clock needs its frequency in MHz.";
+    if (boardMhz === null && mhzValue === null)
+      return "Give the clock's frequency in MHz: only the board's clock has one Logix Engine knows.";
     if (uart === PINS && (!tx.trim() || !rx.trim())) return "Give the FPGA's TX and RX pins.";
+    if (uart === PINS && pins.length) {
+      const bad = [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.pin === p));
+      if (bad) return `${bad} isn't one of the FPGA's pins.`;
+    }
     if (baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0)) return "The baud rate must be a whole number above 0.";
     return "";
   });
@@ -379,7 +387,7 @@
             <div class="settings">
               <label for="dbg-clock">Clock</label>
               <div class="field">
-                <select id="dbg-clock" bind:value={clock}>
+                <select id="dbg-clock" bind:value={clock} onchange={() => (mhz = "")}>
                   {#if clock && !clocks.some((n) => clockName(n) === clock)}
                     <option value={clock}>{clock} (not in the design)</option>
                   {/if}
@@ -399,7 +407,7 @@
                     class="num"
                     inputmode="decimal"
                     bind:value={mhz}
-                    placeholder={internalClock ? "required" : "the board's"}
+                    placeholder="required"
                   />
                   MHz
                 {/if}
@@ -416,8 +424,8 @@
                   TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
                   RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
                 {:else if uart === PINS}
-                  TX <input id="dbg-tx" class="pin" aria-label="TX pin" bind:value={tx} placeholder="pin" />
-                  RX <input id="dbg-rx" class="pin" aria-label="RX pin" bind:value={rx} placeholder="pin" />
+                  TX <PinCombo id="dbg-tx" label="TX pin" bind:value={tx} {pins} />
+                  RX <PinCombo id="dbg-rx" label="RX pin" bind:value={rx} {pins} />
                 {/if}
               </div>
               <label for="dbg-baud">Baud rate</label>

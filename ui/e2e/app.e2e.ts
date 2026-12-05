@@ -2437,7 +2437,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picker).toBeVisible();
   // With a clock in debug.toml, the settings are folded to one line.
   await expect(picker.getByLabel("Clock")).toHaveCount(0);
-  await expect(picker.getByRole("region", { name: "Debugger settings" })).toContainText("clock clk · uart · 115200 baud");
+  await expect(picker.getByRole("region", { name: "Debugger settings" })).toContainText("clock clk (12 MHz) · uart · 115200 baud");
   await expect(picked.getByLabel("Watch main.led")).toBeChecked();
   await expect(picked.getByLabel("Drive main.count")).toBeChecked();
   // Unchecking a net in the Chosen section drops it from there; it stays
@@ -2491,7 +2491,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
 });
 
-test("The net picker's Debugger settings: an internal clock needs its MHz, and user-specified UART pins their pins, whose port Debug guesses", async ({ page }) => {
+test("The net picker's Debugger settings: a clock that isn't the board's needs its MHz, and user-specified UART pins their pins, from a menu of the FPGA's, whose port Debug guesses", async ({ page }) => {
   await start(page);
   const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
   await page.evaluate(
@@ -2503,6 +2503,7 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and u
     [
       { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12 },
       net("main.pll_clk"),
+      net("main.slow_clk"),
       net("main.count", 8),
     ],
   );
@@ -2529,8 +2530,15 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and u
   // needs its frequency.
   await picker.getByLabel("Clock", { exact: true }).selectOption("main.pll_clk");
   await expect(all.getByLabel("Watch main.pll_clk")).toHaveCount(0);
-  await expect(picker).toContainText("An internal clock needs its frequency in MHz.");
+  await expect(picker).toContainText("Give the clock's frequency in MHz");
   await expect(go).toBeDisabled();
+  await picker.getByLabel("Frequency").fill("48");
+  await expect(go).toBeEnabled();
+  // Another clock: the frequency is cleared, not carried over.
+  await picker.getByLabel("Clock", { exact: true }).selectOption("main.slow_clk");
+  await expect(picker.getByLabel("Frequency")).toHaveValue("");
+  await expect(picker).toContainText("Give the clock's frequency in MHz");
+  await picker.getByLabel("Clock", { exact: true }).selectOption("main.pll_clk");
   await picker.getByLabel("Frequency").fill("48");
   await expect(go).toBeEnabled();
   // The uplink on pins: TX and RX. No serial port here: the Debugger
@@ -2538,8 +2546,40 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and u
   await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
   await expect(picker).toContainText("Give the FPGA's TX and RX pins.");
   await expect(go).toBeDisabled();
-  await picker.getByLabel("TX pin").fill("2");
-  await picker.getByLabel("RX pin").fill("3");
+  // The TX pin's menu: the FPGA's pins, with the board's resources on them,
+  // filtered by what's typed.
+  await picker.getByLabel("TX pin", { exact: true }).click();
+  const txMenu = picker.getByRole("listbox", { name: "TX pins" });
+  await expect(txMenu.getByRole("option", { name: "6 uart.tx, pmod1[2]" })).toBeVisible();
+  await picker.getByLabel("TX pin", { exact: true }).fill("4");
+  await expect(txMenu.getByRole("option")).toHaveCount(10);
+  await expect(txMenu.getByRole("option").first()).toHaveText("4 uart.rx, pmod1[6], pmod4.grid[1][4]");
+  await expect(txMenu.getByRole("option").nth(1)).toHaveText("40 rgb_led.red");
+  await picker.getByLabel("TX pin", { exact: true }).fill("pmod3");
+  await expect(txMenu.getByRole("option").first()).toHaveText(/^\d+ pmod3\[/);
+  // Typing highlights the first match, which Enter picks; ↓ moves on.
+  await picker.getByLabel("TX pin", { exact: true }).fill("4");
+  await picker.getByLabel("TX pin", { exact: true }).press("ArrowDown");
+  await picker.getByLabel("TX pin", { exact: true }).press("Enter");
+  await expect(picker.getByLabel("TX pin", { exact: true })).toHaveValue("40");
+  await expect(txMenu).toHaveCount(0);
+  await picker.getByLabel("TX pin", { exact: true }).fill("2");
+  await picker.getByLabel("TX pin", { exact: true }).press("Enter");
+  await expect(picker.getByLabel("TX pin", { exact: true })).toHaveValue("2");
+  await expect(txMenu).toHaveCount(0);
+  // Escape closes the menu, not the dialog.
+  await picker.getByLabel("RX pin", { exact: true }).fill("9");
+  await picker.getByLabel("RX pin", { exact: true }).press("Escape");
+  await expect(picker.getByRole("listbox", { name: "RX pins" })).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  // A pin the FPGA doesn't have.
+  await picker.getByLabel("RX pin", { exact: true }).fill("99");
+  await expect(picker).toContainText("99 isn't one of the FPGA's pins.");
+  await expect(go).toBeDisabled();
+  // A click picks too.
+  await picker.getByLabel("RX pin", { exact: true }).fill("3");
+  await picker.getByRole("listbox", { name: "RX pins" }).getByRole("option").first().click();
+  await expect(picker.getByLabel("RX pin", { exact: true })).toHaveValue("3");
   await expect(picker.getByLabel("Serial port")).toHaveCount(0);
   await picker.getByLabel("Baud rate").fill("abc");
   await expect(picker).toContainText("The baud rate must be a whole number above 0.");
@@ -2552,7 +2592,7 @@ test("The net picker's Debugger settings: an internal clock needs its MHz, and u
   await all.getByRole("button", { name: "All Nets" }).click();
   await expect(all.getByLabel("Watch main.count")).toHaveCount(0);
   // main.clk is offered now that it isn't the clock.
-  await expect(all).toContainText("2 nets");
+  await expect(all).toContainText("3 nets");
   await go.click();
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
@@ -2601,8 +2641,8 @@ test("Debug on a design that uses the debugger's UART: its settings open again, 
   await expect(picker.getByLabel("UART pins")).toBeVisible();
   // Another UART: Debug goes on.
   await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
-  await picker.getByLabel("TX pin").fill("2");
-  await picker.getByLabel("RX pin").fill("3");
+  await picker.getByLabel("TX pin", { exact: true }).fill("2");
+  await picker.getByLabel("RX pin", { exact: true }).fill("3");
   await picker.getByRole("button", { name: "Debug", exact: true }).click();
   await expect(picker).toBeHidden();
   await expect(status(page)).toContainText("Debugger ready");
@@ -2614,7 +2654,7 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await page.evaluate(
     (nets) => ((window as unknown as { __fake: { debugNets: unknown[] } }).__fake.debugNets = nets),
     [
-      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false },
+      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12 },
       net("main.bram_array[0].bram_inst.addr", 8),
       net("main.bram_array[0].bram_inst.data", 8),
       net("main.bram_array[1].bram_inst.addr", 8),

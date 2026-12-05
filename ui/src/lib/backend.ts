@@ -124,6 +124,14 @@ export type SetupEvent =
   /** The board and example lists are ready, before the FPGA tools are. */
   | { kind: "catalogReady" };
 
+/** One of an FPGA's package pins (Logix Engine's get_fpga_pins). */
+export interface FpgaPin {
+  /** The pin's name, as board files use it, such as 35 or B2. */
+  pin: string;
+  /** Its function, where the FPGA tools' database gives one (Gowin and Xilinx). */
+  function?: string;
+}
+
 export interface ProjectFile {
   name: string;
   text: string;
@@ -1209,6 +1217,8 @@ export const backend = {
    * named as the user knows it: its full path when the project is `saved`,
    * `boards folder` when it isn't.
    */
+  /** The board FPGA's package pins, for the debugger's TX and RX pin menus. */
+  fpgaPins: (fpgaId: string): Promise<FpgaPin[]> => invoke<FpgaPin[]>("fpga_pins", { fpgaId }),
   compareBoards: (
     from: string,
     to: string,

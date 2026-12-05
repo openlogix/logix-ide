@@ -453,7 +453,7 @@ const fake = {
   customBoardsOnDisk: {} as Record<string, Record<string, string>>,
   /** The design's nets, as Logix Engine's list_nets gives them (`listDebugNets`). */
   debugNets: [
-    { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
+    { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
     { path: "main.count", width: 24, kind: "internal", can_watch: true, can_drive: true },
     { path: "main.led", width: 1, kind: "output", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
     { path: "main.rgb", width: 3, kind: "internal", can_watch: false, can_drive: false, why_not: "It is wired to SB_RGBA_DRV's RGB0, the RGB LED driver's output, which only its pin may take: watch or drive the driver's input, RGB0PWM (main.count), instead." },
@@ -1464,6 +1464,12 @@ export const backend: typeof Real.backend = {
   connectedDevices: async (folder) => {
     fake.scannedBoardsFolder = folder;
     return fake.connected;
+  },
+  fpgaPins: async (fpgaId) => {
+    if (fpgaId !== "ice40up5k-sg48") throw `Logix Engine has no get_fpga_pins for ${fpgaId}.`;
+    return "2 3 4 6 9 10 11 12 13 14 15 16 17 18 19 20 21 23 25 26 27 28 31 32 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48"
+      .split(" ")
+      .map((pin) => ({ pin }));
   },
   projectBoards: async (folder, saved) => fakeProjectBoards(boardsOnDisk(folder), folder, saved),
   compareBoards: async (from, to, folder, saved) => {

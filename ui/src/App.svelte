@@ -35,6 +35,7 @@
     type DebugSettings,
     type DebugLayout,
     type BoardUart,
+    type FpgaPin,
     type DebugNet,
     type UartPort,
   } from "./lib/backend";
@@ -69,6 +70,7 @@
   import DevicePicker from "./lib/DevicePicker.svelte";
   import TestbenchPicker from "./lib/TestbenchPicker.svelte";
   import NetPicker from "./lib/NetPicker.svelte";
+  import type { PinChoice } from "./lib/PinCombo.svelte";
   import {
     loadSimulated,
     saveSimulated,
@@ -1398,6 +1400,7 @@
     nets: DebugNet[];
     config: DebugConfig;
     uarts: BoardUart[];
+    pins: PinChoice[];
     notice: string | null;
   } | null>(null);
   /**
@@ -1481,7 +1484,47 @@
         tx: typeof r.tx === "string" ? r.tx : null,
         rx: typeof r.rx === "string" ? r.rx : null,
       }));
-    netPicker = { nets, config, uarts, notice };
+    const pins = await debugPins(boardInfo);
+    if (project !== p) return;
+    netPicker = { nets, config, uarts, pins, notice };
+  }
+
+  /**
+   * The FPGA's pins, for the debugger's TX and RX pin menus (Logix Engine's
+   * get_fpga_pins), each labeled with the board's resources on it, such as
+   * "uart.tx, pmod1[2]". Empty when the engine can't list them: the fields
+   * then take any text.
+   */
+  /** A resource's fields for people, not wiring: no pins in them. */
+  const TEXT_FIELDS = new Set(["type", "type_label", "pins_text", "notes_text", "source", "user_notes", "maintainer_notes", "ai_hints"]);
+  async function debugPins(board: Board | null): Promise<PinChoice[]> {
+    if (!board?.fpga) return [];
+    let pins: FpgaPin[];
+    try {
+      pins = await backend.fpgaPins(board.fpga.id);
+    } catch {
+      return [];
+    }
+    const on = new Map<string, string[]>();
+    const add = (pin: string, name: string) => on.set(pin, [...(on.get(pin) ?? []), name]);
+    const known = new Set(pins.map((p) => p.pin));
+    // Every value in a resource that is one of the FPGA's pins: `pin` by the
+    // resource's name, other fields by name.field, lists by name[index]
+    // (from 1, as a header's pins are counted).
+    const walk = (v: unknown, name: string) => {
+      if (typeof v === "string") {
+        if (known.has(v)) add(v, name);
+      } else if (Array.isArray(v)) {
+        v.forEach((x, i) => walk(x, `${name}[${i + 1}]`));
+      } else if (v && typeof v === "object") {
+        for (const [k, x] of Object.entries(v)) {
+          if (TEXT_FIELDS.has(k)) continue;
+          walk(x, k === "pin" || k === "pins" || k === "positions" || k === "net" ? name : `${name}.${k}`);
+        }
+      }
+    };
+    for (const [name, r] of Object.entries(board.resources ?? {})) walk(r, name);
+    return pins.map((p) => ({ pin: p.pin, label: (on.get(p.pin) ?? []).join(", ") }));
   }
 
   /**
@@ -2922,6 +2965,7 @@
     nets={netPicker.nets}
     config={netPicker.config}
     uarts={netPicker.uarts}
+    pins={netPicker.pins}
     notice={netPicker.notice}
     onChoose={chooseNets}
     onClose={() => {

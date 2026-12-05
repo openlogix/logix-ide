@@ -629,6 +629,21 @@ pub async fn compare_boards(
         .context("Couldn't compare the boards.")?)
 }
 
+/// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
+/// `get_fpga_pins`), for the debugger's TX and RX pin menus (Debug's net
+/// picker). An engine without the tool fails here, and the picker's pin
+/// fields go without them.
+#[tauri::command]
+pub async fn fpga_pins(
+    state: State<'_, AppState>,
+    fpga_id: String,
+) -> Result<Vec<engine::FpgaPin>, UserError> {
+    let engine = ready_engine(&state).await?;
+    Ok(engine::fpga_pins(&engine, &fpga_id)
+        .await
+        .context("Couldn't list the FPGA's pins.")?)
+}
+
 /// The examples Logix IDE supports, and how many unsupported ones were hidden.
 #[tauri::command]
 pub async fn get_examples(state: State<'_, AppState>) -> Result<examples::ExampleList, UserError> {
