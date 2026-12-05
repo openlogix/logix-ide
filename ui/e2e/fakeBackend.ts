@@ -479,6 +479,8 @@ const fake = {
   debugUartPorts: null as Real.UartPort[] | null,
   /** How often Stop ended a debug session (`stopDebug`). */
   debugStops: 0,
+  /** The projects' keys whose Debugger window was brought to the front (`focusDebugWindow`). */
+  debugFocused: [] as string[],
   /** The folder whose boards folder the last task run used (`runTask`). */
   taskBoardsFolder: null as string | null,
   /** The folder whose boards folder the last connected-devices scan used. */
@@ -1322,6 +1324,9 @@ export const backend: typeof Real.backend = {
     fake.debugSession = null;
     if (was) fake.debugStops++;
     return was;
+  },
+  focusDebugWindow: async (key) => {
+    fake.debugFocused.push(key);
   },
   updateDebugLayout: async (text, layout) => {
     fake.debugLayouts.push(layout);

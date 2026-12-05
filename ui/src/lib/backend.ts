@@ -1266,6 +1266,9 @@ export const backend = {
   /** Ends the debug session (Stop) and closes its window. True if one was open. */
   stopDebug: (): Promise<boolean> => invoke<boolean>("stop_debug"),
 
+  /** Brings the project's Debugger window (`key`: the project's) to the front, if open. */
+  focusDebugWindow: (key: string): Promise<void> => invoke<void>("focus_debug_window", { key }),
+
   /** The Debugger window was closed, which ended its session. */
   onDebugEnded: (handler: () => void): Promise<UnlistenFn> => listen("debug-ended", () => handler()),
 

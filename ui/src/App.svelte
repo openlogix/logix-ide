@@ -2972,6 +2972,8 @@
       netPicker = null;
       status = { text: "Debug was cancelled: no nets were chosen.", kind: "info" };
       logDone();
+      // From the Debugger window's Choose nets…: back to it.
+      if (project) backend.focusDebugWindow(buildKey(project)).catch(() => {});
     }}
   />
 {/if}

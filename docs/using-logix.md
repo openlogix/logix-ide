@@ -297,7 +297,9 @@ is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):
 the choice changes only the settings above and the single-net entries, and
 keeps the rest.
 
-In the Debugger window, **Choose nets…** opens the same choice. Click a row's
+In the Debugger window, the **Live** badge shows that it's reading the
+board; click it to pause the reads (it then says **Paused**), and again to
+go on. **Choose nets…** opens the same choice. Click a row's
 name to select it, and drag a Watch or Drive row by its name to move it.
 Right-click a row's name to change its color. The order of the rows, the read
 rate and the chart's span are saved in `debug.toml` too, so the next Debug
@@ -310,6 +312,11 @@ design with the debugger until the next Upload.
 
 Debug builds into the project's `_build_debug` folder, so it doesn't slow
 down the next Verify or Upload.
+
+To try it, open the **debug-demo** example (on the boards that have it, such
+as the iCESugar v1.5): an LED breathes, and Debug shows the fade as it runs.
+Drive `speed` or `intensity` to change it, or pulse `reverse` to turn it
+around.
 
 ## Auto Format
 

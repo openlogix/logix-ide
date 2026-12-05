@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "Demonstrates the use of the debugger."
+notes = [
+  "On some iCESugar v1.5 boards, the green and blue LEDs are swapped.",
+]

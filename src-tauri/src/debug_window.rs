@@ -210,6 +210,15 @@ pub fn close(app: &AppHandle, key: &str) {
     }
 }
 
+/// Brings a project's debug window to the front, if open (the net picker
+/// its Choose nets… opened was cancelled).
+pub fn focus(app: &AppHandle, key: &str) {
+    if let Some(window) = app.get_webview_window(&label(key)) {
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 /// The open debug windows.
 pub fn windows(app: &AppHandle) -> Vec<tauri::WebviewWindow> {
     app.webview_windows()

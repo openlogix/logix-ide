@@ -1556,6 +1556,14 @@ pub async fn stop_debug(app: AppHandle, state: State<'_, AppState>) -> Result<bo
     Ok(end_debug(&app, &state, true).await)
 }
 
+/// Brings the project's Debugger window to the front, if open (the net
+/// picker its Choose nets… opened was cancelled).
+#[tauri::command]
+pub async fn focus_debug_window(app: AppHandle, key: String) {
+    let app2 = app.clone();
+    on_main_thread(&app, move || debug_window::focus(&app2, &key)).await;
+}
+
 /// Ends the open debug session, if any, and with `close_window` closes its
 /// window. Returns whether one was open.
 async fn end_debug(app: &AppHandle, state: &AppState, close_window: bool) -> bool {
