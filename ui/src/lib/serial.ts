@@ -41,7 +41,10 @@ function clock(d: Date): string {
  *     whatever is past its last character is erased, so a shorter line
  *     leaves nothing behind (a strict terminal would show "count: 0x0021006";
  *     the user's report, 2026-11-20). With nothing written in between, as in
- *     a carriage return and a line feed, nothing is erased.
+ *     a carriage return and a line feed, nothing is erased;
+ *   - a backspace moves back one character without erasing it, as in a
+ *     terminal (Local echo erases with a backspace, a space and a
+ *     backspace, as terminals do).
  * All by the characters' order, never their timing.
  * `now` timestamps a line when it's written from its start (null: no
  * timestamps). Returns the new list.
@@ -87,6 +90,10 @@ export function serialLines(
       if (c === "\r") {
         trim(line);
         line.column = 0;
+        continue;
+      }
+      if (c === "\b") {
+        if (line.column > 0) line.column -= 1;
         continue;
       }
       // A character: written at the column, over what's there.

@@ -51,9 +51,13 @@
   let ending = $state(stored("logix.serial.ending", "\n"));
   let liveKeys = $state(stored("logix.serial.liveKeys", "false") === "true");
   let timestamps = $state(stored("logix.serial.timestamps", "false") === "true");
+  /** Shows what's sent in the output too, for a design that doesn't echo
+   * it back. Off by default: the serial example echoes. */
+  let localEcho = $state(stored("logix.serial.localEcho", "false") === "true");
   $effect(() => store("logix.serial.ending", ending));
   $effect(() => store("logix.serial.liveKeys", String(liveKeys)));
   $effect(() => store("logix.serial.timestamps", String(timestamps)));
+  $effect(() => store("logix.serial.localEcho", String(localEcho)));
   /** The port the user chose for a board, such as an external USB to
    * serial adapter wired to it: opened by itself next time, when it's
    * there. Per user (a port's name is this computer's), by board ID. */
@@ -69,6 +73,12 @@
   let lines = $state<SerialLine[]>([]);
   let input = $state("");
   let outEl: HTMLDivElement | undefined = $state();
+  /** Send each key: a hidden text area takes the keys typed in the output
+   * (as terminals in a web page do), so pasting and accented letters work. */
+  let keysEl: HTMLTextAreaElement | undefined = $state();
+  /** Whether it has the focus: the output then shows a cursor. */
+  let typing = $state(false);
+  let composing = false;
   /** What the user closed: nothing reopens it by itself until they connect. */
   let userClosed = $state(false);
   /** The board and speed the last try to open a port was for: tried once
@@ -177,8 +187,11 @@
     note = { text: "Disconnected. Click Disconnected to connect again.", warn: false };
   }
 
-  async function send(text: string) {
+  /** Sends `text`; with Local echo, shows `echo` (what was sent, unless
+   * said otherwise) in the output, in order with what arrives. */
+  async function send(text: string, echo = text) {
     if (!open || text === "") return;
+    if (localEcho) addText(echo);
     try {
       await backend.serialWrite(text);
     } catch (e) {
@@ -191,20 +204,61 @@
     send(text);
   }
   function onKey(e: KeyboardEvent) {
-    if (liveKeys) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        send(ending || "\r");
-      } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
-        e.preventDefault();
-        send(e.key);
-      }
-      return;
-    }
     if (e.key === "Enter") {
       e.preventDefault();
       sendLine();
     }
+  }
+
+  // Send each key. What Enter sends: the chosen ending, or a carriage
+  // return with Nothing, since Enter must send something.
+  const enterText = () => ending || "\r";
+  /** Enter and Backspace, from the hidden text area or the output. */
+  function liveKey(e: KeyboardEvent): boolean {
+    if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      send(enterText());
+      return true;
+    }
+    if (e.key === "Backspace") {
+      // A backspace (Ctrl+H, 0x08); Local echo erases a character.
+      e.preventDefault();
+      send("\b", "\b \b");
+      return true;
+    }
+    return false;
+  }
+  /** Typed or pasted text, from the hidden text area: sent as it comes,
+   * a pasted line break as Enter. */
+  function liveInput() {
+    if (!keysEl || composing) return;
+    const text = keysEl.value;
+    keysEl.value = "";
+    if (text) send(text.replace(/\r\n|\r|\n/g, enterText()));
+  }
+  function focusKeys() {
+    if (liveKeys && open) keysEl?.focus({ preventScroll: true });
+  }
+  /** A click in the output types there; a drag selects text to copy. */
+  function onOutClick() {
+    if (window.getSelection()?.isCollapsed ?? true) focusKeys();
+  }
+  /** Keys pressed while the output has the focus (after selecting text):
+   * on to the hidden text area, which gets the key's text. */
+  function onOutKey(e: KeyboardEvent) {
+    if (!liveKeys || !open || liveKey(e)) return;
+    const paste = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "v";
+    if (paste || (e.key.length === 1 && !e.metaKey && !e.ctrlKey)) focusKeys();
+  }
+  /** Where the cursor shows: the open line from the board, at its column. */
+  function caretAt(l: SerialLine, i: number): boolean {
+    return typing && i === lines.length - 1 && l.kind === "rx" && !l.done;
+  }
+  /** The line's text before the cursor, under it (a space at the end) and after. */
+  function caretParts(l: SerialLine): [string, string, string] {
+    const chars = [...l.text];
+    return [chars.slice(0, l.column).join(""), chars[l.column] ?? " ", chars.slice(l.column + 1).join("")];
   }
 
   function onEvent(ev: SerialEvent) {
@@ -316,31 +370,80 @@
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
       </select>
     </label>
-    <label class="check"><input type="checkbox" bind:checked={liveKeys} /> Send each key</label>
+    <label class="check" title="Type in the output: each key goes to the board as you press it, as in a terminal"
+      ><input type="checkbox" bind:checked={liveKeys} /> Send each key</label
+    >
+    <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
+      ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
+    >
     <label class="check"><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
   </div>
   {#if note}
     <div class="note" class:warn={note.warn} role="status">{note.text}</div>
   {/if}
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="out" bind:this={outEl} role="log" aria-label="Serial Monitor output" tabindex="0">
-    {#each lines as l, i (i)}
-      <div class="line" class:system={l.kind === "note"}>
-        {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{l.text}
-      </div>
-    {/each}
+  <div class="out-area">
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+    <div
+      class="out"
+      class:live={liveKeys && open}
+      bind:this={outEl}
+      role="log"
+      aria-label="Serial Monitor output"
+      tabindex="0"
+      onclick={onOutClick}
+      onkeydown={onOutKey}
+    >
+      {#each lines as l, i (i)}
+        <div class="line" class:system={l.kind === "note"}>
+          {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, at, after] = caretParts(
+              l,
+            )}{before}<span class="caret">{at}</span>{after}{:else}{l.text}{/if}
+        </div>
+      {/each}
+      {#if typing && !(lines.length && lines[lines.length - 1].kind === "rx" && !lines[lines.length - 1].done)}
+        <div class="line"><span class="caret"> </span></div>
+      {/if}
+    </div>
+    {#if liveKeys}
+      <!-- Takes the keys typed in the output (Send each key). -->
+      <textarea
+        class="keys"
+        aria-label="Keys to send"
+        bind:this={keysEl}
+        disabled={!open}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        onkeydown={liveKey}
+        oninput={liveInput}
+        oncompositionstart={() => (composing = true)}
+        oncompositionend={() => {
+          composing = false;
+          liveInput();
+        }}
+        onfocus={() => (typing = true)}
+        onblur={() => (typing = false)}
+      ></textarea>
+    {/if}
   </div>
   <div class="send">
-    <input
-      aria-label="Message to send"
-      placeholder={liveKeys
-        ? "Each key goes to the board as you type it"
-        : "Type a message, then Enter to send it to the board"}
-      bind:value={input}
-      onkeydown={onKey}
-      disabled={!open}
-    />
-    {#if !liveKeys}
+    {#if liveKeys}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <span class="hint" onclick={focusKeys}>
+        {!open
+          ? "Connect to send keys to the board."
+          : typing
+            ? "Each key you type goes to the board as you press it."
+            : "Click the output and type: each key goes to the board as you press it."}
+      </span>
+    {:else}
+      <input
+        aria-label="Message to send"
+        placeholder="Type a message, then Enter to send it to the board"
+        bind:value={input}
+        onkeydown={onKey}
+        disabled={!open}
+      />
       <button onclick={sendLine} disabled={!open}>Send</button>
     {/if}
   </div>
@@ -420,6 +523,12 @@
     background: var(--warning-mark);
     color: #1f2328;
   }
+  .out-area {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    position: relative;
+  }
   .out {
     flex: 1;
     min-height: 0;
@@ -428,6 +537,32 @@
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     outline: none;
+  }
+  .out.live {
+    cursor: text;
+  }
+  /* Out of sight, but focusable: it takes the keys (Send each key). */
+  .keys {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    resize: none;
+    pointer-events: none;
+  }
+  .caret {
+    background: var(--console-fg);
+    color: var(--console-bg);
+  }
+  .hint {
+    flex: 1;
+    color: var(--muted);
+    padding: 3px 0;
+    cursor: default;
   }
   .line {
     white-space: pre-wrap;

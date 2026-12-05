@@ -2005,6 +2005,29 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(monitor.locator(".line").nth(-2)).toHaveText("AB");
   // The line feed started the next line at once, empty, as in a terminal.
   await expect(monitor.locator(".line").last()).toHaveText("");
+  // Local echo shows a sent line too, exactly as sent, before the board's echo.
+  await page.getByRole("checkbox", { name: "Local echo" }).check();
+  await input.fill("CD");
+  await input.press("Enter");
+  await expect.poll(async () => (await fake()).serialSent).toEqual(["AB\n", "CD\n"]);
+  await expect(monitor.locator(".line").nth(-3)).toHaveText("CD");
+  await expect(monitor.locator(".line").nth(-2)).toHaveText("CD");
+  await page.getByRole("checkbox", { name: "Local echo" }).uncheck();
+  // Send each key: no message field; typed in the output, each key goes
+  // out as it's pressed, with a cursor where the next character shows.
+  await page.getByRole("checkbox", { name: "Send each key" }).check();
+  await expect(input).toBeHidden();
+  await expect(page.getByText("Click the output and type")).toBeVisible();
+  await monitor.click();
+  await expect(monitor.locator(".caret")).toHaveCount(1);
+  await page.keyboard.type("xy");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await fake()).serialSent.slice(2)).toEqual(["x", "y", "\b", "\n"]);
+  // The board's echo of the backspace moved back, and the line ended there.
+  await expect(monitor.locator(".line").nth(-2)).toHaveText("x");
+  await page.getByRole("checkbox", { name: "Send each key" }).uncheck();
+  await expect(input).toBeVisible();
   // The engine's notes, such as a pause for Upload, show in the output.
   await page.evaluate(() =>
     (window as unknown as { __fake: Fake }).__fake.serialReceive("", [

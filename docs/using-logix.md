@@ -431,8 +431,15 @@ shows as it arrives.
 ![The Serial Monitor with the serial example's greeting](images/serial-monitor.png)
 
 - **Type** a message and press ++enter++ to send it. **Enter sends** says
-  what's added at the end (a newline by default). With **Send each key**,
-  each key goes to the board as you press it, as in a terminal.
+  what's added at the end (a newline by default).
+- **Send each key** works as a terminal: click the output and type, and
+  each key goes to the board as you press it. ++enter++ sends the
+  **Enter sends** ending, ++backspace++ sends a backspace (0x08), and
+  pasted text is sent too. You can still select text in the output to
+  copy it.
+- **Local echo** also shows what you send in the output, for a design
+  that doesn't send it back. Leave it off for one that does, such as the
+  **serial** example, or you'll see everything twice.
 - **Baud** is the speed, 115200 by default. It's saved with the project.
   It must match the design's, or the text looks garbled.
 - **Upload** needs nothing from you: the Serial Monitor closes the port

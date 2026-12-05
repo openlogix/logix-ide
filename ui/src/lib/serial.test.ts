@@ -51,6 +51,18 @@ describe("serial lines", () => {
     expect(texts(l)).toEqual(["rx:count:0x0002", "rx:next"]);
   });
 
+  it("moves back on a backspace, and erases with a backspace, a space and a backspace", () => {
+    let l = serialLines([], "abc\b", null);
+    // A backspace alone moves back without erasing.
+    expect(texts(l)).toEqual(["rx:abc"]);
+    expect(l[0].column).toBe(2);
+    l = serialLines(l, " \bd", null);
+    expect(texts(l)).toEqual(["rx:abd"]);
+    // Erased at the line's end; no further back than its start.
+    l = serialLines([], "ab\b \b\b\b\b \b\n", null);
+    expect(texts(l)).toEqual(["rx:", "rx:"]);
+  });
+
   it("puts notes on lines of their own", () => {
     let l = serialLines([], "abc", null);
     l = serialLines(l, null, null, "Opened COM5.");
