@@ -1,7 +1,8 @@
 // Testbench for debug-demo: with a fade step every 2 clock cycles, the fade
-// goes up to 255, turns, goes down to 0 and turns again; a 1 on reverse
-// turns it around at once; a higher speed makes it step faster; and the LED
-// is lit for brightness clock cycles out of every 256.
+// goes up to 255, turns, goes down to 0 and turns again; a higher speed
+// makes it step faster; and the LED is lit for brightness clock cycles out
+// of every 256. The nets the Debugger drives on the board (speed, reverse,
+// intensity) keep the design's values here.
 
 `timescale 1ns / 1ps
 
@@ -21,11 +22,20 @@ module main_tb;
     .led(led)
   );
 
+  // The same design at the top speed, 255, for the speed check. Its LEDs
+  // aren't checked.
+  main #(.SPEED(255), .TIMER_BITS(8)) fast (
+    .sys_clk(sys_clk),
+    .led()
+  );
+
   // The board's 27 MHz clock: a period of 37.037 ns.
   always #18.519 sys_clk = !sys_clk;
 
   // Clock cycles the LED was lit, out of 256.
   integer lit = 0;
+  // Clock cycles the PWM count was below the brightness, out of 256.
+  integer below = 0;
 
   initial begin
     $dumpvars(0, main_tb);
@@ -35,6 +45,13 @@ module main_tb;
     `EXPECT_EQ(dut.level, 8'd0)
     `EXPECT_EQ(dut.direction, 1'b0)
     `EXPECT_EQ(led, 1'b1)
+
+    // At speed 255, the top speed the Debugger can drive, the timer
+    // overflows on almost every clock cycle: 10 clock cycles take 10 steps.
+    wait (fast.level == 8'd10);
+    @(negedge sys_clk);
+    repeat (10) @(negedge sys_clk);
+    `EXPECT_EQ(fast.level, 8'd20)
 
     // Up to 255, then it turns and goes down.
     wait (dut.level == 8'd255);
@@ -47,40 +64,23 @@ module main_tb;
     wait (dut.level == 8'd0);
     wait (dut.direction == 1'b0);
 
-    // A 1 on reverse for one clock cycle, as the Debugger's Pulse gives
-    // it, turns the fade around at once.
-    wait (dut.level == 8'd100);
-    @(negedge sys_clk);
-    force dut.reverse = 1'b1;
-    @(negedge sys_clk);
-    release dut.reverse;
-    `EXPECT_EQ(dut.direction, 1'b1)
-    `EXPECT_EQ(dut.level, 8'd100)
-
-    // With speed at 255, as the Debugger can drive it, the timer overflows
-    // on almost every clock cycle: here 10 clock cycles take 10 steps down.
-    force dut.speed = 8'd255;
-    repeat (10) @(negedge sys_clk);
-    `EXPECT_EQ(dut.level, 8'd90)
-    release dut.speed;
-
     // At the top, half the intensity gives half the brightness: 254 * 254
     // / 256 is 252, and half of it 126.
     wait (dut.level == 8'd254);
     #1;
     `EXPECT_EQ(dut.brightness, 8'd126)
 
-    // The PWM: with brightness held at 64, as the Debugger can drive it,
-    // the LED is lit 64 clock cycles out of 256.
-    force dut.brightness = 8'd64;
-    repeat (2) @(posedge sys_clk);
+    // The PWM: over 256 clock cycles, the LED is lit as many clock cycles as
+    // the PWM count was below the brightness.
+    wait (dut.level == 8'd200);
     repeat (256) begin
+      @(negedge sys_clk);
+      if (dut.pwm_count < dut.brightness) below = below + 1;
       @(posedge sys_clk);
       #1;
       if (led == 1'b0) lit = lit + 1;
     end
-    `EXPECT_EQ(lit, 64)
-    release dut.brightness;
+    `EXPECT_EQ(lit, below)
 
     // Add your own checks here.
 

@@ -65,17 +65,21 @@ what the design gives them.
 ## Testbench
 
 As the reference: `SPEED` 128 and `TIMER_BITS` 8, so the fade steps every 2
-clock cycles. It checks, using `force` where the debugger would drive a
-net:
+clock cycles, and a second instance, `fast`, at `SPEED` 255 (its LED port
+left unconnected). No `force` or `release`: Verible, the editor's parser,
+doesn't take a hierarchical name in them, so the nets the Debugger drives
+keep the design's values. It checks:
 
 - at first the fade is at 0, going up, and the LED (and every other LED or
   color) is off;
+- `fast` takes 10 steps in 10 clock cycles;
 - it turns at 255 and again at 0;
-- `reverse` at 1 for one clock cycle turns it around at once;
-- `speed` at 255 takes 10 steps in 10 clock cycles;
 - at level 254, `brightness` is 126 (half intensity);
-- with `brightness` held at 64, the LED is lit 64 clock cycles out of 256;
+- over 256 clock cycles from level 200, the LED is lit as many clock cycles
+  as `pwm_count` was below `brightness`;
 - the other LEDs or colors are held off.
+
+`reverse` isn't checked: only the Debugger drives it.
 
 ## debug.toml
 
@@ -114,6 +118,7 @@ in parentheses):
   | End of `main.v` | "pwm lights LED 0." `assign leds[0] = pwm;`, then "The other LEDs are held off." `assign leds[<n-1>:1] = <n-1>'b0...0;` | "pwm lights the LED. The LED lights at 0, so pwm is inverted." `assign led = !pwm;` | `green_on`, `red_on`, `blue_on` (pwm, 0, 0), then the LED driver the resource's `ai_hints` name, as rgb-fade.md says (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")` and `"0b000001"` on each pad, the pads in the board's order), and its simulation model |
   | Testbench wire | `wire [7:0] leds;` | `wire led;` | `wire [2:0] rgb_led;` |
   | Testbench, `lit`'s comment | "Clock cycles LED 0 was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED's green was lit, out of 256." |
+  | Testbench, the PWM check's comment | "LED 0 is lit as many clock cycles as" | "the LED is lit as many ..." | "the LED's green is lit as many ..." |
   | Testbench, first check | `` `EXPECT_EQ(leds, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
   | Testbench, counting | `if (leds[0] == 1'b1)` | `if (led == 1'b0)` | `if (rgb_led[1] == 1'b0)` |
   | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(leds[<n-1>:1], <n-1>'b0...0) `` | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
