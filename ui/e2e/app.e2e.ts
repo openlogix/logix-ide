@@ -1983,6 +1983,8 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   const connection = page.getByRole("switch", { name: "Connection" });
   await expect(connection).toHaveText("Connected");
   await expect(connection).toHaveAttribute("aria-checked", "true");
+  // Ready to type, with no click first, once the port is open.
+  await expect(page.getByRole("textbox", { name: "Message to send" })).toBeFocused();
   expect((await fake()).serialOpened).toEqual([
     { port: "/dev/cu.usbmodem114202", baud: 115200, device: "usb:1-1.4.2:1d50:602b:07000001004300413100001056313032a5a5a5a500000000" },
   ]);
@@ -2033,6 +2035,11 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect.poll(async () => (await fake()).serialSent.slice(2)).toEqual(["x", "y", "\b", "\n"]);
   // The board's echo of the backspace moved back, and the line ended there.
   await expect(monitor.locator(".line").nth(-2)).toHaveText("x");
+  // Back from the Output tab, keys go to the board with no click first.
+  await page.getByRole("tab", { name: "Output" }).click();
+  await page.getByRole("tab", { name: "Serial Monitor" }).click();
+  await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
+  await expect(monitor.locator(".caret")).toHaveCount(1);
   await page.getByRole("checkbox", { name: "Send each key" }).uncheck();
   await expect(input).toBeVisible();
   // The engine's notes, such as a pause for Upload, show in the output.
@@ -2072,6 +2079,8 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(output(page)).toContainText("Ready.");
   await page.getByRole("tab", { name: "Serial Monitor" }).click();
   await expect(monitor).toContainText("Hello from your FPGA board");
+  // Ready to type again, with no click first.
+  await expect(input).toBeFocused();
   // Another speed reopens the port at it, and is saved with the project.
   await page.getByRole("combobox", { name: "Baud rate" }).selectOption("9600");
   await expect.poll(async () => (await fake()).serialOpened.at(-1)?.baud).toBe(9600);
