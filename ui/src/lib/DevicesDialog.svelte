@@ -66,8 +66,8 @@
 
   /**
    * The groups the user opened or closed, as "<device id>", "<device
-   * id>:matches" or "<device id>:others": each is the opposite of its
-   * default.
+   * id>:matches", "<device id>:others" or "<device id>:usb": each is the
+   * opposite of its default.
    */
   const toggled = new SvelteSet<string>();
   function toggle(key: string) {
@@ -211,17 +211,6 @@
     <button class="toggle device-toggle" aria-expanded={open} onclick={() => toggle(d.id)}
       >{@render chevron(open)}<span class="name">{d.label}</span></button
     >
-    <!-- Its USB values as a table under the name, always shown, in the
-         standard USB terms, the device's strings quoted (the user's
-         decision, 2026-12-05), outside the button so they can be selected
-         (the user's requests, 2026-11-14 and 2026-11-15). -->
-    <table class="usb-values" aria-label="USB values">
-      <tbody>
-        {#each usbValues(d) as [name, value], i (i)}
-          <tr><th scope="row">{name}</th><td>{value}</td></tr>
-        {/each}
-      </tbody>
-    </table>
     {#if d.driver}
       {@render driverLine(d.id, d.driver)}
     {/if}
@@ -235,6 +224,21 @@
             {@render boardGroup(d.id, group.key, group.label, group.list, group.byDefault)}
           {/if}
         {/each}
+        <!-- Its USB values, a collapsible group closed by default, like the
+             board groups (the user's request, 2026-12-05): a table in the
+             standard USB terms, the device's strings quoted, selectable. -->
+        <button class="toggle" aria-expanded={isOpen(`${d.id}:usb`, false)} onclick={() => toggle(`${d.id}:usb`)}
+          >{@render chevron(isOpen(`${d.id}:usb`, false))}USB values</button
+        >
+        {#if isOpen(`${d.id}:usb`, false)}
+          <table class="usb-values" aria-label="USB values">
+            <tbody>
+              {#each usbValues(d) as [name, value], i (i)}
+                <tr><th scope="row">{name}</th><td>{value}</td></tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
       </div>
     {/if}
   </li>
@@ -329,7 +333,7 @@
     cursor: pointer;
   }
   .usb-values {
-    margin: 2px 0 2px 18px;
+    margin: 0 0 4px 18px;
     border-collapse: collapse;
     font-size: 13px;
   }
