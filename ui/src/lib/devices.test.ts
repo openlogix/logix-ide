@@ -146,9 +146,9 @@ describe("devices", () => {
       "  idVendor       0403",
       "  idProduct      6010",
       "  bcdDevice      0700",
-      "  iManufacturer  \"AlhambraBits\"",
-      "  iProduct       \"Alhambra II v1.0A\"",
-      "  iSerialNumber  \"FTATANKC\"",
+      "  iManufacturer  AlhambraBits",
+      "  iProduct       Alhambra II v1.0A",
+      "  iSerialNumber  FTATANKC",
       "  Matching boards: Alhambra II",
       "",
       "Last driver change: Installing the WinUSB driver…",
@@ -197,7 +197,7 @@ describe("devices", () => {
 });
 
 describe("usbValues", () => {
-  it("gives the USB descriptor values, the device's strings quoted, then each serial port with its description below", () => {
+  it("gives the USB descriptor values, the device's strings as they are, then each serial port with its description below", () => {
     const d = {
       ...alhambra,
       serialPorts: [
@@ -209,9 +209,9 @@ describe("usbValues", () => {
       ["idVendor", ["0403"]],
       ["idProduct", ["6010"]],
       ["bcdDevice", ["0700"]],
-      ["iManufacturer", ['"AlhambraBits"']],
-      ["iProduct", ['"Alhambra II v1.0A"']],
-      ["iSerialNumber", ['"FTATANKC"']],
+      ["iManufacturer", ["AlhambraBits"]],
+      ["iProduct", ["Alhambra II v1.0A"]],
+      ["iSerialNumber", ["FTATANKC"]],
       ["Serial port", ["/dev/cu.usbserial-FTATANKC1 (USB interface 1)", "The Alhambra II's serial port"]],
       ["Serial port", ["/dev/cu.usbserial-X"]],
     ]);

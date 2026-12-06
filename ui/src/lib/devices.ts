@@ -164,22 +164,22 @@ export function lockedTag(u: UnreachableDevice): string {
  * the standard USB descriptor terms that lsusb and USB docs use (the
  * user's decision, 2026-12-05: they ease talking with board makers): its
  * idVendor, idProduct, bcdDevice, then the strings the device reports
- * (iManufacturer, iProduct, iSerialNumber) in quotes, so they read as the
- * device's own words, then its serial ports, each with the engine's
+ * (iManufacturer, iProduct, iSerialNumber), as they are, without quotes
+ * (the user's request, 2026-12-05), then its serial ports, each with the engine's
  * description on a line of its own (the user's request, 2026-12-05).
- * Values it doesn't report are left out. A row's value is its lines. So a pasted Copy says what a bug report or a board request to
+ * Values it doesn't report are left out. A row's value is its lines.
+ * So a pasted Copy says what a bug report or a board request to
  * Logix Catalog needs (Milestone 6, the user's decision, 2026-11-22).
  */
 export function usbValues(d: UsbDevice): [string, string[]][] {
-  const quoted = (s: string) => `"${s}"`;
   const out: [string, string[]][] = [
     ["idVendor", [d.vid]],
     ["idProduct", [d.pid]],
   ];
   if (d.release) out.push(["bcdDevice", [d.release]]);
-  if (d.manufacturer) out.push(["iManufacturer", [quoted(d.manufacturer)]]);
-  if (d.product) out.push(["iProduct", [quoted(d.product)]]);
-  if (d.serialNumber) out.push(["iSerialNumber", [quoted(d.serialNumber)]]);
+  if (d.manufacturer) out.push(["iManufacturer", [d.manufacturer]]);
+  if (d.product) out.push(["iProduct", [d.product]]);
+  if (d.serialNumber) out.push(["iSerialNumber", [d.serialNumber]]);
   for (const p of d.serialPorts ?? []) {
     const where = p.interface === null ? "" : ` (USB interface ${p.interface})`;
     out.push(["Serial port", [`${p.port}${where}`, ...(p.description ? [p.description] : [])]]);
