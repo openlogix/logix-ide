@@ -634,16 +634,8 @@
         {/snippet}
         {#snippet boxes(n: DebugNet, inChosen = false)}
           <td>{n.width}</td>
-          <!-- The title is on the cell: a disabled checkbox shows none. -->
-          <td title={n.can_watch ? undefined : n.why_not}>
-            <input
-              type="checkbox"
-              aria-label={`Watch ${n.path}`}
-              disabled={!n.can_watch}
-              checked={n.can_watch && watch.has(n.path)}
-              onchange={() => (watch = toggle(watch, n.path))}
-            />
-          </td>
+          <!-- Drive, Watch, then Test point (the user's order, 2026-12-05).
+               The title is on the cell: a disabled checkbox shows none. -->
           <td title={n.can_drive ? undefined : n.why_not}>
             <input
               type="checkbox"
@@ -651,6 +643,15 @@
               disabled={!n.can_drive}
               checked={n.can_drive && drive.has(n.path)}
               onchange={() => (drive = toggle(drive, n.path))}
+            />
+          </td>
+          <td title={n.can_watch ? undefined : n.why_not}>
+            <input
+              type="checkbox"
+              aria-label={`Watch ${n.path}`}
+              disabled={!n.can_watch}
+              checked={n.can_watch && watch.has(n.path)}
+              onchange={() => (watch = toggle(watch, n.path))}
             />
           </td>
           {@const why = whyNoTestPoint(n)}
@@ -726,7 +727,7 @@
             {:else}
               <table>
                 <thead>
-                  <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th><th>Test point</th></tr>
+                  <tr><th>Net</th><th>Bits</th><th>Drive</th><th>Watch</th><th>Test point</th></tr>
                 </thead>
                 <tbody>
                   {#each chosenNets as n (n.path)}
@@ -755,7 +756,7 @@
             </div>
             <table>
               <thead>
-                <tr><th>Net</th><th>Bits</th><th>Watch</th><th>Drive</th><th>Test point</th></tr>
+                <tr><th>Net</th><th>Bits</th><th>Drive</th><th>Watch</th><th>Test point</th></tr>
               </thead>
               <tbody>
                 {#each rows as r ("net" in r ? r.net.path : r.branch.key)}
@@ -968,7 +969,7 @@
     border-collapse: collapse;
     table-layout: fixed;
   }
-  /* Bits, Watch, Drive and Test point: the same widths in both tables. */
+  /* Bits, Drive, Watch and Test point: the same widths in both tables. */
   th:nth-child(n + 2),
   td:nth-child(n + 2) {
     width: 56px;

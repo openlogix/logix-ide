@@ -278,8 +278,8 @@ settings again with a note naming the UART's pins and the design's ports on
 them: remove those ports from the design, or choose **User specified** for a
 USB serial adapter on other pins.
 
-Then the nets to **Watch**, and the nets to **Drive** (set from the Debugger window;
-only nets inside the design, not its top module's ports). What a net
+Then the nets to **Drive** (set from the Debugger window; only nets inside
+the design, not its top module's ports) and the nets to **Watch**. What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
