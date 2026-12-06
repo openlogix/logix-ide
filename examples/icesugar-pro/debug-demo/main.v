@@ -1,4 +1,4 @@
-// debug-demo for the iCESugar Pro: demonstrates the use of the debugger.
+// debug-demo for the Icesugar Pro: demonstrates the use of the debugger.
 // The LED breathes; click Debug (the bug button) to watch the fade as it
 // runs on the board and drive some of its nets.
 
@@ -11,7 +11,7 @@ module main #(
   parameter integer TIMER_BITS = 22
 ) (
   input sys_clk,      // 25 MHz clock
-  output led       // LED, lit when 0
+  output led          // LED, lit when 0
 );
 
   // The fade's speed, 0 to 255: 0 stops it, a higher value makes it faster.

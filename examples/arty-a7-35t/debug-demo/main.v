@@ -1,4 +1,4 @@
-// debug-demo for the Arty A7-35T: demonstrates the use of the debugger.
+// debug-demo for the Arty A7-35T (Xilinx, Artix7): demonstrates the use of the debugger.
 // LED 0 breathes; click Debug (the bug button) to watch the fade as it
 // runs on the board and drive some of its nets.
 

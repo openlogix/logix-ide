@@ -22,7 +22,7 @@ module main_tb;
   );
 
   // The board's 100 MHz clock: a period of 10.000 ns.
-  always #5 sys_clk = !sys_clk;
+  always #5.000 sys_clk = !sys_clk;
 
   // Clock cycles LED 0 was lit, out of 256.
   integer lit = 0;

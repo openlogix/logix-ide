@@ -317,8 +317,8 @@ design with the debugger until the next Upload.
 Debug builds into the project's `_build_debug` folder, so it doesn't slow
 down the next Verify or Upload.
 
-To try it, open the **debug-demo** example (on the boards that have it, such
-as the iCESugar v1.5): an LED breathes, and Debug shows the fade as it runs.
+To try it, open the **debug-demo** example (on the boards with a USB serial
+port): an LED breathes, and Debug shows the fade as it runs.
 Drive `speed` or `intensity` to change it, or pulse `reverse` to turn it
 around.
 
