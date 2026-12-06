@@ -1044,10 +1044,10 @@
     right: 0;
     top: 100%;
     z-index: 3;
-    width: 200px;
+    width: 160px;
     max-height: 320px;
     overflow-y: auto;
-    padding: 6px 4px 6px 8px;
+    padding: 6px 2px 6px 6px;
     white-space: normal;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -1057,11 +1057,11 @@
   .tp-pin {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding: 2px 0;
   }
   .tp-pin .tp-label {
-    flex: 0 0 30px;
+    flex: 0 0 26px;
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;
@@ -1070,15 +1070,15 @@
      enough once chosen, and the open menu shows the labels whole (the
      user's request, 2026-12-05). */
   .tp-pin select {
-    flex: 0 1 128px;
-    width: 128px;
-    min-width: 96px;
+    flex: 0 1 104px;
+    width: 104px;
+    min-width: 80px;
     font: inherit;
     font-size: 12px;
   }
   .tp-clear {
     flex: 0 0 auto;
-    padding: 0 2px;
+    padding: 0 1px;
     border: none;
     background: none;
     color: var(--muted);
