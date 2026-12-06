@@ -242,7 +242,7 @@
   function pinsTitle(n: DebugNet): string {
     const ps = testPoints.get(n.path) ?? [];
     return ps
-      .map((p, bit) => `${n.width > 1 ? `[${n.width - 1 - bit}]: ` : ""}${p ? `pin ${p}` : "no pin"}`)
+      .map((p, bit) => `${n.width > 1 ? `[${n.width - 1 - bit}]:` : ""}${p ? ` pin ${p}` : ""}`.trim())
       .join("\n");
   }
   /** Whether a test point has a pin problem, to mark its button. */
