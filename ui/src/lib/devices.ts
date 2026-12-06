@@ -165,23 +165,24 @@ export function lockedTag(u: UnreachableDevice): string {
  * user's decision, 2026-12-05: they ease talking with board makers): its
  * idVendor, idProduct, bcdDevice, then the strings the device reports
  * (iManufacturer, iProduct, iSerialNumber) in quotes, so they read as the
- * device's own words, then its serial ports. Values it doesn't report are
- * left out. So a pasted Copy says what a bug report or a board request to
+ * device's own words, then its serial ports, each with the engine's
+ * description on a line of its own (the user's request, 2026-12-05).
+ * Values it doesn't report are left out. A row's value is its lines. So a pasted Copy says what a bug report or a board request to
  * Logix Catalog needs (Milestone 6, the user's decision, 2026-11-22).
  */
-export function usbValues(d: UsbDevice): [string, string][] {
+export function usbValues(d: UsbDevice): [string, string[]][] {
   const quoted = (s: string) => `"${s}"`;
-  const out: [string, string][] = [
-    ["idVendor", d.vid],
-    ["idProduct", d.pid],
+  const out: [string, string[]][] = [
+    ["idVendor", [d.vid]],
+    ["idProduct", [d.pid]],
   ];
-  if (d.release) out.push(["bcdDevice", d.release]);
-  if (d.manufacturer) out.push(["iManufacturer", quoted(d.manufacturer)]);
-  if (d.product) out.push(["iProduct", quoted(d.product)]);
-  if (d.serialNumber) out.push(["iSerialNumber", quoted(d.serialNumber)]);
+  if (d.release) out.push(["bcdDevice", [d.release]]);
+  if (d.manufacturer) out.push(["iManufacturer", [quoted(d.manufacturer)]]);
+  if (d.product) out.push(["iProduct", [quoted(d.product)]]);
+  if (d.serialNumber) out.push(["iSerialNumber", [quoted(d.serialNumber)]]);
   for (const p of d.serialPorts ?? []) {
     const where = p.interface === null ? "" : ` (USB interface ${p.interface})`;
-    out.push(["Serial port", `${p.port}${where}${p.description ? `, ${p.description}` : ""}`]);
+    out.push(["Serial port", [`${p.port}${where}`, ...(p.description ? [p.description] : [])]]);
   }
   return out;
 }
@@ -209,7 +210,8 @@ export function devicesReport(
     if (i > 0) out.push("");
     out.push(item.kind === "usb" ? d.label : `${d.label}, ${lockedTag(item.device)}`);
     out.push(`  ID: ${d.id}`);
-    if (item.kind === "usb") out.push(...usbValues(item.device).map(([n, v]) => `  ${n.padEnd(USB_NAME_WIDTH)}  ${v}`));
+    if (item.kind === "usb") for (const [n, lines] of usbValues(item.device))
+        lines.forEach((l, i) => out.push(`  ${(i === 0 ? n : "").padEnd(USB_NAME_WIDTH)}  ${l}`));
     if (d.driver) out.push(`  ${d.driver.state}`);
     if (item.kind === "usb") {
       const { matches, others } = deviceBoardGroups(item.device);

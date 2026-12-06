@@ -1469,9 +1469,11 @@ test("lists the connected devices", async ({ page }) => {
   const values = dialog.getByRole("table", { name: "USB values" }).first();
   await expect(values.getByRole("row", { name: /^iSerialNumber/ })).toHaveText(/"FTATANKC"/);
   await expect(values.getByRole("row", { name: /^idVendor/ })).toHaveText(/0403/);
-  await expect(values.getByRole("row", { name: /^Serial port/ }).first()).toHaveText(
-    /\/dev\/cu\.usbserial-FTATANKC0 \(USB interface 0\), USB device \(0403:6010\)'s programming port/,
-  );
+  // The port, with the engine's description on a line of its own.
+  await expect(values.getByRole("row", { name: /^Serial port/ }).first().locator("td div")).toHaveText([
+    "/dev/cu.usbserial-FTATANKC0 (USB interface 0)",
+    "USB device (0403:6010)'s programming port",
+  ]);
   // The device is a group, open, with its matches as a bullet list.
   const device = dialog.getByRole("button", { name: /Alhambra II v1.0A/ });
   await expect(device).toHaveAttribute("aria-expanded", "true");

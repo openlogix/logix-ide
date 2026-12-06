@@ -197,7 +197,7 @@ describe("devices", () => {
 });
 
 describe("usbValues", () => {
-  it("gives the USB descriptor values, the device's strings quoted, then each serial port", () => {
+  it("gives the USB descriptor values, the device's strings quoted, then each serial port with its description below", () => {
     const d = {
       ...alhambra,
       serialPorts: [
@@ -206,19 +206,19 @@ describe("usbValues", () => {
       ],
     };
     expect(usbValues(d)).toEqual([
-      ["idVendor", "0403"],
-      ["idProduct", "6010"],
-      ["bcdDevice", "0700"],
-      ["iManufacturer", '"AlhambraBits"'],
-      ["iProduct", '"Alhambra II v1.0A"'],
-      ["iSerialNumber", '"FTATANKC"'],
-      ["Serial port", "/dev/cu.usbserial-FTATANKC1 (USB interface 1), The Alhambra II's serial port"],
-      ["Serial port", "/dev/cu.usbserial-X"],
+      ["idVendor", ["0403"]],
+      ["idProduct", ["6010"]],
+      ["bcdDevice", ["0700"]],
+      ["iManufacturer", ['"AlhambraBits"']],
+      ["iProduct", ['"Alhambra II v1.0A"']],
+      ["iSerialNumber", ['"FTATANKC"']],
+      ["Serial port", ["/dev/cu.usbserial-FTATANKC1 (USB interface 1)", "The Alhambra II's serial port"]],
+      ["Serial port", ["/dev/cu.usbserial-X"]],
     ]);
     // What the device doesn't report is left out.
     expect(usbValues({ ...d, manufacturer: "", product: "", serialNumber: "", release: "", serialPorts: [] })).toEqual([
-      ["idVendor", "0403"],
-      ["idProduct", "6010"],
+      ["idVendor", ["0403"]],
+      ["idProduct", ["6010"]],
     ]);
   });
 });

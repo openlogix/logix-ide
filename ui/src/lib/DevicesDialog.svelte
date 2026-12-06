@@ -228,8 +228,8 @@
         {#if isOpen(`${d.id}:usb`, false)}
           <table class="usb-values" aria-label="USB values">
             <tbody>
-              {#each usbValues(d) as [name, value], i (i)}
-                <tr><th scope="row">{name}</th><td>{value}</td></tr>
+              {#each usbValues(d) as [name, lines], i (i)}
+                <tr><th scope="row">{name}</th><td>{#each lines as line, j (j)}<div>{line}</div>{/each}</td></tr>
               {/each}
             </tbody>
           </table>
