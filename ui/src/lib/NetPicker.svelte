@@ -213,19 +213,47 @@
     for (const [other, ps] of testPoints) if (other !== net && ps.includes(pin)) return other;
     return undefined;
   }
-  /** Ticks or unticks a test point: ticked, it takes the first free pins. */
+  /** Ticks or unticks a test point. Ticked, its bits have no pins yet
+   *  (the user's rule, 2026-12-05: never filled in for them), and its pins'
+   *  popover opens. */
   function toggleTestPoint(n: DebugNet) {
     const next = new Map(testPoints);
     if (next.has(n.path)) {
       next.delete(n.path);
+      if (pinsOpen === n.path) pinsOpen = null;
     } else {
-      const free = freePins.filter((b) => !takenBy(b.pin, n.path)).map((b) => b.pin);
-      next.set(
-        n.path,
-        Array.from({ length: n.width }, (_, i) => free[i] ?? ""),
-      );
+      next.set(n.path, Array(n.width).fill(""));
+      pinsOpen = n.path;
     }
     testPoints = next;
+  }
+  /** The net whose pins' popover is open, if any (Chosen Nets' pin
+   *  button opens it: one row per bit would take too much room). */
+  let pinsOpen = $state<string | null>(null);
+  /** A test point's pins, for its button: the chosen ones, most
+   *  significant bit first. */
+  function pinsSummary(n: DebugNet): string {
+    const ps = (testPoints.get(n.path) ?? []).filter((p) => p);
+    if (!ps.length) return n.width > 1 ? "Choose pins" : "Choose a pin";
+    return ps.join(" ");
+  }
+  /** Each bit and its pin, for the button's hover text. */
+  function pinsTitle(n: DebugNet): string {
+    const ps = testPoints.get(n.path) ?? [];
+    return ps
+      .map((p, bit) => `${n.width > 1 ? `${n.path}[${n.width - 1 - bit}]` : n.path}: ${p ? `pin ${p}` : "not tapped"}`)
+      .join("\n");
+  }
+  /** Whether a test point has a pin problem, to mark its button. */
+  function pinsBad(n: DebugNet): boolean {
+    const ps = testPoints.get(n.path) ?? [];
+    return !ps.some((p) => p) || ps.some((p) => p && (uplinkPins.has(p) || !!takenBy(p, n.path)));
+  }
+  /** Closes the pins' popover on a click outside it and its button. */
+  function closePinsOutside(e: PointerEvent) {
+    if (pinsOpen === null) return;
+    const t = e.target as Element | null;
+    if (!t?.closest(".tp-pop, .tp-button")) pinsOpen = null;
   }
   function setTestPin(net: string, bit: number, pin: string) {
     const next = new Map(testPoints);
@@ -449,8 +477,13 @@
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      // Escape clears the filter first, then closes.
-      if (filter) filter = "";
+      // Escape closes the pins' popover first, then clears the filter,
+      // then closes.
+      if (pinsOpen !== null) {
+        const net = pinsOpen;
+        pinsOpen = null;
+        document.querySelector<HTMLElement>(`button.tp-button[data-net="${CSS.escape(net)}"]`)?.focus();
+      } else if (filter) filter = "";
       else onClose();
     }
   }
@@ -463,7 +496,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onpointerdown={closePinsOutside} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -604,7 +637,7 @@
         {#snippet port(n: DebugNet)}
           {#if portLabel(n)}<span class="kind">{portLabel(n)}</span>{/if}
         {/snippet}
-        {#snippet boxes(n: DebugNet)}
+        {#snippet boxes(n: DebugNet, inChosen = false)}
           <td>{n.width}</td>
           <!-- The title is on the cell: a disabled checkbox shows none. -->
           <td title={n.can_watch ? undefined : n.why_not}>
@@ -627,7 +660,7 @@
           </td>
           {@const why = whyNoTestPoint(n)}
           {@const on = n.can_watch && testPoints.has(n.path)}
-          <td title={on || !why ? undefined : why}>
+          <td class="tp-cell" title={on || !why ? undefined : why}>
             <input
               type="checkbox"
               aria-label={`Test point ${n.path}`}
@@ -635,19 +668,33 @@
               checked={on}
               onchange={() => toggleTestPoint(n)}
             />
+            {#if on && inChosen}
+              <button
+                type="button"
+                class="tp-button"
+                class:invalid={pinsBad(n)}
+                data-net={n.path}
+                aria-label={`Test point ${n.path} pins`}
+                aria-expanded={pinsOpen === n.path}
+                title={pinsTitle(n)}
+                onclick={() => (pinsOpen = pinsOpen === n.path ? null : n.path)}>{pinsSummary(n)}</button
+              >
+              {#if pinsOpen === n.path}{@render testPins(n)}{/if}
+            {/if}
           </td>
         {/snippet}
         {#snippet testPins(n: DebugNet)}
           {@const ps = testPoints.get(n.path) ?? []}
           {@const none = !ps.some((p) => p)}
-          <!-- One row per bit, most significant first, titled with the bit;
-               a bit may stay "Not tapped" while another has a pin. -->
-          {#each ps as p, bit (bit)}
-            {@const b = n.width - 1 - bit}
-            {@const bad = (p ? uplinkPins.has(p) || !!takenBy(p, n.path) : none)}
-            <tr class="tp-pins">
-              <td class="tp-label">{n.width > 1 ? `${n.path}[${b}]` : n.path}</td>
-              <td colspan="4">
+          <!-- The pins' popover: one line per bit, most significant first,
+               titled with the bit; a bit may stay "Not tapped" while
+               another has a pin. -->
+          <div class="tp-pop" role="group" aria-label={`Test point ${n.path} pin choice`}>
+            {#each ps as p, bit (bit)}
+              {@const b = n.width - 1 - bit}
+              {@const bad = (p ? uplinkPins.has(p) || !!takenBy(p, n.path) : none)}
+              <label class="tp-pin">
+                <span class="tp-label">{n.width > 1 ? `${n.path}[${b}]` : n.path}</span>
                 <select
                   aria-label={`Test point ${n.path} bit ${b} pin`}
                   class:invalid={bad}
@@ -667,9 +714,9 @@
                     </optgroup>
                   {/each}
                 </select>
-              </td>
-            </tr>
-          {/each}
+              </label>
+            {/each}
+          </div>
         {/snippet}
         <div use:arrowNav={{ items: "td input, td button.twist" }}>
           <!-- The current choice, always in sight, whatever the filter. -->
@@ -688,9 +735,8 @@
                   {#each chosenNets as n (n.path)}
                     <tr>
                       <td class="name">{n.path}{@render port(n)}</td>
-                      {@render boxes(n)}
+                      {@render boxes(n, true)}
                     </tr>
-                    {#if n.can_watch && testPoints.has(n.path)}{@render testPins(n)}{/if}
                   {/each}
                 </tbody>
               </table>
@@ -932,26 +978,60 @@
   }
   th:nth-child(5),
   td:nth-child(5) {
-    width: 76px;
+    width: 132px;
   }
-  /* A test point's pin menus, under its net in Chosen Nets. */
-  tr.tp-pins td {
-    width: auto;
+  /* A test point's pin button, after its checkbox in Chosen Nets, and
+     its popover of pin menus, one per bit. */
+  td.tp-cell {
+    position: relative;
+    white-space: nowrap;
   }
-  tr.tp-pins td.tp-label {
-    padding-left: 22px;
+  .tp-button {
+    max-width: calc(100% - 22px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 12px;
+    font-family: var(--mono, monospace);
+  }
+  .tp-button.invalid,
+  .tp-pop select.invalid {
+    border-color: var(--error, #c0392b);
+  }
+  .tp-pop {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 3;
+    width: 360px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px 8px;
+    white-space: normal;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  }
+  .tp-pin {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 0;
+  }
+  .tp-pin .tp-label {
+    flex: 0 0 120px;
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;
   }
-  tr.tp-pins select {
-    margin: 2px 4px 2px 0;
-    max-width: 260px;
+  .tp-pin select {
+    flex: 1;
+    min-width: 0;
     font: inherit;
     font-size: 12px;
-  }
-  tr.tp-pins select.invalid {
-    border-color: var(--error, #c0392b);
   }
   .tp-problem {
     display: block;
