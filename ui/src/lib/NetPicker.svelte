@@ -1044,10 +1044,10 @@
     right: 0;
     top: 100%;
     z-index: 3;
-    width: 360px;
+    width: 200px;
     max-height: 320px;
     overflow-y: auto;
-    padding: 6px 8px;
+    padding: 6px 4px 6px 8px;
     white-space: normal;
     background: var(--bg);
     border: 1px solid var(--border);
@@ -1057,24 +1057,28 @@
   .tp-pin {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     padding: 2px 0;
   }
   .tp-pin .tp-label {
-    flex: 0 0 44px;
+    flex: 0 0 30px;
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;
   }
+  /* Narrow: the start of a pin's label (its header place and pin) is
+     enough once chosen, and the open menu shows the labels whole (the
+     user's request, 2026-12-05). */
   .tp-pin select {
-    flex: 1;
-    min-width: 0;
+    flex: 0 1 128px;
+    width: 128px;
+    min-width: 96px;
     font: inherit;
     font-size: 12px;
   }
   .tp-clear {
     flex: 0 0 auto;
-    padding: 0 4px;
+    padding: 0 2px;
     border: none;
     background: none;
     color: var(--muted);
