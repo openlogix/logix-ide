@@ -6,7 +6,7 @@
   only opens the port, shows what arrives and sends what the user types.
 -->
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
   import { serialLines, type SerialLine } from "./serial";
 
@@ -73,6 +73,8 @@
   let lines = $state<SerialLine[]>([]);
   let input = $state("");
   let outEl: HTMLDivElement | undefined = $state();
+  /** The message bar's field. */
+  let inputEl: HTMLInputElement | undefined = $state();
   /** Send each key: a hidden text area takes the keys typed in the output
    * (as terminals in a web page do), so pasting and accented letters work. */
   let keysEl: HTMLTextAreaElement | undefined = $state();
@@ -172,6 +174,11 @@
       note = { text: String((e as { message?: string })?.message ?? e), warn: true };
     } finally {
       connecting = false;
+      if (wantFocus) {
+        wantFocus = false;
+        await tick();
+        if (active) focusTyping();
+      }
     }
   }
 
@@ -261,6 +268,28 @@
     const chars = [...l.text];
     return [chars.slice(0, l.column).join(""), chars.slice(l.column).join("")];
   }
+
+  /** Where the user types: the message bar, or the output with Send each
+   * key. Focused when the tab is shown, so typing needs no click first (the
+   * user's request, 2026-12-06). */
+  function focusTyping() {
+    if (!open) return;
+    if (liveKeys) keysEl?.focus({ preventScroll: true });
+    else inputEl?.focus({ preventScroll: true });
+  }
+  /** The tab was shown while the port wasn't open yet (its field is then
+   * disabled): focused once the port opens, by the connect it starts. */
+  let wantFocus = false;
+  $effect(() => {
+    if (!active) {
+      wantFocus = false;
+      return;
+    }
+    untrack(() => {
+      if (open) tick().then(() => active && focusTyping());
+      else wantFocus = true;
+    });
+  });
 
   function onEvent(ev: SerialEvent) {
     if (ev.kind === "read") {
@@ -433,6 +462,7 @@
     <div class="send">
       <input
         aria-label="Message to send"
+        bind:this={inputEl}
         placeholder="Type a message, then Enter to send it to the board"
         bind:value={input}
         onkeydown={onKey}
