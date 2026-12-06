@@ -252,11 +252,13 @@ module main #(
   // The millisecond counter
   // ---------------------------------------------------------------------
 
+  localparam [31:0] MS_LAST = CYCLES_PER_MS - 1;  // The millisecond's last cycle.
+
   reg [13:0] ms_cycles = 14'd0;  // Clock cycles into the current millisecond.
   reg [15:0] ms = 16'd0;         // Milliseconds since the start.
 
   always @(posedge sys_clk) begin
-    if (ms_cycles == CYCLES_PER_MS - 1) begin
+    if (ms_cycles == MS_LAST[13:0]) begin
       ms_cycles <= 14'd0;
       ms <= ms + 16'd1;
     end else begin
