@@ -737,6 +737,22 @@
                     </optgroup>
                   {/each}
                 </select>
+                <!-- Clears the bit's pin: the menu's empty choice is a blank
+                     line, easy to miss (the user's choice, 2026-12-05). Kept
+                     in place, hidden, on a bit without one, so the menus
+                     line up. -->
+                <button
+                  type="button"
+                  class="tp-clear"
+                  class:hidden={!p}
+                  aria-label={`Remove the pin of ${n.path}[${b}]`}
+                  title="No pin on this bit"
+                  tabindex={p ? 0 : -1}
+                  onclick={(e) => {
+                    e.preventDefault();
+                    setTestPin(n.path, bit, "");
+                  }}>✕</button
+                >
               </label>
             {/each}
           </div>
@@ -1055,6 +1071,21 @@
     min-width: 0;
     font: inherit;
     font-size: 12px;
+  }
+  .tp-clear {
+    flex: 0 0 auto;
+    padding: 0 4px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tp-clear:hover {
+    color: var(--fg);
+  }
+  .tp-clear.hidden {
+    visibility: hidden;
   }
   .tp-problem {
     display: block;
