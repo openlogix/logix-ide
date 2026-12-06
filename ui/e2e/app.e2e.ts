@@ -2585,21 +2585,26 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await all.getByLabel("Test point main.led", { exact: true }).uncheck();
   await expect(picked.getByLabel("Test point main.led pins")).toHaveCount(0);
   // A wide net's popover has a menu per bit, most significant first,
-  // titled with the bit, all "Not tapped" at first.
+  // titled with the bit, all empty at first (a blank choice).
   await all.getByLabel("Test point main.count", { exact: true }).check();
   const msb = picked.getByLabel("Test point main.count bit 23 pin");
   await expect(msb).toHaveValue("");
   await expect(picked.locator(".tp-pin .tp-label").first()).toHaveText("main.count[23]");
   await expect(picked.locator(".tp-pin")).toHaveCount(24);
-  await expect(picked.getByLabel("Test point main.count bit 0 pin").locator("option").first()).toHaveText("Not tapped");
+  await expect(picked.getByLabel("Test point main.count bit 0 pin").locator("option").first()).toHaveText("");
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
   await expect(go).toBeDisabled();
   // One bit is enough: the others may stay untapped.
   await msb.selectOption("10");
   await expect(go).toBeEnabled();
   await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
+  // A click outside the dialog closes only the popover, never the picker:
+  // only Cancel, ✕ or Escape does, so the choice isn't lost.
+  await page.mouse.click(4, 4);
+  await expect(picked.locator(".tp-pop")).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
   // A pin another test point has is offered, named, and a problem.
-  await page.keyboard.press("Escape");
   await all.getByLabel("Test point main.led", { exact: true }).check();
   await expect(picked.getByLabel("Test point main.count bit 23 pin")).toHaveCount(0);
   const led = picked.getByLabel("Test point main.led bit 0 pin");

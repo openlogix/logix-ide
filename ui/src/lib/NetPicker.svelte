@@ -241,7 +241,7 @@
   function pinsTitle(n: DebugNet): string {
     const ps = testPoints.get(n.path) ?? [];
     return ps
-      .map((p, bit) => `${n.width > 1 ? `${n.path}[${n.width - 1 - bit}]` : n.path}: ${p ? `pin ${p}` : "not tapped"}`)
+      .map((p, bit) => `${n.width > 1 ? `${n.path}[${n.width - 1 - bit}]` : n.path}: ${p ? `pin ${p}` : "no pin"}`)
       .join("\n");
   }
   /** Whether a test point has a pin problem, to mark its button. */
@@ -305,7 +305,7 @@
     const seen = new Map<string, string>();
     for (const n of tested) {
       const ps = testPoints.get(n.path) ?? [];
-      // A bit may stay off the pins ("Not tapped"), but not every bit.
+      // A bit may stay off the pins (an empty menu), but not every bit.
       if (!ps.some((p) => p))
         return n.width > 1
           ? `Choose a pin for at least one bit of ${n.path}'s test point.`
@@ -498,17 +498,11 @@
 
 <svelte:window onkeydown={onKey} onpointerdown={closePinsOutside} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="overlay" onclick={onClose}>
-  <div
-    class="dialog"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Choose the Nets to Debug"
-    tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
-  >
+<!-- A click outside the dialog does nothing: only Cancel, ✕ or Escape
+     closes it, so a stray click doesn't lose the choice (the user's
+     request, 2026-12-05). -->
+<div class="overlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Choose the Nets to Debug" tabindex="-1">
     <header>
       <h2>Debug which nets?</h2>
       <span class="spacer"></span>
@@ -687,7 +681,7 @@
           {@const ps = testPoints.get(n.path) ?? []}
           {@const none = !ps.some((p) => p)}
           <!-- The pins' popover: one line per bit, most significant first,
-               titled with the bit; a bit may stay "Not tapped" while
+               titled with the bit; a bit may stay empty (no pin) while
                another has a pin. -->
           <div class="tp-pop" role="group" aria-label={`Test point ${n.path} pin choice`}>
             {#each ps as p, bit (bit)}
@@ -701,7 +695,9 @@
                   value={p}
                   onchange={(e) => setTestPin(n.path, bit, e.currentTarget.value)}
                 >
-                  <option value="">{n.width > 1 ? "Not tapped" : "Choose a pin"}</option>
+                  <!-- An empty choice: no pin on this bit (blank on a wide net, the
+                       user's request, 2026-12-05). -->
+                  <option value="">{n.width > 1 ? "" : "Choose a pin"}</option>
                   {#if p && !freePins.some((b) => b.pin === p)}
                     <option value={p}>pin {p} (not a free pin)</option>
                   {/if}

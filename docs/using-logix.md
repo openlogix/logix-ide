@@ -288,8 +288,8 @@ oscilloscope or a logic analyzer. Under **Chosen Nets**, the net's pin
 button opens a list with a menu for each bit, titled with the bit (such as
 `count[23]`), most significant bit first, all empty at first: choose a pin
 for each bit you want to see. To watch only some bits of a wide net, such
-as its most significant bit, leave the others **Not tapped**: at least one
-bit needs a pin. The button then shows the pins you chose. Each pin can be
+as its most significant bit, leave the others empty: at least one bit
+needs a pin. The button then shows the pins you chose. Each pin can be
 in only one test point: a pin another test point has is marked with that
 net's name, and choosing it is an error until you change one. The menus
 list the pins of the board's headers and PMOD connectors first, the easiest
