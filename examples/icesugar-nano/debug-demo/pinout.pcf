@@ -1,0 +1,7 @@
+# Pins of iCESugar-nano used by main.v.
+
+# sys_clk: 12 MHz clock.
+set_io sys_clk D1
+
+# led: LED (active high).
+set_io led B6

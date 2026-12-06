@@ -1,0 +1,7 @@
+# Pins of iCEBreaker used by main.v.
+
+# sys_clk: 12 MHz clock.
+set_io sys_clk 35
+
+# led: LED (active low).
+set_io led 37

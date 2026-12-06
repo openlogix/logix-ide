@@ -1616,7 +1616,7 @@ mod tests {
 
     /// Every example verifies (lint, then build) with no warnings and passes
     /// its tests on a real engine, and so does every board's Bare Minimum
-    /// (slow: all 135 examples):
+    /// (slow: all 263 projects):
     /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_build -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]

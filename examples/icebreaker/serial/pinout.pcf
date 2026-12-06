@@ -1,0 +1,11 @@
+# Pins of iCEBreaker used by main.v.
+
+# sys_clk: 12 MHz clock.
+set_io sys_clk 35
+
+# uart: the USB serial port.
+set_io uart_tx 9
+set_io uart_rx 6
+
+# led: LED (active low).
+set_io led 37

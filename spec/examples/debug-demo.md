@@ -97,7 +97,8 @@ What changes from the reference, and nothing else (the reference's values
 in parentheses):
 
 - **Board name** in the first line of `main.v` ("Alhambra II"): the
-  board's `name`.
+  board's `name`, without a leading "The" ("for the Go Board"; the pin
+  file keeps the name whole).
 - **Clock:** the port's name is the clock resource's (`sys_clk`, in all
   three files), its comment gives its frequency ("12 MHz clock"), and:
   - `TIMER_BITS` (21): the width that brings the breath at speed 1,
@@ -113,23 +114,25 @@ in parentheses):
 - **LED,** by the LED resource. The texts, exactly (each in the
   reference's place):
 
-  | | `leds`, `<n>` LEDs, active high (the reference) | One LED, active low | `rgb_led`, active low |
-  | --- | --- | --- | --- |
-  | Top comment, second line | "LED 0 breathes; click Debug (the bug button) to watch the fade as it" | "The LED breathes; click Debug ..." | "The RGB LED breathes in green; click Debug (the bug button) to watch the" / "fade as it runs on the board and drive some of its nets." |
-  | Port | `output [7:0] leds   // LEDs 0 to 7, lit when 1` | `output led          // LED, lit when 0` | `output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0` |
-  | End of `main.v` | "pwm lights LED 0." `assign leds[0] = pwm;`, then "The other LEDs are held off." `assign leds[<n-1>:1] = <n-1>'b0...0;` | "pwm lights the LED. The LED lights at 0, so pwm is inverted." `assign led = !pwm;` | `green_on`, `red_on`, `blue_on` (pwm, 0, 0), then the LED driver the resource's `ai_hints` name, as rgb-fade.md says (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")` and `"0b000001"` on each pad, the pads in the board's order), and its simulation model |
-  | Testbench wire | `wire [7:0] leds;` | `wire led;` | `wire [2:0] rgb_led;` |
-  | Testbench, `lit`'s comment | "Clock cycles LED 0 was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED's green was lit, out of 256." |
-  | Testbench, the PWM check's comment | "LED 0 is lit as many clock cycles as" | "the LED is lit as many ..." | "the LED's green is lit as many ..." |
-  | Testbench, first check | `` `EXPECT_EQ(leds, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
-  | Testbench, counting | `if (leds[0] == 1'b1)` | `if (led == 1'b0)` | `if (rgb_led[1] == 1'b0)` |
-  | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(leds[<n-1>:1], <n-1>'b0...0) `` | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
+  | | `leds`, `<n>` LEDs, active high (the reference) | One LED, active low | One LED, active high | `rgb_led`, active low |
+  | --- | --- | --- | --- | --- |
+  | Top comment, second line | "LED 0 breathes; click Debug (the bug button) to watch the fade as it" | "The LED breathes; click Debug ..." | "The LED breathes; click Debug ..." | "The RGB LED breathes in green; click Debug (the bug button) to watch the" / "fade as it runs on the board and drive some of its nets." |
+  | Port | `output [7:0] leds   // LEDs 0 to 7, lit when 1` | `output led          // LED, lit when 0` | `output led          // LED, lit when 1` | `output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0` |
+  | End of `main.v` | "pwm lights LED 0." `assign leds[0] = pwm;`, then "The other LEDs are held off." `assign leds[<n-1>:1] = <n-1>'b0...0;` | "pwm lights the LED. The LED lights at 0, so pwm is inverted." `assign led = !pwm;` | "pwm lights the LED." `assign led = pwm;` | `green_on`, `red_on`, `blue_on` (pwm, 0, 0), then the LED driver the resource's `ai_hints` name, as rgb-fade.md says (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")` and `"0b000001"` on each pad, the pads in the board's order), and its simulation model |
+  | Testbench wire | `wire [7:0] leds;` | `wire led;` | `wire led;` | `wire [2:0] rgb_led;` |
+  | Testbench, `lit`'s comment | "Clock cycles LED 0 was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED's green was lit, out of 256." |
+  | Testbench, the PWM check's comment | "LED 0 is lit as many clock cycles as" | "the LED is lit as many ..." | "the LED is lit as many ..." | "the LED's green is lit as many ..." |
+  | Testbench, first check | `` `EXPECT_EQ(leds, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(led, 1'b0) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
+  | Testbench, counting | `if (leds[0] == 1'b1)` | `if (led == 1'b0)` | `if (led == 1'b1)` | `if (rgb_led[1] == 1'b0)` |
+  | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(leds[<n-1>:1], <n-1>'b0...0) `` | none | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
 
   The port's name is the resource's. For a `leds` resource, its `<n>` sets
-  the vector's width and "LEDs 0 to <n-1>". The one-LED port's comment
-  starts at the column the clock's does. An LED level the table doesn't
-  cover (`leds` active low, one LED active high, an `rgb_led` without a
-  driver) isn't in this spec yet: say so, and fix the spec first.
+  the vector's width and "LEDs 0 to <n-1>". The LED port's comment starts
+  at the column the clock's does, or one space after a longer port
+  (`output [15:0] leds  //`). A `leds` resource without `active` is taken
+  as active high, with COMMON.md's note in `logix-ide.toml`. An LED level
+  the table doesn't cover (several `leds` active low, an `rgb_led` without
+  a driver) isn't in this spec yet: say so, and fix the spec first.
 - **Baud,** when the UART's `ai_hints` set it: `debug.toml`'s `uplink`
   gets `baud = <speed>`, with a comment line above it giving the hints'
   reason in short ("# On macOS, the board's USB serial bridge runs at 9600
@@ -152,4 +155,5 @@ first.
 ## logix-ide.toml
 
 `summary`: "Demonstrates the use of the debugger." Notes only as COMMON.md
-says, such as an `rgb_led`'s `user_notes` on swapped colors.
+says, such as an `rgb_led`'s `user_notes` on swapped colors, or the note
+on an unknown LED level.

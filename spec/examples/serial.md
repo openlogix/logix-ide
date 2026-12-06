@@ -118,7 +118,8 @@ What changes from the reference, and nothing else (the reference's values
 in parentheses):
 
 - **Board name** in the first line of each file ("Alhambra II"): the
-  board's `name`.
+  board's `name`; after "for the", without a leading "The" ("for the Go
+  Board", as blinky; the pin file keeps the name whole).
 - **Clock:** its frequency in the clock port's comment, `CLK_HZ` of both
   instances (`12_000_000`), `QUIET_CYCLES`'s default, 5 seconds of the
   clock, and its comment (`60_000_000`, "5 s at 12 MHz"); the clock port's
@@ -130,16 +131,16 @@ in parentheses):
 - **LEDs,** by how many the LED resource has (`<n>`) and its `active`
   level. The texts, exactly (each in the reference's place):
 
-  | | 8 LEDs, active high (the reference) | Fewer than 8 | One LED |
-  | --- | --- | --- | --- |
-  | Top comment bullet | "The 8 LEDs show the code of the last character you typed, in binary. For example "A" (code 65) lights 0100 0001." | "The <n> LEDs show the lowest <n> bits of the code of the last character you typed, in binary. For example "A" (code 65, 0100 0001 in binary) lights <its lowest n bits>: only LED 0." | "The LED shows the lowest bit of the code of the last character you typed: lit for an odd code, such as "A" (65), off for an even one, such as "B" (66)." |
-  | Port | `output [7:0] leds   // 8 LEDs, lit when 1.` | `output [<n-1>:0] <name>   // <n> LEDs, lit when 1.` | `output <name>          // LED, lit when 1.` (a plain port, COMMON.md) |
-  | Section title | "The LEDs: the last character received" | the same | "The LED: the last character received" |
-  | `assign` | `assign leds = last_char;` | `assign <name> = last_char[<n-1>:0];  // Its lowest <n> bits, bit 0 on LED 0.` | `assign <name> = last_char[0];  // Its lowest bit.` |
-  | Testbench wire | `wire [7:0] leds;` | `wire [<n-1>:0] <name>;` | `wire <name>;` |
-  | Testbench, top comment and the echo check's comment | "shown on the LEDs" | the same | "shown on the LED" |
-  | Testbench, first check | `` `EXPECT_EQ(leds, 8'h00)    // Nothing received yet. `` | `` `EXPECT_EQ(<name>, <n>'h0)     // Nothing received yet. `` | `` `EXPECT_EQ(<name>, 1'b0)      // Nothing received yet. `` |
-  | Testbench, echo check | `` `EXPECT_EQ(leds, c)  // The LEDs show its code. `` | `` `EXPECT_EQ(<name>, c[<n-1>:0])  // The LEDs show its lowest <n> bits. `` | `` `EXPECT_EQ(<name>, c[0])  // The LED shows its lowest bit. `` |
+  | | 8 LEDs, active high (the reference) | Fewer than 8 | One LED | More than 8 |
+  | --- | --- | --- | --- | --- |
+  | Top comment bullet | "The 8 LEDs show the code of the last character you typed, in binary. For example "A" (code 65) lights 0100 0001." | "The <n> LEDs show the lowest <n> bits of the code of the last character you typed, in binary. For example "A" (code 65, 0100 0001 in binary) lights <its lowest n bits>: only LED 0." | "The LED shows the lowest bit of the code of the last character you typed: lit for an odd code, such as "A" (65), off for an even one, such as "B" (66)." | "LEDs 0 to 7 of the <n> show the code of the last character you typed, in binary; the others stay off. For example "A" (code 65) lights 0100 0001." |
+  | Port | `output [7:0] leds   // 8 LEDs, lit when 1.` | `output [<n-1>:0] <name>   // <n> LEDs, lit when 1.` | `output <name>          // LED, lit when 1.` (a plain port, COMMON.md) | `output [<n-1>:0] <name>  // <n> LEDs, lit when 1.` |
+  | Section title | "The LEDs: the last character received" | the same | "The LED: the last character received" | the same as 8 |
+  | `assign` | `assign leds = last_char;` | `assign <name> = last_char[<n-1>:0];  // Its lowest <n> bits, bit 0 on LED 0.` | `assign <name> = last_char[0];  // Its lowest bit.` | `assign <name> = {<n-8>'d0, last_char};  // The code on LEDs 0 to 7; the others off.` |
+  | Testbench wire | `wire [7:0] leds;` | `wire [<n-1>:0] <name>;` | `wire <name>;` | `wire [<n-1>:0] <name>;` |
+  | Testbench, top comment and the echo check's comment | "shown on the LEDs" | the same | "shown on the LED" | "shown on the LEDs" |
+  | Testbench, first check | `` `EXPECT_EQ(leds, 8'h00)    // Nothing received yet. `` | `` `EXPECT_EQ(<name>, <n>'h0)     // Nothing received yet. `` | `` `EXPECT_EQ(<name>, 1'b0)      // Nothing received yet. `` | `` `EXPECT_EQ(<name>, <n>'h0)    // Nothing received yet. `` |
+  | Testbench, echo check | `` `EXPECT_EQ(leds, c)  // The LEDs show its code. `` | `` `EXPECT_EQ(<name>, c[<n-1>:0])  // The LEDs show its lowest <n> bits. `` | `` `EXPECT_EQ(<name>, c[0])  // The LED shows its lowest bit. `` | `` `EXPECT_EQ(<name>, {<n-8>'d0, c})  // The LEDs show its code; the others stay off. `` |
 
   **Active low** changes these: the port says "lit when 0"; the `assign`
   inverts (`~last_char[...]`) and its comment ends with ", inverted: the
@@ -147,7 +148,8 @@ in parentheses):
   (8 LEDs: `// The code, inverted: the LEDs are lit by a 0.`); the first
   check expects all 1s, with "// Nothing received yet: the LED is off."
   ("the LEDs are off"); the echo check expects `~` the value, its comment
-  ending ", lit by a 0." **No LED resource:** no bullet, port, section or
+  ending ", lit by a 0." (No board with more than 8 LEDs has them active
+  low yet.) **No LED resource:** no bullet, port, section or
   wire; the testbench's top comment and echo comment say "echoed back" /
   "echoed" without "and shown on the LEDs", and there are no LED checks.
 - **Baud,** when the UART's `ai_hints` set it: `BAUD`'s default, and the

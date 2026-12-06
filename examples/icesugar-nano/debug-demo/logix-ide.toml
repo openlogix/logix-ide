@@ -1,0 +1,3 @@
+# Logix IDE project settings.
+board = "icesugar-nano"
+summary = "Demonstrates the use of the debugger."

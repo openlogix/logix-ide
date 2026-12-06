@@ -1,0 +1,11 @@
+# Pins of iCEstick Eval Kit used by main.v.
+
+# sys_clk: 12 MHz clock.
+set_io sys_clk 21
+
+# leds: LEDs 0 to 4 (active high).
+set_io leds[0] 99
+set_io leds[1] 98
+set_io leds[2] 97
+set_io leds[3] 96
+set_io leds[4] 95

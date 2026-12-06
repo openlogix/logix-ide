@@ -1,0 +1,11 @@
+# Pins of iCESugar-nano used by main.v.
+
+# sys_clk: 12 MHz clock.
+set_io sys_clk D1
+
+# uart: the USB serial port.
+set_io uart_tx B3
+set_io uart_rx A3
+
+# led: LED (active high).
+set_io led B6
