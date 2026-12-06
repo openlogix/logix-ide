@@ -16,12 +16,6 @@ format = "bin"
 net = "main.brightness"
 format = "dec"
 
-# Drive a value, 0 to 255, to change the LED's top brightness: 255 is full,
-# 128 (at start) half.
-[[drive]]
-net = "main.intensity"
-format = "dec"
-
 # Drive a value to change the fade's speed: 0 stops it, 44 is twice as fast.
 [[drive]]
 net = "main.speed"

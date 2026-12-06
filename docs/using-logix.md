@@ -345,8 +345,7 @@ down the next Verify or Upload.
 
 To try it, open the **debug-demo** example (on the boards with a USB serial
 port): an LED breathes, and Debug shows the fade as it runs.
-Drive `speed` or `intensity` to change it, or pulse `reverse` to turn it
-around.
+Drive `speed` to change it, or pulse `reverse` to turn it around.
 
 ## Auto Format
 

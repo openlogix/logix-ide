@@ -52,14 +52,20 @@ Each part in a block with a comment, as in the reference:
 - **The fade:** `level` (8 bits) goes from 0 up to 255 and back, one step
   at a time; `direction` says which way. `reverse`, a wire at 0 that the
   debugger pulses, turns it around at once.
-- **Brightness:** `intensity`, a wire at 128 that the debugger drives;
-  `brightness` is `level` squared, scaled by `intensity` (each divided by
-  256), so the fade looks even to the eye.
+- **Brightness:** `intensity`, a constant wire, the LED's top brightness
+  (255, full; a quarter on an RGB LED, Per board); `brightness` is `level`
+  squared, scaled by `intensity` (each divided by 256), so the fade looks
+  even to the eye. Each multiplication has a clock cycle of its own
+  (`squared` and `brightness` are registers), since both in one cycle are
+  too slow at 100 MHz on the ECP5 Versa; `brightness` follows `level` two
+  clock cycles later. The debugger doesn't drive `intensity`: driving a
+  constant turns the scaling into a real multiplier, which slows the debug
+  build's clock by about half.
 - **PWM:** `pwm_count` counts clock cycles; `pwm` is 1 while `pwm_count` is
   below `brightness`, and lights the LED.
 
-`speed`, `reverse` and `intensity` are wires at constant values, there
-for the debugger to drive; its drives on `pwm` and `brightness` override
+`speed` and `reverse` are wires at constant values, there for the
+debugger to drive; its drives on `pwm` and `brightness` override
 what the design gives them.
 
 ## Testbench
@@ -76,7 +82,7 @@ It checks:
   color) is off;
 - `fast` takes 10 steps in 10 clock cycles;
 - it turns at 255 and again at 0;
-- at level 254, `brightness` is 126 (half intensity);
+- two clock cycles after level reaches 254, `brightness` is 251 (full intensity; 63 at a quarter);
 - over 256 clock cycles from level 200, the LED is lit as many clock cycles
   as `pwm_count` was below `brightness`;
 - the other LEDs or colors are held off.
@@ -87,9 +93,9 @@ It checks:
 
 The reference's, the same on every board but for the uplink (Per board):
 `clock` names the clock port, and `uplink` the UART resource. Its drives
-are `main.pwm`, `main.brightness`, `main.intensity`, `main.speed` and
-`main.reverse`; its watches `main.speed`, `main.level`, `main.brightness`
-and `main.direction`; then its `[panel]`.
+are `main.pwm`, `main.brightness`, `main.speed` and `main.reverse`; its
+watches `main.speed`, `main.level`, `main.brightness` and
+`main.direction`; then its `[panel]`.
 
 ## Per board
 
@@ -124,6 +130,8 @@ in parentheses):
   | Testbench, the PWM check's comment | "LED 0 is lit as many clock cycles as" | "the LED is lit as many ..." | "the LED is lit as many ..." | "the LED's green is lit as many ..." |
   | Testbench, first check | `` `EXPECT_EQ(leds, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(led, 1'b0) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
   | Testbench, counting | `if (leds[0] == 1'b1)` | `if (led == 1'b0)` | `if (led == 1'b1)` | `if (rgb_led[1] == 1'b0)` |
+  | `intensity` | `8'd255`, "255 is full." | the same | the same | `8'd64`, "64 is a quarter." |
+  | Testbench, brightness check | "At the top, at full intensity: 254 * 254 / 256 is 252, and" / "252 * 255 / 256 is 251." `8'd251` | the same | the same | "At the top, a quarter of the intensity gives a quarter of the" / "brightness: 254 * 254 / 256 is 252, and a quarter of it 63." `8'd63` |
   | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(leds[<n-1>:1], <n-1>'b0...0) `` | none | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
 
   The port's name is the resource's. For a `leds` resource, its `<n>` sets

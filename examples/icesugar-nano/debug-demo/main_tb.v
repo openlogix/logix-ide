@@ -1,8 +1,8 @@
 // Testbench for debug-demo: with a fade step every 2 clock cycles, the fade
 // goes up to 255, turns, goes down to 0 and turns again; a higher speed
 // makes it step faster; and the LED is lit for brightness clock cycles out
-// of every 256. The nets the Debugger drives on the board (speed, reverse,
-// intensity) keep the design's values here.
+// of every 256. The nets the Debugger drives on the board (speed, reverse)
+// keep the design's values here.
 
 `timescale 1ns / 1ps
 
@@ -64,11 +64,13 @@ module main_tb;
     wait (dut.level == 8'd0);
     wait (dut.direction == 1'b0);
 
-    // At the top, half the intensity gives half the brightness: 254 * 254
-    // / 256 is 252, and half of it 126.
+    // At the top, at full intensity: 254 * 254 / 256 is 252, and
+    // 252 * 255 / 256 is 251.
     wait (dut.level == 8'd254);
+    // brightness follows level two clock cycles later.
+    repeat (2) @(posedge sys_clk);
     #1;
-    `EXPECT_EQ(dut.brightness, 8'd126)
+    `EXPECT_EQ(dut.brightness, 8'd251)
 
     // The PWM: over 256 clock cycles, the LED is lit as many clock cycles as
     // the PWM count was below the brightness.

@@ -55,18 +55,25 @@ module main #(
     end
   end
 
-  // The LED's top brightness, 0 to 255: 128 is half. Nothing in the
-  // design changes it, but the Debugger can drive it.
-  wire [7:0] intensity = 8'd128;
+  // The LED's top brightness, 0 to 255: 255 is full.
+  wire [7:0] intensity = 8'd255;
 
   // The LED's brightness, 0 to 255: the level squared (and divided by
   // 256), because the eye sees small changes in dim light much more than
   // in bright light. A straight ramp looks like it rushes up and then
   // stays bright; the squared one looks even. It's then scaled by
-  // intensity (and divided by 256 again).
-  wire [15:0] squared = level * level;
+  // intensity (and divided by 256 again). Each multiplication gets a
+  // clock cycle of its own, squared and then brightness, since both in one
+  // cycle would be too slow for a fast clock, such as 100 MHz: brightness
+  // follows level two clock cycles later, far too soon to see.
+  reg [15:0] squared = 16'd0;
   wire [15:0] scaled = squared[15:8] * intensity;
-  wire [7:0] brightness = scaled[15:8];
+  reg [7:0] brightness = 8'd0;
+
+  always @(posedge sys_clk) begin
+    squared <= level * level;
+    brightness <= scaled[15:8];
+  end
 
   // Pulse width modulation (PWM): the LED is switched on for brightness
   // clock cycles out of every 256, about 98,000 times a second, far too
