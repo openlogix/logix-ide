@@ -237,11 +237,12 @@
     if (!ps.length) return n.width > 1 ? "Choose pins" : "Choose a pin";
     return ps.join(" ");
   }
-  /** Each bit and its pin, for the button's hover text. */
+  /** Each bit's index and its pin, for the button's hover text (the net's
+   *  name is in its row). */
   function pinsTitle(n: DebugNet): string {
     const ps = testPoints.get(n.path) ?? [];
     return ps
-      .map((p, bit) => `${n.width > 1 ? `${n.path}[${n.width - 1 - bit}]` : n.path}: ${p ? `pin ${p}` : "no pin"}`)
+      .map((p, bit) => `${n.width > 1 ? `[${n.width - 1 - bit}]: ` : ""}${p ? `pin ${p}` : "no pin"}`)
       .join("\n");
   }
   /** Whether a test point has a pin problem, to mark its button. */
