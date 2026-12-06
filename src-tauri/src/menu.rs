@@ -406,7 +406,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             .build(app)
     };
     let view = SubmenuBuilder::with_id(app, VIEW_MENU, "View")
-        .item(&item(TOGGLE_OUTPUT, "Toggle Output", "CmdOrCtrl+J")?)
+        .item(&item(TOGGLE_OUTPUT, "Toggle Bottom Pane", "CmdOrCtrl+J")?)
         .separator()
         .item(&window_item(SHOW_DEBUGGER_WINDOW, "Debugger")?)
         .item(&window_item(SHOW_WAVEFORMS_WINDOW, "Waveforms")?)

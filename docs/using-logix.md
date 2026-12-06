@@ -42,7 +42,7 @@
   line; the marks on files with problems stay. Opening, creating or
   closing a project clears the output too, so it shows only that
   project's lines. Drag the bar above it to resize it. To hide it, drag
-  the bar all the way down, click **Hide**, or use **View > Toggle Output**;
+  the bar all the way down, click **Hide**, or use **View > Toggle Bottom Pane** (it hides the Serial Monitor tab too);
   it comes back with **Show**, by dragging the bar up, and by default when
   you Verify, Upload, Run Tests or Simulate (see **Show the output** in
   Settings).
@@ -547,7 +547,7 @@ steps; **Dismiss** hides the banner for a week.
 | Run Tests | ++shift+cmd+t++ | ++ctrl+shift+t++ |
 | Show Diagram | ++shift+cmd+d++ | ++ctrl+shift+d++ |
 | Auto Format | ++cmd+t++ | ++ctrl+t++ |
-| Toggle Output | ++cmd+j++ | ++ctrl+j++ |
+| Toggle Bottom Pane | ++cmd+j++ | ++ctrl+j++ |
 | Serial Monitor | ++shift+cmd+m++ | ++ctrl+shift+m++ |
 | Comment/Uncomment lines | ++cmd+slash++ | ++ctrl+slash++ |
 | Indent / Un-indent lines (to leave the editor: ++escape++, then ++tab++) | ++tab++ / ++shift+tab++ | ++tab++ / ++shift+tab++ |

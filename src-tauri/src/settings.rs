@@ -75,7 +75,7 @@ pub enum ShowOutput {
     OnCommand,
     /// Only when a command fails.
     OnError,
-    /// Never: only by hand (Show, View > Toggle Output, dragging).
+    /// Never: only by hand (Show, View > Toggle Bottom Pane, dragging).
     Never,
 }
 
