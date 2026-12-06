@@ -25,6 +25,8 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 time = { version = "0.3", features = ["formatting", "macros", "local-offset"] }
 tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "rt", "sync", "time"] }
 tauri-plugin-dialog = "2"
+# A second launch of an installed Logix IDE brings the open one forward (lib.rs).
+tauri-plugin-single-instance = "2"
 # The waveform viewer's PNG images come as base64.
 base64 = "0.22"
 regex = "1"

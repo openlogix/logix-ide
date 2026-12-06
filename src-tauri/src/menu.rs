@@ -518,7 +518,7 @@ fn other_window_in_front<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::Webvie
 /// Brings the main window to the front, so what a menu command shows there
 /// (a dialog, the output) isn't hidden behind the Waveforms or Diagram
 /// window (the user's report, 2026-11-21).
-fn bring_main_forward<R: Runtime>(app: &AppHandle<R>) {
+pub(crate) fn bring_main_forward<R: Runtime>(app: &AppHandle<R>) {
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.unminimize();
         let _ = main.set_focus();

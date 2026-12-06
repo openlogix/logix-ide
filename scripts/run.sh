@@ -122,6 +122,27 @@ if [ -n "$core_repo_dir" ] && [ -n "$core_folder" ]; then
   exit 2
 fi
 
+# One development run at a time. A second one would fail later with Vite's
+# "Error: Port 1420 is already in use", after building the engine, so check
+# first and say what's running and how to stop it. (An installed Logix IDE
+# doesn't use the port: it can run next to this one. A second installed one
+# brings the first forward instead, in lib.rs.)
+port_in_use() {
+  (exec 3<>"/dev/tcp/localhost/$1") 2>/dev/null
+}
+if [ "$print_env" -eq 0 ] && port_in_use 1420; then
+  {
+    echo "Logix IDE is already running in development: its port, 1420, is in use."
+    if command -v lsof >/dev/null 2>&1; then
+      for pid in $(lsof -nP -t -iTCP:1420 -sTCP:LISTEN 2>/dev/null | sort -u); do
+        echo "  Process $pid: $(ps -o command= -p "$pid" 2>/dev/null | cut -c1-120)"
+      done
+    fi
+    echo "Quit that Logix IDE (or press Ctrl+C in the terminal running its scripts/run.sh) and try again."
+  } >&2
+  exit 1
+fi
+
 # Run from the repo root, wherever the script is called from.
 cd "$repo_root"
 

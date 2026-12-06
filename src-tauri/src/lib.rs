@@ -94,7 +94,20 @@ pub fn run() {
     // Before the web view exists, and before any thread starts (it sets an
     // environment variable).
     let web_view_note = platform::prepare_web_view();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // One Logix IDE at a time: starting it again (a second click on its icon,
+    // or from a terminal) brings the open one's window forward, and the new
+    // one quits before it opens a window. Two would share ~/.logix/ide (its
+    // settings, logs and engine folder), each with its own engine. The plugin
+    // must be the first one registered. Release builds only: a development
+    // run has the same identifier, so it would hand over to an installed
+    // Logix IDE that's open; scripts/run.sh refuses a second development run
+    // itself.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        menu::bring_main_forward(app);
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .menu(menu::build)
