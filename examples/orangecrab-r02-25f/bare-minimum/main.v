@@ -2,12 +2,12 @@
 // your design. It does nothing yet: the LED is held off.
 
 module main (
-  input sys_clk, // 48 MHz clock.
-  output led     // LED, lit when 0.
+  input ref_clk, // 48 MHz clock.
+  output led_r   // LED, lit when 0.
 );
 
   // Everything off for now.
-  assign led = 1'b1;
+  assign led_r = 1'b1;
 
   // Your design goes here.
 

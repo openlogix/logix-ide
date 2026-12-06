@@ -8,15 +8,15 @@ module main #(
   // 25 MHz, with N = 25, one blink (on and off) takes about 1.3 seconds.
   parameter N = 25
 ) (
-  input sys_clk,   // 25 MHz clock
-  output led       // LED, lit when 0
+  input clk_25mhz,   // 25 MHz clock
+  output led         // LED, lit when 0
 );
 
   // A free-running counter of clock cycles. It starts at 0, with the LED
   // off, and wraps around when it's full.
   reg [N-1:0] counter = {N{1'b0}};
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk_25mhz) begin
     counter <= counter + 1'b1;
   end
 

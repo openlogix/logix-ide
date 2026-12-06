@@ -6,4 +6,4 @@
 set_io ext_clk 49  # input
 
 # ------------ User Led (active high) -----------------------------------------
-set_io led 45  # output, leds[0] on the board
+set_io led 45  # output, led[0] on the board

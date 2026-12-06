@@ -106,7 +106,7 @@ in parentheses):
 - **Board name** in the first line of `main.v` ("Alhambra II"): the
   board's `name`, without a leading "The" ("for the Go Board"; the pin
   file keeps the name whole).
-- **Clock:** the port's name is the clock resource's (`sys_clk`, in all
+- **Clock:** the port's name is the clock resource's (`clk`, in all
   three files), its comment gives its frequency ("12 MHz clock"), and:
   - `TIMER_BITS` (21): the width that brings the breath at speed 1,
     512 × 2^`TIMER_BITS` / the clock's frequency in Hz, nearest to 88
@@ -124,16 +124,16 @@ in parentheses):
   | | `leds`, `<n>` LEDs, active high (the reference) | One LED, active low | One LED, active high | `rgb_led`, active low |
   | --- | --- | --- | --- | --- |
   | Top comment, second line | "LED 0 breathes; click Debug (the bug button) to watch the fade as it" | "The LED breathes; click Debug ..." | "The LED breathes; click Debug ..." | "The RGB LED breathes in green; click Debug (the bug button) to watch the" / "fade as it runs on the board and drive some of its nets." |
-  | Port | `output [7:0] leds   // LEDs 0 to 7, lit when 1` | `output led          // LED, lit when 0` | `output led          // LED, lit when 1` | `output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0` |
-  | End of `main.v` | "pwm lights LED 0." `assign leds[0] = pwm;`, then "The other LEDs are held off." `assign leds[<n-1>:1] = <n-1>'b0...0;` | "pwm lights the LED. The LED lights at 0, so pwm is inverted." `assign led = !pwm;` | "pwm lights the LED." `assign led = pwm;` | `green_on`, `red_on`, `blue_on` (pwm, 0, 0), then the LED driver the resource's `ai_hints` name, as rgb-fade.md says (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")` and `"0b000001"` on each pad, the pads in the board's order), and its simulation model |
-  | Testbench wire | `wire [7:0] leds;` | `wire led;` | `wire led;` | `wire [2:0] rgb_led;` |
+  | Port | `output [7:0] led    // LEDs 0 to 7, lit when 1` | `output led          // LED, lit when 0` | `output led          // LED, lit when 1` | `output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0` |
+  | End of `main.v` | "pwm lights LED 0." `assign led[0] = pwm;`, then "The other LEDs are held off." `assign led[<n-1>:1] = <n-1>'b0...0;` | "pwm lights the LED. The LED lights at 0, so pwm is inverted." `assign led = !pwm;` | "pwm lights the LED." `assign led = pwm;` | `green_on`, `red_on`, `blue_on` (pwm, 0, 0), then the LED driver the resource's `ai_hints` name, as rgb-fade.md says (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")` and `"0b000001"` on each pad, the pads in the board's order), and its simulation model |
+  | Testbench wire | `wire [7:0] led;` | `wire led;` | `wire led;` | `wire [2:0] rgb_led;` |
   | Testbench, `lit`'s comment | "Clock cycles LED 0 was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED was lit, out of 256." | "Clock cycles the LED's green was lit, out of 256." |
   | Testbench, the PWM check's comment | "LED 0 is lit as many clock cycles as" | "the LED is lit as many ..." | "the LED is lit as many ..." | "the LED's green is lit as many ..." |
-  | Testbench, first check | `` `EXPECT_EQ(leds, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(led, 1'b0) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
-  | Testbench, counting | `if (leds[0] == 1'b1)` | `if (led == 1'b0)` | `if (led == 1'b1)` | `if (rgb_led[1] == 1'b0)` |
+  | Testbench, first check | `` `EXPECT_EQ(led, 8'b00000000) `` | `` `EXPECT_EQ(led, 1'b1) `` | `` `EXPECT_EQ(led, 1'b0) `` | `` `EXPECT_EQ(rgb_led, 3'b111) `` |
+  | Testbench, counting | `if (led[0] == 1'b1)` | `if (led == 1'b0)` | `if (led == 1'b1)` | `if (rgb_led[1] == 1'b0)` |
   | `intensity` | `8'd255`, "255 is full." | the same | the same | `8'd64`, "64 is a quarter." |
   | Testbench, brightness check | "At the top, at full intensity: 254 * 254 / 256 is 252, and" / "252 * 255 / 256 is 251." `8'd251` | the same | the same | "At the top, a quarter of the intensity gives a quarter of the" / "brightness: 254 * 254 / 256 is 252, and a quarter of it 63." `8'd63` |
-  | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(leds[<n-1>:1], <n-1>'b0...0) `` | none | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
+  | Testbench, held off | "The other LEDs are held off." `` `EXPECT_EQ(led[<n-1>:1], <n-1>'b0...0) `` | none | none | "Red and blue are held off." `` `EXPECT_EQ(rgb_led[0], 1'b1) `` and `` `EXPECT_EQ(rgb_led[2], 1'b1) `` |
 
   The port's name is the resource's. For a `leds` resource, its `<n>` sets
   the vector's width and "LEDs 0 to <n-1>". The LED port's comment starts

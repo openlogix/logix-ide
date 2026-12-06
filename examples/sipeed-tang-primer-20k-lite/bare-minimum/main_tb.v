@@ -9,17 +9,17 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
 
-  main dut (.sys_clk(sys_clk));
+  main dut (.clk(clk));
 
   // The board's 27 MHz clock.
-  always #18.519 sys_clk = ~sys_clk;
+  always #18.519 clk = ~clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
 
     // Add your own checks here.
 

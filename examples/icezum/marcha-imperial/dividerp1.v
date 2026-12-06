@@ -10,13 +10,13 @@
 `include "divider.vh"
 
 //-- ENTRADAS:
-//--     -sys_clk: The system clock (12MHz on the iCEstick).
+//--     -clk: The system clock (12MHz on the iCEstick).
 //
 //-- SALIDAS:
 //--     - clk_out: The output pulses, one every M clocks.
-//--                Each is 1 sys_clk period wide. NOT A REGISTERED OUTPUT.
+//--                Each is 1 clk period wide. NOT A REGISTERED OUTPUT.
 module dividerp1 (
-    input  wire sys_clk,
+    input  wire clk,
     output wire clk_out
 );
 
@@ -30,7 +30,7 @@ module dividerp1 (
   reg [N-1:0] divcounter = 0;
 
   //-- Modulo M counter.
-  always @(posedge sys_clk) divcounter <= (divcounter == M - 1) ? 0 : divcounter + 1;
+  always @(posedge clk) divcounter <= (divcounter == M - 1) ? 0 : divcounter + 1;
 
   //-- Output a pulse 1 clock cycle wide when the counter
   assign clk_out = (divcounter == 0) ? 1 : 0;

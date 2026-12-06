@@ -5,8 +5,8 @@
 // driver (SB_RGBA_DRV).
 
 module main (
-  input sys_clk, // 12 MHz clock.
-  output led     // LED, lit when 0.
+  input clk,       // 12 MHz clock.
+  output led_usr_r // LED, lit when 0.
 );
 
   // Whether the LED is lit: not yet.
@@ -26,13 +26,13 @@ module main (
     .RGB0PWM(1'b0),
     .RGB1PWM(1'b0),
     .RGB2PWM(led_on),
-    .RGB2(led),
+    .RGB2(led_usr_r),
     .RGB0(),  // The pads the board doesn't use.
     .RGB1()
   );
 `else
   // Simulation only: the driver pulls the pad low to light the LED.
-  assign led = ~led_on;
+  assign led_usr_r = ~led_on;
 `endif
 
   // Your design goes here.

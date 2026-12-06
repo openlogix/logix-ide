@@ -12,19 +12,19 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The LEDs driven by the design.
-  wire [7:0] leds;
+  wire [7:0] led;
 
   main dut (
-      .sys_clk(sys_clk),
-      .leds(leds)
+      .clk(clk),
+      .led(led)
   );
 
   // Models of the first pattern counter and BRAM address counter.
@@ -46,15 +46,15 @@ module main_tb;
     // clock warm-up, while the pipelines fill, the LEDs are never X or Z,
     // and they change at least once.
     for (i = 1; i <= 2000; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       counter1   = counter1 + 32'h1_2345;
       bram_addr1 = bram_addr1 + 1;
       #1;
       `EXPECT_EQ(dut.counter1, counter1)
       `EXPECT_EQ(dut.bram_addr1, bram_addr1)
-      if (i >= 100) `EXPECT_EQ(^leds === 1'bx, 1'b0)
-      if (i == 100) first_leds = leds;
-      if (i > 100 && leds != first_leds) leds_changed = 1;
+      if (i >= 100) `EXPECT_EQ(^led === 1'bx, 1'b0)
+      if (i == 100) first_leds = led;
+      if (i > 100 && led != first_leds) leds_changed = 1;
     end
     `EXPECT_EQ(leds_changed, 1'b1)
 

@@ -32,7 +32,7 @@ Numbers go on the stack; words take their values from it.
 ok means the line ran; "word ?" means a word wasn't found.
   2 3 + .        prints 5
   : SQUARE ( n -- n*n )  DUP * ;    makes a new word
-  1 LED!         lights the LED (0 off)
+  3 LED!         lights both LEDs (1 or 2 just one, 0 off)
 WORDS lists the words, HELP <word> explains one.
 SAVE keeps your words in flash; EMPTY forgets them.
 Ctrl-C stops a word that runs forever.
@@ -44,7 +44,7 @@ end-help-text
 
 const UART-DATA $F000      \ Read: the next byte typed. Write: send a byte.
 const UART-STATUS $F002    \ Bit 0: a byte has arrived. Bit 1: sending.
-const LED-PORT $F010       \ Bit 0: the LED (1 lights it).
+const LED-PORT $F010       \ Bit 0 is LED 0, up to bit 1.
 const FLASH-DATA $F020     \ Write: send a byte to the flash; read: its reply.
 const FLASH-CTRL $F022     \ Bit 0 selects the flash, bit 1 busy, bit 15 has flash.
 const MS-COUNT $F030       \ Milliseconds since the start.
@@ -409,7 +409,7 @@ immediate
 \ The board
 \ ---------------------------------------------------------------------------
 
-: LED! ( n -- ) lights the LED: 1 on, 0 off
+: LED! ( n -- ) lights the LEDs: bit 0 is LED 0, up to bit 1; 0 all off
   LED-PORT ! ;
 : MS ( n -- ) waits n milliseconds
   MS-COUNT @ + BEGIN DUP MS-COUNT @ - 1 < UNTIL DROP ;

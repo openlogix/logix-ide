@@ -8,7 +8,7 @@
 module main #(
   parameter N = 26  // Counter width: 2^26 cycles at 48 MHz is about 1.4 s.
 ) (
-  output led  // LED, lit when 1.
+  output led2  // LED, lit when 1.
 );
 
   // The clock: the internal oscillator at 48 MHz.
@@ -35,6 +35,6 @@ module main #(
   always @(posedge clk) counter <= counter + 1'b1;
 
   // The LED is lit while the top bit is 1.
-  assign led = counter[N-1];
+  assign led2 = counter[N-1];
 
 endmodule

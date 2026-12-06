@@ -3,7 +3,7 @@
 # which nets to debug, with these ticked. The Debugger window saves its
 # layout here (the rows' order, formats and colors, the read rate and the
 # chart span), so it opens the same way next time.
-clock = "sys_clk"
+clock = "clk12mhz"
 uplink = { kind = "uart", resource = "uart" }
 
 # Drive 1 or 0 to hold the LED on or off.

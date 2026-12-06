@@ -8,7 +8,7 @@
 module main #(
     parameter integer N = 25
 ) (
-    input sys_clk,  // 27MHz clock
+    input clk,  // 27MHz clock
     output logic led  // The blinking LED, active low.
 );
 
@@ -16,7 +16,7 @@ module main #(
   logic [N-1:0] counter = 0;
 
   // Count up on every clock.
-  always_ff @(posedge sys_clk) counter <= counter + 1;
+  always_ff @(posedge clk) counter <= counter + 1;
 
   // The LED follows the counter's top bit.
   assign led = counter[N-1];

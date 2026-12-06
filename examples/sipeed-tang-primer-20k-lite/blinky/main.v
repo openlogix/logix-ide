@@ -13,7 +13,7 @@
 module main #(
     parameter integer N = 25
 ) (
-    input        sys_clk,   // 27MHz clock
+    input        clk,       // 27MHz clock
     output [6:0] segs_n,    // Segments A to G, active low.
     output       digit_sel  // Digit select: 1 shows the right-hand digit.
 );
@@ -22,7 +22,7 @@ module main #(
   reg [N-1:0] counter = 0;
 
   // Count up on every clock.
-  always @(posedge sys_clk) counter <= counter + 1;
+  always @(posedge clk) counter <= counter + 1;
 
   // Segment A follows the counter's top bit; the others stay off
   // (high, since the segments are active low).

@@ -6,7 +6,7 @@
 //-- Parameters
 
 module main (
-    input  wire       sys_clk,  // 12MHz clock
+    input  wire       clk,      // 12MHz clock
     output reg  [1:0] buzzers   // The two voices.
 );
 
@@ -38,49 +38,49 @@ module main (
 
   //-- Channel 0
   divider #(N0) CH0 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch0)
   );
 
   //-- Channel 1
   divider #(N1) CH1 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch1)
   );
 
   //-- Channel 2
   divider #(N2) CH2 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch2)
   );
 
   //-- Channel 3
   divider #(N3) CH3 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch3)
   );
 
   //-- Channel 4
   divider #(N4) CH4 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch4)
   );
 
   //-- Channel 5
   divider #(N5) CH5 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch5)
   );
 
   //-- Channel 6
   divider #(N6) CH6 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch6)
   );
 
   //-- Channel 7
   divider #(N7) CH7 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(ch7)
   );
 
@@ -231,7 +231,7 @@ module main (
 
   // Move both voices to their next note on each rising edge of clk_dur,
   // once every DUR clocks.
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     clk_dur_prev <= clk_dur;
     if (clk_dur && !clk_dur_prev) begin
       sel <= sel + 1;
@@ -239,7 +239,7 @@ module main (
   end
 
   divider #(DUR) TIMER0 (
-      .clk_in (sys_clk),
+      .clk_in (clk),
       .clk_out(clk_dur)
   );
 

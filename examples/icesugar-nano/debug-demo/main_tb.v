@@ -12,25 +12,25 @@
 module main_tb;
 
   // The design's ports.
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   wire led;
 
   // A fade step every 2 clock cycles, so the test runs quickly: the 8-bit
   // timer overflows every 2 clock cycles with a speed of 128.
   main #(.SPEED(128), .TIMER_BITS(8)) dut (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .led(led)
   );
 
   // The same design at the top speed, 255, for the speed check. Its LEDs
   // aren't checked.
   main #(.SPEED(255), .TIMER_BITS(8)) fast (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .led()
   );
 
   // The board's 12 MHz clock: a period of 83.333 ns.
-  always #41.667 sys_clk = !sys_clk;
+  always #41.667 clk = !clk;
 
   // Clock cycles the LED was lit, out of 256.
   integer lit = 0;
@@ -49,8 +49,8 @@ module main_tb;
     // At speed 255, the top speed the Debugger can drive, the timer
     // overflows on almost every clock cycle: 10 clock cycles take 10 steps.
     wait (fast.level == 8'd10);
-    @(negedge sys_clk);
-    repeat (10) @(negedge sys_clk);
+    @(negedge clk);
+    repeat (10) @(negedge clk);
     `EXPECT_EQ(fast.level, 8'd20)
 
     // Up to 255, then it turns and goes down.
@@ -68,7 +68,7 @@ module main_tb;
     // 252 * 255 / 256 is 251.
     wait (dut.level == 8'd254);
     // brightness follows level two clock cycles later.
-    repeat (2) @(posedge sys_clk);
+    repeat (2) @(posedge clk);
     #1;
     `EXPECT_EQ(dut.brightness, 8'd251)
 
@@ -76,9 +76,9 @@ module main_tb;
     // the PWM count was below the brightness.
     wait (dut.level == 8'd200);
     repeat (256) begin
-      @(negedge sys_clk);
+      @(negedge clk);
       if (dut.pwm_count < dut.brightness) below = below + 1;
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       if (led == 1'b1) lit = lit + 1;
     end
@@ -87,7 +87,7 @@ module main_tb;
     // Add your own checks here.
 
     // Run on for a little more of the fade.
-    repeat (200) @(posedge sys_clk);
+    repeat (200) @(posedge clk);
 
     $display("End of simulation");
     $finish;

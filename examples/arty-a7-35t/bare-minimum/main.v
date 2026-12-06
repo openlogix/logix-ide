@@ -9,12 +9,12 @@
 // shows how to use it in a design.
 
 module main (
-  input sys_clk,     // 100 MHz clock
-  output [3:0] leds  // LEDs 0 to 3, lit when 1
+  input clk100mhz,   // 100 MHz clock
+  output [3:0] ld    // LEDs 0 to 3, lit when 1
 );
 
   // Hold the LEDs off: they light at 1.
-  assign leds = 4'b0000;
+  assign ld = 4'b0000;
 
   // Your logic goes here.
 

@@ -8,7 +8,7 @@ module main #(
   // 27 MHz, with N = 25, one blink (on and off) takes about 1.2 seconds.
   parameter N = 25
 ) (
-  input sys_clk,   // 27 MHz clock
+  input clk,       // 27 MHz clock
   output led       // LED, lit when 0
 );
 
@@ -16,7 +16,7 @@ module main #(
   // off, and wraps around when it's full.
   reg [N-1:0] counter = {N{1'b0}};
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     counter <= counter + 1'b1;
   end
 

@@ -1,9 +1,9 @@
 # Pins of butterstick r1.0 used by main.v.
 
-# sys_clk: 30 MHz clock.
-LOCATE COMP "sys_clk" SITE "B12";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 30 MHZ;
+# clk_in: 30 MHz clock.
+LOCATE COMP "clk_in" SITE "B12";
+IOBUF PORT "clk_in" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_in" 30 MHZ;
 
 # leds: LED matrix, 7 RGB LEDs (active high): an LED lights when its pin
 # in leds and a color pin in leds_colors are both 1.

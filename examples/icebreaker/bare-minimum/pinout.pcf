@@ -1,14 +1,23 @@
 # Pins of iCEBreaker used by main.v.
 
-# sys_clk: 12 MHz clock.
-set_io sys_clk 35
+# clk: 12 MHz clock.
+set_io clk 35
 
-# led: LED (active low).
-set_io led 37
+# led: 2 LEDs, red and green (active low).
+set_io led[0] 11
+set_io led[1] 37
 
-# pmod_leds: 5 LEDs (active high).
-set_io pmod_leds[0] 26
-set_io pmod_leds[1] 27
-set_io pmod_leds[2] 25
-set_io pmod_leds[3] 23
-set_io pmod_leds[4] 21
+# pmod_led: 5 LEDs on the break-off board (active high).
+set_io pmod_led[0] 26
+set_io pmod_led[1] 27
+set_io pmod_led[2] 25
+set_io pmod_led[3] 23
+set_io pmod_led[4] 21
+
+# btn: Button (active low).
+set_io btn 10
+
+# pmod_btn: 3 buttons on the break-off board, on PMOD2's pins (active high).
+set_io pmod_btn[0] 20
+set_io pmod_btn[1] 19
+set_io pmod_btn[2] 18

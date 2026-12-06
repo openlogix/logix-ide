@@ -3,8 +3,8 @@
 module main #(
   parameter N = 25  // Counter width: 2^25 cycles at 25 MHz is about 1.3 s.
 ) (
-  input sys_clk,      // 25 MHz clock.
-  output [7:0] leds,  // 8 LEDs, lit when 1.
+  input clk_25mhz,    // 25 MHz clock.
+  output [7:0] led,   // 8 LEDs, lit when 1.
   output wifi_gpio0   // Held high: GPIO0 of the board's ESP32 WiFi module.
 );
 
@@ -13,9 +13,9 @@ module main #(
 
   // Counts clock cycles. Its top bit is 1 half the time.
   reg [N-1:0] counter = 0;
-  always @(posedge sys_clk) counter <= counter + 1'b1;
+  always @(posedge clk_25mhz) counter <= counter + 1'b1;
 
   // LED 0 is lit while the top bit is 1; the others stay off.
-  assign leds = {7'b0000000, counter[N-1]};
+  assign led = {7'b0000000, counter[N-1]};
 
 endmodule

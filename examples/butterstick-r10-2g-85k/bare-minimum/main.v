@@ -5,7 +5,7 @@
 // a color pin in leds_colors are both 1.
 
 module main (
-  input sys_clk,            // 30 MHz clock.
+  input clk_in,             // 30 MHz clock.
   output [6:0] leds,        // LED matrix: one pin per LED, lit when 1.
   output [2:0] leds_colors  // LED matrix colors: [0] red, [1] green, [2] blue.
 );

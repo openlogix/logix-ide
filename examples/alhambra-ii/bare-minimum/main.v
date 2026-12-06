@@ -9,12 +9,12 @@
 // shows how to use it in a design.
 
 module main (
-  input sys_clk,     // 12 MHz clock
-  output [7:0] leds  // LEDs 0 to 7, lit when 1
+  input clk,         // 12 MHz clock
+  output [7:0] led   // LEDs 0 to 7, lit when 1
 );
 
   // Hold the LEDs off: they light at 1.
-  assign leds = 8'b00000000;
+  assign led = 8'b00000000;
 
   // Your logic goes here.
 

@@ -1,8 +1,8 @@
 // Pins of Sipeed Tang Nano 9k used by main.v.
 
-// sys_clk: 27 MHz clock.
-IO_LOC "sys_clk" 52;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33;
+// clk: 27 MHz clock.
+IO_LOC "clk" 52;
+IO_PORT "clk" IO_TYPE=LVCMOS33;
 
 // uart: the USB serial port.
 IO_LOC "uart_tx" 17;

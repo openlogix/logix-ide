@@ -1,5 +1,5 @@
-// Testbench for the Sipeed Tang Nano 20k's bare minimum: checks that the
-// LED is off. Run Tests checks it; Simulate shows the signals.
+// Testbench for the Sipeed Tang Nano 20k's bare minimum: checks that the LEDs
+// are off. Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
 
@@ -8,20 +8,21 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire led;
+  reg clk = 1'b0;
+  wire [5:0] led;
+  reg [1:0] buttons = 2'b00;  // Not pressed.
 
-  main dut (.sys_clk(sys_clk), .led(led));
+  main dut (.clk(clk), .led(led), .buttons(buttons));
 
   // The board's 27 MHz clock.
-  always #18.519 sys_clk = ~sys_clk;
+  always #18.519 clk = ~clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    `EXPECT_EQ(led, 6'b111111)  // All off (lit when 0).
 
     // Add your own checks here.
 

@@ -8,20 +8,20 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [1:0] leds;
+  reg clk_16mhz = 1'b0;
+  wire [1:0] led;
 
-  main dut (.sys_clk(sys_clk), .leds(leds));
+  main dut (.clk_16mhz(clk_16mhz), .led(led));
 
   // The board's 16 MHz clock.
-  always #31.25 sys_clk = ~sys_clk;
+  always #31.25 clk_16mhz = ~clk_16mhz;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk_16mhz);
     #1;
-    `EXPECT_EQ(leds, 2'b00)  // All off (lit when 1).
+    `EXPECT_EQ(led, 2'b00)  // All off (lit when 1).
 
     // Add your own checks here.
 

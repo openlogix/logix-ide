@@ -10,30 +10,30 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [7:0] leds;
+  reg clk_25mhz = 1'b0;
+  wire [7:0] led;
   wire wifi_gpio0;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.sys_clk(sys_clk), .leds(leds), .wifi_gpio0(wifi_gpio0));
+  main #(.N(4)) dut (.clk_25mhz(clk_25mhz), .led(led), .wifi_gpio0(wifi_gpio0));
 
   // The board's 25 MHz clock.
-  always #20 sys_clk = ~sys_clk;
+  always #20 clk_25mhz = ~clk_25mhz;
 
   // Waits for n rising clock edges.
   task cycles(input integer n);
-    repeat (n) @(posedge sys_clk);
+    repeat (n) @(posedge clk_25mhz);
   endtask
 
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(leds, 8'b00000000)  // All off.
+    #1 `EXPECT_EQ(led, 8'b00000000)   // All off.
     `EXPECT_EQ(wifi_gpio0, 1'b1)      // Held high.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 8'b00000001)  // LED 0 lit.
+    #1 `EXPECT_EQ(led, 8'b00000001)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 8'b00000000)  // Off again.
+    #1 `EXPECT_EQ(led, 8'b00000000)  // Off again.
     cycles(16);
 
     // Add your own checks here.

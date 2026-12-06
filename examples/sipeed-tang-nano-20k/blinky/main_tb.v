@@ -1,6 +1,6 @@
-// Testbench for the Sipeed Tang Nano 20k's blinky. With a 4-bit counter,
-// the LED is off at first, lit after 8 clock cycles and off again after 16.
-// Run Tests checks it; Simulate shows the signals.
+// Testbench for the Sipeed Tang Nano 20k's blinky. With a 4-bit counter, LED
+// 0 is off at first, lit after 8 clock cycles and off again after 16; the
+// other LEDs stay off. Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
 
@@ -9,28 +9,28 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire led;
+  reg clk = 1'b0;
+  wire [5:0] led;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.sys_clk(sys_clk), .led(led));
+  main #(.N(4)) dut (.clk(clk), .led(led));
 
   // The board's 27 MHz clock.
-  always #18.519 sys_clk = ~sys_clk;
+  always #18.519 clk = ~clk;
 
   // Waits for n rising clock edges.
   task cycles(input integer n);
-    repeat (n) @(posedge sys_clk);
+    repeat (n) @(posedge clk);
   endtask
 
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    #1 `EXPECT_EQ(led, 6'b111111)  // All off.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b0)  // Lit.
+    #1 `EXPECT_EQ(led, 6'b111110)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b1)  // Off again.
+    #1 `EXPECT_EQ(led, 6'b111111)  // Off again.
     cycles(16);
 
     // Add your own checks here.

@@ -9,10 +9,10 @@
 
 module main_tb;
 
-  wire led;
+  wire led2;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.led(led));
+  main #(.N(4)) dut (.led2(led2));
 
   // Waits for n rising edges of the design's clock (the internal oscillator).
   task cycles(input integer n);
@@ -22,11 +22,11 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(led, 1'b0)  // Off (lit when 1).
+    #1 `EXPECT_EQ(led2, 1'b0)  // Off (lit when 1).
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b1)  // Lit.
+    #1 `EXPECT_EQ(led2, 1'b1)  // Lit.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b0)  // Off again.
+    #1 `EXPECT_EQ(led2, 1'b0)  // Off again.
     cycles(16);
 
     // Add your own checks here.

@@ -9,9 +9,9 @@
 module main_tb;
 
   reg sys_clk = 1'b0;
-  wire [1:0] leds_n;
+  wire [1:0] led;
 
-  main dut (.sys_clk(sys_clk), .leds_n(leds_n));
+  main dut (.sys_clk(sys_clk), .led(led));
 
   // The board's 50 MHz clock.
   always #10 sys_clk = ~sys_clk;
@@ -21,7 +21,7 @@ module main_tb;
 
     repeat (32) @(posedge sys_clk);
     #1;
-    `EXPECT_EQ(leds_n, 2'b11)  // All off (lit when 0).
+    `EXPECT_EQ(led, 2'b11)  // All off (lit when 0).
 
     // Add your own checks here.
 

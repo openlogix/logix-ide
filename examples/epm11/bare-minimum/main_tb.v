@@ -8,18 +8,18 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
+  reg clk_27mhz = 1'b0;
   wire led;
 
-  main dut (.sys_clk(sys_clk), .led(led));
+  main dut (.clk_27mhz(clk_27mhz), .led(led));
 
   // The board's 27 MHz clock.
-  always #18.519 sys_clk = ~sys_clk;
+  always #18.519 clk_27mhz = ~clk_27mhz;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk_27mhz);
     #1;
     `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
 

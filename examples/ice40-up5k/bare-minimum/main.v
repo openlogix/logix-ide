@@ -5,7 +5,7 @@
 // driver (SB_RGBA_DRV).
 
 module main (
-  input sys_clk, // 12 MHz clock.
+  input clk,     // 12 MHz clock.
   output led     // LED, lit when 0.
 );
 

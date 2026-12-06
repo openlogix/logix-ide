@@ -2,9 +2,8 @@
 //
 // What it does:
 //   - Every character you type is sent back to you (an "echo").
-//   - The LED shows the lowest bit of the code of the last character you
-//     typed: lit for an odd code, such as "A" (65), off for an even one,
-//     such as "B" (66).
+//   - The 8 LEDs show the code of the last character you typed, in binary.
+//     For example "A" (code 65) lights 0100 0001.
 //   - When you haven't typed anything for 5 seconds, the board sends
 //     "Hello from your FPGA board", then again every 5 seconds. Each
 //     character you type starts the 5 seconds over, so the greeting waits
@@ -21,10 +20,10 @@ module main #(
   parameter BAUD = 115_200,         // Serial speed, in bits per second.
   parameter QUIET_CYCLES = 500_000_000 // Clock cycles of quiet before a greeting: 5 s at 100 MHz.
 ) (
-  input sys_clk,      // 100 MHz clock.
+  input clk,          // 100 MHz clock.
   output uart_tx,     // Serial line to the computer.
   input uart_rx,      // Serial line from the computer.
-  output led          // LED, lit when 0.
+  output [7:0] led    // 8 LEDs, lit when 0.
 );
 
   // ---------------------------------------------------------------------
@@ -38,12 +37,12 @@ module main #(
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
   uart_tx #(.CLK_HZ(100_000_000), .BAUD(BAUD)) sender (
-    .clk(sys_clk),
+    .clk(clk),
     .data(tx_data), .valid(tx_valid), .ready(tx_ready), .tx(uart_tx)
   );
 
   uart_rx #(.CLK_HZ(100_000_000), .BAUD(BAUD)) receiver (
-    .clk(sys_clk),
+    .clk(clk),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );
 
@@ -52,14 +51,14 @@ module main #(
   wire char_sent = tx_valid && tx_ready;
 
   // ---------------------------------------------------------------------
-  // The LED: the last character received
+  // The LEDs: the last character received
   // ---------------------------------------------------------------------
 
   reg [7:0] last_char = 8'd0;
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     if (rx_valid) last_char <= rx_data;
   end
-  assign led = ~last_char[0];  // Its lowest bit, inverted: the LED is lit by a 0.
+  assign led = ~last_char;  // The code, inverted: the LEDs are lit by a 0.
 
   // ---------------------------------------------------------------------
   // The echo
@@ -104,7 +103,7 @@ module main #(
   assign tx_valid = echo_waiting || sending_greeting;
   assign tx_data = echo_waiting ? echo_char : greeting_char;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     // The echo: keep each received character until it's sent.
     if (rx_valid) begin
       echo_waiting <= 1'b1;

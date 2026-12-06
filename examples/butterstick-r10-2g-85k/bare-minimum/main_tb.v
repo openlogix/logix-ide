@@ -8,19 +8,19 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
+  reg clk_in = 1'b0;
   wire [6:0] leds;
   wire [2:0] leds_colors;
 
-  main dut (.sys_clk(sys_clk), .leds(leds), .leds_colors(leds_colors));
+  main dut (.clk_in(clk_in), .leds(leds), .leds_colors(leds_colors));
 
   // The board's 30 MHz clock.
-  always #16.667 sys_clk = ~sys_clk;
+  always #16.667 clk_in = ~clk_in;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk_in);
     #1;
     `EXPECT_EQ(leds, 7'b0000000)     // All off (lit when 1).
     `EXPECT_EQ(leds_colors, 3'b000)  // No color.

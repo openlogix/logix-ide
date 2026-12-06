@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock. The design has no clock, it only paces the checks.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The header pin, driven by the testbench.
   reg  gpio = 0;
@@ -39,7 +39,7 @@ module main_tb;
 
     // Try both levels of the pin, one per clock.
     for (i = 0; i < 2; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       gpio = i[0];
       #1;

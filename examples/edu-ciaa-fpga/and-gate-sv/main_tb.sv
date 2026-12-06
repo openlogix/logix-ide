@@ -12,22 +12,22 @@
 module main_tb;
 
   // Clock. The design has no clock, it only paces the checks.
-  logic sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  logic clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   int clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The buttons, driven by the testbench.
   logic [1:0] btns = 2'b00;
 
   // The LED driven by the design.
-  logic led;
+  logic led1;
 
   main dut (
       .btns(btns),
-      .led (led)
+      .led1 (led1)
   );
 
   // Loop index for the checks.
@@ -39,11 +39,11 @@ module main_tb;
 
     // Try every combination of the buttons, one per clock.
     for (i = 0; i < 4; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       btns = i[1:0];
       #1;
-      `EXPECT_EQ(led, i[0] & i[1])
+      `EXPECT_EQ(led1, i[0] & i[1])
     end
 
     $display("End of simulation");

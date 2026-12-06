@@ -1,14 +1,14 @@
 # Pins of The Go Board used by main.v.
 
-# sys_clk: 25 MHz clock.
-set_io sys_clk 15
+# clk: 25 MHz clock.
+set_io clk 15
 
 # uart: the USB serial port.
 set_io uart_tx 74
 set_io uart_rx 73
 
-# leds: 4 LEDs (active high).
-set_io leds[0] 56
-set_io leds[1] 57
-set_io leds[2] 59
-set_io leds[3] 60
+# led: 4 LEDs (active high).
+set_io led[0] 56
+set_io led[1] 57
+set_io led[2] 59
+set_io led[3] 60

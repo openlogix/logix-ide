@@ -2,7 +2,7 @@
 // does nothing yet: the LED is held off.
 
 module main (
-  input sys_clk, // 50 MHz clock.
+  input clk,     // 50 MHz clock.
   output led     // LED, lit when 0.
 );
 

@@ -9,26 +9,26 @@
 module main_tb;
 
   // The design's ports.
-  reg sys_clk = 1'b0;
-  wire [7:0] leds;
+  reg clk = 1'b0;
+  wire [7:0] led;
 
   main dut (
-    .sys_clk(sys_clk),
-    .leds(leds)
+    .clk(clk),
+    .led(led)
   );
 
   // The board's 12 MHz clock: a period of 83.333 ns.
-  always #41.667 sys_clk = !sys_clk;
+  always #41.667 clk = !clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
     // Let the design run for 32 clock cycles.
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
     #1;
 
     // The LEDs are off, at 0.
-    `EXPECT_EQ(leds, 8'b00000000)
+    `EXPECT_EQ(led, 8'b00000000)
 
     // Add your own checks here.
 

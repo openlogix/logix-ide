@@ -11,7 +11,7 @@
 //-----------------------------------------------------------------------------
 
 module notegen (
-    input  wire        sys_clk,  //-- The global clock.
+    input  wire        clk,      //-- The global clock.
     input  wire        rstn,     //-- Reset
     input  wire [15:0] note,     //-- Divider.
     output reg         clk_out
@@ -23,7 +23,7 @@ module notegen (
   reg [15:0] divcounter = 0;
 
   //-- Modulo note counter.
-  always @(posedge sys_clk)
+  always @(posedge clk)
 
     //-- Reset
     if (rstn == 0)
@@ -44,7 +44,7 @@ module notegen (
 
   //-- Divide the frequency by 2, to output a signal
   //-- with a 50% duty cycle.
-  always @(posedge sys_clk)
+  always @(posedge clk)
     if (rstn == 0) clk_out <= 0;
 
     else if (note == 0) clk_out <= 0;

@@ -2,12 +2,12 @@
 // does nothing yet: the LEDs are held off.
 
 module main (
-  input sys_clk,      // 100 MHz clock.
-  output [15:0] leds  // 16 LEDs, lit when 1.
+  input clk,          // 100 MHz clock.
+  output [15:0] ld    // 16 LEDs, lit when 1.
 );
 
   // Everything off for now.
-  assign leds = 16'b0000000000000000;
+  assign ld = 16'b0000000000000000;
 
   // Your design goes here.
 

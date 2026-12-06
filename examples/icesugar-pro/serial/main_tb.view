@@ -2,7 +2,7 @@
   "version": 1,
   "rows": [
     {
-      "signal": "main_tb.sys_clk",
+      "signal": "main_tb.clk_25mhz",
       "show_as": "bin",
       "color": 1
     },

@@ -8,23 +8,23 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [2:0] rgb_led;
+  reg clki = 1'b0;
+  wire [2:0] rgb;
   wire usb_dp;
   wire usb_dn;
   wire usb_dp_pu;
 
-  main dut (.sys_clk(sys_clk), .rgb_led(rgb_led), .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu));
+  main dut (.clki(clki), .rgb(rgb), .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu));
 
   // The board's 48 MHz clock.
-  always #10.417 sys_clk = ~sys_clk;
+  always #10.417 clki = ~clki;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clki);
     #1;
-    `EXPECT_EQ(rgb_led, 3'b111)  // All off (each color lit when 0).
+    `EXPECT_EQ(rgb, 3'b111)  // All off (each color lit when 0).
     `EXPECT_EQ(usb_dp, 1'b0)  // Held low.
     `EXPECT_EQ(usb_dn, 1'b0)  // Held low.
     `EXPECT_EQ(usb_dp_pu, 1'b0)  // Held low.

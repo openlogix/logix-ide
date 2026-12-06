@@ -3,8 +3,8 @@
 // the pins that this example uses.
 
 // Clock (27MHz).
-IO_LOC  "sys_clk" 52;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+IO_LOC  "clk_27mhz" 52;
+IO_PORT "clk_27mhz" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
 // LEDs, active low.
 IO_LOC  "leds_n[0]" 16;

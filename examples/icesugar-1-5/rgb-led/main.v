@@ -6,7 +6,7 @@
 module main #(
     parameter integer N = 25
 ) (
-    input        sys_clk,   // 12MHz clock
+    input        clk,       // 12MHz clock
     output [2:0] rgb_led_n  // RGB LED, active low. [0]=red, [1]=green, [2]=blue.
 );
 
@@ -14,7 +14,7 @@ module main #(
   reg [N-1:0] counter = 0;
 
   // Count up on every clock.
-  always @(posedge sys_clk) counter <= counter + 1;
+  always @(posedge clk) counter <= counter + 1;
 
   // The counter's top 3 bits turn the colors on and off: red is the lowest
   // of the three, so it changes fastest, and the LED counts through the

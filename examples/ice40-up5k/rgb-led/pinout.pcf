@@ -3,7 +3,7 @@
 # the pins that this example uses.
 
 # Clock (12MHz).
-set_io sys_clk 35  # input
+set_io clk 35  # input
 
 # RGB LED, active low.
 set_io rgb_led_n[0] 41  # output, red

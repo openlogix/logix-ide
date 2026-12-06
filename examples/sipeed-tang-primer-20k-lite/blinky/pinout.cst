@@ -6,9 +6,9 @@
 // connector. Segments are active low.
 
 // Clock (27MHz).
-IO_LOC  "sys_clk" H11;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33;
-CLOCK_LOC "sys_clk" BUFG;
+IO_LOC  "clk" H11;
+IO_PORT "clk" IO_TYPE=LVCMOS33;
+CLOCK_LOC "clk" BUFG;
 
 // Segments A to G (PMOD pins 1 to 4 and 7 to 9).
 IO_LOC  "segs_n[0]" T6;

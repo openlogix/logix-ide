@@ -1,10 +1,38 @@
 # Pins of Mimas ECP5 Mini used by main.v.
 
-# sys_clk: 100 MHz clock.
-LOCATE COMP "sys_clk" SITE "C7";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 100 MHZ;
+# clk: 100 MHz clock.
+LOCATE COMP "clk" SITE "C7";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 100 MHZ;
 
-# led: LED (active high).
-LOCATE COMP "led" SITE "E12";
-IOBUF PORT "led" IO_TYPE=LVCMOS33;
+# led: 4 LEDs (active high).
+LOCATE COMP "led[0]" SITE "E12";
+LOCATE COMP "led[1]" SITE "D12";
+LOCATE COMP "led[2]" SITE "C13";
+LOCATE COMP "led[3]" SITE "D13";
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "led[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "led[2]" IO_TYPE=LVCMOS33;
+IOBUF PORT "led[3]" IO_TYPE=LVCMOS33;
+
+# rgb_led: RGB LED, [0] red, [1] green, [2] blue (active low).
+LOCATE COMP "rgb_led[0]" SITE "T6";
+LOCATE COMP "rgb_led[1]" SITE "R6";
+LOCATE COMP "rgb_led[2]" SITE "R7";
+IOBUF PORT "rgb_led[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "rgb_led[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "rgb_led[2]" IO_TYPE=LVCMOS33;
+
+# sw: 4 buttons (active high).
+LOCATE COMP "sw[0]" SITE "A8";
+LOCATE COMP "sw[1]" SITE "A7";
+LOCATE COMP "sw[2]" SITE "A15";
+LOCATE COMP "sw[3]" SITE "B14";
+IOBUF PORT "sw[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "sw[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "sw[2]" IO_TYPE=LVCMOS33;
+IOBUF PORT "sw[3]" IO_TYPE=LVCMOS33;
+
+# reset: Reset button (active high).
+LOCATE COMP "reset" SITE "A4";
+IOBUF PORT "reset" IO_TYPE=LVCMOS33;

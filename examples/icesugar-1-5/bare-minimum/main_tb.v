@@ -9,24 +9,24 @@
 module main_tb;
 
   // The design's ports.
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   wire [2:0] rgb_led;
-  reg [3:0] switches = 4'b1111;  // All off
+  reg [3:0] sw = 4'b1111;  // All off
 
   main dut (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .rgb_led(rgb_led),
-    .switches(switches)
+    .sw(sw)
   );
 
   // The board's 12 MHz clock: a period of 83.333 ns.
-  always #41.667 sys_clk = !sys_clk;
+  always #41.667 clk = !clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
     // Let the design run for 32 clock cycles.
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
     #1;
 
     // The RGB LED is off: all three colors at 1.

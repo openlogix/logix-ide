@@ -12,8 +12,8 @@ module main #(
   // 12 MHz clock. The testbench uses a small value to run quickly.
   parameter integer DIV = 12_000_000
 ) (
-  input sys_clk,      // 12 MHz clock
-  output [7:0] leds   // The two digits: units on 3:0, tens on 7:4, lit when 1
+  input clk,          // 12 MHz clock
+  output [7:0] led    // The two digits: units on 3:0, tens on 7:4, lit when 1
 );
 
   // Count pulses, each high for one clock cycle.
@@ -24,25 +24,25 @@ module main #(
   ticker #(
     .DIV(DIV)
   ) ticker (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .tick(tick_units)
   );
 
   // The units digit.
   bcd_digit units_digit (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .tick_in(tick_units),
     .tick_out(tick_tens),
-    .count(leds[3:0])
+    .count(led[3:0])
   );
 
   // The tens digit. After 99 it goes back to 0, and there's no next digit
   // to tell.
   bcd_digit tens_digit (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .tick_in(tick_tens),
     .tick_out(),
-    .count(leds[7:4])
+    .count(led[7:4])
   );
 
 endmodule

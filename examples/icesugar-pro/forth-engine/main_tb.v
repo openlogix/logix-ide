@@ -28,14 +28,14 @@ module main_tb;
   localparam CYCLES_PER_BIT = 12;   // 12 MHz / 1 Mbit/s.
   localparam MAX_TEXT = 80;         // The longest text a check compares.
 
-  reg sys_clk = 1'b0;
+  reg clk_25mhz = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
 
   // The first board runs from the start. The second one's clock starts only
   // when second_on is 1, after the first has saved its words: it then starts
   // like a board that's just been powered up, with the first one's flash.
   reg second_on = 1'b0;
-  wire second_clk = sys_clk & second_on;
+  wire second_clk = clk_25mhz & second_on;
 
   wire tx1, tx2;
   wire led1, led2;
@@ -43,13 +43,13 @@ module main_tb;
   wire miso;
 
   main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board1 (
-    .sys_clk(sys_clk), .uart_tx(tx1), .uart_rx(uart_rx), .led(led1),
+    .clk_25mhz(clk_25mhz), .uart_tx(tx1), .uart_rx(uart_rx), .led(led1),
     .flash_cs_n(cs_n1), .flash_mosi(mosi1),
     .flash_miso(miso)
   );
 
   main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board2 (
-    .sys_clk(second_clk), .uart_tx(tx2), .uart_rx(uart_rx), .led(led2),
+    .clk_25mhz(second_clk), .uart_tx(tx2), .uart_rx(uart_rx), .led(led2),
     .flash_cs_n(cs_n2), .flash_mosi(mosi2),
     .flash_miso(miso)
   );
@@ -68,9 +68,9 @@ module main_tb;
   );
 
   // The board's 12 MHz clock, and a count of its cycles.
-  always #41.667 sys_clk = ~sys_clk;
+  always #41.667 clk_25mhz = ~clk_25mhz;
   integer cycle = 0;
-  always @(posedge sys_clk) cycle = cycle + 1;
+  always @(posedge clk_25mhz) cycle = cycle + 1;
 
   // A run that takes too long has hung: stop it.
   initial begin
@@ -93,13 +93,13 @@ module main_tb;
   integer bit_i = 0;
   always begin
     @(negedge uart_tx);
-    repeat (CYCLES_PER_BIT / 2) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT / 2) @(posedge clk_25mhz);
     `EXPECT_EQ(uart_tx, 1'b0)  // Start bit.
     for (bit_i = 0; bit_i < 8; bit_i = bit_i + 1) begin
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk_25mhz);
       c[bit_i] = uart_tx;        // Data bits, least significant first.
     end
-    repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT) @(posedge clk_25mhz);
     `EXPECT_EQ(uart_tx, 1'b1)  // Stop bit.
     received[received_count] = c;
     received_count = received_count + 1;
@@ -142,13 +142,13 @@ module main_tb;
     integer i;
     begin
       uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk_25mhz);
       for (i = 0; i < 8; i = i + 1) begin
         uart_rx = ch[i];
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk_25mhz);
       end
       uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk_25mhz);
     end
   endtask
 
@@ -172,7 +172,7 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (100) @(posedge sys_clk);
+    repeat (100) @(posedge clk_25mhz);
     `EXPECT_EQ(received_count, 0)   // Quiet until the first Enter.
     `EXPECT_EQ(led, 1'b1)           // The LED is off.
 
@@ -210,7 +210,7 @@ module main_tb;
     // Ctrl-C stops a word that runs forever.
     run_line(": FOREVER  BEGIN AGAIN ;", " ok\015\012");
     run_line("FOREVER", " ");
-    repeat (1000) @(posedge sys_clk);
+    repeat (1000) @(posedge clk_25mhz);
     type_char(8'd3);
     expect_text("\015\012stopped\015\012");
     run_line("3 SQUARE .", " 9 ok\015\012");
@@ -221,7 +221,7 @@ module main_tb;
     // A board that starts with that flash loads them.
     second_on = 1'b1;
     checked = received_count;
-    repeat (2000) @(posedge sys_clk);
+    repeat (2000) @(posedge clk_25mhz);
     type_char(8'd13);
     expect_text("\015\012Forth on the Icesugar Pro. Type HELP for help.\015\012");
     expect_text("Saved words loaded: 4 \015\012ok\015\012");

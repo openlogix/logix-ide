@@ -1,5 +1,5 @@
 // Pins of Sipeed Tang Primer 20K Lite used by main.v.
 
-// sys_clk: 27 MHz clock.
-IO_LOC "sys_clk" H11;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33;
+// clk: 27 MHz clock.
+IO_LOC "clk" H11;
+IO_PORT "clk" IO_TYPE=LVCMOS33;

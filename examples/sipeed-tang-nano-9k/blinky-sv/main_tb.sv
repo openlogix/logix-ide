@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock.
-  logic sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  logic clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   int clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The LED driven by the design.
   logic led;
@@ -26,7 +26,7 @@ module main_tb;
   main #(
       .N(4)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .led(led)
   );
 
@@ -45,7 +45,7 @@ module main_tb;
     // After i clocks the counter equals i, so the LED shows bit 3
     // of i.
     for (i = 1; i <= 32; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       `EXPECT_EQ(led, i[3])
     end

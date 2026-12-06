@@ -1,5 +1,5 @@
-// Testbench for the iCEBreaker's bare minimum: checks that the LEDs are
-// off. Run Tests checks it; Simulate shows the signals.
+// Testbench for the iCEBreaker's bare minimum: checks that the LEDs are off.
+// Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
 
@@ -8,22 +8,24 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire led;
-  wire [4:0] pmod_leds;
+  reg clk = 1'b0;
+  wire [1:0] led;
+  wire [4:0] pmod_led;
+  reg btn = 1'b1;               // Not pressed.
+  reg [2:0] pmod_btn = 3'b000;  // Not pressed.
 
-  main dut (.sys_clk(sys_clk), .led(led), .pmod_leds(pmod_leds));
+  main dut (.clk(clk), .led(led), .pmod_led(pmod_led), .btn(btn), .pmod_btn(pmod_btn));
 
   // The board's 12 MHz clock.
-  always #41.667 sys_clk = ~sys_clk;
+  always #41.667 clk = ~clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)            // Off (lit when 0).
-    `EXPECT_EQ(pmod_leds, 5'b00000)  // Off (lit when 1).
+    `EXPECT_EQ(led, 2'b11)          // All off (lit when 0).
+    `EXPECT_EQ(pmod_led, 5'b00000)  // All off (lit when 1).
 
     // Add your own checks here.
 

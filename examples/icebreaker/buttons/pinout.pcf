@@ -15,6 +15,6 @@ set_io leds_n[0] 11  # output, red
 set_io leds_n[1] 37  # output, green
 
 # LEDs on the snap-off PMOD, active high.
-set_io pmod_leds[0] 23  # output, LED4
-set_io pmod_leds[1] 26  # output, LED1
-set_io pmod_leds[2] 21  # output, LED5
+set_io pmod_led[0] 23   # output, LED4
+set_io pmod_led[1] 26   # output, LED1
+set_io pmod_led[2] 21   # output, LED5

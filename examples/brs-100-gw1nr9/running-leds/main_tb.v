@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk_27mhz = 0;
+  always #5 clk_27mhz = ~clk_27mhz;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk_27mhz rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk_27mhz) clk_num <= clk_num + 1;
 
   // Clocks between steps, reduced to run quickly.
   localparam integer DIV = 3;
@@ -28,7 +28,7 @@ module main_tb;
   main #(
       .DIV(DIV)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk_27mhz(clk_27mhz),
       .leds_n (leds_n)
   );
 
@@ -40,10 +40,10 @@ module main_tb;
     $dumpvars(0, main_tb);
 
     // The reset is high for the first 3 clocks. After clock i >= 3 the
-    // lit LED has moved (i - 3) / DIV steps from leds[0], wrapping after
-    // leds[5].
+    // lit LED has moved (i - 3) / DIV steps from led[0], wrapping after
+    // led[5].
     for (i = 1; i <= 30; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk_27mhz);
       #1;
       `EXPECT_EQ(dut.sys_rst, i < 3)
       if (i >= 3) `EXPECT_EQ(leds_n, ~(6'b00_0001 << (((i - 3) /DIV) % 6)))

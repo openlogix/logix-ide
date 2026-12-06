@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The buzzers driven by the design.
   wire [1:0] buzzers;
@@ -30,7 +30,7 @@ module main_tb;
       .N2 (2),
       .DUR(4)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .buzzers(buzzers)
   );
 
@@ -49,7 +49,7 @@ module main_tb;
     // time at clock 3. Its first notes are DO, RE, MI, DO and a rest, played
     // by channels 0, 1, 2, 0 and none.
     for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clk);
       #1;
       expected = ((i + 1) / 4) % 64;
       `EXPECT_EQ(dut.sel, expected[5:0])

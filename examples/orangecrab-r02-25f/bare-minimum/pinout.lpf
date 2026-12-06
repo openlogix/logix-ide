@@ -1,10 +1,10 @@
 # Pins of OrangeCrab r0.2 25K used by main.v.
 
-# sys_clk: 48 MHz clock.
-LOCATE COMP "sys_clk" SITE "A9";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 48 MHZ;
+# ref_clk: 48 MHz clock.
+LOCATE COMP "ref_clk" SITE "A9";
+IOBUF PORT "ref_clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "ref_clk" 48 MHZ;
 
-# led: LED (active low).
-LOCATE COMP "led" SITE "K4";
-IOBUF PORT "led" IO_TYPE=LVCMOS33;
+# led_r: LED (active low).
+LOCATE COMP "led_r" SITE "K4";
+IOBUF PORT "led_r" IO_TYPE=LVCMOS33;

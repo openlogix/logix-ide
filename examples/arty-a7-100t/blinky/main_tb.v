@@ -9,28 +9,28 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [3:0] leds;
+  reg clk100mhz = 1'b0;
+  wire [3:0] ld;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.sys_clk(sys_clk), .leds(leds));
+  main #(.N(4)) dut (.clk100mhz(clk100mhz), .ld(ld));
 
   // The board's 100 MHz clock.
-  always #5 sys_clk = ~sys_clk;
+  always #5 clk100mhz = ~clk100mhz;
 
   // Waits for n rising clock edges.
   task cycles(input integer n);
-    repeat (n) @(posedge sys_clk);
+    repeat (n) @(posedge clk100mhz);
   endtask
 
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(leds, 4'b0000)  // All off.
+    #1 `EXPECT_EQ(ld, 4'b0000)  // All off.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 4'b0001)  // LED 0 lit.
+    #1 `EXPECT_EQ(ld, 4'b0001)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 4'b0000)  // Off again.
+    #1 `EXPECT_EQ(ld, 4'b0000)  // Off again.
     cycles(16);
 
     // Add your own checks here.

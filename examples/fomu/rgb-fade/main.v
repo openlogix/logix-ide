@@ -28,8 +28,8 @@ module main #(
     parameter [11:0] GREEN_MAX = 76,
     parameter [11:0] BLUE_MAX = 243
 ) (
-    input        sys_clk,  // 48 MHz clock
-    output [2:0] rgb_led,   // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
+    input        clki,  // 48 MHz clock
+    output [2:0] rgb,   // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
     output       usb_dp,  // Held low: disconnects the board from USB.
     output       usb_dn,  // Held low: disconnects the board from USB.
     output       usb_dp_pu  // Held low: disconnects the board from USB.
@@ -56,7 +56,7 @@ module main #(
   reg        rising = 1;
   reg [ 1:0] color = 0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clki) begin
     pwm   <= pwm + 1;
     timer <= step ? 0 : timer + 1;
     // Once every STEP clocks, one step up or down.
@@ -81,7 +81,7 @@ module main #(
   wire [ 7:0] gamma_in = fade[10:3];
   wire [11:0] gamma_out;
   gamma gamma_table (
-      .clk  (sys_clk),
+      .clk  (clki),
       .index(gamma_in),
       .value(gamma_out)
   );
@@ -116,13 +116,13 @@ module main #(
       .RGB0PWM (blue_on),
       .RGB1PWM (red_on),
       .RGB2PWM (green_on),
-      .RGB0    (rgb_led[2]),
-      .RGB1    (rgb_led[0]),
-      .RGB2    (rgb_led[1])
+      .RGB0    (rgb[2]),
+      .RGB1    (rgb[0]),
+      .RGB2    (rgb[1])
   );
 `else
   // Simulation only: each pad low (lit) while its color's PWM is 1.
-  assign rgb_led = ~{blue_on, green_on, red_on};
+  assign rgb = ~{blue_on, green_on, red_on};
 `endif
 
 endmodule

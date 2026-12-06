@@ -12,22 +12,22 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The LEDs driven by the design.
-  wire [7:0] leds;
+  wire [7:0] led;
 
-  // A 4 bit counter, so leds[7] toggles every 8 clocks.
+  // A 4 bit counter, so led[7] toggles every 8 clocks.
   main #(
       .N(4)
   ) dut (
-      .sys_clk(sys_clk),
-      .leds(leds)
+      .clk(clk),
+      .led(led)
   );
 
   // Loop index for the LED checks.
@@ -40,15 +40,15 @@ module main_tb;
     // Before the first clock, the counter starts at 0.
     #1;
     `EXPECT_EQ(dut.counter, 4'd0)
-    `EXPECT_EQ(leds, 8'b0)
+    `EXPECT_EQ(led, 8'b0)
 
-    // After i clocks the counter equals i, so leds[7] shows bit 3
+    // After i clocks the counter equals i, so led[7] shows bit 3
     // of i. The other LEDs stay off.
     for (i = 1; i <= 32; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
-      `EXPECT_EQ(leds[7], i[3])
-      `EXPECT_EQ(leds[6:0], 7'b0)
+      `EXPECT_EQ(led[7], i[3])
+      `EXPECT_EQ(led[6:0], 7'b0)
     end
 
     $display("End of simulation");

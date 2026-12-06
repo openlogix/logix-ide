@@ -32,8 +32,8 @@
  * Full text: https://creativecommons.org/publicdomain/zero/1.0/
  */
 module main (
-    input  wire       sys_clk,  // 12MHz clock
-    output wire [7:0] leds      // Active high.
+    input  wire       clk,      // 12MHz clock
+    output wire [7:0] led       // Active high.
 );
 
   // Pattern generation counters: all start at 0 (some FPGAs, such as the
@@ -53,7 +53,7 @@ module main (
   reg [ 7:0] bram_addr4 = 8'h0;
 
   // Counter updates
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     counter1   <= counter1 + 32'h1_2345;
     counter2   <= counter2 + 32'h5_4321;
     counter3   <= counter3 + 32'hA_BCDE;
@@ -82,7 +82,7 @@ module main (
 
   // Initialize and increment all BRAM addresses continuously
   integer m;
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     for (m = 0; m < 32; m = m + 1) begin
       bram_continuous_addr[m] <= bram_continuous_addr[m] + 1'b1;
     end
@@ -103,7 +103,7 @@ module main (
           .BRAM_ADDR_WIDTH(8),
           .BRAM_DATA_WIDTH(16)
       ) bram_inst (
-          .clk(sys_clk),
+          .clk(clk),
           .addr(bram_continuous_addr[k]),
           .cs_n(bram_cs_n[k]),
           .wr_n(bram_wr_n[k]),
@@ -195,7 +195,7 @@ module main (
   reg [15:0] mult_shift_reg = 16'h0;
   reg [3:0] mult_bit_selector = 4'h0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     // Rotate BRAM data through shift register
     bram_shift_reg <= {bram_shift_reg[14:0], bram_shift_reg[15]} ^ all_bram_combined[15:0];
     // Rotate multiplication data through shift register  
@@ -240,7 +240,7 @@ module main (
 `endif
 
   integer j;
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     // Update first array with multiplier results
     for (j = 0; j < 64; j = j + 1) begin
       if (j < 8) reg_array1[j] <= mult_result[j][15:0] ^ reg_array1[j];
@@ -350,7 +350,7 @@ module main (
   reg [31:0] accumulator7 = 32'h0;
   reg [31:0] accumulator8 = 32'h0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     accumulator1 <= accumulator1 ^ complex_combo[0] ^ complex_combo[1];
     accumulator2 <= accumulator2 ^ complex_combo[2] ^ complex_combo[3];
     accumulator3 <= accumulator3 ^ complex_combo[4] ^ complex_combo[5];
@@ -378,13 +378,13 @@ module main (
 
   // LED assignment with rotating outputs
   // 4 MSB LEDs show rotating BRAM data, 4 LSB LEDs show rotating multiplication data
-  assign leds[7] = bram_shift_reg[15];  // MSB from BRAM data
-  assign leds[6] = bram_shift_reg[14];
-  assign leds[5] = bram_shift_reg[13];
-  assign leds[4] = bram_shift_reg[12];
-  assign leds[3] = mult_rotating_bits[3];  // Rotating bits from all 18 multipliers
-  assign leds[2] = mult_rotating_bits[2];
-  assign leds[1] = mult_rotating_bits[1];
-  assign leds[0] = mult_rotating_bits[0];
+  assign led[7] = bram_shift_reg[15];  // MSB from BRAM data
+  assign led[6] = bram_shift_reg[14];
+  assign led[5] = bram_shift_reg[13];
+  assign led[4] = bram_shift_reg[12];
+  assign led[3] = mult_rotating_bits[3];  // Rotating bits from all 18 multipliers
+  assign led[2] = mult_rotating_bits[2];
+  assign led[1] = mult_rotating_bits[1];
+  assign led[0] = mult_rotating_bits[0];
 
 endmodule

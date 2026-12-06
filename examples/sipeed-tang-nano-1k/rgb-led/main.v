@@ -8,7 +8,7 @@ module main #(
     // quickly.
     parameter integer DIV = 13_500_000
 ) (
-    input        sys_clk,   // 27MHz clock
+    input        clk,       // 27MHz clock
     input        btn_n,     // Button A, active low.
     output [2:0] rgb_led_n  // RGB LED, active low. [0]=red, [1]=green, [2]=blue.
 );
@@ -17,7 +17,7 @@ module main #(
   // active low, so pressed is ~btn_n; it rests at 0, where registers start
   // (some FPGAs can only start a register at 0).
   reg [1:0] pressed_sync = 2'b00;
-  always @(posedge sys_clk) pressed_sync <= {pressed_sync[0], ~btn_n};
+  always @(posedge clk) pressed_sync <= {pressed_sync[0], ~btn_n};
 
   // 1 while the button is pressed.
   wire btn = pressed_sync[1];
@@ -26,7 +26,7 @@ module main #(
   // while the button is pressed and for 3 clocks after it.
   reg [1:0] rst_cnt = 0;
   wire sys_rst = ~&rst_cnt;
-  always @(posedge sys_clk)
+  always @(posedge clk)
     if (btn) rst_cnt <= 2'd0;
     else if (sys_rst) rst_cnt <= rst_cnt + 1;
 
@@ -37,7 +37,7 @@ module main #(
   reg [ 2:0] rgb_led = 3'd0;
 
   // Move to the next color, red -> blue -> green, every DIV clocks.
-  always @(posedge sys_clk)
+  always @(posedge clk)
     if (sys_rst) begin
       counter <= 32'd0;
       rgb_led <= 3'b001;

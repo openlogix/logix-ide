@@ -1,3 +1,3 @@
 # Logix IDE project settings.
 board = "edu-ciaa-fpga"
-summary = "Blinks the LED about once a second."
+summary = "Blinks LED 0 about once a second."

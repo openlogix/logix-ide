@@ -12,8 +12,8 @@
 module main_tb;
 
   // The 12 MHz clock.
-  reg sys_clk = 0;
-  always #41.667 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #41.667 clk = ~clk;
 
   // The RGB LED driven by the design.
   wire [2:0] rgb_led;
@@ -27,7 +27,7 @@ module main_tb;
       .GREEN_MAX(GREEN_MAX),
       .BLUE_MAX(BLUE_MAX)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .rgb_led(rgb_led)
   );
 
@@ -57,7 +57,7 @@ module main_tb;
     top = top_of(0);
 
     for (i = 0; fades < 4; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clk);
       #1;
       // The next fade: the color changed while the LED was off.
       if (dut.color != color) begin

@@ -20,19 +20,19 @@ module main_tb;
   localparam CYCLES_PER_BIT = 12;  // 12 MHz / 1 Mbit/s.
   localparam QUIET = 500 * CYCLES_PER_BIT;  // Quiet time before a greeting: 500 bits.
 
-  reg sys_clk = 1'b0;
+  reg clk12mhz = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
   wire uart_tx;
-  wire [3:0] leds;
+  wire [3:0] ld;
 
   main #(.BAUD(1_000_000), .QUIET_CYCLES(QUIET)) dut (
-    .sys_clk(sys_clk), .uart_tx(uart_tx), .uart_rx(uart_rx), .leds(leds)
+    .clk12mhz(clk12mhz), .uart_tx(uart_tx), .uart_rx(uart_rx), .ld(ld)
   );
 
   // The board's 12 MHz clock, and a count of its cycles to measure time.
-  always #41.667 sys_clk = ~sys_clk;
+  always #41.667 clk12mhz = ~clk12mhz;
   integer cycle = 0;
-  always @(posedge sys_clk) cycle = cycle + 1;
+  always @(posedge clk12mhz) cycle = cycle + 1;
 
   // Reads one character from the board, as the computer would: waits for
   // the start bit, then reads each bit in its middle. Also returns the
@@ -42,13 +42,13 @@ module main_tb;
     begin
       @(negedge uart_tx);
       started = cycle;
-      repeat (CYCLES_PER_BIT / 2) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT / 2) @(posedge clk12mhz);
       `EXPECT_EQ(uart_tx, 1'b0)  // Start bit.
       for (i = 0; i < 8; i = i + 1) begin
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
         c[i] = uart_tx;          // Data bits, least significant first.
       end
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       `EXPECT_EQ(uart_tx, 1'b1)  // Stop bit.
     end
   endtask
@@ -59,13 +59,13 @@ module main_tb;
     integer i;
     begin
       uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       for (i = 0; i < 8; i = i + 1) begin
         uart_rx = c[i];
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       end
       uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
     end
   endtask
 
@@ -79,7 +79,7 @@ module main_tb;
         read_char(echoed, started);
       join
       `EXPECT_EQ(echoed, c)
-      `EXPECT_EQ(leds, c[3:0])  // The LEDs show its lowest 4 bits.
+      `EXPECT_EQ(ld, c[3:0])  // The LEDs show its lowest 4 bits.
     end
   endtask
 
@@ -119,9 +119,9 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (2) @(posedge sys_clk);
+    repeat (2) @(posedge clk12mhz);
     `EXPECT_EQ(uart_tx, 1'b1)  // The line is idle (high).
-    `EXPECT_EQ(leds, 4'h0)     // Nothing received yet.
+    `EXPECT_EQ(ld, 4'h0)       // Nothing received yet.
 
     // After the quiet time, the greeting comes, complete (nothing typed
     // yet, so no new line first).
@@ -133,7 +133,7 @@ module main_tb;
 
     // Typing again before the quiet time is up starts it over: the next
     // thing the board sends is the echo of "B", not the greeting.
-    repeat (QUIET / 2) @(posedge sys_clk);
+    repeat (QUIET / 2) @(posedge clk12mhz);
     typed = cycle;
     type_and_check_echo("B");
 

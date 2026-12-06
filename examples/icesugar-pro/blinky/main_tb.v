@@ -9,17 +9,17 @@
 module main_tb;
 
   // The design's ports.
-  reg sys_clk = 1'b0;
+  reg clk_25mhz = 1'b0;
   wire led;
 
   // A 4-bit counter, so the LED changes every 8 clock cycles.
   main #(.N(4)) dut (
-    .sys_clk(sys_clk),
+    .clk_25mhz(clk_25mhz),
     .led(led)
   );
 
   // The board's 25 MHz clock: a period of 40 ns.
-  always #20.000 sys_clk = !sys_clk;
+  always #20.000 clk_25mhz = !clk_25mhz;
 
   initial begin
     $dumpvars(0, main_tb);
@@ -29,19 +29,19 @@ module main_tb;
     `EXPECT_EQ(led, 1'b1)
 
     // On after 8 clock cycles.
-    repeat (8) @(posedge sys_clk);
+    repeat (8) @(posedge clk_25mhz);
     #1;
     `EXPECT_EQ(led, 1'b0)
 
     // Off again after 16.
-    repeat (8) @(posedge sys_clk);
+    repeat (8) @(posedge clk_25mhz);
     #1;
     `EXPECT_EQ(led, 1'b1)
 
     // Add your own checks here.
 
     // Run on to 32 clock cycles.
-    repeat (16) @(posedge sys_clk);
+    repeat (16) @(posedge clk_25mhz);
 
     $display("End of simulation");
     $finish;

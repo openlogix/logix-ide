@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock. The design has no clock, it only paces the checks.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The switches, driven by the testbench.
   reg  [2:0] sws = 3'b000;
@@ -39,7 +39,7 @@ module main_tb;
 
     // Try every combination of the switches, one per clock.
     for (i = 0; i < 8; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       sws = i[2:0];
       #1;

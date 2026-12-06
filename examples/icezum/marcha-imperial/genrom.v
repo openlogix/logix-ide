@@ -20,7 +20,7 @@ module genrom #(  //-- Parameters
 )  //-- Data bits (data width).
 
 (  //-- Puertos
-    input                sys_clk,  //-- The global clock.
+    input                clk,      //-- The global clock.
     input  wire [AW-1:0] addr,     //-- Address.
     output reg  [DW-1:0] data
 );  //-- Output data.
@@ -32,7 +32,7 @@ module genrom #(  //-- Parameters
   reg [DW-1:0] rom[0:NPOS-1];
 
   //-- Read the memory.
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     data <= rom[addr];
   end
 

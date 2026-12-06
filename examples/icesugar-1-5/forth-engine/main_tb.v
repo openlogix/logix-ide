@@ -27,15 +27,15 @@ module main_tb;
   localparam CYCLES_PER_BIT = 12;   // 12 MHz / 1 Mbit/s.
   localparam MAX_TEXT = 80;         // The longest text a check compares.
 
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
-  reg [3:0] switches = 4'b1010;  // S1 and S3 on (0), S2 and S4 off.
+  reg [3:0] sw = 4'b1010;  // S1 and S3 on (0), S2 and S4 off.
 
   // The first board runs from the start. The second one's clock starts only
   // when second_on is 1, after the first has saved its words: it then starts
   // like a board that's just been powered up, with the first one's flash.
   reg second_on = 1'b0;
-  wire second_clk = sys_clk & second_on;
+  wire second_clk = clk & second_on;
 
   wire tx1, tx2;
   wire [2:0] led1, led2;
@@ -43,15 +43,15 @@ module main_tb;
   wire miso;
 
   main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board1 (
-    .sys_clk(sys_clk), .uart_tx(tx1), .uart_rx(uart_rx), .rgb_led(led1),
-    .switches(switches),
+    .clk(clk), .uart_tx(tx1), .uart_rx(uart_rx), .rgb_led(led1),
+    .sw(sw),
     .flash_cs_n(cs_n1), .flash_sck(sck1), .flash_mosi(mosi1),
     .flash_miso(miso), .flash_wp_n(), .flash_hold_n()
   );
 
   main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board2 (
-    .sys_clk(second_clk), .uart_tx(tx2), .uart_rx(uart_rx), .rgb_led(led2),
-    .switches(switches),
+    .clk(second_clk), .uart_tx(tx2), .uart_rx(uart_rx), .rgb_led(led2),
+    .sw(sw),
     .flash_cs_n(cs_n2), .flash_sck(sck2), .flash_mosi(mosi2),
     .flash_miso(miso), .flash_wp_n(), .flash_hold_n()
   );
@@ -67,9 +67,9 @@ module main_tb;
   );
 
   // The board's 12 MHz clock, and a count of its cycles.
-  always #41.667 sys_clk = ~sys_clk;
+  always #41.667 clk = ~clk;
   integer cycle = 0;
-  always @(posedge sys_clk) cycle = cycle + 1;
+  always @(posedge clk) cycle = cycle + 1;
 
   // A run that takes too long has hung: stop it.
   initial begin
@@ -92,13 +92,13 @@ module main_tb;
   integer bit_i = 0;
   always begin
     @(negedge uart_tx);
-    repeat (CYCLES_PER_BIT / 2) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT / 2) @(posedge clk);
     `EXPECT_EQ(uart_tx, 1'b0)  // Start bit.
     for (bit_i = 0; bit_i < 8; bit_i = bit_i + 1) begin
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
       c[bit_i] = uart_tx;        // Data bits, least significant first.
     end
-    repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT) @(posedge clk);
     `EXPECT_EQ(uart_tx, 1'b1)  // Stop bit.
     received[received_count] = c;
     received_count = received_count + 1;
@@ -141,13 +141,13 @@ module main_tb;
     integer i;
     begin
       uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
       for (i = 0; i < 8; i = i + 1) begin
         uart_rx = ch[i];
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk);
       end
       uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
     end
   endtask
 
@@ -171,7 +171,7 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (100) @(posedge sys_clk);
+    repeat (100) @(posedge clk);
     `EXPECT_EQ(received_count, 0)   // Quiet until the first Enter.
     `EXPECT_EQ(rgb_led, 3'b111)     // The LED is off.
 
@@ -212,7 +212,7 @@ module main_tb;
     // Ctrl-C stops a word that runs forever.
     run_line(": FOREVER  BEGIN AGAIN ;", " ok\015\012");
     run_line("FOREVER", " ");
-    repeat (1000) @(posedge sys_clk);
+    repeat (1000) @(posedge clk);
     type_char(8'd3);
     expect_text("\015\012stopped\015\012");
     run_line("3 SQUARE .", " 9 ok\015\012");
@@ -223,7 +223,7 @@ module main_tb;
     // A board that starts with that flash loads them.
     second_on = 1'b1;
     checked = received_count;
-    repeat (2000) @(posedge sys_clk);
+    repeat (2000) @(posedge clk);
     type_char(8'd13);
     expect_text("\015\012Forth on the iCESugar v1.5. Type HELP for help.\015\012");
     expect_text("Saved words loaded: 4 \015\012ok\015\012");

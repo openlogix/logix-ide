@@ -7,4 +7,4 @@ set_io btns[0] 31  # input, BTN1
 set_io btns[1] 32  # input, BTN2
 
 # LED0, active high.
-set_io led 1  # output
+set_io led1 1  # output

@@ -1,26 +1,26 @@
 # Pins of Soan-Papdi used by main.v.
 
-# sys_clk: 12 MHz clock.
-set_io sys_clk 35
+# clk: 12 MHz clock.
+set_io clk 35
 
-# leds: LEDs 0 to 7 (active high).
-set_io leds[0] 31
-set_io leds[1] 32
-set_io leds[2] 34
-set_io leds[3] 36
-set_io leds[4] 37
-set_io leds[5] 44
-set_io leds[6] 45
-set_io leds[7] 46
+# led: LEDs 0 to 7 (active high).
+set_io led[0] 31
+set_io led[1] 32
+set_io led[2] 34
+set_io led[3] 36
+set_io led[4] 37
+set_io led[5] 44
+set_io led[6] 45
+set_io led[7] 46
 
-# status_leds: status LEDs S0 to S3 (active low; S0 to S2 on the RGB LED driver pads).
-set_io status_leds[0] 39
-set_io status_leds[1] 40
-set_io status_leds[2] 41
-set_io status_leds[3] 47
+# s: status LEDs S0 to S3 (active low; S0 to S2 on the RGB LED driver pads).
+set_io s[0] 39
+set_io s[1] 40
+set_io s[2] 41
+set_io s[3] 47
 
-# prog_button: PROG button (its active level isn't known).
-set_io prog_button 2
+# prog: PROG button (its active level isn't known).
+set_io prog 2
 
 # switches_a: first 4 switches (active high).
 set_io switches_a[0] 6

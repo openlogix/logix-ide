@@ -4,8 +4,8 @@
 // example at https://github.com/sipeed/TangNano-1K-examples/tree/main/example_led
 
 // Clock (27MHz).
-IO_LOC  "sys_clk" 47;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+IO_LOC  "clk" 47;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
 // Button A, active low (on-board pull-up).
 IO_LOC  "btn_n" 13;

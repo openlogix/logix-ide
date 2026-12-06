@@ -6,13 +6,13 @@
 module main #(
   parameter N = 24  // Counter width: 2^24 cycles at 12 MHz is about 1.4 s.
 ) (
-  input sys_clk,        // 12 MHz clock.
-  output [2:0] rgb_led  // 3 LEDs, lit when 0.
+  input clk,            // 12 MHz clock.
+  output [2:0] rgb      // 3 LEDs, lit when 0.
 );
 
   // Counts clock cycles. Its top bit is 1 half the time.
   reg [N-1:0] counter = 0;
-  always @(posedge sys_clk) counter <= counter + 1'b1;
+  always @(posedge clk) counter <= counter + 1'b1;
 
   // Which LEDs are lit: LED 0 while the counter's top bit is 1.
   wire [2:0] led_on = {2'b00, counter[N-1]};
@@ -31,13 +31,13 @@ module main #(
     .RGB0PWM(led_on[0]),
     .RGB1PWM(led_on[1]),
     .RGB2PWM(led_on[2]),
-    .RGB0(rgb_led[0]),
-    .RGB1(rgb_led[1]),
-    .RGB2(rgb_led[2])
+    .RGB0(rgb[0]),
+    .RGB1(rgb[1]),
+    .RGB2(rgb[2])
   );
 `else
   // Simulation only: the driver pulls a pad low to light its LED.
-  assign rgb_led = ~led_on;
+  assign rgb = ~led_on;
 `endif
 
 endmodule

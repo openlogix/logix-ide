@@ -12,15 +12,15 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clki = 0;
+  always #5 clki = ~clki;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clki rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clki) clk_num <= clk_num + 1;
 
   // The RGB LED pins driven by the design, active low.
-  wire [2:0] rgb_led;
+  wire [2:0] rgb;
 
   // The USB pins driven by the design.
   wire usb_dp, usb_dn, usb_pu;
@@ -29,8 +29,8 @@ module main_tb;
   main #(
       .N(5)
   ) dut (
-      .sys_clk(sys_clk),
-      .rgb_led(rgb_led),
+      .clki(clki),
+      .rgb(rgb),
       .usb_dp (usb_dp),
       .usb_dn (usb_dn),
       .usb_pu (usb_pu)
@@ -46,9 +46,9 @@ module main_tb;
     // After i clocks the counter equals i, so the colors show its bits 4,
     // 3 and 2, past its wrap from 31 to 0. The USB lines stay low.
     for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clki);
       #1;
-      `EXPECT_EQ(rgb_led, ~{i[4], i[2], i[3]})
+      `EXPECT_EQ(rgb, ~{i[4], i[2], i[3]})
       `EXPECT_EQ({usb_dp, usb_dn, usb_pu}, 3'b000)
     end
 

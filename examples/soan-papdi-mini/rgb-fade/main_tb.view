@@ -5,7 +5,7 @@
       "group": "Clock"
     },
     {
-      "signal": "main_tb.sys_clk",
+      "signal": "main_tb.clk",
       "show_as": "bin",
       "color": 1
     },

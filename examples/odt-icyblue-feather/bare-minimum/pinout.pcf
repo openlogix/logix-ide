@@ -1,4 +1,4 @@
 # Pins of ODT_IcyBlue_Feather used by main.v.
 
-# led: LED (active high).
-set_io led 2
+# led2: LED (active high).
+set_io led2 2

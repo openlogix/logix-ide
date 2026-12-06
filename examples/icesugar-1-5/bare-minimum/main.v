@@ -9,9 +9,9 @@
 // shows how to use it in a design.
 
 module main (
-  input sys_clk,         // 12 MHz clock
+  input clk,             // 12 MHz clock
   output [2:0] rgb_led,  // RGB LED: [0] red, [1] green, [2] blue, lit when 0
-  input [3:0] switches   // DIP switches S1 to S4, 0 when on
+  input [3:0] sw         // DIP switches S1 to S4, 0 when on
 );
 
   // The RGB LED is on the FPGA's RGB LED driver pads, which can only be

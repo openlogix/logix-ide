@@ -1,7 +1,7 @@
 # Pins of OK-iCE40Pro used by main.v.
 
-# sys_clk: 12 MHz clock.
-set_io sys_clk 35
+# clk: 12 MHz clock.
+set_io clk 35
 
-# led: LED (active low), on the FPGA's RGB LED driver pad RGB2.
-set_io led 41
+# led_usr_r: LED (active low), on the FPGA's RGB LED driver pad RGB2.
+set_io led_usr_r 41

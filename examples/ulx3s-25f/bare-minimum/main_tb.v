@@ -8,21 +8,21 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [7:0] leds;
+  reg clk_25mhz = 1'b0;
+  wire [7:0] led;
   wire wifi_gpio0;
 
-  main dut (.sys_clk(sys_clk), .leds(leds), .wifi_gpio0(wifi_gpio0));
+  main dut (.clk_25mhz(clk_25mhz), .led(led), .wifi_gpio0(wifi_gpio0));
 
   // The board's 25 MHz clock.
-  always #20 sys_clk = ~sys_clk;
+  always #20 clk_25mhz = ~clk_25mhz;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk_25mhz);
     #1;
-    `EXPECT_EQ(leds, 8'b00000000)  // All off (lit when 1).
+    `EXPECT_EQ(led, 8'b00000000)  // All off (lit when 1).
     `EXPECT_EQ(wifi_gpio0, 1'b1)  // Held high.
 
     // Add your own checks here.

@@ -10,19 +10,19 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
+  reg clk_in = 1'b0;
   wire [6:0] leds;
   wire [2:0] leds_colors;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.sys_clk(sys_clk), .leds(leds), .leds_colors(leds_colors));
+  main #(.N(4)) dut (.clk_in(clk_in), .leds(leds), .leds_colors(leds_colors));
 
   // The board's 30 MHz clock.
-  always #16.667 sys_clk = ~sys_clk;
+  always #16.667 clk_in = ~clk_in;
 
   // Waits for n rising clock edges.
   task cycles(input integer n);
-    repeat (n) @(posedge sys_clk);
+    repeat (n) @(posedge clk_in);
   endtask
 
   initial begin

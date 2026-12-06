@@ -3,4 +3,4 @@
 # the pins that this example uses.
 
 # Green LED, active high.
-set_io led 4  # output
+set_io led1 4  # output

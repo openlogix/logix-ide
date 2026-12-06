@@ -48,10 +48,10 @@ module main #(
   parameter BAUD = 115_200,           // Serial speed, in bits per second.
   parameter CYCLES_PER_MS = CLK_HZ / 1000  // Clock cycles in a millisecond.
 ) (
-  input sys_clk,          // 100 MHz clock.
-  output uart_tx,         // Serial line to the computer.
-  input uart_rx,          // Serial line from the computer.
-  output [15:0] leds             // 16 LEDs, lit when 1.
+  input clk100mhz,         // 100 MHz clock.
+  output uart_tx,          // Serial line to the computer.
+  input uart_rx,           // Serial line from the computer.
+  output [15:0] ld             // 16 LEDs, lit when 1.
 );
 
   // ---------------------------------------------------------------------
@@ -67,7 +67,7 @@ module main #(
   wire ctrl_c;            // 1 for one cycle when Ctrl-C arrives.
 
   cpu cpu (
-    .clk(sys_clk), .restart(ctrl_c),
+    .clk(clk100mhz), .restart(ctrl_c),
     .addr(addr), .wdata(wdata), .write_cell(write_cell),
     .write_byte(write_byte), .read(read), .rdata(rdata)
   );
@@ -92,7 +92,7 @@ module main #(
   wire write_low = in_ram && (write_cell || (write_byte && !addr[0]));
   wire write_high = in_ram && (write_cell || (write_byte && addr[0]));
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     if (write_low) ram[ram_cell][7:0] <= wdata[7:0];
     if (write_high) ram[ram_cell][15:8] <= wdata[15:8];
     ram_out <= ram[ram_cell];
@@ -106,7 +106,7 @@ module main #(
   initial $readmemh("help.hex", help);
 
   reg [15:0] help_out = 16'd0;
-  always @(posedge sys_clk) help_out <= help[addr[11:1]];
+  always @(posedge clk100mhz) help_out <= help[addr[11:1]];
 
   // ---------------------------------------------------------------------
   // The serial port
@@ -121,19 +121,19 @@ module main #(
   reg [7:0] tx_byte = 8'd0;
 
   uart_tx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) sender (
-    .clk(sys_clk),
+    .clk(clk100mhz),
     .data(tx_byte), .valid(tx_waiting), .ready(tx_ready), .tx(uart_tx)
   );
 
   uart_rx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) receiver (
-    .clk(sys_clk),
+    .clk(clk100mhz),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );
 
   // 1 while a byte is waiting or being sent.
   wire tx_busy = tx_waiting || !tx_ready;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     if (io_write && addr[11:0] == 12'h000) begin
       tx_waiting <= 1'b1;
       tx_byte <= wdata[7:0];
@@ -156,7 +156,7 @@ module main #(
   // over at once, whatever it was doing.
   assign ctrl_c = rx_valid && rx_data == 8'd3;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     if (rx_valid && !ctrl_c && rx_in + 8'd1 != rx_out) begin
       rx_queue[rx_in] <= rx_data;
       rx_in <= rx_in + 8'd1;
@@ -171,11 +171,11 @@ module main #(
 
   reg [15:0] lit = 16'd0; // 1 lights an LED: bit 0 is LED 0.
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     if (io_write && addr[11:0] == 12'h010) lit <= wdata[15:0];
   end
 
-  assign leds = lit;
+  assign ld = lit;
 
   // ---------------------------------------------------------------------
   // The millisecond counter
@@ -186,7 +186,7 @@ module main #(
   reg [16:0] ms_cycles = 17'd0;  // Clock cycles into the current millisecond.
   reg [15:0] ms = 16'd0;         // Milliseconds since the start.
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     if (ms_cycles == MS_LAST[16:0]) begin
       ms_cycles <= 17'd0;
       ms <= ms + 16'd1;
@@ -200,7 +200,7 @@ module main #(
   // ---------------------------------------------------------------------
 
   reg [15:0] io_out = 16'd0;
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     case (addr[11:0])
       12'h000: io_out <= {8'd0, rx_next};
       12'h002: io_out <= {14'd0, tx_busy, rx_any};
@@ -213,7 +213,7 @@ module main #(
   // Which part the last address was in, to pick its value.
   localparam PART_RAM = 2'd0, PART_HELP = 2'd1, PART_IO = 2'd2;
   reg [1:0] last_part = PART_RAM;
-  always @(posedge sys_clk) begin
+  always @(posedge clk100mhz) begin
     last_part <= in_ram ? PART_RAM : in_io ? PART_IO : PART_HELP;
   end
 

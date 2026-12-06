@@ -1,8 +1,8 @@
 // Pins of BrisbaneSilicon EPM11 used by main.v.
 
-// sys_clk: 27 MHz clock.
-IO_LOC "sys_clk" 52;
-IO_PORT "sys_clk" IO_TYPE=LVCMOS33;
+// clk_27mhz: 27 MHz clock.
+IO_LOC "clk_27mhz" 52;
+IO_PORT "clk_27mhz" IO_TYPE=LVCMOS33;
 
 // led: LED (active low).
 IO_LOC "led" 10;

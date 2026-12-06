@@ -6,16 +6,16 @@
 // it is: nothing lights up, which shows the board takes a design.
 
 module main (
-  input sys_clk,                // 12 MHz clock
-  output [7:0] leds,            // LEDs 0 to 7, lit when 1
-  output [3:0] status_leds,     // Status LEDs S0 to S3, lit when 0
-  input prog_button,            // PROG button, 1 when pressed (assumed)
+  input clk,                    // 12 MHz clock
+  output [7:0] led,             // LEDs 0 to 7, lit when 1
+  output [3:0] s,               // Status LEDs S0 to S3, lit when 0
+  input prog,                   // PROG button, 1 when pressed (assumed)
   input [3:0] switches_a,       // First 4 switches, 1 when on
   input [3:0] switches_b        // Other 4 switches, 1 when on
 );
 
   // Hold the LEDs off: they light at 1.
-  assign leds = 8'b00000000;
+  assign led = 8'b00000000;
 
   // Status LEDs S0 to S2 are on the FPGA's RGB LED driver pads, which can only
   // be driven through SB_RGBA_DRV, the iCE40 UltraPlus's LED driver cell. It
@@ -36,20 +36,20 @@ module main (
     .RGB0PWM(status_pwm[0]),
     .RGB1PWM(status_pwm[1]),
     .RGB2PWM(status_pwm[2]),
-    .RGB0(status_leds[0]),
-    .RGB1(status_leds[1]),
-    .RGB2(status_leds[2])
+    .RGB0(s[0]),
+    .RGB1(s[1]),
+    .RGB2(s[2])
   );
 `else
   // Simulation only: the simulator has no model of SB_RGBA_DRV, so these
   // lines give the pads the levels the driver gives them: 0 (lit) while a
   // PWM input is 1, else 1 (off).
-  assign status_leds[0] = !status_pwm[0];
-  assign status_leds[1] = !status_pwm[1];
-  assign status_leds[2] = !status_pwm[2];
+  assign s[0] = !status_pwm[0];
+  assign s[1] = !status_pwm[1];
+  assign s[2] = !status_pwm[2];
 `endif
 
-  assign status_leds[3] = 1'b1;
+  assign s[3] = 1'b1;
 
   // Your logic goes here.
 

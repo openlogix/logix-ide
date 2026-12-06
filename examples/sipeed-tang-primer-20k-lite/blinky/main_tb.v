@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The display pins driven by the design.
   wire [6:0] segs_n;
@@ -27,7 +27,7 @@ module main_tb;
   main #(
       .N(4)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .segs_n(segs_n),
       .digit_sel(digit_sel)
   );
@@ -49,7 +49,7 @@ module main_tb;
     // After i clocks the counter equals i, so segment A shows bit 3 of i
     // (low is on). The others stay off.
     for (i = 1; i <= 32; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       `EXPECT_EQ(segs_n, {6'b11_1111, ~i[3]})
     end

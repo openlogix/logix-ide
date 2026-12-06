@@ -3,7 +3,7 @@
 # which nets to debug, with these ticked. The Debugger window saves its
 # layout here (the rows' order, formats and colors, the read rate and the
 # chart span), so it opens the same way next time.
-clock = "sys_clk"
+clock = "clk"
 # On macOS, the board's USB serial bridge runs at 9600 baud only.
 uplink = { kind = "uart", resource = "uart", baud = 9600 }
 

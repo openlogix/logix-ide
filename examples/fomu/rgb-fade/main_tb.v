@@ -12,11 +12,11 @@
 module main_tb;
 
   // The 48 MHz clock.
-  reg sys_clk = 0;
-  always #10.417 sys_clk = ~sys_clk;
+  reg clki = 0;
+  always #10.417 clki = ~clki;
 
   // The RGB LED driven by the design.
-  wire [2:0] rgb_led;
+  wire [2:0] rgb;
   wire       usb_dp;
   wire       usb_dn;
   wire       usb_dp_pu;
@@ -30,8 +30,8 @@ module main_tb;
       .GREEN_MAX(GREEN_MAX),
       .BLUE_MAX(BLUE_MAX)
   ) dut (
-      .sys_clk(sys_clk),
-      .rgb_led(rgb_led),
+      .clki(clki),
+      .rgb(rgb),
       .usb_dp(usb_dp),
       .usb_dn(usb_dn),
       .usb_dp_pu(usb_dp_pu)
@@ -68,7 +68,7 @@ module main_tb;
     #1 `EXPECT_EQ(usb_dp_pu, 1'b0)
 
     for (i = 0; fades < 4; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clki);
       #1;
       // The next fade: the color changed while the LED was off.
       if (dut.color != color) begin
@@ -81,8 +81,8 @@ module main_tb;
         falling = 0;
         fades = fades + 1;
       end
-      if (rgb_led !== 3'b111) `EXPECT_EQ(rgb_led, ~(3'b001 << color))
-      `EXPECT_EQ(rgb_led !== 3'b111, dut.pwm < dut.duty)
+      if (rgb !== 3'b111) `EXPECT_EQ(rgb, ~(3'b001 << color))
+      `EXPECT_EQ(rgb !== 3'b111, dut.pwm < dut.duty)
       if (dut.duty > top) $error("duty %0d is above the color's highest, %0d", dut.duty, top);
       if (dut.duty < last) falling = 1;
       if (falling && dut.duty > last)

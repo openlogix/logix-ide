@@ -1,15 +1,15 @@
 # Pins of iCESugar v1.5 used by main.v.
 
-# sys_clk: 12 MHz clock.
-set_io sys_clk 35
+# clk: 12 MHz clock.
+set_io clk 35
 
 # rgb_led: RGB LED (active low; on the RGB LED driver pads).
 set_io rgb_led[0] 40
 set_io rgb_led[1] 39
 set_io rgb_led[2] 41
 
-# switches: DIP switches S1 to S4 (active low).
-set_io switches[0] 18
-set_io switches[1] 19
-set_io switches[2] 20
-set_io switches[3] 21
+# sw: DIP switches S1 to S4 (active low).
+set_io sw[0] 18
+set_io sw[1] 19
+set_io sw[2] 20
+set_io sw[3] 21

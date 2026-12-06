@@ -1,5 +1,43 @@
 # Pins of ECP5-Evaluation-Board used by main.v.
 
-# led: LED (active low).
-LOCATE COMP "led" SITE "A13";
-IOBUF PORT "led" IO_TYPE=LVCMOS25;
+# led: 8 LEDs (active low).
+LOCATE COMP "led[0]" SITE "A13";
+LOCATE COMP "led[1]" SITE "A12";
+LOCATE COMP "led[2]" SITE "B19";
+LOCATE COMP "led[3]" SITE "A18";
+LOCATE COMP "led[4]" SITE "B18";
+LOCATE COMP "led[5]" SITE "C17";
+LOCATE COMP "led[6]" SITE "A17";
+LOCATE COMP "led[7]" SITE "B17";
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[1]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[2]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[3]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[4]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[5]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[6]" IO_TYPE=LVCMOS25;
+IOBUF PORT "led[7]" IO_TYPE=LVCMOS25;
+
+# button_1: Button (active low).
+LOCATE COMP "button_1" SITE "P4";
+IOBUF PORT "button_1" IO_TYPE=LVCMOS33;
+
+# sw5_bank6: 3 switches (active low).
+LOCATE COMP "sw5_bank6[0]" SITE "J1";
+LOCATE COMP "sw5_bank6[1]" SITE "H1";
+LOCATE COMP "sw5_bank6[2]" SITE "K1";
+IOBUF PORT "sw5_bank6[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "sw5_bank6[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "sw5_bank6[2]" IO_TYPE=LVCMOS33;
+
+# sw5_bank1: 5 switches (active low).
+LOCATE COMP "sw5_bank1[0]" SITE "E15";
+LOCATE COMP "sw5_bank1[1]" SITE "D16";
+LOCATE COMP "sw5_bank1[2]" SITE "B16";
+LOCATE COMP "sw5_bank1[3]" SITE "C16";
+LOCATE COMP "sw5_bank1[4]" SITE "A16";
+IOBUF PORT "sw5_bank1[0]" IO_TYPE=LVCMOS25;
+IOBUF PORT "sw5_bank1[1]" IO_TYPE=LVCMOS25;
+IOBUF PORT "sw5_bank1[2]" IO_TYPE=LVCMOS25;
+IOBUF PORT "sw5_bank1[3]" IO_TYPE=LVCMOS25;
+IOBUF PORT "sw5_bank1[4]" IO_TYPE=LVCMOS25;

@@ -2,7 +2,7 @@
 // part: it reads what the board sends and types characters to it. It checks
 // that:
 //   - the greeting comes after a quiet time, and is complete;
-//   - each character typed is echoed back and shown on the LED;
+//   - each character typed is echoed back and shown on the LEDs;
 //   - typing starts the quiet time over, so the greeting waits;
 //   - after typing, the greeting starts on a new line.
 //
@@ -20,19 +20,19 @@ module main_tb;
   localparam CYCLES_PER_BIT = 100;  // 100 MHz / 1 Mbit/s.
   localparam QUIET = 500 * CYCLES_PER_BIT;  // Quiet time before a greeting: 500 bits.
 
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
   wire uart_tx;
-  wire led;
+  wire [7:0] led;
 
   main #(.BAUD(1_000_000), .QUIET_CYCLES(QUIET)) dut (
-    .sys_clk(sys_clk), .uart_tx(uart_tx), .uart_rx(uart_rx), .led(led)
+    .clk(clk), .uart_tx(uart_tx), .uart_rx(uart_rx), .led(led)
   );
 
   // The board's 100 MHz clock, and a count of its cycles to measure time.
-  always #5.000 sys_clk = ~sys_clk;
+  always #5.000 clk = ~clk;
   integer cycle = 0;
-  always @(posedge sys_clk) cycle = cycle + 1;
+  always @(posedge clk) cycle = cycle + 1;
 
   // Reads one character from the board, as the computer would: waits for
   // the start bit, then reads each bit in its middle. Also returns the
@@ -42,13 +42,13 @@ module main_tb;
     begin
       @(negedge uart_tx);
       started = cycle;
-      repeat (CYCLES_PER_BIT / 2) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT / 2) @(posedge clk);
       `EXPECT_EQ(uart_tx, 1'b0)  // Start bit.
       for (i = 0; i < 8; i = i + 1) begin
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk);
         c[i] = uart_tx;          // Data bits, least significant first.
       end
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
       `EXPECT_EQ(uart_tx, 1'b1)  // Stop bit.
     end
   endtask
@@ -59,13 +59,13 @@ module main_tb;
     integer i;
     begin
       uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
       for (i = 0; i < 8; i = i + 1) begin
         uart_rx = c[i];
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk);
       end
       uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk);
     end
   endtask
 
@@ -79,7 +79,7 @@ module main_tb;
         read_char(echoed, started);
       join
       `EXPECT_EQ(echoed, c)
-      `EXPECT_EQ(led, ~c[0])  // The LED shows its lowest bit, lit by a 0.
+      `EXPECT_EQ(led, ~c)  // The LEDs show its code, lit by a 0.
     end
   endtask
 
@@ -119,21 +119,21 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (2) @(posedge sys_clk);
+    repeat (2) @(posedge clk);
     `EXPECT_EQ(uart_tx, 1'b1)  // The line is idle (high).
-    `EXPECT_EQ(led, 1'b1)      // Nothing received yet: the LED is off.
+    `EXPECT_EQ(led, 8'hff)     // Nothing received yet: the LEDs are off.
 
     // After the quiet time, the greeting comes, complete (nothing typed
     // yet, so no new line first).
     check_greeting(1'b0, started);
     `EXPECT_EQ(started >= QUIET, 1'b1)
 
-    // Each character is echoed and shown on the LED.
+    // Each character is echoed and shown on the LEDs.
     type_and_check_echo("A");
 
     // Typing again before the quiet time is up starts it over: the next
     // thing the board sends is the echo of "B", not the greeting.
-    repeat (QUIET / 2) @(posedge sys_clk);
+    repeat (QUIET / 2) @(posedge clk);
     typed = cycle;
     type_and_check_echo("B");
 

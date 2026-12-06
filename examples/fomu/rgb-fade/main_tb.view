@@ -5,7 +5,7 @@
       "group": "Clock"
     },
     {
-      "signal": "main_tb.sys_clk",
+      "signal": "main_tb.clki",
       "show_as": "bin",
       "color": 1
     },
@@ -67,7 +67,7 @@
       "group": "LED"
     },
     {
-      "signal": "main_tb.rgb_led",
+      "signal": "main_tb.rgb",
       "show_as": "bin",
       "expanded": true,
       "color": 4

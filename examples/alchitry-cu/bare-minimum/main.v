@@ -2,12 +2,12 @@
 // ready for your design. It does nothing yet: the LEDs are held off.
 
 module main (
-  input sys_clk,     // 100 MHz clock.
-  output [7:0] leds  // 8 LEDs, lit when 1.
+  input clk,         // 100 MHz clock.
+  output [7:0] led   // 8 LEDs, lit when 1.
 );
 
   // Everything off for now.
-  assign leds = 8'b00000000;
+  assign led = 8'b00000000;
 
   // Your design goes here.
 

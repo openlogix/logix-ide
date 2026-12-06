@@ -3,7 +3,7 @@
 // connectors are for your design to add.
 
 module main (
-  input sys_clk  // 27 MHz clock.
+  input clk  // 27 MHz clock.
 );
 
   // Your design goes here.

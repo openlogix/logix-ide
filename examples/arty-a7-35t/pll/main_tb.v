@@ -12,11 +12,11 @@
 module main_tb;
 
   // The external clock. In simulation the PLL passes it through
-  // unchanged, so it is also the design's sys_clk.
+  // unchanged, so it is also the design's clk100mhz.
   reg ext_clk = 0;
   always #5 ext_clk = ~ext_clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk100mhz rising edges so far.
   integer clk_num = 0;
   always @(posedge ext_clk) clk_num <= clk_num + 1;
 

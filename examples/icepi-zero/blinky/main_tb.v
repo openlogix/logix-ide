@@ -9,28 +9,28 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire [4:0] leds;
+  reg global_clk = 1'b0;
+  wire [4:0] led;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.sys_clk(sys_clk), .leds(leds));
+  main #(.N(4)) dut (.global_clk(global_clk), .led(led));
 
   // The board's 50 MHz clock.
-  always #10 sys_clk = ~sys_clk;
+  always #10 global_clk = ~global_clk;
 
   // Waits for n rising clock edges.
   task cycles(input integer n);
-    repeat (n) @(posedge sys_clk);
+    repeat (n) @(posedge global_clk);
   endtask
 
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(leds, 5'b00000)  // All off.
+    #1 `EXPECT_EQ(led, 5'b00000)  // All off.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 5'b00001)  // LED 0 lit.
+    #1 `EXPECT_EQ(led, 5'b00001)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(leds, 5'b00000)  // Off again.
+    #1 `EXPECT_EQ(led, 5'b00000)  // Off again.
     cycles(16);
 
     // Add your own checks here.

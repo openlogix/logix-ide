@@ -1,4 +1,4 @@
-// Testbench for the ECP5 Versa's bare minimum: checks that the LED is off.
+// Testbench for the ECP5 Versa's bare minimum: checks that the LEDs are off.
 // Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
@@ -8,20 +8,23 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire led;
+  reg clk = 1'b0;
+  wire [7:0] led;
+  reg gsrn = 1'b1;            // Not pressed.
+  reg [3:0] sw3_1 = 4'b1111;  // Off.
+  reg [3:0] sw3_2 = 4'b1111;  // Off.
 
-  main dut (.sys_clk(sys_clk), .led(led));
+  main dut (.clk(clk), .led(led), .gsrn(gsrn), .sw3_1(sw3_1), .sw3_2(sw3_2));
 
   // The board's 100 MHz clock.
-  always #5 sys_clk = ~sys_clk;
+  always #5 clk = ~clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    `EXPECT_EQ(led, 8'b11111111)  // All off (lit when 0).
 
     // Add your own checks here.
 

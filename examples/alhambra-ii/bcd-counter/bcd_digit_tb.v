@@ -10,20 +10,20 @@
 module bcd_digit_tb;
 
   // The digit's ports.
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   reg tick_in = 1'b0;
   wire tick_out;
   wire [3:0] count;
 
   bcd_digit dut (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .tick_in(tick_in),
     .tick_out(tick_out),
     .count(count)
   );
 
   // A 12 MHz clock, as the board's.
-  always #41.667 sys_clk = !sys_clk;
+  always #41.667 clk = !clk;
 
   // Ticks so far, and the count they should give.
   integer i = 0;
@@ -44,7 +44,7 @@ module bcd_digit_tb;
       `EXPECT_EQ(tick_out, count == 4'd9)
 
       // The digit counts at the next clock edge.
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       tick_in = 1'b0;
       #1;
@@ -53,7 +53,7 @@ module bcd_digit_tb;
       `EXPECT_EQ(tick_out, 1'b0)
 
       // Without a tick, it holds its value.
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       `EXPECT_EQ(count, expected)
     end

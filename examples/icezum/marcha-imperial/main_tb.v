@@ -12,15 +12,15 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The signals driven by the design.
-  wire [7:0] leds;
+  wire [7:0] led;
   wire buzzer;
 
   // Clocks per note, reduced to run quickly.
@@ -29,8 +29,8 @@ module main_tb;
   main #(
       .DUR(DUR)
   ) dut (
-      .sys_clk(sys_clk),
-      .leds(leds),
+      .clk(clk),
+      .led(led),
       .buzzer(buzzer)
   );
 
@@ -56,12 +56,12 @@ module main_tb;
     for (i = 1; i <= 60; i = i + 1) begin
       prev_addr = dut.addr;
       prev_note = dut.note;
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       expected = ((i - 1) / DUR + 1) % 256;
       `EXPECT_EQ(dut.addr, expected[7:0])
       `EXPECT_EQ(dut.note, dut.ROM.rom[prev_addr])
-      `EXPECT_EQ(leds, dut.note[7:0])
+      `EXPECT_EQ(led, dut.note[7:0])
       if (i > 1 && prev_note == 0) `EXPECT_EQ(buzzer, 1'b0)
     end
 

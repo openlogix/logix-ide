@@ -12,17 +12,17 @@
 module main_tb;
 
   // Clock. The design has no clock, it only paces the checks.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The LEDs driven by the design.
-  wire [7:0] leds;
+  wire [7:0] led;
 
-  main dut (.leds(leds));
+  main dut (.led(led));
 
   // Loop index for the checks.
   integer i = 0;
@@ -33,11 +33,11 @@ module main_tb;
 
     // All the LEDs are on, from the start and on every clock.
     #1;
-    `EXPECT_EQ(leds, {8{1'b1}})
+    `EXPECT_EQ(led, {8{1'b1}})
     for (i = 1; i <= 10; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
-      `EXPECT_EQ(leds, {8{1'b1}})
+      `EXPECT_EQ(led, {8{1'b1}})
     end
 
     $display("End of simulation");

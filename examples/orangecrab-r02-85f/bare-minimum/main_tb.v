@@ -8,20 +8,20 @@
 
 module main_tb;
 
-  reg sys_clk = 1'b0;
-  wire led;
+  reg ref_clk = 1'b0;
+  wire led_r;
 
-  main dut (.sys_clk(sys_clk), .led(led));
+  main dut (.ref_clk(ref_clk), .led_r(led_r));
 
   // The board's 48 MHz clock.
-  always #10.417 sys_clk = ~sys_clk;
+  always #10.417 ref_clk = ~ref_clk;
 
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (32) @(posedge sys_clk);
+    repeat (32) @(posedge ref_clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    `EXPECT_EQ(led_r, 1'b1)  // Off (lit when 0).
 
     // Add your own checks here.
 

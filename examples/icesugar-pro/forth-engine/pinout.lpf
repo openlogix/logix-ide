@@ -1,9 +1,9 @@
 # Pins of Icesugar Pro used by main.v.
 
-# sys_clk: 25 MHz clock.
-LOCATE COMP "sys_clk" SITE "P6";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 25 MHZ;
+# clk_25mhz: 25 MHz clock.
+LOCATE COMP "clk_25mhz" SITE "P6";
+IOBUF PORT "clk_25mhz" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_25mhz" 25 MHZ;
 
 # uart: the USB serial port.
 LOCATE COMP "uart_tx" SITE "B9";

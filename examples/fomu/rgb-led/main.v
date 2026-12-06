@@ -6,9 +6,9 @@
 module main #(
     parameter integer N = 26
 ) (
-    input        sys_clk,  // 48MHz clock
+    input        clki,  // 48MHz clock
     // The RGB LED pins, active low. [0]=red, [1]=green, [2]=blue.
-    output [2:0] rgb_led,
+    output [2:0] rgb,
     output       usb_dp,   // USB D+, held low.
     output       usb_dn,   // USB D-, held low.
     output       usb_pu    // USB D+ pull-up, active high, held off.
@@ -23,12 +23,12 @@ module main #(
   reg [N-1:0] counter = 0;
 
   // Count up on every clock.
-  always @(posedge sys_clk) counter <= counter + 1;
+  always @(posedge clki) counter <= counter + 1;
 
   // The counter's top 3 bits turn the colors on: blue, red and green.
   rgb_driver rgb_driver (
       .on  ({counter[N-1], counter[N-3], counter[N-2]}),
-      .pins(rgb_led)
+      .pins(rgb)
   );
 
 endmodule

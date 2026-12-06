@@ -11,11 +11,11 @@
 `include "divider.vh"
 
 //-- Parameteros:
-//-- sys_clk: The board's input clock.
+//-- clk: The board's input clock.
 //-- buzzer: The output channel.
 module main (
-    input wire sys_clk,  // 12MHz clock
-    output wire [7:0] leds,  // Active high.
+    input wire clk,  // 12MHz clock
+    output wire [7:0] led,  // Active high.
     output wire buzzer
 );
 
@@ -50,7 +50,7 @@ module main (
       .AW(AW),
       .DW(DW)
   ) ROM (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .addr(addr),
       .data(note)
   );
@@ -58,25 +58,25 @@ module main (
 
   //-- The note generator.
   notegen CH0 (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .rstn(rstn),
       .note(note),
       .clk_out(buzzer)
   );
 
   //-- Show the note's 8 low bits on the LEDs.
-  assign leds = note[7:0];
+  assign led = note[7:0];
 
   //-- Inicializador
-  always @(posedge sys_clk) rstn <= 1;
+  always @(posedge clk) rstn <= 1;
 
 
   //-- Counter that selects the note.
-  always @(posedge sys_clk) if (clk_dur) addr <= addr + 1;
+  always @(posedge clk) if (clk_dur) addr <= addr + 1;
 
   //-- Divider that marks each note's duration.
   dividerp1 #(DUR) TIMER0 (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .clk_out(clk_dur)
   );
 

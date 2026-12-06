@@ -1,6 +1,6 @@
-// Testbench for the ECP5-Evaluation-Board's blinky. With a 4-bit counter,
-// the LED is off at first, lit after 8 clock cycles and off again after
-// 16. Run Tests checks it; Simulate shows the signals.
+// Testbench for the ECP5-Evaluation-Board's blinky. With a 4-bit counter, LED
+// 0 is off at first, lit after 8 clock cycles and off again after 16; the
+// other LEDs stay off. Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
 
@@ -9,7 +9,7 @@
 
 module main_tb;
 
-  wire led;
+  wire [7:0] led;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
   main #(.N(4)) dut (.led(led));
@@ -22,11 +22,11 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    #1 `EXPECT_EQ(led, 8'b11111111)  // All off.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b0)  // Lit.
+    #1 `EXPECT_EQ(led, 8'b11111110)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b1)  // Off again.
+    #1 `EXPECT_EQ(led, 8'b11111111)  // Off again.
     cycles(16);
 
     // Add your own checks here.

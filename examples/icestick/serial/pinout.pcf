@@ -1,15 +1,15 @@
 # Pins of iCEstick Eval Kit used by main.v.
 
-# sys_clk: 12 MHz clock.
-set_io sys_clk 21
+# clk: 12 MHz clock.
+set_io clk 21
 
 # uart: the USB serial port.
 set_io uart_tx 8
 set_io uart_rx 9
 
-# leds: 5 LEDs (active high).
-set_io leds[0] 99
-set_io leds[1] 98
-set_io leds[2] 97
-set_io leds[3] 96
-set_io leds[4] 95
+# led: 5 LEDs (active high).
+set_io led[0] 99
+set_io led[1] 98
+set_io led[2] 97
+set_io led[3] 96
+set_io led[4] 95

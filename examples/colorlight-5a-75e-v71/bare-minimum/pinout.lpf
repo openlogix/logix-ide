@@ -1,9 +1,9 @@
 # Pins of ColorLight-5A-75E-V71 used by main.v.
 
-# sys_clk: 25 MHz clock.
-LOCATE COMP "sys_clk" SITE "P6";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 25 MHZ;
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P6";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
 
 # led: LED (active low).
 LOCATE COMP "led" SITE "P11";

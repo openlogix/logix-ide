@@ -1,7 +1,7 @@
 // Pins of Sipeed Tang Nano 4k used by main.v.
 
-// sys_clk: 27 MHz clock.
-IO_LOC "sys_clk" 45;
+// clk: 27 MHz clock.
+IO_LOC "clk" 45;
 
 // led: LED (active low).
 IO_LOC "led" 10;

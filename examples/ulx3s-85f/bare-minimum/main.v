@@ -2,8 +2,8 @@
 // It does nothing yet: the LEDs are held off.
 
 module main (
-  input sys_clk,      // 25 MHz clock.
-  output [7:0] leds,  // 8 LEDs, lit when 1.
+  input clk_25mhz,    // 25 MHz clock.
+  output [7:0] led,   // 8 LEDs, lit when 1.
   output wifi_gpio0   // Held high: GPIO0 of the board's ESP32 WiFi module.
 );
 
@@ -11,7 +11,7 @@ module main (
   assign wifi_gpio0 = 1'b1;
 
   // Everything off for now.
-  assign leds = 8'b00000000;
+  assign led = 8'b00000000;
 
   // Your design goes here.
 

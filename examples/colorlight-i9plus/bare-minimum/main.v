@@ -2,7 +2,7 @@
 // design. It does nothing yet: the LED is held off.
 
 module main (
-  input sys_clk, // 25 MHz clock.
+  input clk,     // 25 MHz clock.
   output led     // LED, lit when 1.
 );
 

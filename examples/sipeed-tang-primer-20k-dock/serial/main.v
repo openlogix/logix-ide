@@ -20,10 +20,10 @@ module main #(
   parameter BAUD = 115_200,         // Serial speed, in bits per second.
   parameter QUIET_CYCLES = 135_000_000 // Clock cycles of quiet before a greeting: 5 s at 27 MHz.
 ) (
-  input sys_clk,      // 27 MHz clock.
+  input clk,          // 27 MHz clock.
   output uart_tx,     // Serial line to the computer.
   input uart_rx,      // Serial line from the computer.
-  output [5:0] leds   // 6 LEDs, lit when 1.
+  output [5:0] led    // 6 LEDs, lit when 1.
 );
 
   // ---------------------------------------------------------------------
@@ -37,12 +37,12 @@ module main #(
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
   uart_tx #(.CLK_HZ(27_000_000), .BAUD(BAUD)) sender (
-    .clk(sys_clk),
+    .clk(clk),
     .data(tx_data), .valid(tx_valid), .ready(tx_ready), .tx(uart_tx)
   );
 
   uart_rx #(.CLK_HZ(27_000_000), .BAUD(BAUD)) receiver (
-    .clk(sys_clk),
+    .clk(clk),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );
 
@@ -55,10 +55,10 @@ module main #(
   // ---------------------------------------------------------------------
 
   reg [7:0] last_char = 8'd0;
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     if (rx_valid) last_char <= rx_data;
   end
-  assign leds = last_char[5:0];  // Its lowest 6 bits, bit 0 on LED 0.
+  assign led = last_char[5:0];  // Its lowest 6 bits, bit 0 on LED 0.
 
   // ---------------------------------------------------------------------
   // The echo
@@ -103,7 +103,7 @@ module main #(
   assign tx_valid = echo_waiting || sending_greeting;
   assign tx_data = echo_waiting ? echo_char : greeting_char;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     // The echo: keep each received character until it's sent.
     if (rx_valid) begin
       echo_waiting <= 1'b1;

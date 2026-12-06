@@ -8,15 +8,15 @@
 
 module main_tb;
 
-  wire led;
+  wire led2;
 
-  main dut (.led(led));
+  main dut (.led2(led2));
 
   initial begin
     $dumpvars(0, main_tb);
 
     #100;
-    `EXPECT_EQ(led, 1'b0)  // Off (lit when 1).
+    `EXPECT_EQ(led2, 1'b0)  // Off (lit when 1).
 
     // Add your own checks here.
 

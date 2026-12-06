@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock. The design has no clock, it only paces the checks.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // The LED driven by the design.
   wire led_n;
@@ -33,7 +33,7 @@ module main_tb;
 
     // The LED is on, from the start and on every clock.
     for (i = 0; i <= 10; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clk);
       #1;
       `EXPECT_EQ(led_n, 1'b0)
     end

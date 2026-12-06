@@ -13,11 +13,11 @@ module main_tb;
 
   // Clock. The design makes its own clock with the oscillator model in
   // hf_osc.v, which has a 10ns period.
-  wire sys_clk = dut.sys_clk;
+  wire clk_12m = dut.clk_12m;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk_12m rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk_12m) clk_num <= clk_num + 1;
 
   // The RGB LED pins driven by the design, active low.
   wire [2:0] rgb_led;
@@ -35,7 +35,7 @@ module main_tb;
     // After i clocks the counter equals i, and its top 2 bits select red
     // (11), green (10), blue (01) or no color (00), past its wrap.
     for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge sys_clk);
+      if (i > 0) @(posedge clk_12m);
       #1;
       case ((i % 16) >> 2)
         3: `EXPECT_EQ(rgb_led, 3'b110)

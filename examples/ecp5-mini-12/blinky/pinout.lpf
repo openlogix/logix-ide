@@ -1,12 +1,12 @@
 # Pins of ECP5-Mini-12 used by main.v.
 
-# sys_clk: 16 MHz clock.
-LOCATE COMP "sys_clk" SITE "B9";
-IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
-FREQUENCY PORT "sys_clk" 16 MHZ;
+# clk_16mhz: 16 MHz clock.
+LOCATE COMP "clk_16mhz" SITE "B9";
+IOBUF PORT "clk_16mhz" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_16mhz" 16 MHZ;
 
-# leds: 2 LEDs (active high).
-LOCATE COMP "leds[0]" SITE "B1";
-LOCATE COMP "leds[1]" SITE "B2";
-IOBUF PORT "leds[0]" IO_TYPE=LVCMOS33;
-IOBUF PORT "leds[1]" IO_TYPE=LVCMOS33;
+# led: 2 LEDs (active high).
+LOCATE COMP "led[0]" SITE "B1";
+LOCATE COMP "led[1]" SITE "B2";
+IOBUF PORT "led[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "led[1]" IO_TYPE=LVCMOS33;

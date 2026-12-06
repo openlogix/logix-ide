@@ -9,21 +9,21 @@
 module ticker_tb;
 
   // The ticker's ports.
-  reg sys_clk = 1'b0;
+  reg clk = 1'b0;
   wire tick;
 
   // A tick every 5 clock cycles.
   ticker #(.DIV(5)) dut (
-    .sys_clk(sys_clk),
+    .clk(clk),
     .tick(tick)
   );
 
   // A 12 MHz clock, as the board's.
-  always #41.667 sys_clk = !sys_clk;
+  always #41.667 clk = !clk;
 
   // Clock edges so far.
   integer edges = 0;
-  always @(posedge sys_clk) edges <= edges + 1;
+  always @(posedge clk) edges <= edges + 1;
 
   initial begin
     $dumpvars(0, ticker_tb);
@@ -34,7 +34,7 @@ module ticker_tb;
 
     // High after edges 5, 10, 15 and so on, low after the others.
     repeat (30) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       `EXPECT_EQ(tick, edges % 5 == 0)
     end

@@ -12,12 +12,12 @@
 module main_tb;
 
   // Clock.
-  reg sys_clk = 0;
-  always #5 sys_clk = ~sys_clk;
+  reg clk = 0;
+  always #5 clk = ~clk;
 
-  // Number of sys_clk rising edges so far.
+  // Number of clk rising edges so far.
   integer clk_num = 0;
-  always @(posedge sys_clk) clk_num <= clk_num + 1;
+  always @(posedge clk) clk_num <= clk_num + 1;
 
   // Clocks per color, reduced to run quickly.
   localparam integer DIV = 3;
@@ -31,7 +31,7 @@ module main_tb;
   main #(
       .DIV(DIV)
   ) dut (
-      .sys_clk(sys_clk),
+      .clk(clk),
       .btn_n(btn_n),
       .rgb_led_n(rgb_led_n)
   );
@@ -55,7 +55,7 @@ module main_tb;
     // The reset is high for the first 3 clocks. After clock i >= 3 the
     // colors have moved (i - 3) / DIV steps from red.
     for (i = 1; i <= 15; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       `EXPECT_EQ(dut.sys_rst, i < 3)
       if (i >= 3) `EXPECT_EQ(rgb_led_n, ~color((i - 3) /DIV))
@@ -65,11 +65,11 @@ module main_tb;
     // design resets. The reset ends at the 5th clock after the release, and
     // the colors start again from red.
     btn_n = 0;
-    repeat (2) @(posedge sys_clk);
+    repeat (2) @(posedge clk);
     #1;
     btn_n = 1;
     for (i = 1; i <= 10; i = i + 1) begin
-      @(posedge sys_clk);
+      @(posedge clk);
       #1;
       if (i == 1) `EXPECT_EQ(dut.sys_rst, 1'b1)
       if (i >= 5) `EXPECT_EQ(dut.sys_rst, 1'b0)

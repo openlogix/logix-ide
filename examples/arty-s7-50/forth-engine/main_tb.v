@@ -20,20 +20,20 @@ module main_tb;
   localparam CYCLES_PER_BIT = 12;   // 12 MHz / 1 Mbit/s.
   localparam MAX_TEXT = 80;         // The longest text a check compares.
 
-  reg sys_clk = 1'b0;
+  reg clk12mhz = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
 
   wire uart_tx;
-  wire [3:0] leds;
+  wire [3:0] ld;
 
   main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board (
-    .sys_clk(sys_clk), .uart_tx(uart_tx), .uart_rx(uart_rx), .leds(leds)
+    .clk12mhz(clk12mhz), .uart_tx(uart_tx), .uart_rx(uart_rx), .ld(ld)
   );
 
   // The board's 12 MHz clock, and a count of its cycles.
-  always #41.667 sys_clk = ~sys_clk;
+  always #41.667 clk12mhz = ~clk12mhz;
   integer cycle = 0;
-  always @(posedge sys_clk) cycle = cycle + 1;
+  always @(posedge clk12mhz) cycle = cycle + 1;
 
   // A run that takes too long has hung: stop it.
   initial begin
@@ -56,13 +56,13 @@ module main_tb;
   integer bit_i = 0;
   always begin
     @(negedge uart_tx);
-    repeat (CYCLES_PER_BIT / 2) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT / 2) @(posedge clk12mhz);
     `EXPECT_EQ(uart_tx, 1'b0)  // Start bit.
     for (bit_i = 0; bit_i < 8; bit_i = bit_i + 1) begin
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       c[bit_i] = uart_tx;        // Data bits, least significant first.
     end
-    repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+    repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
     `EXPECT_EQ(uart_tx, 1'b1)  // Stop bit.
     received[received_count] = c;
     received_count = received_count + 1;
@@ -105,13 +105,13 @@ module main_tb;
     integer i;
     begin
       uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       for (i = 0; i < 8; i = i + 1) begin
         uart_rx = ch[i];
-        repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+        repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
       end
       uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge sys_clk);
+      repeat (CYCLES_PER_BIT) @(posedge clk12mhz);
     end
   endtask
 
@@ -135,9 +135,9 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    repeat (100) @(posedge sys_clk);
+    repeat (100) @(posedge clk12mhz);
     `EXPECT_EQ(received_count, 0)   // Quiet until the first Enter.
-    `EXPECT_EQ(leds, 4'd0)          // The LEDs are off.
+    `EXPECT_EQ(ld, 4'd0)            // The LEDs are off.
 
     // The greeting comes on the first Enter.
     type_char(8'd13);
@@ -161,7 +161,7 @@ module main_tb;
 
     // LED!: 5 lights LEDs 0 and 2.
     run_line("5 LED!", " ok\015\012");
-    `EXPECT_EQ(leds, 4'd5)
+    `EXPECT_EQ(ld, 4'd5)
 
     // A loop.
     run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP", " 0 1 2 3 4 ok\015\012");
@@ -173,7 +173,7 @@ module main_tb;
     // Ctrl-C stops a word that runs forever.
     run_line(": FOREVER  BEGIN AGAIN ;", " ok\015\012");
     run_line("FOREVER", " ");
-    repeat (1000) @(posedge sys_clk);
+    repeat (1000) @(posedge clk12mhz);
     type_char(8'd3);
     expect_text("\015\012stopped\015\012");
     run_line("3 SQUARE .", " 9 ok\015\012");

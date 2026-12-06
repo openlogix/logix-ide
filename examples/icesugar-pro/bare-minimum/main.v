@@ -9,8 +9,8 @@
 // shows how to use it in a design.
 
 module main (
-  input sys_clk,  // 25 MHz clock
-  output led      // LED, lit when 0
+  input clk_25mhz,  // 25 MHz clock
+  output led        // LED, lit when 0
 );
 
   // Hold the LED off: it lights at 0.

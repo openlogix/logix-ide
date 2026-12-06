@@ -10,8 +10,8 @@ module main #(
   // The fade's timer width, 8 or more.
   parameter integer TIMER_BITS = 21
 ) (
-  input sys_clk,      // 12 MHz clock
-  output [7:0] leds   // LEDs 0 to 7, lit when 1
+  input clk,          // 12 MHz clock
+  output [7:0] led    // LEDs 0 to 7, lit when 1
 );
 
   // The fade's speed, 0 to 255: 0 stops it, a higher value makes it faster.
@@ -34,7 +34,7 @@ module main #(
   // sets it: the Debugger's Pulse sets it to 1 for one clock cycle.
   wire reverse = 1'b0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     timer <= sum[TIMER_BITS-1:0];
 
     if (reverse) begin
@@ -70,7 +70,7 @@ module main #(
   wire [15:0] scaled = squared[15:8] * intensity;
   reg [7:0] brightness = 8'd0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     squared <= level * level;
     brightness <= scaled[15:8];
   end
@@ -82,15 +82,15 @@ module main #(
   reg [7:0] pwm_count = 8'd0;
   reg pwm = 1'b0;
 
-  always @(posedge sys_clk) begin
+  always @(posedge clk) begin
     pwm_count <= pwm_count + 1'b1;
     pwm <= pwm_count < brightness;
   end
 
   // pwm lights LED 0.
-  assign leds[0] = pwm;
+  assign led[0] = pwm;
 
   // The other LEDs are held off.
-  assign leds[7:1] = 7'b0000000;
+  assign led[7:1] = 7'b0000000;
 
 endmodule

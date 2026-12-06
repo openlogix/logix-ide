@@ -13,13 +13,13 @@ module main #(
 
   // The 75MHz main clock, and a flag that is high once the PLL
   // output is stable.
-  wire sys_clk;
+  wire clk;
   wire pll_locked;
 
   // PLL 27MHz -> 75MHz, in pll.v.
   pll pll (
       .clock_in(ext_clk),
-      .clock_out(sys_clk),
+      .clock_out(clk),
       .locked(pll_locked)
   );
 
@@ -27,7 +27,7 @@ module main #(
   // for 3 more clocks.
   reg [1:0] rst_cnt = 0;
   wire sys_rst = ~&rst_cnt;
-  always @(posedge sys_clk)
+  always @(posedge clk)
     if (!pll_locked) rst_cnt <= 2'd0;
     else if (sys_rst) rst_cnt <= rst_cnt + 1;
 
@@ -38,7 +38,7 @@ module main #(
   reg [31:0] counter = 32'd0;
 
   // Toggle the LED every DIV clocks. The LED is on after reset.
-  always @(posedge sys_clk)
+  always @(posedge clk)
     if (sys_rst) begin
       counter <= 32'd0;
       led <= 1'b1;
