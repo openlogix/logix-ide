@@ -1,4 +1,6 @@
 # Logix IDE project settings.
 board = "icesugar-1-5"
 summary = "Demonstrates the use of the debugger."
-notes = ["Boards from older batches follow the schematic, with green and blue swapped: if the LED breathes blue instead of green, yours is an older one."]
+notes = [
+  "On boards from older batches, green and blue are swapped, so the LED breathes blue.",
+]

@@ -209,7 +209,7 @@ mod tests {
         );
         // Its note, from the RGB LED's user_notes (older batches light blue).
         assert_eq!(blinky.notes.len(), 1);
-        assert!(blinky.notes[0].contains("blinks blue instead of green"));
+        assert!(blinky.notes[0].contains("so the LED blinks blue"));
         // Every example has a one-line summary; qualifiers are notes.
         assert!(list
             .iter()
