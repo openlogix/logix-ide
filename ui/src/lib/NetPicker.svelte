@@ -688,7 +688,7 @@
               {@const b = n.width - 1 - bit}
               {@const bad = (p ? uplinkPins.has(p) || !!takenBy(p, n.path) : none)}
               <label class="tp-pin">
-                <span class="tp-label">{n.width > 1 ? `${n.path}[${b}]` : n.path}</span>
+                <span class="tp-label">{n.width > 1 ? `[${b}]` : "Pin"}</span>
                 <select
                   aria-label={`Test point ${n.path} bit ${b} pin`}
                   class:invalid={bad}
@@ -1018,7 +1018,7 @@
     padding: 2px 0;
   }
   .tp-pin .tp-label {
-    flex: 0 0 120px;
+    flex: 0 0 44px;
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;

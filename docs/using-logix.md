@@ -285,8 +285,8 @@ net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
 Tick **Test point** to wire a net to free pins of the FPGA, for an
 oscilloscope or a logic analyzer. Under **Chosen Nets**, the net's pin
-button opens a list with a menu for each bit, titled with the bit (such as
-`count[23]`), most significant bit first, all empty at first: choose a pin
+button opens a list with a menu for each bit, titled with the bit's index (such as
+`[23]`), most significant bit first, all empty at first: choose a pin
 for each bit you want to see. To watch only some bits of a wide net, such
 as its most significant bit, leave the others empty: at least one bit
 needs a pin. The button then shows the pins you chose. Each pin can be

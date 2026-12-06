@@ -2589,7 +2589,7 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await all.getByLabel("Test point main.count", { exact: true }).check();
   const msb = picked.getByLabel("Test point main.count bit 23 pin");
   await expect(msb).toHaveValue("");
-  await expect(picked.locator(".tp-pin .tp-label").first()).toHaveText("main.count[23]");
+  await expect(picked.locator(".tp-pin .tp-label").first()).toHaveText("[23]");
   await expect(picked.locator(".tp-pin")).toHaveCount(24);
   await expect(picked.getByLabel("Test point main.count bit 0 pin").locator("option").first()).toHaveText("");
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
