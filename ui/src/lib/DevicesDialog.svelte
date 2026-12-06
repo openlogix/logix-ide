@@ -219,13 +219,8 @@
         {#if !fits}
           <p class="muted">Not a board Logix IDE knows.</p>
         {/if}
-        {#each [{ key: "matches", label: "Matching boards", list: g.matches, byDefault: true }, { key: "others", label: "Other possible boards", list: g.others, byDefault: false }] as group (group.key)}
-          {#if group.list.length > 0}
-            {@render boardGroup(d.id, group.key, group.label, group.list, group.byDefault)}
-          {/if}
-        {/each}
-        <!-- Its USB values, a collapsible group closed by default, like the
-             board groups (the user's request, 2026-12-05): a table in the
+        <!-- Its USB values, first, a collapsible group closed by default,
+             like the board groups (the user's requests, 2026-12-05): a table in the
              standard USB terms, the device's strings quoted, selectable. -->
         <button class="toggle" aria-expanded={isOpen(`${d.id}:usb`, false)} onclick={() => toggle(`${d.id}:usb`)}
           >{@render chevron(isOpen(`${d.id}:usb`, false))}USB values</button
@@ -239,6 +234,11 @@
             </tbody>
           </table>
         {/if}
+        {#each [{ key: "matches", label: "Matching boards", list: g.matches, byDefault: true }, { key: "others", label: "Other possible boards", list: g.others, byDefault: false }] as group (group.key)}
+          {#if group.list.length > 0}
+            {@render boardGroup(d.id, group.key, group.label, group.list, group.byDefault)}
+          {/if}
+        {/each}
       </div>
     {/if}
   </li>
