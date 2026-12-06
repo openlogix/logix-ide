@@ -284,8 +284,11 @@ can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
 Tick **Test point** to wire a net to free pins of the FPGA, for an
-oscilloscope or a logic analyzer: one menu per bit, most significant bit
-first, filled in with the first free pins, which you can change. The menus
+oscilloscope or a logic analyzer. Each bit gets its own row under the net,
+titled with the bit (such as `count[23]`), most significant bit first, with
+a menu filled in with the first free pins, which you can change. To watch
+only some bits of a wide net, such as its most significant bit, choose
+**Not tapped** for the others: at least one bit needs a pin. The menus
 list the pins of the board's headers and PMOD connectors first, the easiest
 to reach, then the pins the board describes nothing on, then the pins of its
 LEDs, buttons and other parts. A test point is an output, fixed when Debug

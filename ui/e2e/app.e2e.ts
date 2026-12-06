@@ -2521,7 +2521,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
 });
 
-test("The net picker's Test point column wires a net to any free FPGA pin, header and PMOD pins first, one menu per bit", async ({ page }) => {
+test("The net picker's Test point column wires a net to any free FPGA pin, header and PMOD pins first, one row per bit, and bits may stay untapped", async ({ page }) => {
   type Update = { testPoints: { net: string; pins: string[] }[] };
   const last = () =>
     page.evaluate(() => (window as unknown as { __fake: { debugUpdates: Update[] } }).__fake.debugUpdates.at(-1)?.testPoints);
@@ -2556,7 +2556,7 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   // A bit without a pin is a problem that keeps Debug off.
   const go = picker.getByRole("button", { name: "Debug", exact: true });
   await menu1.selectOption("");
-  await expect(picker.getByRole("alert")).toContainText("Choose a pin for every bit of main.led's test point.");
+  await expect(picker.getByRole("alert")).toContainText("Choose a pin for main.led's test point.");
   await expect(go).toBeDisabled();
   await menu1.selectOption("3");
   await expect(go).toBeEnabled();
@@ -2572,9 +2572,24 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await all.getByLabel("Watch main.count").check();
   await all.getByLabel("Test point main.led", { exact: true }).uncheck();
   await expect(picked.getByLabel("Test point main.led bit 0 pin")).toHaveCount(0);
+  // A wide net gets a row per bit, most significant first, titled with the
+  // bit, and its bits may stay untapped: here all but the top one.
+  await all.getByLabel("Test point main.count", { exact: true }).check();
+  const msb = picked.getByLabel("Test point main.count bit 23 pin");
+  await expect(msb).toHaveValue("10");
+  await expect(picked.locator("tr.tp-pins td.tp-label").first()).toHaveText("main.count[23]");
+  await expect(picked.locator("tr.tp-pins")).toHaveCount(24);
+  for (let b = 22; b >= 0; b--) await picked.getByLabel(`Test point main.count bit ${b} pin`).selectOption("");
+  await expect(picked.getByLabel("Test point main.count bit 0 pin").locator("option").first()).toHaveText("Not tapped");
+  await expect(go).toBeEnabled();
+  // But not every bit.
+  await msb.selectOption("");
+  await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
+  await expect(go).toBeDisabled();
+  await msb.selectOption("10");
   await go.click();
   await expect(picker).toBeHidden();
-  expect(await last()).toEqual([]);
+  expect(await last()).toEqual([{ net: "main.count", pins: ["10", ...Array(23).fill("")] }]);
 });
 
 test("The net picker's Debugger settings: a clock that isn't the board's needs its MHz, user-specified UART pins their pins, from a menu of the FPGA's, whose port Debug guesses, and each field shows its own problem", async ({ page }) => {

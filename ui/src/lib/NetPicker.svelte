@@ -277,8 +277,13 @@
     const seen = new Map<string, string>();
     for (const n of tested) {
       const ps = testPoints.get(n.path) ?? [];
-      if (ps.some((p) => !p)) return `Choose a pin for every bit of ${n.path}'s test point.`;
+      // A bit may stay off the pins ("Not tapped"), but not every bit.
+      if (!ps.some((p) => p))
+        return n.width > 1
+          ? `Choose a pin for at least one bit of ${n.path}'s test point.`
+          : `Choose a pin for ${n.path}'s test point.`;
       for (const p of ps) {
+        if (!p) continue;
         if (uplinkPins.has(p)) return `Pin ${p} is the debugger's: choose another for ${n.path}.`;
         if (seen.has(p)) return `Pin ${p} is in two test points: ${seen.get(p)} and ${n.path}.`;
         seen.set(p, n.path);
@@ -634,19 +639,22 @@
         {/snippet}
         {#snippet testPins(n: DebugNet)}
           {@const ps = testPoints.get(n.path) ?? []}
-          <tr class="tp-pins">
-            <td colspan="5">
-              <span class="tp-label">{n.width > 1 ? "Pins, most significant bit first:" : "Pin:"}</span>
-              {#each ps as p, bit (bit)}
-                {@const bad = !p || uplinkPins.has(p) || !!takenBy(p, n.path)}
+          {@const none = !ps.some((p) => p)}
+          <!-- One row per bit, most significant first, titled with the bit;
+               a bit may stay "Not tapped" while another has a pin. -->
+          {#each ps as p, bit (bit)}
+            {@const b = n.width - 1 - bit}
+            {@const bad = (p ? uplinkPins.has(p) || !!takenBy(p, n.path) : none)}
+            <tr class="tp-pins">
+              <td class="tp-label">{n.width > 1 ? `${n.path}[${b}]` : n.path}</td>
+              <td colspan="4">
                 <select
-                  aria-label={`Test point ${n.path} bit ${n.width - 1 - bit} pin`}
-                  title={n.width > 1 ? `Bit ${n.width - 1 - bit}` : undefined}
+                  aria-label={`Test point ${n.path} bit ${b} pin`}
                   class:invalid={bad}
                   value={p}
                   onchange={(e) => setTestPin(n.path, bit, e.currentTarget.value)}
                 >
-                  <option value="">Choose a pin</option>
+                  <option value="">{n.width > 1 ? "Not tapped" : "Choose a pin"}</option>
                   {#if p && !freePins.some((b) => b.pin === p)}
                     <option value={p}>pin {p} (not a free pin)</option>
                   {/if}
@@ -659,9 +667,9 @@
                     </optgroup>
                   {/each}
                 </select>
-              {/each}
-            </td>
-          </tr>
+              </td>
+            </tr>
+          {/each}
         {/snippet}
         <div use:arrowNav={{ items: "td input, td button.twist" }}>
           <!-- The current choice, always in sight, whatever the filter. -->
@@ -929,12 +937,12 @@
   /* A test point's pin menus, under its net in Chosen Nets. */
   tr.tp-pins td {
     width: auto;
-    padding-left: 22px;
   }
-  .tp-label {
-    margin-right: 6px;
+  tr.tp-pins td.tp-label {
+    padding-left: 22px;
     color: var(--muted);
     font-size: 12px;
+    overflow-wrap: anywhere;
   }
   tr.tp-pins select {
     margin: 2px 4px 2px 0;

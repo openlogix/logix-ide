@@ -551,7 +551,12 @@ mod tests {
             &clk("clk"),
             &[],
             &[],
-            &[tp("main.done", &["2"]), tp("main.state", &["44", "45"])],
+            &[
+                tp("main.done", &["2"]),
+                tp("main.state", &["44", "45"]),
+                // A bit left off the pins: an empty string.
+                tp("main.count", &["46", ""]),
+            ],
         )
         .unwrap();
         assert!(
@@ -559,10 +564,15 @@ mod tests {
             "one pin is a string: {text}"
         );
         assert!(text.contains("pin = [\"44\", \"45\"]"), "{text}");
+        assert!(text.contains("pin = [\"46\", \"\"]"), "{text}");
         let c = parse(&text).unwrap();
         assert_eq!(
             c.test_points,
-            vec![tp("main.done", &["2"]), tp("main.state", &["44", "45"])]
+            vec![
+                tp("main.done", &["2"]),
+                tp("main.state", &["44", "45"]),
+                tp("main.count", &["46", ""])
+            ]
         );
         assert!(c.has_nets, "test points alone make a debug build");
     }
