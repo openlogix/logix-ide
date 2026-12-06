@@ -361,7 +361,7 @@ export interface TestPoint {
   pins: string[];
 }
 
-/** One of the board's pins, from Logix Engine's list_nets (`board_pins`), header and PMOD pins first. */
+/** One of the FPGA's pins, from Logix Engine's list_nets (`board_pins`): header and PMOD pins first, then those no board resource names, then the others. */
 export interface BoardPin {
   /** The FPGA pin. */
   pin: string;
@@ -373,6 +373,8 @@ export interface BoardPin {
   io_standard?: string;
   /** The design's port already on it, in the pin file. */
   port?: string;
+  /** The pin's function, where the FPGA tools' database gives one. */
+  function?: string;
 }
 
 /** list_nets' answer: the design's nets and the board's pins. */

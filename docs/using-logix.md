@@ -283,10 +283,13 @@ only nets inside the design, not its top module's ports). What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
-Tick **Test point** to wire a net to free pins of the board's headers or
-PMOD connectors, for an oscilloscope or a logic analyzer: one menu per bit,
-most significant bit first, filled in with the first free pins, which you
-can change. A test point is an output, fixed when Debug builds the design.
+Tick **Test point** to wire a net to free pins of the FPGA, for an
+oscilloscope or a logic analyzer: one menu per bit, most significant bit
+first, filled in with the first free pins, which you can change. The menus
+list the pins of the board's headers and PMOD connectors first, the easiest
+to reach, then the pins the board describes nothing on, then the pins of its
+LEDs, buttons and other parts. A test point is an output, fixed when Debug
+builds the design: make sure nothing else on the board drives its pin.
 The nets you chose are listed under **Chosen Nets**. Under **All Nets**, every
 net is listed by the design's hierarchy: the top module's own nets first,
 then its instances, closed, each with how many nets it holds (and how many

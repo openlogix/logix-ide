@@ -59,6 +59,9 @@ pub struct BoardPin {
     /// The design's port already on it, in the pin file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<String>,
+    /// The pin's function, where the FPGA tools' database gives one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub function: Option<String>,
 }
 
 /// `list_nets`' answer: the design's nets and the board's pins (none from

@@ -13,7 +13,7 @@
      pins the user gives (with a USB serial adapter, whose port the
      Debugger window's Port menu picks), and its baud rate), Chosen Nets and
      All Nets. A Test point column (the user's request, 2026-12-05) wires a
-     net to free header or PMOD pins in the debug build, for an
+     net to free FPGA pins in the debug build, for an
      oscilloscope or a logic analyzer: ticking it takes the first free pins,
      and the net's row in Chosen Nets has a menu per bit to change them
      (Logix Engine's list_nets `board_pins`). -->
@@ -174,27 +174,38 @@
   const uplinkPins = $derived(
     new Set((boardUart ? [boardUart.tx, boardUart.rx] : uart === PINS ? [tx.trim(), rx.trim()] : []).filter((p) => !!p)),
   );
-  /** The pins a test point may take, as list_nets says: on a header or a
-   *  PMOD, without a port of the design, and not the debugger's. */
-  const freePins = $derived(boardPins.filter((b) => b.header && !b.port && !uplinkPins.has(b.pin)));
-  /** The free pins by header, in the board's order, for the menus. */
+  /** The pins a test point may take (the user's rule, 2026-12-05: any
+   *  free FPGA pin): without a port of the design, and not the debugger's.
+   *  list_nets gives them header and PMOD pins first, then those no board
+   *  resource names, then the others (an LED's, a button's). */
+  const freePins = $derived(boardPins.filter((b) => !b.port && !uplinkPins.has(b.pin)));
+  /** The free pins for the menus, in list_nets' order: one group per
+   *  header, then the pins no resource names, then the resources' pins. */
   const pinGroups = $derived.by(() => {
     const groups = new Map<string, BoardPin[]>();
-    for (const b of freePins) groups.set(b.header!, [...(groups.get(b.header!) ?? []), b]);
+    for (const b of freePins) {
+      const g = b.header ?? (b.on.length ? "Pins of board resources" : "Other FPGA pins");
+      groups.set(g, [...(groups.get(g) ?? []), b]);
+    }
     return [...groups];
   });
   /** A pin as its menu shows it: where it is, the FPGA pin, and anything
-   *  else on it, such as "pmod1[3] · pin 2 · led". */
+   *  else on it, such as "pmod1[3] · pin 2 · led" or "pin 12 · IOT_1_A". */
   function pinLabel(b: BoardPin): string {
-    const at = `${b.header}[${b.position ?? "?"}]`;
+    const at = b.header ? `${b.header}[${b.position ?? "?"}]` : undefined;
     const others = b.on.filter((o) => o !== at);
-    return [at, `pin ${b.pin}`, ...(others.length ? [others.join(", ")] : [])].join(" · ");
+    return [
+      ...(at ? [at] : []),
+      `pin ${b.pin}`,
+      ...(others.length ? [others.join(", ")] : []),
+      ...(b.function ? [b.function] : []),
+    ].join(" · ");
   }
   /** Why a net can't be a test point, or "" when it can. */
   function whyNoTestPoint(n: DebugNet): string {
     if (!n.can_watch) return n.why_not ?? "";
     if (boardPins.length === 0) return "Logix Engine gave no board pins: update it for test points.";
-    if (!freePins.some((b) => !takenBy(b.pin, n.path))) return "The board has no free header or PMOD pins left.";
+    if (!freePins.some((b) => !takenBy(b.pin, n.path))) return "The FPGA has no free pins left.";
     return "";
   }
   /** The test point (other than `net`'s) that already has `pin`, if any. */
@@ -468,7 +479,7 @@
     <div class="body">
       <p class="muted">
         Watch shows a net's value in the Debugger window; Drive lets you set
-        it from there; Test point wires it to free header or PMOD pins, for
+        it from there; Test point wires it to free FPGA pins, best on a header or PMOD, for
         an oscilloscope or a logic analyzer. Debug saves your choice in the project's debug.toml
         and shows it here each time, to keep or change.
       </p>
@@ -637,7 +648,7 @@
                 >
                   <option value="">Choose a pin</option>
                   {#if p && !freePins.some((b) => b.pin === p)}
-                    <option value={p}>pin {p} (not a free header pin)</option>
+                    <option value={p}>pin {p} (not a free pin)</option>
                   {/if}
                   {#each pinGroups as [header, group] (header)}
                     <optgroup label={header}>

@@ -2521,29 +2521,38 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
 });
 
-test("The net picker's Test point column wires a net to free header or PMOD pins, one menu per bit", async ({ page }) => {
+test("The net picker's Test point column wires a net to any free FPGA pin, header and PMOD pins first, one menu per bit", async ({ page }) => {
   type Update = { testPoints: { net: string; pins: string[] }[] };
   const last = () =>
     page.evaluate(() => (window as unknown as { __fake: { debugUpdates: Update[] } }).__fake.debugUpdates.at(-1)?.testPoints);
   await start(page);
+  // A pin no board resource names, as list_nets gives them: after the
+  // header pins, before the resources' pins.
+  await page.evaluate(() => {
+    const pins = (window as unknown as { __fake: { boardPins: unknown[] } }).__fake.boardPins;
+    pins.splice(28, 0, { pin: "5", on: [], function: "IOB_X" });
+  });
   await page.getByTitle(/^Debug: build with the debugger/).click();
   const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
   const picked = picker.getByRole("region", { name: "Chosen nets" });
   const all = picker.getByRole("region", { name: "All nets" });
   // A net that can't be watched can't be a test point either, and says why.
   await expect(all.getByLabel("Test point main.rgb")).toBeDisabled();
-  // Ticked, a test point takes the first free pin: on a header or a PMOD,
-  // not a port of the design, not the debugger's TX or RX.
+  // Ticked, a test point takes the first free pin (header and PMOD pins
+  // come first): not a port of the design, not the debugger's TX or RX.
   await all.getByLabel("Test point main.led", { exact: true }).check();
   const menu1 = picked.getByLabel("Test point main.led bit 0 pin");
   await expect(menu1).toHaveValue("10");
   await expect(picker).toContainText("0 watched, 0 driven, 1 test point");
-  // The menu offers only free pins, by header.
+  // The menu offers every free pin: by header, then the pins no resource
+  // names, then the resources' pins.
   await expect(menu1.locator("option", { hasText: "pin 6 " })).toHaveCount(0);
   await expect(menu1.locator("option", { hasText: "pin 35" })).toHaveCount(0);
   await expect(menu1.locator("option", { hasText: "pin 40" })).toHaveCount(0);
-  await expect(menu1.locator("optgroup")).toHaveCount(4);
+  await expect(menu1.locator("optgroup")).toHaveCount(6);
   await expect(menu1.locator("option", { hasText: "pmod4[7] · pin 21 · switches[4]" })).toHaveCount(1);
+  await expect(menu1.locator('optgroup[label="Other FPGA pins"] option')).toHaveText(["pin 5 · IOB_X"]);
+  await expect(menu1.locator('optgroup[label="Pins of board resources"] option', { hasText: "pin 39 · rgb_led.green" })).toHaveCount(1);
   // A bit without a pin is a problem that keeps Debug off.
   const go = picker.getByRole("button", { name: "Debug", exact: true });
   await menu1.selectOption("");
