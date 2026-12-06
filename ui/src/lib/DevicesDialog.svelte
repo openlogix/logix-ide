@@ -18,7 +18,7 @@
   import { arrowNav } from "./arrowNav";
   import { type Driver, type UnreachableDevice, type UsbDevice } from "./backend";
   import {
-    deviceDetails,
+    usbValues,
     deviceBoardGroups,
     lockedTag,
     devicesReport,
@@ -211,10 +211,17 @@
     <button class="toggle device-toggle" aria-expanded={open} onclick={() => toggle(d.id)}
       >{@render chevron(open)}<span class="name">{d.label}</span></button
     >
-    <!-- The serial number on its own line under the name, as the driver's,
-         outside the button so it can be selected (the user's requests,
-         2026-11-14 and 2026-11-15: a long one wrapped to the left edge). -->
-    {#each deviceDetails(d) as line (line)}<div class="muted serial">{line}</div>{/each}
+    <!-- Its USB values as a table under the name, always shown, in the
+         standard USB terms, the device's strings quoted (the user's
+         decision, 2026-12-05), outside the button so they can be selected
+         (the user's requests, 2026-11-14 and 2026-11-15). -->
+    <table class="usb-values" aria-label="USB values">
+      <tbody>
+        {#each usbValues(d) as [name, value], i (i)}
+          <tr><th scope="row">{name}</th><td>{value}</td></tr>
+        {/each}
+      </tbody>
+    </table>
     {#if d.driver}
       {@render driverLine(d.id, d.driver)}
     {/if}
@@ -321,9 +328,24 @@
     text-align: left;
     cursor: pointer;
   }
-  .serial {
-    padding-left: 18px;
+  .usb-values {
+    margin: 2px 0 2px 18px;
+    border-collapse: collapse;
     font-size: 13px;
+  }
+  .usb-values th,
+  .usb-values td {
+    padding: 0 0 1px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .usb-values th {
+    padding-right: 14px;
+    font-weight: normal;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .usb-values td {
     overflow-wrap: anywhere;
   }
   .device-toggle .name {

@@ -355,8 +355,12 @@ one, use **Module Diagram** on it.
 ## Connected devices
 
 **Tools > Connected Devices…** lists the USB devices connected to the
-computer, which helps when Upload can't find the board. Under each device,
-**Matching boards** lists the boards it most likely is, and **Other possible
+computer, which helps when Upload can't find the board. Under each device's
+name, a table gives the values it reports, in the standard USB terms: its
+vendor and product IDs (**idVendor**, **idProduct**), its release
+(**bcdDevice**), and the names it gives itself (**iManufacturer**,
+**iProduct**, **iSerialNumber**), in quotes since they are the device's own
+words, then its serial ports. Then **Matching boards** lists the boards it most likely is, and **Other possible
 boards** the boards it could also be (click a heading to open or close it,
 or a device to skip it). Click a board's name to select it. **Copy** puts
 all of it on the clipboard as text, to paste into a problem report, and

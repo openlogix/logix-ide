@@ -156,23 +156,38 @@ export function lockedTag(u: UnreachableDevice): string {
  * Tools > Connected Devices as plain text, for a problem report (its Copy
  * button; the user's request, 2026-11-14: parts such as a serial number
  * were hard to copy): every device in the dialog's order, with its ID,
- * serial number, driver and boards, then the last driver change and its
+ * USB values (usbValues), driver and boards, then the last driver change and its
  * log.
  */
-/** What else a device reports, a line each, for the dialog and Copy: its
- * serial number, USB release and serial ports, so a pasted Copy says what
- * a bug report or a board request to Logix Catalog needs (Milestone 6,
- * the user's decision, 2026-11-22). */
-export function deviceDetails(d: UsbDevice): string[] {
-  const out: string[] = [];
-  if (d.serialNumber) out.push(`Serial: ${d.serialNumber}`);
-  if (d.release) out.push(`USB release: ${d.release}`);
+/**
+ * A device's USB values, a row each, for the dialog's table and Copy, in
+ * the standard USB descriptor terms that lsusb and USB docs use (the
+ * user's decision, 2026-12-05: they ease talking with board makers): its
+ * idVendor, idProduct, bcdDevice, then the strings the device reports
+ * (iManufacturer, iProduct, iSerialNumber) in quotes, so they read as the
+ * device's own words, then its serial ports. Values it doesn't report are
+ * left out. So a pasted Copy says what a bug report or a board request to
+ * Logix Catalog needs (Milestone 6, the user's decision, 2026-11-22).
+ */
+export function usbValues(d: UsbDevice): [string, string][] {
+  const quoted = (s: string) => `"${s}"`;
+  const out: [string, string][] = [
+    ["idVendor", d.vid],
+    ["idProduct", d.pid],
+  ];
+  if (d.release) out.push(["bcdDevice", d.release]);
+  if (d.manufacturer) out.push(["iManufacturer", quoted(d.manufacturer)]);
+  if (d.product) out.push(["iProduct", quoted(d.product)]);
+  if (d.serialNumber) out.push(["iSerialNumber", quoted(d.serialNumber)]);
   for (const p of d.serialPorts ?? []) {
     const where = p.interface === null ? "" : ` (USB interface ${p.interface})`;
-    out.push(`Serial port: ${p.port}${where}${p.description ? `, ${p.description}` : ""}`);
+    out.push(["Serial port", `${p.port}${where}${p.description ? `, ${p.description}` : ""}`]);
   }
   return out;
 }
+
+/** The width of usbValues' names in Copy's text, so the values line up. */
+const USB_NAME_WIDTH = "iSerialNumber".length;
 
 export function devicesReport(
   devices: Devices,
@@ -194,7 +209,7 @@ export function devicesReport(
     if (i > 0) out.push("");
     out.push(item.kind === "usb" ? d.label : `${d.label}, ${lockedTag(item.device)}`);
     out.push(`  ID: ${d.id}`);
-    if (item.kind === "usb") out.push(...deviceDetails(item.device).map((l) => `  ${l}`));
+    if (item.kind === "usb") out.push(...usbValues(item.device).map(([n, v]) => `  ${n.padEnd(USB_NAME_WIDTH)}  ${v}`));
     if (d.driver) out.push(`  ${d.driver.state}`);
     if (item.kind === "usb") {
       const { matches, others } = deviceBoardGroups(item.device);

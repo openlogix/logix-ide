@@ -8,7 +8,7 @@ import {
   orderedDevices,
   unreachableNote,
   devicesReport,
-  deviceDetails,
+  usbValues,
   durationText,
   driverWorkEnd,
   lockedTag,
@@ -143,8 +143,12 @@ describe("devices", () => {
       "",
       "Alhambra II v1.0A (AlhambraBits, 0403:6010)",
       "  ID: usb:1-1:0403:6010:FTATANKC",
-      "  Serial: FTATANKC",
-      "  USB release: 0700",
+      "  idVendor       0403",
+      "  idProduct      6010",
+      "  bcdDevice      0700",
+      "  iManufacturer  \"AlhambraBits\"",
+      "  iProduct       \"Alhambra II v1.0A\"",
+      "  iSerialNumber  \"FTATANKC\"",
       "  Matching boards: Alhambra II",
       "",
       "Last driver change: Installing the WinUSB driver…",
@@ -192,8 +196,8 @@ describe("devices", () => {
   });
 });
 
-describe("deviceDetails", () => {
-  it("gives the serial number, the USB release and each serial port, for Copy", () => {
+describe("usbValues", () => {
+  it("gives the USB descriptor values, the device's strings quoted, then each serial port", () => {
     const d = {
       ...alhambra,
       serialPorts: [
@@ -201,12 +205,20 @@ describe("deviceDetails", () => {
         { port: "/dev/cu.usbserial-X", interface: null, role: null, description: "" },
       ],
     };
-    expect(deviceDetails(d)).toEqual([
-      "Serial: FTATANKC",
-      "USB release: 0700",
-      "Serial port: /dev/cu.usbserial-FTATANKC1 (USB interface 1), The Alhambra II's serial port",
-      "Serial port: /dev/cu.usbserial-X",
+    expect(usbValues(d)).toEqual([
+      ["idVendor", "0403"],
+      ["idProduct", "6010"],
+      ["bcdDevice", "0700"],
+      ["iManufacturer", '"AlhambraBits"'],
+      ["iProduct", '"Alhambra II v1.0A"'],
+      ["iSerialNumber", '"FTATANKC"'],
+      ["Serial port", "/dev/cu.usbserial-FTATANKC1 (USB interface 1), The Alhambra II's serial port"],
+      ["Serial port", "/dev/cu.usbserial-X"],
     ]);
-    expect(deviceDetails({ ...d, serialNumber: "", release: "", serialPorts: [] })).toEqual([]);
+    // What the device doesn't report is left out.
+    expect(usbValues({ ...d, manufacturer: "", product: "", serialNumber: "", release: "", serialPorts: [] })).toEqual([
+      ["idVendor", "0403"],
+      ["idProduct", "6010"],
+    ]);
   });
 });
