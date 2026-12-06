@@ -67,8 +67,9 @@ what the design gives them.
 As the reference: `SPEED` 128 and `TIMER_BITS` 8, so the fade steps every 2
 clock cycles, and a second instance, `fast`, at `SPEED` 255 (its LED port
 left unconnected). No `force` or `release`: Verible, the editor's parser,
-doesn't take a hierarchical name in them, so the nets the Debugger drives
-keep the design's values. It checks:
+rejects them on a hierarchical name ending in an array method's name, such
+as `dut.reverse`, so the nets the Debugger drives keep the design's values.
+It checks:
 
 - at first the fade is at 0, going up, and the LED (and every other LED or
   color) is off;
