@@ -1076,8 +1076,11 @@
     font: inherit;
     font-size: 12px;
   }
+  /* Fills the space after the menu, its ✕ centered there (the user's
+     request, 2026-12-05). */
   .tp-clear {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    text-align: center;
     padding: 0 1px;
     border: none;
     background: none;
