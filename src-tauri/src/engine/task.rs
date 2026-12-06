@@ -1631,8 +1631,9 @@ mod tests {
     ];
 
     const WHY_GOWIN_BRAMS: &str = "yosys's Gowin block RAM map (brams_map.v) selects \
-        data bits past the end of a RAM port 8 bits wide or less, as Forth's 4096-cell \
-        RAM gets; the bits it sets to undef are unused";
+        data bits past the end of a RAM port narrower than 9 bits, as Forth's 4096-cell \
+        RAM gets; the bits it sets to undef are unused. Reported upstream: \
+        https://github.com/YosysHQ/yosys/issues/6618 (remove these entries once it's fixed)";
 
     /// Every example verifies (lint, then build) with no warnings and passes
     /// its tests on a real engine, and so does every board's Bare Minimum
