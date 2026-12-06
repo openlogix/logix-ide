@@ -13,10 +13,10 @@ working as shipped. Other boards get no `serial`.
 ## Choices
 
 - **The clock:** the clock resource with the lowest frequency, then the
-  first by name.
-- **The UART:** the first `uart` resource by name. Only its `tx` and `rx`
+  first in the board's order.
+- **The UART:** the first `uart` resource, whatever its name. Only its `tx` and `rx`
   are used, never `rts` or `cts`.
-- **The LEDs:** the first `leds` resource by name, if the board has one;
+- **The LEDs:** the first `leds` resource, if the board has one;
   without one, the example has no LEDs (no `rgb_led` or `led_matrix`).
 
 ## Files

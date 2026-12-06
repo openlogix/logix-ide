@@ -433,7 +433,8 @@ pub fn update(
 /// Writes the uplink's UART (a resource, or tx and rx pins) and baud rate
 /// into the file's `uplink`, inline or a table, keeping its other keys and
 /// comments; a new inline one when there's none. Without a UART or pins,
-/// the board's `uart`.
+/// neither is written, and Logix Engine uses the board's first resource of
+/// type `uart`, whatever its name.
 fn set_uplink(doc: &mut DocumentMut, s: &Settings) {
     if !doc.get("uplink").is_some_and(Item::is_table_like) {
         let mut up = InlineTable::new();
@@ -453,7 +454,14 @@ fn set_uplink(doc: &mut DocumentMut, s: &Settings) {
             up.insert("rx", value(rx));
         }
         (uart, _) => {
-            up.insert("resource", value(uart.unwrap_or("uart")));
+            match uart {
+                Some(u) => {
+                    up.insert("resource", value(u));
+                }
+                None => {
+                    up.remove("resource");
+                }
+            }
             up.remove("tx");
             up.remove("rx");
         }
@@ -722,6 +730,19 @@ mod tests {
         assert_eq!(c.watch, s(&["main.count"]));
         assert_eq!(c.drive, s(&["main.led"]));
         assert!(c.has_nets);
+    }
+
+    #[test]
+    fn without_a_uart_or_pins_the_engine_picks_the_first_uart() {
+        let mut settings = clk("clk");
+        settings.uart = None;
+        let old = "clock = \"clk\"\nuplink = { kind = \"uart\", resource = \"uart\" }\n";
+        let text = update(Some(old), &settings, &s(&["main.count"]), &[], &[], &[]).unwrap();
+        assert!(
+            text.contains("uplink = { kind = \"uart\", baud = 115200 }"),
+            "{text}"
+        );
+        assert_eq!(parse(&text).unwrap().settings.uart, None);
     }
 
     #[test]

@@ -17,9 +17,9 @@ FPGA's internal oscillator), both working as shipped. Other boards get no
 ## Choices
 
 - **The clock:** the clock resource with the lowest frequency, then the
-  first by name. With none, the FPGA's internal oscillator at 12 MHz
+  first in the board's order. With none, the FPGA's internal oscillator at 12 MHz
   (COMMON.md: Clocks), which the design and `notes` state.
-- **The LED:** the first `rgb_led` resource by name.
+- **The LED:** the first `rgb_led` resource.
 
 ## Files
 

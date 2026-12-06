@@ -12,9 +12,9 @@ working as shipped. Other boards get no `blinky`.
 ## Choices
 
 - **The clock:** the clock resource with the lowest frequency, then the
-  first by name. With none, the FPGA's internal oscillator (COMMON.md:
+  first in the board's order. With none, the FPGA's internal oscillator (COMMON.md:
   Clocks), set to a frequency it documents, which the design states.
-- **The LED resource:** the first `leds` resource by name; with none, the
+- **The LED resource:** the first `leds` resource; with none, the
   first `rgb_led`; with none, the first `led_matrix`.
 - **What blinks:** bit 0 of a `leds` resource; the green color of an RGB
   LED; LED 0 of an LED matrix, in green. The resource's other LEDs and

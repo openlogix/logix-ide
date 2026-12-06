@@ -17,10 +17,11 @@ Other boards get no `debug-demo`. The other standard examples have no
 ## Choices
 
 - **The clock:** the clock resource with the lowest frequency, then the
-  first by name.
-- **The UART:** the first `uart` resource by name, named in `debug.toml`.
+  first in the board's order.
+- **The UART:** the first `uart` resource, whatever its name,
+  written by name in `debug.toml`.
   The design doesn't use it: the debugger adds its ports in a debug build.
-- **The LED resource:** the first `leds` resource by name; with none, the
+- **The LED resource:** the first `leds` resource; with none, the
   first `rgb_led`.
 - **What breathes:** bit 0 of a `leds` resource; the green color of an RGB
   LED. The resource's other LEDs and colors are held off.

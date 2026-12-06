@@ -41,8 +41,14 @@ Inputs):
   ports: `<name>` with a bit per LED (its `leds`), and `<name>_colors`,
   `[0]` red, `[1]` green, `[2]` blue. A `uart` is a port per signal,
   `<name>_<field>`: `uart_tx` and `uart_rx` (and `uart_rts`,
-  `uart_cts`). Never pick a resource by its
-  position in the list: each example's file gives explicit rules.
+  `uart_cts`).
+- **Choosing resources** (the user's rule, 2026-12-06): resources are
+  selected by type (and fields, such as a clock's `mhz`), never by name,
+  and the first that matches, in the board's order (`get_catalog`'s, its
+  board file's within a type), is used: the first `uart` whatever its
+  name, as Logix Engine's debugger does by default. Once chosen, a
+  resource is referred to by its name (ports, `debug.toml`). Each
+  example's file gives its own rules.
 - **Only what works as shipped:** a resource with a `setup` requirement
   (such as a jumper) is never used.
 - **Drives:** the board's `drive` requirements are in every example, and

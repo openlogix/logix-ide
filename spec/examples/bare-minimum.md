@@ -21,7 +21,7 @@ ports on the debugger's UART pins); the `serial` example shows how to use
 it. On a board with a UART, `main.v`'s first comment says so.
 
 Ports in this order: clocks, LEDs (`leds`, `rgb_led`, `led_matrix`),
-buttons, switches, drives; by name within each type.
+buttons, switches, drives; in the board's order within each type.
 
 - Clocks, buttons and switches are inputs, left unused.
 - LEDs are outputs, held off (at the level opposite `active`).
