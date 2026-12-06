@@ -213,17 +213,24 @@
     for (const [other, ps] of testPoints) if (other !== net && ps.includes(pin)) return other;
     return undefined;
   }
-  /** Ticks or unticks a test point. Ticked, its bits have no pins yet
-   *  (the user's rule, 2026-12-05: never filled in for them), and its pins'
-   *  popover opens. */
+  /** Each test point's pins when it was last unticked, so ticking it again
+   *  in the same session brings them back (the user's request, 2026-12-05:
+   *  a stray click mustn't lose them). */
+  const untickedPins = new Map<string, string[]>();
+  /** Ticks or unticks a test point. Ticked, its bits have the pins it had
+   *  when it was unticked, else none (the user's rule, 2026-12-05: never
+   *  filled in for them), and its pins' popover opens. */
   function toggleTestPoint(n: DebugNet) {
     const next = new Map(testPoints);
-    if (next.has(n.path)) {
+    const pins = next.get(n.path);
+    if (pins) {
+      untickedPins.set(n.path, pins);
       next.delete(n.path);
       if (pinsOpen === n.path) pinsOpen = null;
     } else {
-      next.set(n.path, Array(n.width).fill(""));
+      next.set(n.path, untickedPins.get(n.path) ?? Array(n.width).fill(""));
       pinsOpen = n.path;
+      keep(n.path);
     }
     testPoints = next;
   }
@@ -323,8 +330,17 @@
     }
     return "";
   });
-  /** The Chosen section: the current choice, flat, whatever the filter. */
-  const chosenNets = $derived(offered.filter(isChosen));
+  /** The nets chosen at some point since the picker opened: Chosen Nets
+   *  keeps listing them, unticked, until it closes, so unticking a box
+   *  doesn't make its row vanish (the user's request, 2026-12-05). */
+  // svelte-ignore state_referenced_locally
+  let kept = $state(new Set([...config.watch, ...config.drive, ...config.testPoints.map((t) => t.net)]));
+  function keep(path: string) {
+    if (!kept.has(path)) kept = new Set([...kept, path]);
+  }
+  /** The Chosen section: the current choice, and the nets unticked since
+   *  the picker opened, flat, whatever the filter. */
+  const chosenNets = $derived(offered.filter((n) => isChosen(n) || kept.has(n.path)));
   const matchCount = $derived(filtering ? offered.filter((n) => hasWords(n.path)).length : offered.length);
 
   /** The design's hierarchy, from the nets' paths (the user's request,
@@ -645,7 +661,10 @@
               aria-label={`Drive ${n.path}`}
               disabled={!n.can_drive}
               checked={n.can_drive && drive.has(n.path)}
-              onchange={() => (drive = toggle(drive, n.path))}
+              onchange={() => {
+                drive = toggle(drive, n.path);
+                keep(n.path);
+              }}
             />
           </td>
           <td title={n.can_watch ? undefined : n.why_not}>
@@ -654,7 +673,10 @@
               aria-label={`Watch ${n.path}`}
               disabled={!n.can_watch}
               checked={n.can_watch && watch.has(n.path)}
-              onchange={() => (watch = toggle(watch, n.path))}
+              onchange={() => {
+                watch = toggle(watch, n.path);
+                keep(n.path);
+              }}
             />
           </td>
           {@const why = whyNoTestPoint(n)}
@@ -722,7 +744,7 @@
         <div use:arrowNav={{ items: "td input, td button.twist" }}>
           <!-- The current choice, always in sight, whatever the filter. -->
           <section aria-label="Chosen nets">
-            {@render fold("chosen", "Chosen Nets", open.chosen ? "" : plural(chosenNets.length, "net"))}
+            {@render fold("chosen", "Chosen Nets", open.chosen ? "" : plural(chosenNets.filter(isChosen).length, "net"))}
             {#if !open.chosen}
               <!-- Folded. -->
             {:else if chosenNets.length === 0}

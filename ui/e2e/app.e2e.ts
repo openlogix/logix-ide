@@ -2470,10 +2470,10 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picker.getByRole("region", { name: "Debugger settings" })).toContainText("clock clk (12 MHz) · uart · 115200 baud");
   await expect(picked.getByLabel("Watch main.led")).toBeChecked();
   await expect(picked.getByLabel("Drive main.count")).toBeChecked();
-  // Unchecking a net in the Chosen section drops it from there; it stays
-  // in All nets.
+  // Unchecking a net in the Chosen section keeps its row there, unticked,
+  // until the picker closes, so a stray click loses nothing.
   await picked.getByLabel("Drive main.count").click();
-  await expect(picked.getByLabel("Drive main.count")).toHaveCount(0);
+  await expect(picked.getByLabel("Drive main.count")).not.toBeChecked();
   await expect(all.getByLabel("Drive main.count")).not.toBeChecked();
   await all.getByLabel("Watch main.count").check();
   await go.click();
@@ -2604,6 +2604,14 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await page.mouse.click(4, 4);
   await expect(picked.locator(".tp-pop")).toHaveCount(0);
   await expect(picker).toBeVisible();
+  await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
+  // Unticked in Chosen Nets, its row stays, and ticked again, it gets its
+  // pins back.
+  await picked.getByLabel("Test point main.count", { exact: true }).uncheck();
+  await expect(picked.getByLabel("Test point main.count", { exact: true })).not.toBeChecked();
+  await picked.getByLabel("Test point main.count", { exact: true }).check();
+  await expect(picked.getByLabel("Test point main.count bit 23 pin")).toHaveValue("10");
+  await page.mouse.click(4, 4);
   await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
   // A pin another test point has is offered, named, and a problem.
   await all.getByLabel("Test point main.led", { exact: true }).check();

@@ -296,7 +296,9 @@ list the pins of the board's headers and PMOD connectors first, the easiest
 to reach, then the pins the board describes nothing on, then the pins of its
 LEDs, buttons and other parts. A test point is an output, fixed when Debug
 builds the design: make sure nothing else on the board drives its pin.
-The nets you chose are listed under **Chosen Nets**. Under **All Nets**, every
+The nets you chose are listed under **Chosen Nets**. A net you untick there
+stays listed until you close the picker, and a test point you untick and tick
+again gets its pins back. Under **All Nets**, every
 net is listed by the design's hierarchy: the top module's own nets first,
 then its instances, closed, each with how many nets it holds (and how many
 you chose). Click an instance to open it; an array of instances, such as
