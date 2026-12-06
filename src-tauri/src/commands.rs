@@ -1461,8 +1461,12 @@ pub fn update_debug_config(
     settings: debug_file::Settings,
     watch: Vec<String>,
     drive: Vec<String>,
+    test_points: Vec<debug_file::TestPoint>,
 ) -> Result<String, UserError> {
-    Ok(debug_file::update(text.as_deref(), &settings, &watch, &drive).map_err(|e| anyhow!(e))?)
+    Ok(
+        debug_file::update(text.as_deref(), &settings, &watch, &drive, &test_points)
+            .map_err(|e| anyhow!(e))?,
+    )
 }
 
 /// The project's `debug.toml` with the Debugger window's layout written in
@@ -1497,7 +1501,7 @@ pub async fn list_debug_nets(
     files: Vec<ProjectFile>,
     board: String,
     variant: engine::Variant,
-) -> Result<Vec<engine::debug::Net>, UserError> {
+) -> Result<engine::debug::DebugNets, UserError> {
     let engine = ready_engine(&state).await?;
     let boards_file = boards_file(source_dir.as_deref(), project_dir.is_some());
     let root = platform::current_implemented()?

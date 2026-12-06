@@ -37,6 +37,8 @@
     type BoardUart,
     type FpgaPin,
     type DebugNet,
+    type BoardPin,
+    type TestPoint,
     type UartPort,
   } from "./lib/backend";
   import Editor from "./lib/Editor.svelte";
@@ -1401,6 +1403,7 @@
     config: DebugConfig;
     uarts: BoardUart[];
     pins: Choice[];
+    boardPins: BoardPin[];
     notice: string | null;
   } | null>(null);
   /**
@@ -1466,7 +1469,7 @@
     const variant = boardInfo ? toStore(boardInfo, p.variant) : p.variant;
     // With a notice, the status bar keeps the error it's about.
     if (!notice) status = { text: "Reading the design's nets…", kind: "info" };
-    const nets = await backend.listDebugNets(
+    const { nets, board_pins: boardPins } = await backend.listDebugNets(
       buildKey(p),
       copySource(p),
       p.dir,
@@ -1484,20 +1487,18 @@
         tx: typeof r.tx === "string" ? r.tx : null,
         rx: typeof r.rx === "string" ? r.rx : null,
       }));
-    const pins = await debugPins(boardInfo);
+    const pins = await debugPins(boardInfo, boardPins);
     if (project !== p) return;
-    netPicker = { nets, config, uarts, pins, notice };
+    netPicker = { nets, config, uarts, pins, boardPins, notice };
   }
 
   /**
    * The FPGA's pins, for the debugger's TX and RX pin menus (Logix Engine's
    * get_fpga_pins), each labeled with the board's resources on it, such as
-   * "uart.tx, pmod1[2]". Empty when the engine can't list them: the fields
-   * then take any text.
+   * "uart.tx, pmod1[2]" (list_nets' board_pins). Empty when the engine can't
+   * list them: the fields then take any text.
    */
-  /** A resource's fields for people, not wiring: no pins in them. */
-  const TEXT_FIELDS = new Set(["type", "type_label", "pins_text", "notes_text", "source", "user_notes", "maintainer_notes", "ai_hints"]);
-  async function debugPins(board: Board | null): Promise<Choice[]> {
+  async function debugPins(board: Board | null, boardPins: BoardPin[]): Promise<Choice[]> {
     if (!board?.fpga) return [];
     let pins: FpgaPin[];
     try {
@@ -1505,26 +1506,8 @@
     } catch {
       return [];
     }
-    const on = new Map<string, string[]>();
-    const add = (pin: string, name: string) => on.set(pin, [...(on.get(pin) ?? []), name]);
-    const known = new Set(pins.map((p) => p.pin));
-    // Every value in a resource that is one of the FPGA's pins: `pin` by the
-    // resource's name, other fields by name.field, lists by name[index]
-    // (from 1, as a header's pins are counted).
-    const walk = (v: unknown, name: string) => {
-      if (typeof v === "string") {
-        if (known.has(v)) add(v, name);
-      } else if (Array.isArray(v)) {
-        v.forEach((x, i) => walk(x, `${name}[${i + 1}]`));
-      } else if (v && typeof v === "object") {
-        for (const [k, x] of Object.entries(v)) {
-          if (TEXT_FIELDS.has(k)) continue;
-          walk(x, k === "pin" || k === "pins" || k === "positions" || k === "net" ? name : `${name}.${k}`);
-        }
-      }
-    };
-    for (const [name, r] of Object.entries(board.resources ?? {})) walk(r, name);
-    return pins.map((p) => ({ value: p.pin, label: (on.get(p.pin) ?? []).join(", ") }));
+    const on = new Map(boardPins.map((b) => [b.pin, b.on.join(", ")]));
+    return pins.map((p) => ({ value: p.pin, label: on.get(p.pin) ?? "" }));
   }
 
   /**
@@ -1546,6 +1529,7 @@
     settings: DebugSettings,
     watch: string[],
     drive: string[],
+    testPoints: TestPoint[],
   ) {
     netPicker = null;
     const p = project;
@@ -1554,7 +1538,7 @@
     if (project !== p) return;
     try {
       const old = findFile(p, DEBUG_FILE);
-      const text = await backend.updateDebugConfig(old?.text ?? null, settings, watch, drive);
+      const text = await backend.updateDebugConfig(old?.text ?? null, settings, watch, drive, testPoints);
       if (project !== p) return;
       // An edit like any other, saved with the project (auto save, or Save Project).
       if (old) old.text = text;
@@ -2966,6 +2950,7 @@
     config={netPicker.config}
     uarts={netPicker.uarts}
     pins={netPicker.pins}
+    boardPins={netPicker.boardPins}
     notice={netPicker.notice}
     onChoose={chooseNets}
     onClose={() => {

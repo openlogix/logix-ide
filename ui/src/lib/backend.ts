@@ -348,8 +348,37 @@ export interface DebugConfig extends DebugSettings {
   /** The watched and driven nets, by path (entries with one net). */
   watch: string[];
   drive: string[];
+  /** The test points: nets wired to free pins, each with its pins, most significant bit first (entries with one net). */
+  testPoints: TestPoint[];
   /** Whether any net is chosen at all (a net list included). */
   hasNets: boolean;
+}
+
+/** A debug.toml test point: a net wired to board pins in a debug build, for an oscilloscope or a logic analyzer. */
+export interface TestPoint {
+  net: string;
+  /** Its pins, most significant bit first: one per bit. */
+  pins: string[];
+}
+
+/** One of the board's pins, from Logix Engine's list_nets (`board_pins`), header and PMOD pins first. */
+export interface BoardPin {
+  /** The FPGA pin. */
+  pin: string;
+  /** The header or PMOD it's on, and its position there. */
+  header?: string;
+  position?: string;
+  /** Every board resource on it, such as "pmod1[2]" or "uart.tx". */
+  on: string[];
+  io_standard?: string;
+  /** The design's port already on it, in the pin file. */
+  port?: string;
+}
+
+/** list_nets' answer: the design's nets and the board's pins. */
+export interface DebugNets {
+  nets: DebugNet[];
+  board_pins: BoardPin[];
 }
 
 /** A net of the design, from Logix Engine's list_nets. */
@@ -1245,14 +1274,19 @@ export const backend = {
   debugConfig: (text: string | null): Promise<DebugConfig> => invoke<DebugConfig>("debug_config", { text }),
 
   /** The project's debug.toml with the net picker's choice written in, keeping the rest of it (a new file from null). */
-  updateDebugConfig: (text: string | null, settings: DebugSettings, watch: string[], drive: string[]): Promise<string> =>
-    invoke<string>("update_debug_config", { text, settings, watch, drive }),
+  updateDebugConfig: (
+    text: string | null,
+    settings: DebugSettings,
+    watch: string[],
+    drive: string[],
+    testPoints: TestPoint[],
+  ): Promise<string> => invoke<string>("update_debug_config", { text, settings, watch, drive, testPoints }),
 
   /** The project's debug.toml with the Debugger window's layout written in (row order, read rate, chart span), or null when nothing changes. */
   updateDebugLayout: (text: string, layout: DebugLayout): Promise<string | null> =>
     invoke<string | null>("update_debug_layout", { text, layout }),
 
-  /** The design's nets, for the net picker (Logix Engine's list_nets), from the current files. */
+  /** The design's nets and the board's pins, for the net picker (Logix Engine's list_nets), from the current files. */
   listDebugNets: (
     key: string,
     sourceDir: string | null,
@@ -1260,8 +1294,8 @@ export const backend = {
     files: ProjectFile[],
     board: string,
     variant: Variant,
-  ): Promise<DebugNet[]> =>
-    invoke<DebugNet[]>("list_debug_nets", { key, sourceDir, projectDir, files, board, variant }),
+  ): Promise<DebugNets> =>
+    invoke<DebugNets>("list_debug_nets", { key, sourceDir, projectDir, files, board, variant }),
 
   /** Ends the debug session (Stop) and closes its window. True if one was open. */
   stopDebug: (): Promise<boolean> => invoke<boolean>("stop_debug"),

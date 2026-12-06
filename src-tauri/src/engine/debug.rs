@@ -38,6 +38,37 @@ pub struct Net {
     pub clock_mhz: Option<f64>,
 }
 
+/// One of the board's pins, as `list_nets`' `board_pins` gives it (Logix
+/// Engine since 2026-12-05): for the net picker's pin menus (test points,
+/// the debugger's TX and RX), header and PMOD pins first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BoardPin {
+    /// The FPGA pin, as the pin file names it.
+    pub pin: String,
+    /// The header or PMOD it's on, and its position there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<String>,
+    /// The board's resources on it, such as `uart.tx` or `pmod1[2]`.
+    #[serde(default)]
+    pub on: Vec<String>,
+    /// The I/O standard the board gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub io_standard: Option<String>,
+    /// The design's port already on it, in the pin file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<String>,
+}
+
+/// `list_nets`' answer: the design's nets and the board's pins (none from
+/// engines before 2026-12-05).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DebugNets {
+    pub nets: Vec<Net>,
+    pub board_pins: Vec<BoardPin>,
+}
+
 impl Net {
     /// Fills in what an older engine doesn't say, as its rules were: any
     /// net can be watched, and only internal nets driven, except a word of
@@ -89,7 +120,7 @@ pub async fn list_nets(
     source_folder: &std::path::Path,
     files: &[String],
     constraint_file: Option<&str>,
-) -> Result<Vec<Net>> {
+) -> Result<DebugNets> {
     let sources = super::task::design_files(files);
     let mut args = json!({
         "board": board,
@@ -106,7 +137,14 @@ pub async fn list_nets(
     }
     let result = call(engine, "list_nets", args).await?;
     let nets: Vec<Net> = serde_json::from_value(result["nets"].clone())?;
-    Ok(nets.into_iter().map(Net::with_defaults).collect())
+    let board_pins: Vec<BoardPin> = match result.get("board_pins") {
+        Some(pins) => serde_json::from_value(pins.clone())?,
+        None => Vec::new(),
+    };
+    Ok(DebugNets {
+        nets: nets.into_iter().map(Net::with_defaults).collect(),
+        board_pins,
+    })
 }
 
 /// Ends a debug session: the engine releases its driven nets and its port.

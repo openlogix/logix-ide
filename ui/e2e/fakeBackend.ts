@@ -458,8 +458,50 @@ const fake = {
     { path: "main.led", width: 1, kind: "output", can_watch: true, can_drive: false, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
     { path: "main.rgb", width: 3, kind: "internal", can_watch: false, can_drive: false, why_not: "It is wired to SB_RGBA_DRV's RGB0, the RGB LED driver's output, which only its pin may take: watch or drive the driver's input, RGB0PWM (main.count), instead." },
   ] as Real.DebugNet[],
+  /** The board's pins, as Logix Engine's list_nets gives them (`board_pins`) for the iCESugar v1.5, with the fake design's ports. */
+  boardPins: [
+    {"pin": "10", "header": "pmod1", "position": "1", "on": ["pmod1[1]", "unclassified[2]"]},
+    {"pin": "6", "header": "pmod1", "position": "2", "on": ["uart.tx", "pmod1[2]"]},
+    {"pin": "3", "header": "pmod1", "position": "3", "on": ["pmod1[3]"]},
+    {"pin": "48", "header": "pmod1", "position": "4", "on": ["pmod1[4]"]},
+    {"pin": "9", "header": "pmod1", "position": "5", "on": ["pmod1[5]", "unclassified[1]"]},
+    {"pin": "4", "header": "pmod1", "position": "6", "on": ["uart.rx", "pmod1[6]"]},
+    {"pin": "2", "header": "pmod1", "position": "7", "on": ["pmod1[7]"]},
+    {"pin": "47", "header": "pmod1", "position": "8", "on": ["pmod1[8]"]},
+    {"pin": "46", "header": "pmod2", "position": "1", "on": ["pmod2[1]"]},
+    {"pin": "44", "header": "pmod2", "position": "2", "on": ["pmod2[2]"]},
+    {"pin": "42", "header": "pmod2", "position": "3", "on": ["pmod2[3]"]},
+    {"pin": "37", "header": "pmod2", "position": "4", "on": ["pmod2[4]"]},
+    {"pin": "45", "header": "pmod2", "position": "5", "on": ["pmod2[5]"]},
+    {"pin": "43", "header": "pmod2", "position": "6", "on": ["pmod2[6]"]},
+    {"pin": "38", "header": "pmod2", "position": "7", "on": ["pmod2[7]"]},
+    {"pin": "36", "header": "pmod2", "position": "8", "on": ["pmod2[8]"]},
+    {"pin": "34", "header": "pmod3", "position": "1", "on": ["pmod3[1]"]},
+    {"pin": "31", "header": "pmod3", "position": "2", "on": ["pmod3[2]"]},
+    {"pin": "27", "header": "pmod3", "position": "3", "on": ["pmod3[3]"]},
+    {"pin": "25", "header": "pmod3", "position": "4", "on": ["pmod3[4]"]},
+    {"pin": "32", "header": "pmod3", "position": "5", "on": ["pmod3[5]"]},
+    {"pin": "28", "header": "pmod3", "position": "6", "on": ["pmod3[6]"]},
+    {"pin": "26", "header": "pmod3", "position": "7", "on": ["pmod3[7]"]},
+    {"pin": "23", "header": "pmod3", "position": "8", "on": ["pmod3[8]"]},
+    {"pin": "21", "header": "pmod4", "position": "7", "on": ["switches[4]", "pmod4[7]"]},
+    {"pin": "20", "header": "pmod4", "position": "8", "on": ["switches[3]", "pmod4[8]"]},
+    {"pin": "19", "header": "pmod4", "position": "9", "on": ["switches[2]", "pmod4[9]"]},
+    {"pin": "18", "header": "pmod4", "position": "10", "on": ["switches[1]", "pmod4[10]"]},
+    {"pin": "35", "on": ["sys_clk"], "port": "clk"},
+    {"pin": "40", "on": ["rgb_led.red"], "port": "led"},
+    {"pin": "39", "on": ["rgb_led.green"]},
+    {"pin": "41", "on": ["rgb_led.blue"]},
+    {"pin": "11", "on": ["unclassified[3]"]},
+    {"pin": "12", "on": ["unclassified[4]"]},
+    {"pin": "13", "on": ["unclassified[5]"]},
+    {"pin": "14", "on": ["unclassified[6]"]},
+    {"pin": "15", "on": ["unclassified[7]"]},
+    {"pin": "16", "on": ["unclassified[8]"]},
+    {"pin": "17", "on": ["unclassified[9]"]},
+  ] as Real.BoardPin[],
   /** Each choice of the net picker, as `updateDebugConfig` wrote it into debug.toml. */
-  debugUpdates: [] as { clock: string; watch: string[]; drive: string[] }[],
+  debugUpdates: [] as { clock: string; watch: string[]; drive: string[]; testPoints: Real.TestPoint[] }[],
   /** Each choice's Debugger settings, as `updateDebugConfig` wrote them into debug.toml. */
   debugSettings: [] as Real.DebugSettings[],
   /** The serial port the last task was given for a debugger uplink on pins (`runTask`'s `debugPort`). */
@@ -1286,7 +1328,7 @@ export const backend: typeof Real.backend = {
   // writes and reads only its settings and single-net entries.
   debugConfig: async (text) => {
     const none = { clockMhz: null, uart: null, tx: null, rx: null, baud: null };
-    if (text == null) return { exists: false, clock: "", ...none, watch: [], drive: [], hasNets: false };
+    if (text == null) return { exists: false, clock: "", ...none, watch: [], drive: [], testPoints: [], hasNets: false };
     const str = (key: string) => new RegExp(`\\b${key} = "([^"]*)"`).exec(text)?.[1] ?? null;
     const num = (key: string) => {
       const m = new RegExp(`\\b${key} = ([0-9.]+)`).exec(text);
@@ -1295,6 +1337,10 @@ export const backend: typeof Real.backend = {
     const nets = (kind: string) => [...text.matchAll(new RegExp(`\\[\\[${kind}\\]\\]\\nnet = "(.*)"`, "g"))].map((m) => m[1]);
     const watch = nets("watch");
     const drive = nets("drive");
+    const testPoints = [...text.matchAll(/\[\[test_point\]\]\nnet = "(.*)"\npin = (\[.*\])/g)].map((m) => ({
+      net: m[1],
+      pins: JSON.parse(m[2]) as string[],
+    }));
     return {
       exists: true,
       clock: /^clock = "(.*)"$/m.exec(text)?.[1] ?? "",
@@ -1305,20 +1351,21 @@ export const backend: typeof Real.backend = {
       baud: num("baud"),
       watch,
       drive,
-      hasNets: watch.length + drive.length > 0,
+      testPoints,
+      hasNets: watch.length + drive.length + testPoints.length > 0,
     };
   },
-  updateDebugConfig: async (_text, settings, watch, drive) => {
+  updateDebugConfig: async (_text, settings, watch, drive, testPoints) => {
     const { clock } = settings;
-    fake.debugUpdates.push({ clock, watch, drive });
+    fake.debugUpdates.push({ clock, watch, drive, testPoints });
     fake.debugSettings.push(settings);
     const entries = (kind: string, nets: string[]) => nets.map((n) => `\n[[${kind}]]\nnet = "${n}"\n`).join("");
     const mhz = settings.clockMhz == null ? "" : `clock_mhz = ${settings.clockMhz}\n`;
     const on = settings.tx != null ? `tx = "${settings.tx}", rx = "${settings.rx}"` : `resource = "${settings.uart ?? "uart"}"`;
     const baud = settings.baud == null ? "" : `, baud = ${settings.baud}`;
-    return `#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\nclock = "${clock}"\n${mhz}uplink = { kind = "uart", ${on}${baud} }\n${entries("watch", watch)}${entries("drive", drive)}`;
+    return `#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\nclock = "${clock}"\n${mhz}uplink = { kind = "uart", ${on}${baud} }\n${entries("watch", watch)}${entries("drive", drive)}${testPoints.map((t) => `\n[[test_point]]\nnet = "${t.net}"\npin = ${JSON.stringify(t.pins)}\n`).join("")}`;
   },
-  listDebugNets: async () => fake.debugNets,
+  listDebugNets: async () => ({ nets: fake.debugNets, board_pins: fake.boardPins }),
   stopDebug: async () => {
     const was = fake.debugSession != null;
     fake.debugSession = null;

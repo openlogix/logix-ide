@@ -6,8 +6,8 @@
 //! owns its format (its `docs/debugger.md`, schema `logix-debug-v1.json`).
 //! The IDE reads it here to know which nets are chosen, and its net picker
 //! rewrites only the parts it owns (its Debugger settings: `clock`,
-//! `clock_mhz` and the `uplink`'s UART and baud rate; the `[[watch]]` and
-//! `[[drive]]` entries), with `toml_edit`, so the user's
+//! `clock_mhz` and the `uplink`'s UART and baud rate; the `[[watch]]`,
+//! `[[drive]]` and `[[test_point]]` entries), with `toml_edit`, so the user's
 //! comments and other settings (triggers, counters, formats, names) stay.
 //! The Debugger window's layout (its rows dragged into a new order, its
 //! read rate and chart span, and the formats and colors chosen for its rows)
@@ -45,6 +45,14 @@ pub struct Settings {
     pub baud: Option<u32>,
 }
 
+/// A test point the picker shows: one net wired to FPGA pins (R20 of
+/// Logix Engine's `docs/debugger.md`), its pins most significant bit first.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TestPoint {
+    pub net: String,
+    pub pins: Vec<String>,
+}
+
 /// What the IDE needs from a project's debug file.
 #[derive(Debug, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +66,8 @@ pub struct DebugConfig {
     pub watch: Vec<String>,
     /// The driven nets, by path (only entries with one net).
     pub drive: Vec<String>,
+    /// The test points (only entries with one net).
+    pub test_points: Vec<TestPoint>,
     /// Whether any net is chosen at all, including entries the picker
     /// doesn't show (a net list).
     pub has_nets: bool,
@@ -84,6 +94,25 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
     };
     let (watch, nw) = nets("watch");
     let (drive, nd) = nets("drive");
+    let points = doc.get("test_point").and_then(Item::as_array_of_tables);
+    let nt = points.map_or(0, ArrayOfTables::len);
+    let test_points = points
+        .into_iter()
+        .flat_map(|arr| arr.iter())
+        .filter_map(|t| {
+            let net = t.get("net")?.as_str()?.to_string();
+            let pin = t.get("pin")?;
+            let pins = match pin.as_str() {
+                Some(one) => vec![one.to_string()],
+                None => pin
+                    .as_array()?
+                    .iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect(),
+            };
+            Some(TestPoint { net, pins })
+        })
+        .collect();
     let text_of = |item: Option<&Item>, key: &str| {
         item.and_then(|i| i.get(key))
             .and_then(Item::as_str)
@@ -108,7 +137,8 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
         settings,
         watch,
         drive,
-        has_nets: nw + nd > 0,
+        test_points,
+        has_nets: nw + nd + nt > 0,
     })
 }
 
@@ -119,6 +149,7 @@ pub fn update(
     settings: &Settings,
     watch: &[String],
     drive: &[String],
+    test_points: &[TestPoint],
 ) -> Result<String, String> {
     let mut doc: DocumentMut = old
         .unwrap_or("")
@@ -141,6 +172,7 @@ pub fn update(
     set_uplink(&mut doc, settings);
     set_nets(&mut doc, "watch", watch);
     set_nets(&mut doc, "drive", drive);
+    set_test_points(&mut doc, test_points);
     // A new file starts with the schema line (as a document's only line,
     // toml_edit would keep it after the values).
     let text = doc.to_string();
@@ -218,6 +250,59 @@ fn set_nets(doc: &mut DocumentMut, key: &str, chosen: &[String]) {
         doc.remove(key);
     } else {
         doc[key] = Item::ArrayOfTables(kept);
+    }
+}
+
+/// Like `set_nets` for `[[test_point]]`: an entry whose net is still a
+/// test point keeps its other keys (`name`, `io_standard`, comments) and
+/// gets its pins (a string for one, a list for several); an entry with a
+/// net list stays as it is.
+fn set_test_points(doc: &mut DocumentMut, chosen: &[TestPoint]) {
+    let pin_value = |pins: &[String]| {
+        if let [one] = pins {
+            value(one.as_str())
+        } else {
+            let mut a = toml_edit::Array::new();
+            for p in pins {
+                a.push(p.as_str());
+            }
+            value(a)
+        }
+    };
+    let mut kept = ArrayOfTables::new();
+    let mut have: Vec<&str> = Vec::new();
+    if let Some(arr) = doc.get("test_point").and_then(Item::as_array_of_tables) {
+        for t in arr.iter() {
+            match t.get("net").and_then(Item::as_str) {
+                Some(n) => {
+                    if let Some(tp) = chosen.iter().find(|c| c.net == n) {
+                        let mut t = t.clone();
+                        let same = t.get("pin").map(|p| p.to_string().trim().to_string())
+                            == Some(pin_value(&tp.pins).to_string().trim().to_string());
+                        if !same {
+                            t["pin"] = pin_value(&tp.pins);
+                        }
+                        have.push(&tp.net);
+                        kept.push(t);
+                    }
+                }
+                None => kept.push(t.clone()),
+            }
+        }
+    }
+    for tp in chosen {
+        if !have.contains(&tp.net.as_str()) {
+            let mut t = Table::new();
+            t["net"] = value(tp.net.as_str());
+            t["pin"] = pin_value(&tp.pins);
+            kept.push(t);
+            have.push(&tp.net);
+        }
+    }
+    if kept.is_empty() {
+        doc.remove("test_point");
+    } else {
+        doc["test_point"] = Item::ArrayOfTables(kept);
     }
 }
 
@@ -352,7 +437,14 @@ mod tests {
 
     #[test]
     fn a_new_file_has_the_schema_line_and_the_uart() {
-        let text = update(None, &clk("clk"), &s(&["main.count"]), &s(&["main.led"])).unwrap();
+        let text = update(
+            None,
+            &clk("clk"),
+            &s(&["main.count"]),
+            &s(&["main.led"]),
+            &[],
+        )
+        .unwrap();
         assert!(text.starts_with(SCHEMA_LINE), "{text}");
         assert!(text.contains("uplink = { kind = \"uart\", resource = \"uart\", baud = 115200 }"));
         let c = parse(&text).unwrap();
@@ -370,7 +462,7 @@ mod tests {
         let mut set = clk("clk");
         set.uart = Some("uart2".into());
         set.baud = None;
-        let text = update(Some(old), &set, &s(&["main.count", "main.new"]), &[]).unwrap();
+        let text = update(Some(old), &set, &s(&["main.count", "main.new"]), &[], &[]).unwrap();
         assert!(text.contains("# My debug setup"));
         assert!(text.contains("# the counter"));
         assert!(text.contains("format = \"dec\""));
@@ -399,7 +491,7 @@ mod tests {
             baud: Some(1_000_000),
             ..Settings::default()
         };
-        let text = update(None, &pll, &s(&["main.x"]), &[]).unwrap();
+        let text = update(None, &pll, &s(&["main.x"]), &[], &[]).unwrap();
         assert!(text.contains("clock_mhz = 48\n"), "{text}");
         assert!(
             text.contains("uplink = { kind = \"uart\", tx = \"31\", rx = \"32\", baud = 1000000 }"),
@@ -413,7 +505,7 @@ mod tests {
             uart: Some("uart".into()),
             ..Settings::default()
         };
-        let text = update(Some(&text), &board, &s(&["main.x"]), &[]).unwrap();
+        let text = update(Some(&text), &board, &s(&["main.x"]), &[], &[]).unwrap();
         assert!(
             !text.contains("clock_mhz") && !text.contains("tx") && !text.contains("baud"),
             "{text}"
@@ -424,7 +516,7 @@ mod tests {
             clock_mhz: Some(25.175),
             ..pll
         };
-        let text = update(None, &odd, &[], &[]).unwrap();
+        let text = update(None, &odd, &[], &[], &[]).unwrap();
         assert_eq!(parse(&text).unwrap().settings.clock_mhz, Some(25.175));
     }
 
@@ -436,7 +528,7 @@ mod tests {
         set.uart = None;
         set.tx = Some("3".into());
         set.rx = Some("4".into());
-        let text = update(Some(old), &set, &[], &[]).unwrap();
+        let text = update(Some(old), &set, &[], &[], &[]).unwrap();
         assert!(
             text.contains(
                 "[uplink]\n# the adapter\nkind = \"uart\"\ntx = \"3\"\nrx = \"4\"\nbaud = 115200\n"
@@ -445,10 +537,86 @@ mod tests {
         );
     }
 
+    fn tp(net: &str, pins: &[&str]) -> TestPoint {
+        TestPoint {
+            net: net.into(),
+            pins: s(pins),
+        }
+    }
+
+    #[test]
+    fn test_points_round_trip() {
+        let text = update(
+            None,
+            &clk("clk"),
+            &[],
+            &[],
+            &[tp("main.done", &["2"]), tp("main.state", &["44", "45"])],
+        )
+        .unwrap();
+        assert!(
+            text.contains("[[test_point]]\nnet = \"main.done\"\npin = \"2\"\n"),
+            "one pin is a string: {text}"
+        );
+        assert!(text.contains("pin = [\"44\", \"45\"]"), "{text}");
+        let c = parse(&text).unwrap();
+        assert_eq!(
+            c.test_points,
+            vec![tp("main.done", &["2"]), tp("main.state", &["44", "45"])]
+        );
+        assert!(c.has_nets, "test points alone make a debug build");
+    }
+
+    #[test]
+    fn test_points_keep_their_other_keys() {
+        let old = "clock = \"clk\"\n\n[[test_point]]\n# to the scope\nname = \"done\"\n\
+                   net = \"main.done\"\npin = \"2\"\nio_standard = \"LVCMOS33\"\n\n\
+                   [[test_point]]\nnet = \"main.old\"\npin = \"3\"\n\n\
+                   [[test_point]]\nname = \"pair\"\nnet = [\"main.a\", \"main.b\"]\npin = [\"5\", \"6\"]\n";
+        let text = update(Some(old), &clk("clk"), &[], &[], &[tp("main.done", &["7"])]).unwrap();
+        assert!(text.contains("# to the scope"), "{text}");
+        assert!(text.contains("name = \"done\""));
+        assert!(text.contains("io_standard = \"LVCMOS33\""));
+        assert!(text.contains("pin = \"7\""), "{text}");
+        assert!(!text.contains("main.old"));
+        assert!(
+            text.contains("[\"main.a\", \"main.b\"]"),
+            "a net list stays"
+        );
+        // Unchanged pins are no edit.
+        let same = update(
+            Some(old),
+            &clk("clk"),
+            &[],
+            &[],
+            &[tp("main.done", &["2"]), tp("main.old", &["3"])],
+        )
+        .unwrap();
+        assert_eq!(
+            same,
+            old.replacen(
+                "\n",
+                "\nuplink = { kind = \"uart\", resource = \"uart\", baud = 115200 }\n",
+                1
+            ),
+            "only the uplink is added"
+        );
+        // No test points: the key goes, the net list with it only if it's gone too.
+        let none = update(
+            Some("clock = \"clk\"\n\n[[test_point]]\nnet = \"main.x\"\npin = \"1\"\n"),
+            &clk("clk"),
+            &[],
+            &[],
+            &[],
+        )
+        .unwrap();
+        assert!(!none.contains("test_point"), "{none}");
+    }
+
     #[test]
     fn a_missing_file_is_empty() {
         assert_eq!(read(None).unwrap(), DebugConfig::default());
-        let text = update(None, &clk("clk"), &s(&["main.x"]), &[]).unwrap();
+        let text = update(None, &clk("clk"), &s(&["main.x"]), &[], &[]).unwrap();
         let c = read(Some(&text)).unwrap();
         assert!(c.exists && c.has_nets);
     }
