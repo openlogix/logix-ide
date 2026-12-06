@@ -250,8 +250,11 @@
     const ps = testPoints.get(n.path) ?? [];
     return !ps.some((p) => p) || ps.some((p) => p && (uplinkPins.has(p) || !!takenBy(p, n.path)));
   }
-  /** Closes the pins' popover on a click outside it and its button. */
-  function closePinsOutside(e: PointerEvent) {
+  /** Closes the pins' popover on a click outside it and its button. It
+   *  listens to mousedown as well as pointerdown: after a pin is chosen in
+   *  a select's native menu, macOS's web view sends the next click's
+   *  mousedown but not its pointerdown, which took a second click. */
+  function closePinsOutside(e: Event) {
     if (pinsOpen === null) return;
     const t = e.target as Element | null;
     if (!t?.closest(".tp-pop, .tp-button")) pinsOpen = null;
@@ -497,7 +500,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} onpointerdown={closePinsOutside} />
+<svelte:window onkeydown={onKey} onpointerdown={closePinsOutside} onmousedown={closePinsOutside} />
 
 <!-- A click outside the dialog does nothing: only Cancel, ✕ or Escape
      closes it, so a stray click doesn't lose the choice (the user's
