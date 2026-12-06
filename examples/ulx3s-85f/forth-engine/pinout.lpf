@@ -1,0 +1,43 @@
+# Pins of ULX3S 85K used by main.v.
+
+# sys_clk: 25 MHz clock.
+LOCATE COMP "sys_clk" SITE "G2";
+IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "sys_clk" 25 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "L4";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;
+LOCATE COMP "uart_rx" SITE "M1";
+IOBUF PORT "uart_rx" IO_TYPE=LVCMOS33;
+
+# leds: 8 LEDs (active high).
+LOCATE COMP "leds[0]" SITE "B2";
+IOBUF PORT "leds[0]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[1]" SITE "C2";
+IOBUF PORT "leds[1]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[2]" SITE "C1";
+IOBUF PORT "leds[2]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[3]" SITE "D2";
+IOBUF PORT "leds[3]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[4]" SITE "D1";
+IOBUF PORT "leds[4]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[5]" SITE "E2";
+IOBUF PORT "leds[5]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[6]" SITE "E1";
+IOBUF PORT "leds[6]" IO_TYPE=LVCMOS33;
+LOCATE COMP "leds[7]" SITE "H3";
+IOBUF PORT "leds[7]" IO_TYPE=LVCMOS33;
+
+# flash: the SPI flash memory (it also holds the FPGA's design).
+# Its clock has no pin here: main.v drives it through USRMCLK.
+LOCATE COMP "flash_cs_n" SITE "R2";
+IOBUF PORT "flash_cs_n" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_mosi" SITE "W2";
+IOBUF PORT "flash_mosi" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_miso" SITE "V2";
+IOBUF PORT "flash_miso" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_wp_n" SITE "Y2";
+IOBUF PORT "flash_wp_n" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_hold_n" SITE "W1";
+IOBUF PORT "flash_hold_n" IO_TYPE=LVCMOS33;

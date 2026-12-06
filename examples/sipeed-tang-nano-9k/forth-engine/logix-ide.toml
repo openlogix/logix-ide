@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "sipeed-tang-nano-9k"
+summary = "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LED."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[serial]
+baud = 9600

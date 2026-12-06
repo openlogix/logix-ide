@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "ulx3s-85f"
+summary = "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and SAVE them in the board's flash."
+notes = [
+  "Not yet tried on the board.",
+]

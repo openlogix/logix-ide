@@ -1612,7 +1612,27 @@ mod tests {
     /// no change to the example avoids it without changing what it does:
     /// avoidable warnings are fixed in the example, and Logix Engine never
     /// hides one (the user's rule, 2026-11-11).
-    const EXPECTED_WARNINGS: &[(&str, &str, &str)] = &[];
+    const EXPECTED_WARNINGS: &[(&str, &str, &str)] = &[
+        (
+            "sipeed-tang-nano-9k/forth-engine",
+            "brams_map.v:114:",
+            WHY_GOWIN_BRAMS,
+        ),
+        (
+            "sipeed-tang-nano-20k/forth-engine",
+            "brams_map.v:114:",
+            WHY_GOWIN_BRAMS,
+        ),
+        (
+            "sipeed-tang-primer-20k-dock/forth-engine",
+            "brams_map.v:114:",
+            WHY_GOWIN_BRAMS,
+        ),
+    ];
+
+    const WHY_GOWIN_BRAMS: &str = "yosys's Gowin block RAM map (brams_map.v) selects \
+        data bits past the end of a RAM port 8 bits wide or less, as Forth's 4096-cell \
+        RAM gets; the bits it sets to undef are unused";
 
     /// Every example verifies (lint, then build) with no warnings and passes
     /// its tests on a real engine, and so does every board's Bare Minimum

@@ -1,0 +1,25 @@
+# Pins of Icesugar Pro used by main.v.
+
+# sys_clk: 25 MHz clock.
+LOCATE COMP "sys_clk" SITE "P6";
+IOBUF PORT "sys_clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "sys_clk" 25 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "B9";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;
+LOCATE COMP "uart_rx" SITE "A9";
+IOBUF PORT "uart_rx" IO_TYPE=LVCMOS33;
+
+# led: LED (active low).
+LOCATE COMP "led" SITE "A11";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;
+
+# flash: the SPI flash memory (it also holds the FPGA's design).
+# Its clock has no pin here: main.v drives it through USRMCLK.
+LOCATE COMP "flash_cs_n" SITE "N8";
+IOBUF PORT "flash_cs_n" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_mosi" SITE "T8";
+IOBUF PORT "flash_mosi" IO_TYPE=LVCMOS33;
+LOCATE COMP "flash_miso" SITE "T7";
+IOBUF PORT "flash_miso" IO_TYPE=LVCMOS33;
