@@ -38,6 +38,7 @@
     type FpgaPin,
     type DebugNet,
     type BoardPin,
+    type NetList,
     type TestPoint,
     type UartPort,
   } from "./lib/backend";
@@ -1530,6 +1531,7 @@
     watch: string[],
     drive: string[],
     testPoints: TestPoint[],
+    dropLists: NetList[],
   ) {
     netPicker = null;
     const p = project;
@@ -1538,7 +1540,14 @@
     if (project !== p) return;
     try {
       const old = findFile(p, DEBUG_FILE);
-      const text = await backend.updateDebugConfig(old?.text ?? null, settings, watch, drive, testPoints);
+      const text = await backend.updateDebugConfig(
+        old?.text ?? null,
+        settings,
+        watch,
+        drive,
+        testPoints,
+        dropLists,
+      );
       if (project !== p) return;
       // An edit like any other, saved with the project (auto save, or Save Project).
       if (old) old.text = text;

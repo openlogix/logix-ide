@@ -1445,15 +1445,17 @@ fn project_name(project_dir: Option<&str>) -> String {
 // ---------------------------------------------------------------------------
 
 /// The project's debug file (`debug.toml`, its text in memory, or none),
-/// as far as the net picker needs it.
+/// as far as the net picker needs it, with what's wrong in it (not valid
+/// TOML, entries Logix Engine would refuse) for the picker to show.
 #[tauri::command]
 pub fn debug_config(text: Option<String>) -> Result<debug_file::DebugConfig, UserError> {
     Ok(debug_file::read(text.as_deref()).map_err(|e| anyhow!(e))?)
 }
 
 /// The project's `debug.toml` with the net picker's choice (its Debugger
-/// settings and nets) written in,
-/// keeping the rest of the file (a new file from none). The UI takes it in
+/// settings and nets) written in, keeping the rest of the file but what
+/// Logix Engine would refuse and the net lists the user dropped (a new
+/// file from none, or from one that isn't valid TOML). The UI takes it in
 /// as an edit, saved with the project.
 #[tauri::command]
 pub fn update_debug_config(
@@ -1462,11 +1464,17 @@ pub fn update_debug_config(
     watch: Vec<String>,
     drive: Vec<String>,
     test_points: Vec<debug_file::TestPoint>,
+    drop_lists: Vec<debug_file::NetList>,
 ) -> Result<String, UserError> {
-    Ok(
-        debug_file::update(text.as_deref(), &settings, &watch, &drive, &test_points)
-            .map_err(|e| anyhow!(e))?,
+    Ok(debug_file::update(
+        text.as_deref(),
+        &settings,
+        &watch,
+        &drive,
+        &test_points,
+        &drop_lists,
     )
+    .map_err(|e| anyhow!(e))?)
 }
 
 /// The project's `debug.toml` with the Debugger window's layout written in

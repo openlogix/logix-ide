@@ -352,6 +352,19 @@ export interface DebugConfig extends DebugSettings {
   testPoints: TestPoint[];
   /** Whether any net is chosen at all (a net list included). */
   hasNets: boolean;
+  /** Why the file isn't valid TOML, or null: then nothing else of it is read, and Debug writes a new one. */
+  error: string | null;
+  /** The entries with a list of nets (a bus), which the net picker shows only when one of their nets is gone. */
+  netLists: NetList[];
+  /** What the file has that Logix Engine would refuse, each said for people: Debug leaves it out when it writes the file. */
+  unusable: string[];
+}
+
+/** A debug.toml entry with a list of nets, in its section. */
+export interface NetList {
+  /** `watch`, `drive` or `test_point`. */
+  section: string;
+  nets: string[];
 }
 
 /** A debug.toml test point: a net wired to board pins in a debug build, for an oscilloscope or a logic analyzer. */
@@ -1275,14 +1288,16 @@ export const backend = {
   /** The project's debug.toml (its text in memory, or null for none), as far as the net picker needs it. */
   debugConfig: (text: string | null): Promise<DebugConfig> => invoke<DebugConfig>("debug_config", { text }),
 
-  /** The project's debug.toml with the net picker's choice written in, keeping the rest of it (a new file from null). */
+  /** The project's debug.toml with the net picker's choice written in, keeping the rest of it, minus what Logix Engine would refuse and the net lists in `dropLists` (a new file from null or from text that isn't valid TOML). */
   updateDebugConfig: (
     text: string | null,
     settings: DebugSettings,
     watch: string[],
     drive: string[],
     testPoints: TestPoint[],
-  ): Promise<string> => invoke<string>("update_debug_config", { text, settings, watch, drive, testPoints }),
+    dropLists: NetList[] = [],
+  ): Promise<string> =>
+    invoke<string>("update_debug_config", { text, settings, watch, drive, testPoints, dropLists }),
 
   /** The project's debug.toml with the Debugger window's layout written in (row order, read rate, chart span), or null when nothing changes. */
   updateDebugLayout: (text: string, layout: DebugLayout): Promise<string | null> =>

@@ -1327,8 +1327,11 @@ export const backend: typeof Real.backend = {
   // debug.toml's text, in memory like the other project files: the fake
   // writes and reads only its settings and single-net entries.
   debugConfig: async (text) => {
-    const none = { clockMhz: null, uart: null, tx: null, rx: null, baud: null };
-    if (text == null) return { exists: false, clock: "", ...none, watch: [], drive: [], testPoints: [], hasNets: false };
+    const none = { clockMhz: null, uart: null, tx: null, rx: null, baud: null, error: null, netLists: [], unusable: [] };
+    const empty = { clock: "", ...none, watch: [], drive: [], testPoints: [], hasNets: false };
+    if (text == null) return { exists: false, ...empty };
+    // Text that isn't valid TOML: the fake knows only "= =".
+    if (text.includes("= =")) return { exists: true, ...empty, error: "debug.toml isn't valid TOML: expected a value" };
     const str = (key: string) => new RegExp(`\\b${key} = "([^"]*)"`).exec(text)?.[1] ?? null;
     const num = (key: string) => {
       const m = new RegExp(`\\b${key} = ([0-9.]+)`).exec(text);
@@ -1353,6 +1356,10 @@ export const backend: typeof Real.backend = {
       drive,
       testPoints,
       hasNets: watch.length + drive.length + testPoints.length > 0,
+      error: null,
+      netLists: [],
+      // An unknown setting, which the real one reports among others.
+      unusable: /^speed = /m.test(text) ? ["the unknown setting `speed`"] : [],
     };
   },
   updateDebugConfig: async (_text, settings, watch, drive, testPoints) => {

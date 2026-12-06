@@ -16,11 +16,16 @@
      net to free FPGA pins in the debug build, for an
      oscilloscope or a logic analyzer: ticking it takes the first free pins,
      and the net's row in Chosen Nets has a menu per bit to change them
-     (Logix Engine's list_nets `board_pins`). -->
+     (Logix Engine's list_nets `board_pins`). A debug.toml that's broken
+     (the user's request, 2026-12-05: recovered here, never handed to Logix
+     Engine) shows on top: text that isn't valid TOML, with Start over (or
+     Cancel, to fix it in another editor), and a Problems list of what the engine would refuse
+     (nets the design no longer has, unknown settings), each with Drop;
+     Debug waits until they're dealt with, then writes a clean file. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
   import ComboField, { type Choice } from "./ComboField.svelte";
-  import type { BoardPin, BoardUart, DebugConfig, DebugNet, DebugSettings, TestPoint } from "./backend";
+  import type { BoardPin, BoardUart, DebugConfig, DebugNet, DebugSettings, NetList, TestPoint } from "./backend";
 
   let {
     nets,
@@ -48,8 +53,15 @@
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
-    /** The choice: the settings and nets for debug.toml. */
-    onChoose: (settings: DebugSettings, watch: string[], drive: string[], testPoints: TestPoint[]) => void;
+    /** The choice: the settings and nets for debug.toml, and the file's net
+     *  lists to leave out (dropped in Problems). */
+    onChoose: (
+      settings: DebugSettings,
+      watch: string[],
+      drive: string[],
+      testPoints: TestPoint[],
+      dropLists: NetList[],
+    ) => void;
     onClose: () => void;
   } = $props();
 
@@ -137,14 +149,14 @@
       return bad ? `${bad} isn't one of the FPGA's pins.` : "";
     };
     return {
-      clock: clock ? "" : "Choose a clock.",
+      clock: !clock ? "Choose a clock." : clockNet ? "" : "Not in the design: choose another clock.",
       mhz:
         mhzValue !== null && !(mhzValue > 0)
           ? "Must be a number above 0."
           : boardMhz === null && mhzValue === null
             ? "Required"
             : "",
-      uart: pinProblem(),
+      uart: uart !== PINS && !uartNames.includes(uart) ? "Not on this board: choose another UART." : pinProblem(),
       baud: baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0) ? "Must be a whole number above 0." : "",
     };
   });
@@ -168,7 +180,15 @@
   /** The test points: each net's pins, most significant bit first ("" for
    *  a bit without one yet). */
   // svelte-ignore state_referenced_locally
-  let testPoints = $state(new Map(config.testPoints.map((t) => [t.net, t.pins])));
+  let testPoints = $state(new Map(config.testPoints.map((t) => [t.net, fitPins(t)])));
+  /** The test points whose net's width changed since debug.toml was
+   *  written: their pins no longer fit, so they start over, empty. */
+  // svelte-ignore state_referenced_locally
+  const widthChanged = new Set(config.testPoints.filter((t) => fitPins(t) !== t.pins).map((t) => t.net));
+  function fitPins(t: TestPoint): string[] {
+    const n = nets.find((x) => x.path === t.net);
+    return n && t.pins.length !== n.width ? Array(n.width).fill("") : t.pins;
+  }
 
   /** The debugger's own TX and RX pins: a test point can't take them. */
   const uplinkPins = $derived(
@@ -255,7 +275,13 @@
   /** Whether a test point has a pin problem, to mark its button. */
   function pinsBad(n: DebugNet): boolean {
     const ps = testPoints.get(n.path) ?? [];
-    return !ps.some((p) => p) || ps.some((p) => p && (uplinkPins.has(p) || !!takenBy(p, n.path)));
+    return !ps.some((p) => p) || ps.some((p) => p && pinProblem(p, n.path));
+  }
+  /** Whether a test point's pin can't be used: the debugger's, another
+   *  test point's, or not a free pin (a port of the design now, or not on
+   *  the board). */
+  function pinProblem(p: string, net: string): boolean {
+    return uplinkPins.has(p) || !!takenBy(p, net) || (boardPins.length > 0 && !freePins.some((b) => b.pin === p));
   }
   /** Closes the pins' popover on a click outside it and its button. It
    *  listens to mousedown as well as pointerdown: after a pin is chosen in
@@ -318,12 +344,16 @@
       const ps = testPoints.get(n.path) ?? [];
       // A bit may stay off the pins (an empty menu), but not every bit.
       if (!ps.some((p) => p))
-        return n.width > 1
+        return widthChanged.has(n.path)
+          ? `${n.path} has another width now: choose its test point's pins again.`
+          : n.width > 1
           ? `Choose a pin for at least one bit of ${n.path}'s test point.`
           : `Choose a pin for ${n.path}'s test point.`;
       for (const p of ps) {
         if (!p) continue;
         if (uplinkPins.has(p)) return `Pin ${p} is the debugger's: choose another for ${n.path}.`;
+        if (boardPins.length > 0 && !freePins.some((b) => b.pin === p))
+          return `Pin ${p} isn't a free pin: choose another for ${n.path}.`;
         if (seen.has(p)) return `Pin ${p} is in two test points: ${seen.get(p)} and ${n.path}.`;
         seen.set(p, n.path);
       }
@@ -466,6 +496,75 @@
     return path.split(".").pop() ?? path;
   }
 
+  /** debug.toml's error when it isn't valid TOML, until Start over (or
+   *  Cancel, to fix it in another editor). */
+  // svelte-ignore state_referenced_locally
+  let brokenToml = $state(config.error);
+
+  /** What in debug.toml Logix Engine would refuse, each with how to drop
+   *  it. Listed from the file as it was when the picker opened. */
+  type Issue = { key: string; text: string; drop: () => void };
+  /** The net lists dropped in Problems, which Debug leaves out. */
+  let dropLists = $state<NetList[]>([]);
+  /** The problems dropped so far, by key. */
+  let dropped = $state(new Set<string>());
+  const SECTION: Record<string, string> = { watch: "[[watch]]", drive: "[[drive]]", test_point: "[[test_point]]" };
+  // svelte-ignore state_referenced_locally
+  const allIssues: Issue[] = (() => {
+    const out: Issue[] = [];
+    const byPath = new Map(nets.map((n) => [n.path, n]));
+    /** Why a net can't be in a section, or "" when it can. */
+    const why = (section: string, path: string): string => {
+      const n = byPath.get(path);
+      if (!n) return "isn't in the design: deleted or renamed?";
+      const can = section === "drive" ? n.can_drive : n.can_watch;
+      if (!can) return `can't be ${section === "drive" ? "driven" : section === "watch" ? "watched" : "a test point"}${n.why_not ? `: ${n.why_not}` : "."}`;
+      return "";
+    };
+    const single = (section: string, paths: string[], remove: (path: string) => void) => {
+      for (const path of paths) {
+        const w = why(section, path);
+        if (w) out.push({ key: `${section}:${path}`, text: `${SECTION[section]} ${path} ${w}`, drop: () => remove(path) });
+      }
+    };
+    single("watch", config.watch, (path) => (watch = without(watch, path)));
+    single("drive", config.drive, (path) => (drive = without(drive, path)));
+    single(
+      "test_point",
+      config.testPoints.map((t) => t.net),
+      (path) => {
+        const next = new Map(testPoints);
+        next.delete(path);
+        testPoints = next;
+      },
+    );
+    for (const list of config.netLists) {
+      const bad = list.nets.map((path) => [path, why(list.section, path)]).find(([, w]) => w);
+      if (bad)
+        out.push({
+          key: `${list.section}:${list.nets.join(",")}`,
+          text: `${SECTION[list.section] ?? list.section} ${list.nets.join(", ")}: ${bad[0]} ${bad[1]}`,
+          drop: () => (dropLists = [...dropLists, list]),
+        });
+    }
+    for (const u of config.unusable)
+      out.push({ key: `unusable:${u}`, text: `debug.toml has ${u}: Logix Engine refuses it.`, drop: () => {} });
+    return out;
+  })();
+  const issues = $derived(allIssues.filter((i) => !dropped.has(i.key)));
+  function dropIssue(i: Issue) {
+    i.drop();
+    dropped = new Set([...dropped, i.key]);
+  }
+  function dropAll() {
+    for (const i of issues) dropIssue(i);
+  }
+  function without(set: Set<string>, path: string): Set<string> {
+    const next = new Set(set);
+    next.delete(path);
+    return next;
+  }
+
   function choose() {
     const keep = (s: Set<string>, can: (n: DebugNet) => boolean) =>
       nets.filter((n) => s.has(n.path) && can(n)).map((n) => n.path);
@@ -482,10 +581,13 @@
       keep(watch, (n) => n.can_watch),
       keep(drive, (n) => n.can_drive),
       tested.map((n) => ({ net: n.path, pins: testPoints.get(n.path) ?? [] })),
+      dropLists,
     );
   }
 
-  const ready = $derived(chosen && !settingsProblem && !testPointProblem);
+  const ready = $derived(
+    chosen && !settingsProblem && !testPointProblem && !brokenToml && issues.length === 0,
+  );
 
   function onKey(e: KeyboardEvent) {
     // Enter in the filter box debugs with the choice as it is, so a repeat
@@ -546,6 +648,36 @@
             {#if note}<span class="count-n" class:problem={bad}>{note}</span>{/if}
           </h3>
         {/snippet}
+        {#if brokenToml}
+          <div class="notice broken" role="alert">
+            <p>{brokenToml}</p>
+            <p>
+              Start over: Debug then writes a new debug.toml from the choice below. Or Cancel,
+              and fix it in another editor.
+            </p>
+            <div class="actions">
+              <button onclick={() => (brokenToml = null)}>Start over</button>
+            </div>
+          </div>
+        {/if}
+        {#if issues.length}
+          <section class="issues" aria-label="Problems in debug.toml">
+            <h3>
+              <span class="problem">Problems in debug.toml</span>
+              <span class="spacer"></span>
+              {#if issues.length > 1}<button onclick={dropAll}>Drop all</button>{/if}
+            </h3>
+            <p class="muted">Logix Engine would refuse these. Drop them, then Debug writes debug.toml without them.</p>
+            <ul>
+              {#each issues as i (i.key)}
+                <li>
+                  <span class="problem">{i.text}</span>
+                  <button aria-label={`Drop ${i.text}`} onclick={() => dropIssue(i)}>Drop</button>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
         <section class="settings-section" aria-label="Debugger settings">
           {@render fold(
             "settings",
@@ -595,7 +727,13 @@
               </div>
               <label for="dbg-uart">UART pins</label>
               <div class="field">
-                <select id="dbg-uart" bind:value={uart}>
+                <select
+                  id="dbg-uart"
+                  class:invalid={uart !== PINS && !!problems.uart}
+                  aria-invalid={uart !== PINS && !!problems.uart}
+                  aria-describedby="dbg-uart-err"
+                  bind:value={uart}
+                >
                   {#each uartChoices as u (u)}
                     <option value={u}>Resource: {u}{uartNames.includes(u) ? "" : " (not on this board)"}</option>
                   {/each}
@@ -604,7 +742,9 @@
                 {#if boardUart}
                   TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
                   RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
-                {:else if uart === PINS}
+                {:else if uart !== PINS}
+                  {@render err("dbg-uart-err", problems.uart)}
+                {:else}
                   {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())))}
                   {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())))}
                   TX <ComboField
@@ -713,7 +853,7 @@
           <div class="tp-pop" role="group" aria-label={`Test point ${n.path} pin choice`}>
             {#each ps as p, bit (bit)}
               {@const b = n.width - 1 - bit}
-              {@const bad = (p ? uplinkPins.has(p) || !!takenBy(p, n.path) : none)}
+              {@const bad = p ? pinProblem(p, n.path) : none}
               <label class="tp-pin">
                 <span class="tp-label">{n.width > 1 ? `[${b}]` : "Pin"}</span>
                 <select
@@ -979,6 +1119,38 @@
     padding: 6px 10px;
     border-left: 3px solid var(--error, #c0392b);
     color: var(--error, #c0392b);
+  }
+  .notice.broken p {
+    margin: 0 0 6px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .issues {
+    margin: 6px 0 10px;
+    padding: 6px 10px;
+    border-left: 3px solid var(--error, #c0392b);
+  }
+  .issues h3 {
+    display: flex;
+    align-items: center;
+    margin: 0;
+  }
+  .issues p {
+    margin: 4px 0;
+  }
+  .issues ul {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .issues li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 2px 0;
   }
   .fold {
     font-size: 15px;

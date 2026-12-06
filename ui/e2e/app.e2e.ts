@@ -2368,6 +2368,47 @@ test("changes other programs make in the project folder show up, without asking"
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
+test("a broken debug.toml doesn't block Debug: the net picker offers to fix it or start over", async ({ page }) => {
+  type Change = { name: string; text: string | null };
+  type Fake = { diskChange: (files: Change[], settings?: unknown) => void; debugUpdates: { watch: string[] }[] };
+  const disk = (text: string) =>
+    page.evaluate((t) => (window as unknown as { __fake: Fake }).__fake.diskChange([{ name: "debug.toml", text: t }]), text);
+  await start(page);
+  await menu(page, "save-as");
+  await expect(status(page)).toContainText("Saved");
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  const all = picker.getByRole("region", { name: "All nets" });
+  const go = picker.getByRole("button", { name: "Debug", exact: true });
+  // Not valid TOML: the picker says so, and Debug waits for a choice.
+  await disk('clock = "clk"\nspeed = =\n');
+  await menu(page, "debug");
+  await expect(picker.getByRole("alert")).toContainText("debug.toml isn't valid TOML");
+  await all.getByLabel("Watch main.led").check();
+  await expect(go).toBeDisabled();
+  // Starting over: Debug writes a new debug.toml from the choice.
+  await picker.getByRole("button", { name: "Start over" }).click();
+  await expect(picker.getByRole("alert")).toHaveCount(0);
+  await go.click();
+  await expect(status(page)).toContainText("Debugger ready");
+  await page.getByTitle("Stop: stop debugging").click();
+  // Valid TOML that Logix Engine would refuse: a deleted net and an unknown
+  // setting. Each is listed with a Drop button; Debug waits until they're gone.
+  await disk('clock = "clk"\nspeed = 3\n\n[[watch]]\nnet = "main.led"\n\n[[watch]]\nnet = "main.gone"\n');
+  await menu(page, "debug");
+  const issues = picker.getByRole("region", { name: "Problems in debug.toml" });
+  await expect(issues).toContainText("main.gone isn't in the design");
+  await expect(issues).toContainText("the unknown setting `speed`");
+  await expect(go).toBeDisabled();
+  await issues.getByRole("button", { name: /^Drop \[\[watch\]\] main\.gone/ }).click();
+  await expect(issues).not.toContainText("main.gone");
+  await expect(go).toBeDisabled();
+  await issues.getByRole("button", { name: /^Drop debug\.toml has/ }).click();
+  await expect(issues).toHaveCount(0);
+  await go.click();
+  await expect(status(page)).toContainText("Debugger ready");
+  expect((await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.debugUpdates)).at(-1)?.watch).toEqual(["main.led"]);
+});
+
 test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload or closing its window end it", async ({ page }) => {
   type Fake = {
     debugUpdates: { clock: string; watch: string[]; drive: string[]; testPoints: { net: string; pins: string[] }[] }[];
