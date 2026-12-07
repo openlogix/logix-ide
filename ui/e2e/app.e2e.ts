@@ -98,7 +98,7 @@ test("starts with the start screen, and New / Close Project", async ({ page }) =
   await start.getByRole("button", { name: "New Project" }).click();
   await expect(tab(page, "pinout.pcf")).toBeVisible();
   await expect(tab(page, "main_tb.v")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("input [3:0] switches");
+  await expect(page.locator(".cm-content")).toContainText("input [3:0] sw ");
   await expect(output(page)).toContainText(/New project\.\s*Ready\./);
   // Close Project: back to the start screen, with the recent projects.
   await page.evaluate(() => {
@@ -796,7 +796,7 @@ test("opens a board's bare-minimum from the examples", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(tab(page, "pinout.pcf")).toBeVisible();
   await expect(tab(page, "main_tb.v")).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("input [3:0] switches");
+  await expect(page.locator(".cm-content")).toContainText("input [3:0] sw ");
   await expect(status(page)).toHaveText("Opened bare-minimum for iCESugar v1.5.");
   // Like every command, its output ends with the result, then "Ready.".
   await expect(output(page)).toContainText(
@@ -893,7 +893,7 @@ test("file commands are enabled only where they work", async ({ page }) => {
     testbenchOpen: false,
     moduleOpen: false,
   });
-  const first = page.locator(".cm-line", { hasText: "set_io sys_clk" });
+  const first = page.locator(".cm-line", { hasText: "set_io clk " });
   const before = (await first.textContent()) ?? "";
   await first.click();
   await menu(page, "toggle-comment");
