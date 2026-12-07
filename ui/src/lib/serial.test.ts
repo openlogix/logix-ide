@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { MAX_LINES, serialLines, type SerialLine } from "./serial";
+import {
+  MAX_LINES,
+  sendPaced,
+  serialLines,
+  splitPaste,
+  type PacedIo,
+  type SerialLine,
+} from "./serial";
 
 const texts = (lines: SerialLine[]) => lines.map((l) => `${l.kind}:${l.text}`);
 
@@ -41,7 +48,11 @@ describe("serial lines", () => {
   });
 
   it("updates a value in place, line after line ending in a carriage return", () => {
-    let l = serialLines([], "count:0x0001\r", new Date(2026, 10, 20, 9, 0, 0, 0));
+    let l = serialLines(
+      [],
+      "count:0x0001\r",
+      new Date(2026, 10, 20, 9, 0, 0, 0),
+    );
     l = serialLines(l, "count:0x0002\r", new Date(2026, 10, 20, 9, 0, 1, 0));
     expect(texts(l)).toEqual(["rx:count:0x0002"]);
     // The time is the latest write's.
@@ -73,7 +84,12 @@ describe("serial lines", () => {
     m = serialLines(m, null, null, "Paused.");
     expect(texts(m)).toEqual(["rx:x", "note:Paused.", "rx:"]);
     // A note gets its time too, to line up with the board's lines.
-    const n = serialLines([], null, new Date(2026, 10, 20, 9, 5, 7, 42), "Opened COM5.");
+    const n = serialLines(
+      [],
+      null,
+      new Date(2026, 10, 20, 9, 5, 7, 42),
+      "Opened COM5.",
+    );
     expect(n[0].time).toBe("09:05:07.042");
   });
 
@@ -90,5 +106,75 @@ describe("serial lines", () => {
   it("keeps the newest lines", () => {
     const l = serialLines([], "x\n".repeat(MAX_LINES + 10), null);
     expect(l.length).toBe(MAX_LINES);
+  });
+});
+
+describe("splitPaste", () => {
+  it("splits on any line break and keeps the text after the last", () => {
+    expect(splitPaste("a\r\nb\rc\nd")).toEqual({
+      lines: ["a", "b", "c"],
+      rest: "d",
+    });
+    expect(splitPaste("a\n")).toEqual({ lines: ["a"], rest: "" });
+    expect(splitPaste("abc")).toEqual({ lines: [], rest: "abc" });
+  });
+});
+
+describe("sendPaced", () => {
+  /** A fake clock and board: `reply` says, for a line sent, after how many
+   * ms the board answers and for how long, or null for no answer. */
+  function fake(
+    reply: (line: string) => { after: number; lasts: number } | null,
+  ) {
+    let t = 0;
+    let rx = -1;
+    const answers: { from: number; to: number }[] = [];
+    const log: string[] = [];
+    let stop = false;
+    const io: PacedIo = {
+      write: async (text) => {
+        log.push(`${t} ${text}`);
+        const r = reply(text);
+        if (r) answers.push({ from: t + r.after, to: t + r.after + r.lasts });
+      },
+      lastRx: () => rx,
+      now: () => t,
+      sleep: async (ms) => {
+        t += ms;
+        for (const a of answers)
+          if (t >= a.from) rx = Math.max(rx, Math.min(t, a.to));
+      },
+      stopped: () => stop,
+      progress: () => {},
+    };
+    /** Stop is pressed during the wait after line n. */
+    const stopAfter = (n: number) => {
+      const sleep = io.sleep;
+      io.sleep = async (ms) => {
+        await sleep(ms);
+        if (log.length >= n) stop = true;
+      };
+    };
+    return { io, log, stopAfter };
+  }
+
+  it("waits for each reply to end before the next line", async () => {
+    const f = fake(() => ({ after: 20, lasts: 30 }));
+    expect(await sendPaced(["a", "b", "c"], "\n", f.io)).toBe(true);
+    // Reply from 20 to 50, then 50 ms quiet: the next line at 100.
+    expect(f.log).toEqual(["0 a\n", "100 b\n", "200 c\n"]);
+  });
+
+  it("goes on after a while when the board doesn't answer", async () => {
+    const f = fake(() => null);
+    await sendPaced(["a", "b"], "\r", f.io);
+    expect(f.log).toEqual(["0 a\r", "200 b\r"]);
+  });
+
+  it("stops when asked", async () => {
+    const f = fake(() => null);
+    f.stopAfter(1);
+    expect(await sendPaced(["a", "b", "c"], "\n", f.io)).toBe(false);
+    expect(f.log).toEqual(["0 a\n"]);
   });
 });

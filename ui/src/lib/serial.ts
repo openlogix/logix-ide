@@ -58,10 +58,18 @@ export function serialLines(
   const out = lines.slice();
   if (note !== undefined) {
     // A note gets its time too, so it lines up with the text around it.
-    const entry: SerialLine = { kind: "note", text: note, time: now ? clock(now) : null, done: true, column: 0, written: false };
+    const entry: SerialLine = {
+      kind: "note",
+      text: note,
+      time: now ? clock(now) : null,
+      done: true,
+      column: 0,
+      written: false,
+    };
     // Before the empty line a line feed started, which stays last.
     const last = out[out.length - 1];
-    if (last && last.kind === "rx" && !last.done && last.text === "") out.splice(out.length - 1, 0, entry);
+    if (last && last.kind === "rx" && !last.done && last.text === "")
+      out.splice(out.length - 1, 0, entry);
     else out.push(entry);
   } else if (text) {
     // The open line: the last one, if it's text from the board still open.
@@ -79,14 +87,43 @@ export function serialLines(
     };
     for (const c of text) {
       if (c === "\n") {
-        if (!line) out.push((line = { kind: "rx", text: "", time: null, done: false, column: 0, written: false }));
+        if (!line)
+          out.push(
+            (line = {
+              kind: "rx",
+              text: "",
+              time: null,
+              done: false,
+              column: 0,
+              written: false,
+            }),
+          );
         trim(line);
         line.done = true;
         close();
-        out.push((line = { kind: "rx", text: "", time: null, done: false, column: 0, written: false }));
+        out.push(
+          (line = {
+            kind: "rx",
+            text: "",
+            time: null,
+            done: false,
+            column: 0,
+            written: false,
+          }),
+        );
         continue;
       }
-      if (!line) out.push((line = { kind: "rx", text: "", time: null, done: false, column: 0, written: false }));
+      if (!line)
+        out.push(
+          (line = {
+            kind: "rx",
+            text: "",
+            time: null,
+            done: false,
+            column: 0,
+            written: false,
+          }),
+        );
       if (c === "\r") {
         trim(line);
         line.column = 0;
@@ -107,4 +144,77 @@ export function serialLines(
     close();
   }
   return out.length > MAX_LINES ? out.slice(out.length - MAX_LINES) : out;
+}
+
+// Pasted text, a line at a time (the user's decision, 2026-12-07). A board
+// reads what arrives at its own pace, and a paste comes at the port's full
+// speed: a design that echoes each character and answers each line (the
+// Forth example does both) falls behind, and once its input queue is full
+// characters are lost. So a paste with line breaks goes a line at a time,
+// each after the board has answered the one before, as SwapForth's shell
+// does; it waits for no prompt of its own, so it fits any design.
+
+/** A paste split at its line breaks: the complete lines (without their
+ * breaks), and what follows the last break (empty when it ends with one). */
+export function splitPaste(text: string): { lines: string[]; rest: string } {
+  const parts = text.split(/\r\n|\r|\n/);
+  const rest = parts.pop() ?? "";
+  return { lines: parts, rest };
+}
+
+/** How long to wait after a line. */
+export const PACE = {
+  /** No answer by then: the design doesn't echo, so the next line goes. */
+  firstReplyMs: 200,
+  /** The answer has paused this long: done. Longer than USB serial
+   * adapters' latency (FTDI's timer is 16 ms), which delivers in bursts. */
+  quietMs: 50,
+  /** How often to look. */
+  pollMs: 10,
+};
+
+/** What `sendPaced` needs from the Serial Monitor. */
+export interface PacedIo {
+  /** Sends one line, ending included. */
+  write: (text: string) => Promise<void>;
+  /** When something last arrived from the board, in `now`'s clock. */
+  lastRx: () => number;
+  now: () => number;
+  sleep: (ms: number) => Promise<void>;
+  /** Whether to stop: Stop, Disconnect or the port closing. */
+  stopped: () => boolean;
+  /** Line `n` of `count` (from 1) is being sent. */
+  progress: (n: number, count: number) => void;
+}
+
+/**
+ * Sends `lines`, each followed by `ending`, one at a time: after each, it
+ * waits until the board has answered and its answer has paused for
+ * `quietMs`, or, with no answer within `firstReplyMs`, goes on. Returns
+ * whether every line was sent (false: stopped).
+ */
+export async function sendPaced(
+  lines: string[],
+  ending: string,
+  io: PacedIo,
+  pace = PACE,
+): Promise<boolean> {
+  for (let i = 0; i < lines.length; i++) {
+    if (io.stopped()) return false;
+    io.progress(i + 1, lines.length);
+    const sent = io.now();
+    await io.write(lines[i] + ending);
+    if (i === lines.length - 1) break;
+    for (;;) {
+      await io.sleep(pace.pollMs);
+      if (io.stopped()) return false;
+      const now = io.now();
+      const rx = io.lastRx();
+      if (
+        rx >= sent ? now - rx >= pace.quietMs : now - sent >= pace.firstReplyMs
+      )
+        break;
+    }
+  }
+  return true;
 }

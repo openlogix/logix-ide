@@ -2023,9 +2023,9 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(monitor.locator(".line").nth(-3)).toHaveText("CD");
   await expect(monitor.locator(".line").nth(-2)).toHaveText("CD");
   await page.getByRole("checkbox", { name: "Local echo" }).uncheck();
-  // Send each key: no message bar; typed in the output, each key goes
+  // Without Line buffer: no message bar; typed in the output, each key goes
   // out as it's pressed, with a cursor where the next character shows.
-  await page.getByRole("checkbox", { name: "Send each key" }).check();
+  await page.getByRole("checkbox", { name: "Line buffer" }).uncheck();
   await expect(input).toBeHidden();
   await monitor.click();
   await expect(monitor.locator(".caret")).toHaveCount(1);
@@ -2040,7 +2040,7 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await page.getByRole("tab", { name: "Serial Monitor" }).click();
   await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
   await expect(monitor.locator(".caret")).toHaveCount(1);
-  await page.getByRole("checkbox", { name: "Send each key" }).uncheck();
+  await page.getByRole("checkbox", { name: "Line buffer" }).check();
   await expect(input).toBeVisible();
   // The engine's notes, such as a pause for Upload, show in the output.
   await page.evaluate(() =>

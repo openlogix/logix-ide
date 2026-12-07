@@ -462,11 +462,16 @@ shows as it arrives.
 
 - **Type** a message and press ++enter++ to send it. **Enter sends** says
   what's added at the end (a newline by default).
-- **Send each key** works as a terminal: click the output and type, and
-  each key goes to the board as you press it. ++enter++ sends the
-  **Enter sends** ending, ++backspace++ sends a backspace (0x08), and
-  pasted text is sent too. You can still select text in the output to
-  copy it.
+- **Pasted lines** go one at a time: each waits until the board has
+  answered the one before (or for a moment, if it doesn't answer), so a
+  design with a small receive buffer, such as the Forth example, loses
+  nothing. Each ends as ++enter++ does; **Stop** drops the rest.
+- **Line buffer** (on by default): you type a line in the bar and send it
+  with ++enter++. Turn it off to work as in a terminal: click the output
+  and type, and each key goes to the board as you press it. ++enter++
+  sends the **Enter sends** ending, ++backspace++ sends a backspace
+  (0x08), and pasted text is sent too. You can still select text in the
+  output to copy it.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.

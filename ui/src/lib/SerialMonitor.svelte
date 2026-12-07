@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { serialLines, type SerialLine } from "./serial";
+  import { sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
 
   interface Props {
     /** The toolbar's board: its UART is the port opened by itself. */
@@ -75,7 +75,7 @@
   let outEl: HTMLDivElement | undefined = $state();
   /** The message bar's field. */
   let inputEl: HTMLInputElement | undefined = $state();
-  /** Send each key: a hidden text area takes the keys typed in the output
+  /** Without Line buffer: a hidden text area takes the keys typed in the output
    * (as terminals in a web page do), so pasting and accented letters work. */
   let keysEl: HTMLTextAreaElement | undefined = $state();
   /** Whether it has the focus: the output then shows a cursor. */
@@ -87,6 +87,13 @@
    * each, so a board whose port can't be chosen by itself isn't tried again
    * and again (only connecting or a choice tries again). */
   let triedFor: string | null = null;
+  /** When the board last sent something (performance.now()): pasted lines
+   * wait for its reply to each one to end (sendPaced). */
+  let lastRx = 0;
+  /** Pasted lines being sent: which one, of how many. */
+  let pacing = $state<{ n: number; count: number } | null>(null);
+  /** Stop, Disconnect: the pasted lines not sent yet are dropped. */
+  let stopPacing = false;
 
   /** Whether the output is scrolled to its end (within a few pixels): new
    * text then keeps it there; scrolled up to read, it stays put (the user's
@@ -183,6 +190,7 @@
   }
 
   async function disconnect() {
+    stopPacing = true;
     userClosed = true;
     open = false;
     try {
@@ -210,6 +218,52 @@
     input = "";
     send(text);
   }
+  /**
+   * Pasted lines, a line at a time (sendPaced): each waits for the board's
+   * reply to the one before, so a design with a small receive queue, such as
+   * the Forth example, loses nothing. Each line ends as Enter does
+   * (enterText), so they're never run together. False when stopped.
+   */
+  async function sendLines(list: string[]): Promise<boolean> {
+    if (!open || !list.length) return true;
+    stopPacing = false;
+    let failed = false;
+    pacing = { n: 0, count: list.length };
+    try {
+      return await sendPaced(list, enterText(), {
+        write: async (text) => {
+          if (localEcho) addText(text);
+          try {
+            await backend.serialWrite(text);
+          } catch (e) {
+            failed = true;
+            note = { text: String((e as { message?: string })?.message ?? e), warn: true };
+          }
+        },
+        lastRx: () => lastRx,
+        now: () => performance.now(),
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+        stopped: () => stopPacing || failed || !open,
+        progress: (n, count) => (pacing = { n, count }),
+      });
+    } finally {
+      pacing = null;
+      await tick();
+      if (active) focusTyping();
+    }
+  }
+  /** Text with line breaks pasted in the message bar: its lines go at once,
+   * paced; what follows the last break stays in the bar. */
+  function onPaste(e: ClipboardEvent) {
+    const text = e.clipboardData?.getData("text/plain") ?? "";
+    if (!/[\r\n]/.test(text) || !inputEl) return;
+    e.preventDefault();
+    const start = inputEl.selectionStart ?? input.length;
+    const end = inputEl.selectionEnd ?? input.length;
+    const { lines: list, rest } = splitPaste(input.slice(0, start) + text + input.slice(end));
+    input = rest;
+    sendLines(list);
+  }
   function onKey(e: KeyboardEvent) {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -217,7 +271,7 @@
     }
   }
 
-  // Send each key. What Enter sends: the chosen ending, or a carriage
+  // Without Line buffer. What Enter sends: the chosen ending, or a carriage
   // return with Nothing, since Enter must send something.
   const enterText = () => ending || "\r";
   /** Enter and Backspace, from the hidden text area or the output. */
@@ -236,13 +290,15 @@
     }
     return false;
   }
-  /** Typed or pasted text, from the hidden text area: sent as it comes,
-   * a pasted line break as Enter. */
-  function liveInput() {
+  /** Typed or pasted text, from the hidden text area: sent as it comes;
+   * pasted lines a line at a time (sendLines), each break as Enter. */
+  async function liveInput() {
     if (!keysEl || composing) return;
     const text = keysEl.value;
     keysEl.value = "";
-    if (text) send(text.replace(/\r\n|\r|\n/g, enterText()));
+    const { lines: list, rest } = splitPaste(text);
+    if (list.length && !(await sendLines(list))) return;
+    if (rest) send(rest);
   }
   function focusKeys() {
     if (liveKeys && open) keysEl?.focus({ preventScroll: true });
@@ -269,8 +325,7 @@
     return [chars.slice(0, l.column).join(""), chars.slice(l.column).join("")];
   }
 
-  /** Where the user types: the message bar, or the output with Send each
-   * key. Focused when the tab is shown, so typing needs no click first (the
+  /** Where the user types: the message bar (Line buffer), or the output. Focused when the tab is shown, so typing needs no click first (the
    * user's request, 2026-12-06). */
   function focusTyping() {
     if (!open) return;
@@ -293,7 +348,10 @@
 
   function onEvent(ev: SerialEvent) {
     if (ev.kind === "read") {
-      if (ev.text) addText(ev.text);
+      if (ev.text) {
+        lastRx = performance.now();
+        addText(ev.text);
+      }
       for (const m of ev.events) addNote(m);
       open = ev.open;
       if (chosen && ev.port && ev.port !== chosen.port) chosen = { ...chosen, port: ev.port };
@@ -400,8 +458,13 @@
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
       </select>
     </label>
-    <label class="check" title="Type in the output: each key goes to the board as you press it, as in a terminal"
-      ><input type="checkbox" bind:checked={liveKeys} /> Send each key</label
+    <!-- Line buffer, on by default; off, each key goes as it's pressed (the
+         user's request, 2026-12-07; it was "Send each key", the other way
+         round, and its saved choice is kept as it was). -->
+    <label
+      class="check"
+      title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
+      ><input type="checkbox" checked={!liveKeys} onchange={(e) => (liveKeys = !e.currentTarget.checked)} /> Line buffer</label
     >
     <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
       ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
@@ -410,6 +473,12 @@
   </div>
   {#if note}
     <div class="note" class:warn={note.warn} role="status">{note.text}</div>
+  {/if}
+  {#if pacing}
+    <div class="note pacing" role="status">
+      Sending line {pacing.n} of {pacing.count}…
+      <button onclick={() => (stopPacing = true)}>Stop</button>
+    </div>
   {/if}
   <div class="out-area">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -435,12 +504,12 @@
       {/if}
     </div>
     {#if liveKeys}
-      <!-- Takes the keys typed in the output (Send each key). -->
+      <!-- Takes the keys typed in the output (without Line buffer). -->
       <textarea
         class="keys"
         aria-label="Keys to send"
         bind:this={keysEl}
-        disabled={!open}
+        disabled={!open || pacing != null}
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
@@ -456,8 +525,8 @@
       ></textarea>
     {/if}
   </div>
-  <!-- Send each key has no bar: keys are typed in the output (the user's
-       request, 2026-12-05). -->
+  <!-- Without Line buffer, no bar: keys are typed in the output (the
+       user's request, 2026-12-05). -->
   {#if !liveKeys}
     <div class="send">
       <input
@@ -466,9 +535,10 @@
         placeholder="Type a message, then Enter to send it to the board"
         bind:value={input}
         onkeydown={onKey}
-        disabled={!open}
+        onpaste={onPaste}
+        disabled={!open || pacing != null}
       />
-      <button onclick={sendLine} disabled={!open}>Send</button>
+      <button onclick={sendLine} disabled={!open || pacing != null}>Send</button>
     </div>
   {/if}
 </div>
@@ -543,6 +613,11 @@
     background: var(--banner-bg);
     color: var(--fg);
   }
+  .note.pacing {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .note.warn {
     background: var(--warning-mark);
     color: #1f2328;
@@ -565,7 +640,7 @@
   .out.live {
     cursor: text;
   }
-  /* Out of sight, but focusable: it takes the keys (Send each key). */
+  /* Out of sight, but focusable: it takes the keys (without Line buffer). */
   .keys {
     position: absolute;
     left: 0;
