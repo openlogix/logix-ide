@@ -217,6 +217,15 @@ jobs:
       # (asserts darwin-arm64; the setup covers it on macOS),
       # real_language_server (needs a language server path of its own) and
       # capture_fixtures (a tool, not a test).
+      #
+      # Skipped for 2026-11-24 only (the user's decision, 2026-12-07):
+      # real_engine_build, broken in that release itself. Its examples'
+      # testbenches were rewritten (#102) without the test, which looks for
+      # text they no longer have, and its Upload check predates the engine's
+      # fix_device_permissions (Linux runners have no USB). Its
+      # real_examples_build still builds and tests every example.
       - name: Run the old release's real-engine tests
         working-directory: src-tauri
-        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip capture_fixtures
+        env:
+          BROKEN: ${{ matrix.release == '2026-11-24' && '--skip real_engine_build' || '' }}
+        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip capture_fixtures $BROKEN
