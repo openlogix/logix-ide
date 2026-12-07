@@ -42,7 +42,8 @@ Inputs):
   `[0]` red, `[1]` green, `[2]` blue. A `uart` is a port per signal,
   `<name>_<field>`: `uart_tx` and `uart_rx` (and `uart_rts`,
   `uart_cts`).
-- **Choosing resources** (the user's rule, 2026-12-06): resources are
+- **Choosing resources** (the user's rule, 2026-12-06, for the debugger's
+  `uart`; extended by Claude to every resource, kept): resources are
   selected by type (and fields, such as a clock's `mhz`), never by name,
   and the first that matches, in the board's order (`get_catalog`'s, its
   board file's within a type), is used: the first `uart` whatever its
