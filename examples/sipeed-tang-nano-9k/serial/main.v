@@ -2,9 +2,9 @@
 //
 // What it does:
 //   - Every character you type is sent back to you (an "echo").
-//   - The LED shows the lowest bit of the code of the last character you
-//     typed: lit for an odd code, such as "A" (65), off for an even one,
-//     such as "B" (66).
+//   - The 6 LEDs show the lowest 6 bits of the code of the last character
+//     you typed, in binary. For example "A" (code 65, 0100 0001 in binary)
+//     lights 000001: only LED 0.
 //   - When you haven't typed anything for 5 seconds, the board sends
 //     "Hello from your FPGA board", then again every 5 seconds. Each
 //     character you type starts the 5 seconds over, so the greeting waits
@@ -26,7 +26,7 @@ module main #(
   input clk,          // 27 MHz clock.
   output uart_tx,     // Serial line to the computer.
   input uart_rx,      // Serial line from the computer.
-  output led          // LED, lit when 0.
+  output [5:0] led    // 6 LEDs, lit when 0.
 );
 
   // ---------------------------------------------------------------------
@@ -54,14 +54,14 @@ module main #(
   wire char_sent = tx_valid && tx_ready;
 
   // ---------------------------------------------------------------------
-  // The LED: the last character received
+  // The LEDs: the last character received
   // ---------------------------------------------------------------------
 
   reg [7:0] last_char = 8'd0;
   always @(posedge clk) begin
     if (rx_valid) last_char <= rx_data;
   end
-  assign led = ~last_char[0];  // Its lowest bit, inverted: the LED is lit by a 0.
+  assign led = ~last_char[5:0];  // Its lowest 6 bits, bit 0 on LED 0, inverted: the LEDs are lit by a 0.
 
   // ---------------------------------------------------------------------
   // The echo

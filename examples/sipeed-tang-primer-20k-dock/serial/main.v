@@ -23,7 +23,7 @@ module main #(
   input clk,          // 27 MHz clock.
   output uart_tx,     // Serial line to the computer.
   input uart_rx,      // Serial line from the computer.
-  output [5:0] led    // 6 LEDs, lit when 1.
+  output [5:0] led    // 6 LEDs, lit when 0.
 );
 
   // ---------------------------------------------------------------------
@@ -58,7 +58,7 @@ module main #(
   always @(posedge clk) begin
     if (rx_valid) last_char <= rx_data;
   end
-  assign led = last_char[5:0];  // Its lowest 6 bits, bit 0 on LED 0.
+  assign led = ~last_char[5:0];  // Its lowest 6 bits, bit 0 on LED 0, inverted: the LEDs are lit by a 0.
 
   // ---------------------------------------------------------------------
   // The echo

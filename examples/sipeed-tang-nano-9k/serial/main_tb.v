@@ -2,7 +2,7 @@
 // part: it reads what the board sends and types characters to it. It checks
 // that:
 //   - the greeting comes after a quiet time, and is complete;
-//   - each character typed is echoed back and shown on the LED;
+//   - each character typed is echoed back and shown on the LEDs;
 //   - typing starts the quiet time over, so the greeting waits;
 //   - after typing, the greeting starts on a new line.
 //
@@ -23,7 +23,7 @@ module main_tb;
   reg clk = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
   wire uart_tx;
-  wire led;
+  wire [5:0] led;
 
   main #(.BAUD(1_000_000), .QUIET_CYCLES(QUIET)) dut (
     .clk(clk), .uart_tx(uart_tx), .uart_rx(uart_rx), .led(led)
@@ -79,7 +79,7 @@ module main_tb;
         read_char(echoed, started);
       join
       `EXPECT_EQ(echoed, c)
-      `EXPECT_EQ(led, ~c[0])  // The LED shows its lowest bit, lit by a 0.
+      `EXPECT_EQ(led, ~c[5:0])  // The LEDs show its lowest 6 bits, lit by a 0.
     end
   endtask
 
@@ -121,14 +121,14 @@ module main_tb;
 
     repeat (2) @(posedge clk);
     `EXPECT_EQ(uart_tx, 1'b1)  // The line is idle (high).
-    `EXPECT_EQ(led, 1'b1)      // Nothing received yet: the LED is off.
+    `EXPECT_EQ(led, 6'b111111)  // Nothing received yet: the LEDs are off.
 
     // After the quiet time, the greeting comes, complete (nothing typed
     // yet, so no new line first).
     check_greeting(1'b0, started);
     `EXPECT_EQ(started >= QUIET, 1'b1)
 
-    // Each character is echoed and shown on the LED.
+    // Each character is echoed and shown on the LEDs.
     type_and_check_echo("A");
 
     // Typing again before the quiet time is up starts it over: the next

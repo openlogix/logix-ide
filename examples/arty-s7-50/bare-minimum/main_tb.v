@@ -9,12 +9,16 @@
 module main_tb;
 
   reg clk12mhz = 1'b0;
+  reg clk100mhz = 1'b0;
   wire [3:0] ld;
 
-  main dut (.clk12mhz(clk12mhz), .ld(ld));
+  main dut (.clk12mhz(clk12mhz), .clk100mhz(clk100mhz), .ld(ld));
 
   // The board's 12 MHz clock.
   always #41.667 clk12mhz = ~clk12mhz;
+
+  // The board's 100 MHz clock.
+  always #5 clk100mhz = ~clk100mhz;
 
   initial begin
     $dumpvars(0, main_tb);

@@ -3,6 +3,9 @@
 # clk12: 12 MHz clock.
 set_io clk12 49
 
+# clk100: 100 MHz clock.
+set_io clk100 129
+
 # led: 8 LEDs (active high).
 set_io led[0] 37
 set_io led[1] 38

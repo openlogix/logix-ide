@@ -10,8 +10,9 @@ module main_tb;
 
   reg clk = 1'b0;
   wire [2:0] rgb_led;
+  reg [5:0] btn = 6'b000000;  // Not pressed.
 
-  main dut (.clk(clk), .rgb_led(rgb_led));
+  main dut (.clk(clk), .rgb_led(rgb_led), .btn(btn));
 
   // The board's 12 MHz clock.
   always #41.667 clk = ~clk;

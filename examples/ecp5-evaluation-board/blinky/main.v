@@ -1,8 +1,8 @@
 // Blinky for the ECP5-Evaluation-Board: blinks LED 0 about once a second.
 //
 // The 12 MHz clock from the board's FTDI chip reaches the FPGA only with
-// jumper JP2 shorted, so the clock comes from the FPGA's internal
-// oscillator (OSCG), about 2.4 MHz (310 MHz divided by 128).
+// jumper JP2 fitted and JP1 removed, so the clock comes from the FPGA's
+// internal oscillator (OSCG), about 2.4 MHz (310 MHz divided by 128).
 
 `timescale 1ns / 1ps  // For the simulation-only clock below.
 

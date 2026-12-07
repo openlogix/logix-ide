@@ -11,10 +11,11 @@ module main_tb;
   reg clk = 1'b0;
   wire [1:0] led;
   wire [4:0] pmod_led;
+  wire [2:0] rgb_led;
   reg btn = 1'b1;               // Not pressed.
   reg [2:0] pmod_btn = 3'b000;  // Not pressed.
 
-  main dut (.clk(clk), .led(led), .pmod_led(pmod_led), .btn(btn), .pmod_btn(pmod_btn));
+  main dut (.clk(clk), .led(led), .pmod_led(pmod_led), .rgb_led(rgb_led), .btn(btn), .pmod_btn(pmod_btn));
 
   // The board's 12 MHz clock.
   always #41.667 clk = ~clk;
@@ -26,6 +27,7 @@ module main_tb;
     #1;
     `EXPECT_EQ(led, 2'b11)          // All off (lit when 0).
     `EXPECT_EQ(pmod_led, 5'b00000)  // All off (lit when 1).
+    `EXPECT_EQ(rgb_led, 3'b111)     // All off (each color lit when 0).
 
     // Add your own checks here.
 

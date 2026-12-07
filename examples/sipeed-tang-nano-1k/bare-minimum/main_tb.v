@@ -10,8 +10,9 @@ module main_tb;
 
   reg clk = 1'b0;
   wire led_r;
+  reg [1:0] key = 2'b11;  // Not pressed.
 
-  main dut (.clk(clk), .led_r(led_r));
+  main dut (.clk(clk), .led_r(led_r), .key(key));
 
   // The board's 27 MHz clock.
   always #18.519 clk = ~clk;

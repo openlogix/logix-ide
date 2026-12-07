@@ -26,11 +26,11 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    #1 `EXPECT_EQ(led, 1'b0)  // Off (lit when 1).
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b0)  // Lit.
+    #1 `EXPECT_EQ(led, 1'b1)  // Lit.
     cycles(8);
-    #1 `EXPECT_EQ(led, 1'b1)  // Off again.
+    #1 `EXPECT_EQ(led, 1'b0)  // Off again.
     cycles(16);
 
     // Add your own checks here.

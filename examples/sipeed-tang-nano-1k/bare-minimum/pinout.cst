@@ -7,3 +7,9 @@ IO_PORT "clk" IO_TYPE=LVCMOS33;
 // led_r: LED (active low).
 IO_LOC "led_r" 9;
 IO_PORT "led_r" IO_TYPE=LVCMOS33;
+
+// key: 2 buttons (active low); the one on pin 44 is also the FPGA's JTAGSEL_N pin.
+IO_LOC "key[0]" 13;
+IO_LOC "key[1]" 44;
+IO_PORT "key[0]" IO_TYPE=LVCMOS33;
+IO_PORT "key[1]" IO_TYPE=LVCMOS33;

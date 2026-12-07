@@ -5,8 +5,9 @@
 // the driver (SB_RGBA_DRV).
 
 module main (
-  input clk,            // 12 MHz clock.
-  output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
+  input clk,             // 12 MHz clock.
+  output [2:0] rgb_led,  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
+  input [5:0] btn        // 6 buttons, 1 when pressed.
 );
 
   // Which colors are lit: none yet.

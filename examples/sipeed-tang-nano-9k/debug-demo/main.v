@@ -1,5 +1,5 @@
 // debug-demo for the Sipeed Tang Nano 9k: demonstrates the use of the debugger.
-// The LED breathes; click Debug (the bug button) to watch the fade as it
+// LED 0 breathes; click Debug (the bug button) to watch the fade as it
 // runs on the board and drive some of its nets.
 
 module main #(
@@ -11,7 +11,7 @@ module main #(
   parameter integer TIMER_BITS = 22
 ) (
   input clk,          // 27 MHz clock
-  output led          // LED, lit when 0
+  output [5:0] led    // LEDs 0 to 5, lit when 0
 );
 
   // The fade's speed, 0 to 255: 0 stops it, a higher value makes it faster.
@@ -87,7 +87,10 @@ module main #(
     pwm <= pwm_count < brightness;
   end
 
-  // pwm lights the LED. The LED lights at 0, so pwm is inverted.
-  assign led = !pwm;
+  // pwm lights LED 0. The LEDs light at 0, so pwm is inverted.
+  assign led[0] = !pwm;
+
+  // The other LEDs are held off.
+  assign led[5:1] = 5'b11111;
 
 endmodule

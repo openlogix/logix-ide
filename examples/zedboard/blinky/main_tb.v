@@ -10,7 +10,7 @@
 module main_tb;
 
   reg gclk = 1'b0;
-  wire [3:0] ld;
+  wire [7:0] ld;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
   main #(.N(4)) dut (.gclk(gclk), .ld(ld));
@@ -26,11 +26,11 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(ld, 4'b0000)  // All off.
+    #1 `EXPECT_EQ(ld, 8'b00000000)  // All off.
     cycles(8);
-    #1 `EXPECT_EQ(ld, 4'b0001)  // LED 0 lit.
+    #1 `EXPECT_EQ(ld, 8'b00000001)  // LED 0 lit.
     cycles(8);
-    #1 `EXPECT_EQ(ld, 4'b0000)  // Off again.
+    #1 `EXPECT_EQ(ld, 8'b00000000)  // Off again.
     cycles(16);
 
     // Add your own checks here.

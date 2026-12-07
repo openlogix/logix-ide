@@ -3,5 +3,6 @@
 // clk: 27 MHz clock.
 IO_LOC "clk" 45;
 
-// led: LED (active low).
+// led: LED (active high).
 IO_LOC "led" 10;
+IO_PORT "led" IO_TYPE=LVCMOS33;

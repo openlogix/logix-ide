@@ -11,7 +11,7 @@ module main #(
   parameter integer TIMER_BITS = 22
 ) (
   input clk,          // 27 MHz clock
-  output [5:0] led    // LEDs 0 to 5, lit when 1
+  output [5:0] led    // LEDs 0 to 5, lit when 0
 );
 
   // The fade's speed, 0 to 255: 0 stops it, a higher value makes it faster.
@@ -87,10 +87,10 @@ module main #(
     pwm <= pwm_count < brightness;
   end
 
-  // pwm lights LED 0.
-  assign led[0] = pwm;
+  // pwm lights LED 0. The LEDs light at 0, so pwm is inverted.
+  assign led[0] = !pwm;
 
   // The other LEDs are held off.
-  assign led[5:1] = 5'b00000;
+  assign led[5:1] = 5'b11111;
 
 endmodule

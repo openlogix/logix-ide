@@ -5,3 +5,27 @@ set_io clk 35
 
 # led_usr_r: LED (active low), on the FPGA's RGB LED driver pad RGB2.
 set_io led_usr_r 41
+
+# led_usr_b: LED (active low), on the FPGA's RGB LED driver pad RGB1.
+set_io led_usr_b 40
+
+# key_a: Button A (active low).
+set_io key_a 19
+
+# key_b: Button B (active low).
+set_io key_b 18
+
+# key_m: Button M (active low).
+set_io key_m 20
+
+# key_u: Button U (active low).
+set_io key_u 38
+
+# key_d: Button D (active low).
+set_io key_d 34
+
+# key_l: Button L (active low).
+set_io key_l 32
+
+# key_r: Button R (active low).
+set_io key_r 36

@@ -4,7 +4,7 @@
 IO_LOC "clk" H11;
 IO_PORT "clk" IO_TYPE=LVCMOS33;
 
-// led: LEDs 0 to 5 (active high).
+// led: LEDs 0 to 5 (active low).
 IO_LOC "led[0]" L16;
 IO_PORT "led[0]" IO_TYPE=LVCMOS33;
 IO_LOC "led[1]" L14;

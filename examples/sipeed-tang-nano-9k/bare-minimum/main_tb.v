@@ -1,5 +1,5 @@
 // Testbench for the bare minimum design: checks that every output is at its
-// resting level (the LED off). Add your own checks as your design grows.
+// resting level (the LEDs off). Add your own checks as your design grows.
 
 `timescale 1ns / 1ps
 
@@ -10,7 +10,7 @@ module main_tb;
 
   // The design's ports.
   reg clk = 1'b0;
-  wire led;
+  wire [5:0] led;
 
   main dut (
     .clk(clk),
@@ -27,8 +27,8 @@ module main_tb;
     repeat (32) @(posedge clk);
     #1;
 
-    // The LED is off, at 1.
-    `EXPECT_EQ(led, 1'b1)
+    // The LEDs are off, at 1.
+    `EXPECT_EQ(led, 6'b111111)
 
     // Add your own checks here.
 

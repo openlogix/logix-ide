@@ -50,7 +50,7 @@ module main #(
   input clk,              // 27 MHz clock.
   output uart_tx,         // Serial line to the computer.
   input uart_rx,          // Serial line from the computer.
-  output [5:0] led              // 6 LEDs, lit when 1.
+  output [5:0] led              // 6 LEDs, lit when 0.
 );
 
   // ---------------------------------------------------------------------
@@ -174,7 +174,7 @@ module main #(
     if (io_write && addr[11:0] == 12'h010) lit <= wdata[5:0];
   end
 
-  assign led = lit;
+  assign led = ~lit;      // The LEDs are lit when their pins are 0.
 
   // ---------------------------------------------------------------------
   // The millisecond counter

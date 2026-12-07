@@ -1,0 +1,4 @@
+# Logix IDE project settings.
+board = "icebreaker"
+summary = "Fades the RGB LED in and out, red, green, blue, evenly to the eye."
+notes = ["The RGB LED is fitted from board v1.1a on: on v1.0 its pads are empty."]

@@ -88,11 +88,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/alchitry/Alchitry-Labs-V2 AuPin.kt and alchitry.acf"
+              "ref": "github.com/alchitry/Alchitry-Labs-V2 AuPin.kt and alchitry.acf; AuV2Pin.kt (the Au V2's LEDs)"
             },
             "type_label": "LEDs",
             "pins_text": "K13, K12, L14, L13, M16, M14, M12, N16",
-            "notes_text": "Active high. LVCMOS33"
+            "notes_text": "Active high. LVCMOS33",
+            "ai_hints": [
+              "The LED pins are the Au V1's; the Au V2 moved LED4 to M15 and LED7 to P14."
+            ]
           },
           "reset": {
             "type": "buttons",
@@ -490,6 +493,94 @@
             "type_label": "UART",
             "pins_text": "TX 61, RX 62",
             "notes_text": "The FTDI chip's second channel, USB interface 1, over the board's USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+          },
+          "header_d": {
+            "type": "header",
+            "positions": {
+              "D0": {
+                "pin": "2"
+              },
+              "D1": {
+                "pin": "1"
+              },
+              "D2": {
+                "pin": "4"
+              },
+              "D3": {
+                "pin": "3"
+              },
+              "D4": {
+                "pin": "8"
+              },
+              "D5": {
+                "pin": "7"
+              },
+              "D6": {
+                "pin": "10"
+              },
+              "D7": {
+                "pin": "9"
+              },
+              "D8": {
+                "pin": "20"
+              },
+              "D9": {
+                "pin": "19"
+              },
+              "D10": {
+                "pin": "22"
+              },
+              "D11": {
+                "pin": "21"
+              },
+              "D12": {
+                "pin": "63"
+              },
+              "D13": {
+                "pin": "64"
+              }
+            },
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/FPGAwars/icestudio resources/boards/alhambra-ii/pinout.pcf; github.com/FPGAwars/Alhambra-II-FPGA README (resistors)"
+            },
+            "type_label": "Header",
+            "pins_text": "D0: 2, D1: 1, D2: 4, D3: 3, D4: 8, D5: 7, D6: 10, D7: 9, D8: 20, D9: 19, D10: 22, D11: 21, D12: 63, D13: 64",
+            "ai_hints": [
+              "Each header I/O has a 200 ohm series resistor and is 5 V tolerant."
+            ]
+          },
+          "header_dd": {
+            "type": "header",
+            "positions": {
+              "DD0": {
+                "pin": "114"
+              },
+              "DD1": {
+                "pin": "115"
+              },
+              "DD2": {
+                "pin": "116"
+              },
+              "DD3": {
+                "pin": "117"
+              },
+              "DD4": {
+                "pin": "118"
+              },
+              "DD5": {
+                "pin": "119"
+              }
+            },
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/FPGAwars/icestudio resources/boards/alhambra-ii/pinout.pcf; github.com/FPGAwars/Alhambra-II-FPGA README (resistors)"
+            },
+            "type_label": "Header",
+            "pins_text": "DD0: 114, DD1: 115, DD2: 116, DD3: 117, DD4: 118, DD5: 119",
+            "ai_hints": [
+              "Each header I/O has a 200 ohm series resistor and is 5 V tolerant."
+            ]
           }
         }
       },
@@ -1424,6 +1515,19 @@
             "pins_text": "F14",
             "notes_text": "12 MHz. LVCMOS33"
           },
+          "clk100mhz": {
+            "type": "clock",
+            "pin": "R2",
+            "mhz": 100.0,
+            "io_standard": "SSTL135",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/Digilent/digilent-xdc Arty-S7-25-Master.xdc (CLK100MHZ)"
+            },
+            "type_label": "Clock",
+            "pins_text": "R2",
+            "notes_text": "100 MHz. SSTL135"
+          },
           "ld": {
             "type": "leds",
             "pins": [
@@ -1724,6 +1828,19 @@
             "pins_text": "F14",
             "notes_text": "12 MHz. LVCMOS33"
           },
+          "clk100mhz": {
+            "type": "clock",
+            "pin": "R2",
+            "mhz": 100.0,
+            "io_standard": "SSTL135",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/Digilent/digilent-xdc Arty-S7-50-Master.xdc (CLK100MHZ)"
+            },
+            "type_label": "Clock",
+            "pins_text": "R2",
+            "notes_text": "100 MHz. SSTL135"
+          },
           "ld": {
             "type": "leds",
             "pins": [
@@ -2003,6 +2120,18 @@
             "type_label": "Clock",
             "pins_text": "49",
             "notes_text": "12 MHz"
+          },
+          "clk100": {
+            "type": "clock",
+            "pin": "129",
+            "mhz": 100.0,
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/maxisimonazzi/Azukar-FPGA docs/pinout/pinout.pcf and the KiCad PCB"
+            },
+            "type_label": "Clock",
+            "pins_text": "129",
+            "notes_text": "100 MHz"
           },
           "led": {
             "type": "leds",
@@ -3086,9 +3215,16 @@
             "pin": "P6",
             "mhz": 25.0,
             "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "schematic",
+              "ref": "github.com/q3k/chubby75 5a-75b/hardware_V8.0.md (Clock)"
+            },
             "type_label": "Clock",
             "pins_text": "P6",
-            "notes_text": "25 MHz. LVCMOS33"
+            "notes_text": "25 MHz. LVCMOS33",
+            "ai_hints": [
+              "The 25 MHz clock comes from the Ethernet PHYs and stops while they are held in reset."
+            ]
           },
           "led": {
             "type": "leds",
@@ -3898,15 +4034,26 @@
             "pin": "A10",
             "mhz": 12.0,
             "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "maker",
+              "ref": "Lattice FPGA-EB-02017 v1.3, ECP5 Evaluation Board user guide (Table 4.1)"
+            },
             "requires": [
               {
                 "type": "setup",
-                "text": "Short jumper JP2: the 12 MHz clock from the board's FTDI chip reaches the FPGA only then."
+                "text": "Fit jumper JP2 and remove JP1: the 12 MHz clock from the board's FTDI chip reaches the FPGA only then.",
+                "source": {
+                  "kind": "maker",
+                  "ref": "Lattice FPGA-EB-02017 v1.3, ECP5 Evaluation Board user guide (Table 4.1)"
+                }
               }
             ],
             "type_label": "Clock",
             "pins_text": "A10",
-            "notes_text": "12 MHz. LVCMOS33. Needs: Short jumper JP2: the 12 MHz clock from the board's FTDI chip reaches the FPGA only then."
+            "notes_text": "12 MHz. LVCMOS33. Needs: Fit jumper JP2 and remove JP1: the 12 MHz clock from the board's FTDI chip reaches the FPGA only then.",
+            "ai_hints": [
+              "The 12 MHz clock comes from the FTDI USB chip and runs only with the USB cable connected."
+            ]
           },
           "led": {
             "type": "leds",
@@ -3956,6 +4103,24 @@
             "pins_text": "P4",
             "notes_text": "Active low. LVCMOS33"
           },
+          "sw2": {
+            "type": "buttons",
+            "pins": [
+              "G2"
+            ],
+            "active": "low",
+            "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "maker",
+              "ref": "Lattice FPGA-EB-02017 v1.3, ECP5 Evaluation Board user guide (Table 7.3)"
+            },
+            "type_label": "Button",
+            "pins_text": "G2",
+            "notes_text": "Active low. LVCMOS33",
+            "ai_hints": [
+              "SW2 is also wired to the FPGA's GSRN global reset input."
+            ]
+          },
           "sw5_bank6": {
             "type": "switches",
             "pins": [
@@ -3967,11 +4132,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "Lattice FPGA-EB-02017 v1.3, ECP5 Evaluation Board user guide"
+              "ref": "Lattice FPGA-EB-02017 v1.3, ECP5 Evaluation Board user guide (§7.1)"
             },
             "type_label": "Switches",
             "pins_text": "J1, H1, K1",
-            "notes_text": "Active low. LVCMOS33"
+            "notes_text": "Active low. LVCMOS33",
+            "ai_hints": [
+              "On some boards the silkscreen of switches 2 and 3 is swapped."
+            ]
           },
           "sw5_bank1": {
             "type": "switches",
@@ -4871,6 +5039,44 @@
               "Wired to the FPGA's RGB LED driver pads: red RGB2, green RGB0, blue RGB1.",
               "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
             ]
+          },
+          "btn": {
+            "type": "buttons",
+            "pins": [
+              "23",
+              "25",
+              "26",
+              "27",
+              "21",
+              "12"
+            ],
+            "active": "high",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/mmicko/workshop_badge PCB and pin file"
+            },
+            "type_label": "Buttons",
+            "pins_text": "23, 25, 26, 27, 21, 12",
+            "notes_text": "Active high"
+          },
+          "j1": {
+            "type": "pmod",
+            "pins": [
+              "32",
+              "34",
+              "36",
+              "38",
+              "31",
+              "43",
+              "42",
+              "28"
+            ],
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/mmicko/workshop_badge PCB and pin file"
+            },
+            "type_label": "PMOD",
+            "pins_text": "32, 34, 36, 38, 31, 43, 42, 28"
           }
         }
       },
@@ -5330,6 +5536,25 @@
             "pins_text": "26, 27, 25, 23, 21",
             "notes_text": "Active high"
           },
+          "rgb_led": {
+            "type": "rgb_led",
+            "red": "39",
+            "green": "40",
+            "blue": "41",
+            "active": "low",
+            "source": {
+              "kind": "schematic",
+              "ref": "github.com/icebreaker-fpga/icebreaker schematic and icebreaker.pcf"
+            },
+            "type_label": "RGB LED",
+            "pins_text": "R 39, G 40, B 41",
+            "notes_text": "Active low",
+            "ai_hints": [
+              "Wired to the FPGA's RGB LED driver pads: red RGB0, green RGB1, blue RGB2.",
+              "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only).",
+              "Fitted from board v1.1a on; on v1.0 its pads are empty and its pins go to header J25."
+            ]
+          },
           "btn": {
             "type": "buttons",
             "pins": [
@@ -5528,6 +5753,24 @@
             "notes_text": "Active low. Red, then green.",
             "ai_hints": [
               "Green LED pin 37 is also the PSRAM chip enable."
+            ]
+          },
+          "rgb_led": {
+            "type": "rgb_led",
+            "red": "39",
+            "green": "40",
+            "blue": "41",
+            "active": "low",
+            "source": {
+              "kind": "schematic",
+              "ref": "iCEBreaker Bitsy schematic v0.3a and the maker's pcf"
+            },
+            "type_label": "RGB LED",
+            "pins_text": "R 39, G 40, B 41",
+            "notes_text": "Active low",
+            "ai_hints": [
+              "Wired to the FPGA's RGB LED driver pads: red RGB0, green RGB1, blue RGB2.",
+              "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
             ]
           },
           "btn": {
@@ -5981,9 +6224,14 @@
               "95"
             ],
             "active": "high",
+            "source": {
+              "kind": "maker",
+              "ref": "Lattice iCEstick user guide, via Icestudio's pin file and Amaranth's icestick.py (colors)"
+            },
+            "user_notes": "D1 to D4 red, D5 green (center).",
             "type_label": "LEDs",
             "pins_text": "99, 98, 97, 96, 95",
-            "notes_text": "Active high"
+            "notes_text": "Active high. D1 to D4 red, D5 green (center)."
           },
           "uart": {
             "type": "uart",
@@ -7928,7 +8176,7 @@
             "notes_text": "Active low",
             "ai_hints": [
               "Wired to the FPGA's RGB LED driver pads: red RGB2, green RGB1, blue RGB0.",
-              "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
+              "Drive it through SB_RGB_DRV and SB_LED_DRV_CUR, the iCE5LP4K's RGB LED driver cells."
             ]
           }
         },
@@ -8008,6 +8256,10 @@
               "41"
             ],
             "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
             "type_label": "LED",
             "pins_text": "41",
             "notes_text": "Active low",
@@ -8015,6 +8267,133 @@
               "Wired to the FPGA's RGB LED driver pad RGB2.",
               "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
             ]
+          },
+          "led_usr_b": {
+            "type": "leds",
+            "pins": [
+              "40"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "LED",
+            "pins_text": "40",
+            "notes_text": "Active low",
+            "ai_hints": [
+              "Wired to the FPGA's RGB LED driver pad RGB1.",
+              "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
+            ]
+          },
+          "key_a": {
+            "type": "buttons",
+            "pins": [
+              "19"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "19",
+            "notes_text": "Active low"
+          },
+          "key_b": {
+            "type": "buttons",
+            "pins": [
+              "18"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "18",
+            "notes_text": "Active low"
+          },
+          "key_m": {
+            "type": "buttons",
+            "pins": [
+              "20"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "20",
+            "notes_text": "Active low"
+          },
+          "key_u": {
+            "type": "buttons",
+            "pins": [
+              "38"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "38",
+            "notes_text": "Active low"
+          },
+          "key_d": {
+            "type": "buttons",
+            "pins": [
+              "34"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "34",
+            "notes_text": "Active low"
+          },
+          "key_l": {
+            "type": "buttons",
+            "pins": [
+              "32"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "32",
+            "notes_text": "Active low"
+          },
+          "key_r": {
+            "type": "buttons",
+            "pins": [
+              "36"
+            ],
+            "active": "low",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "Button",
+            "pins_text": "36",
+            "notes_text": "Active low"
+          },
+          "uart": {
+            "type": "uart",
+            "tx": "9",
+            "rx": "6",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/WiFiBoy/OK-iCE40Pro okice40pro.pcf"
+            },
+            "type_label": "UART",
+            "pins_text": "TX 9, RX 6"
           }
         }
       },
@@ -8487,7 +8866,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "LEDs: github.com/Xilinx/PYNQ base.xdc; 125 MHz PL clock on H16: PYNQ-Z1 reference manual"
+              "ref": "125 MHz PL clock on H16: PYNQ-Z1 reference manual"
             },
             "type_label": "Clock",
             "pins_text": "H16",
@@ -8505,7 +8884,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "LEDs: github.com/Xilinx/PYNQ base.xdc; 125 MHz PL clock on H16: PYNQ-Z1 reference manual"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc"
             },
             "type_label": "LEDs",
             "pins_text": "R14, P14, N16, M14",
@@ -8684,7 +9063,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "LEDs: github.com/Xilinx/PYNQ base.xdc; 125 MHz PL clock on H16: PYNQ-Z2 reference manual"
+              "ref": "125 MHz PL clock on H16: PYNQ-Z2 reference manual"
             },
             "type_label": "Clock",
             "pins_text": "H16",
@@ -8702,7 +9081,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "LEDs: github.com/Xilinx/PYNQ base.xdc; 125 MHz PL clock on H16: PYNQ-Z2 reference manual"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc"
             },
             "type_label": "LEDs",
             "pins_text": "R14, P14, N16, M14",
@@ -8717,7 +9096,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "RGB LED",
             "pins_text": "R N15, G G17, B L15",
@@ -8732,7 +9111,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "RGB LED",
             "pins_text": "R M15, G L14, B G14",
@@ -8750,7 +9129,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "Buttons",
             "pins_text": "D19, D20, L20, L19",
@@ -8766,7 +9145,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "Switches",
             "pins_text": "M20, M19",
@@ -8787,11 +9166,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "PMOD",
             "pins_text": "Y18, Y19, Y16, Y17, U18, U19, W18, W19",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "PMODA's pins are shared with the Raspberry Pi header's GPIO 0-7."
+            ]
           },
           "pmodb": {
             "type": "pmod",
@@ -8808,7 +9190,7 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Xilinx/PYNQ v3.0.1 base.xdc; Digilent PYNQ-Z1_C.xdc"
+              "ref": "github.com/Xilinx/PYNQ v3.0.1 boards/Pynq-Z2/base/vivado/constraints/base.xdc"
             },
             "type_label": "PMOD",
             "pins_text": "W14, Y14, T11, T10, V16, W16, V12, W13",
@@ -9043,6 +9425,22 @@
             "type_label": "Buttons",
             "pins_text": "15, 14",
             "notes_text": "Active low. LVCMOS33"
+          },
+          "uart": {
+            "type": "uart",
+            "tx": "8",
+            "rx": "9",
+            "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "schematic",
+              "ref": "Sipeed Tang Nano schematic"
+            },
+            "type_label": "UART",
+            "pins_text": "TX 8, RX 9",
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Its pins 8 and 9 are also the FPGA's RECONFIG_N and DONE pins."
+            ]
           }
         }
       },
@@ -9147,6 +9545,7 @@
               "13",
               "44"
             ],
+            "active": "low",
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "schematic",
@@ -9154,7 +9553,10 @@
             },
             "type_label": "Buttons",
             "pins_text": "13, 44",
-            "notes_text": "LVCMOS33"
+            "notes_text": "Active low. LVCMOS33",
+            "ai_hints": [
+              "The button on pin 44 is also the FPGA's JTAGSEL_N pin."
+            ]
           }
         }
       },
@@ -9271,7 +9673,10 @@
             },
             "type_label": "Buttons",
             "pins_text": "88, 87",
-            "notes_text": "Active high. LVCMOS33"
+            "notes_text": "Active high. LVCMOS33",
+            "ai_hints": [
+              "The buttons are on the FPGA's MODE0 (pin 88) and MODE1 (pin 87) pins, pulled low by 1K."
+            ]
           },
           "uart": {
             "type": "uart",
@@ -9365,11 +9770,15 @@
             "pins": [
               "10"
             ],
-            "active": "low",
+            "active": "high",
             "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "schematic",
+              "ref": "Sipeed Tang Nano 4K schematic"
+            },
             "type_label": "LED",
             "pins_text": "10",
-            "notes_text": "Active low. LVCMOS33"
+            "notes_text": "Active high. LVCMOS33"
           },
           "usr_key": {
             "type": "buttons",
@@ -9461,12 +9870,22 @@
           "led": {
             "type": "leds",
             "pins": [
-              "10"
+              "10",
+              "11",
+              "13",
+              "14",
+              "15",
+              "16"
             ],
             "active": "low",
-            "type_label": "LED",
-            "pins_text": "10",
-            "notes_text": "Active low"
+            "io_standard": "LVCMOS18",
+            "source": {
+              "kind": "schematic",
+              "ref": "Sipeed Tang Nano 9K schematic"
+            },
+            "type_label": "LEDs",
+            "pins_text": "10, 11, 13, 14, 15, 16",
+            "notes_text": "Active low. LVCMOS18"
           },
           "buttons": {
             "type": "buttons",
@@ -9482,7 +9901,10 @@
             },
             "type_label": "Buttons",
             "pins_text": "3, 4",
-            "notes_text": "Active low. LVCMOS18"
+            "notes_text": "Active low. LVCMOS18",
+            "ai_hints": [
+              "The button on pin 4 is also the FPGA's JTAGSEL_N pin."
+            ]
           },
           "uart": {
             "type": "uart",
@@ -9585,10 +10007,18 @@
               "A13",
               "C13"
             ],
+            "active": "low",
             "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "schematic",
+              "ref": "Sipeed Tang Primer 20K Dock schematic"
+            },
             "type_label": "LEDs",
             "pins_text": "L16, L14, N14, N16, A13, C13",
-            "notes_text": "LVCMOS33"
+            "notes_text": "Active low. LVCMOS33",
+            "ai_hints": [
+              "The LEDs on C13 and A13 are also the FPGA's DONE and READY pins."
+            ]
           },
           "key1": {
             "type": "buttons",
@@ -11575,16 +12005,20 @@
               "T22",
               "T21",
               "U22",
-              "U21"
+              "U21",
+              "V22",
+              "W22",
+              "U19",
+              "U14"
             ],
             "active": "high",
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zedboard-Master.xdc (GCLK, LD0 to LD3)"
+              "ref": "github.com/Digilent/digilent-xdc Zedboard-Master.xdc (LD0 to LD7)"
             },
             "type_label": "LEDs",
-            "pins_text": "T22, T21, U22, U21",
+            "pins_text": "T22, T21, U22, U21, V22, W22, U19, U14",
             "notes_text": "Active high. LVCMOS33"
           },
           "btn": {
@@ -11674,6 +12108,48 @@
             },
             "type_label": "PMOD",
             "pins_text": "W12, W11, V10, W8, V12, W10, V9, V8",
+            "notes_text": "LVCMOS33"
+          },
+          "jc1": {
+            "type": "pmod",
+            "pins": [
+              "AB6",
+              "AB7",
+              "AA4",
+              "Y4",
+              "T6",
+              "R6",
+              "U4",
+              "T4"
+            ],
+            "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/Digilent/digilent-xdc Zedboard-Master.xdc; LiteX digilent_zedboard.py (pin order)"
+            },
+            "type_label": "PMOD",
+            "pins_text": "AB6, AB7, AA4, Y4, T6, R6, U4, T4",
+            "notes_text": "LVCMOS33"
+          },
+          "jd1": {
+            "type": "pmod",
+            "pins": [
+              "W7",
+              "V7",
+              "V4",
+              "V5",
+              "W5",
+              "W6",
+              "U5",
+              "U6"
+            ],
+            "io_standard": "LVCMOS33",
+            "source": {
+              "kind": "maker",
+              "ref": "github.com/Digilent/digilent-xdc Zedboard-Master.xdc; LiteX digilent_zedboard.py (pin order)"
+            },
+            "type_label": "PMOD",
+            "pins_text": "W7, V7, V4, V5, W5, W6, U5, U6",
             "notes_text": "LVCMOS33"
           }
         }
@@ -11767,16 +12243,17 @@
           "led": {
             "type": "leds",
             "pins": [
-              "H13"
+              "H13",
+              "G15"
             ],
             "active": "low",
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/zxtres/test_carta_ajuste pines_zxtres.xdc"
+              "ref": "github.com/zxtres/test_carta_ajuste constraints/pines_zxtres.xdc (lines 17-19)"
             },
-            "type_label": "LED",
-            "pins_text": "H13",
+            "type_label": "LEDs",
+            "pins_text": "H13, G15",
             "notes_text": "Active low. LVCMOS33"
           }
         }
@@ -11870,16 +12347,17 @@
           "led": {
             "type": "leds",
             "pins": [
-              "H13"
+              "H13",
+              "G15"
             ],
             "active": "low",
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/zxtres/test_carta_ajuste pines_zxtres.xdc"
+              "ref": "github.com/zxtres/test_carta_ajuste constraints/pines_zxtres.xdc (lines 17-19)"
             },
-            "type_label": "LED",
-            "pins_text": "H13",
+            "type_label": "LEDs",
+            "pins_text": "H13, G15",
             "notes_text": "Active low. LVCMOS33"
           }
         }
@@ -11973,16 +12451,17 @@
           "led": {
             "type": "leds",
             "pins": [
-              "H13"
+              "H13",
+              "G15"
             ],
             "active": "low",
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/zxtres/test_carta_ajuste pines_zxtres.xdc"
+              "ref": "github.com/zxtres/test_carta_ajuste constraints/pines_zxtres.xdc (lines 17-19)"
             },
-            "type_label": "LED",
-            "pins_text": "H13",
+            "type_label": "LEDs",
+            "pins_text": "H13, G15",
             "notes_text": "Active low. LVCMOS33"
           }
         }
@@ -12052,11 +12531,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc; Digilent Zybo Z7 Reference Manual §5 (the clock's source)"
             },
             "type_label": "Clock",
             "pins_text": "K17",
-            "notes_text": "125 MHz. LVCMOS33"
+            "notes_text": "125 MHz. LVCMOS33",
+            "ai_hints": [
+              "The 125 MHz clock comes from the Ethernet PHY and stops while it is held in reset."
+            ]
           },
           "ld": {
             "type": "leds",
@@ -12142,11 +12624,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.3"
             },
             "type_label": "PMOD",
             "pins_text": "N15, L14, K16, K14, N16, L15, J16, J14",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pairs 1-7, 2-8, 3-9 and 4-10 also go to XADC inputs through filters that may slow them."
+            ]
           },
           "jc": {
             "type": "pmod",
@@ -12163,11 +12648,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.4"
             },
             "type_label": "PMOD",
             "pins_text": "V15, W15, T11, T10, W14, Y14, T12, U12",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pins 1-2, 3-4, 7-8 and 9-10 are routed as differential pairs, with no series resistors."
+            ]
           },
           "jd": {
             "type": "pmod",
@@ -12184,11 +12672,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.4"
             },
             "type_label": "PMOD",
             "pins_text": "T14, T15, P14, R14, U14, U15, V17, V18",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pins 1-2, 3-4, 7-8 and 9-10 are routed as differential pairs, with no series resistors."
+            ]
           },
           "je": {
             "type": "pmod",
@@ -12205,11 +12696,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.1"
             },
             "type_label": "PMOD",
             "pins_text": "V12, W16, J15, H15, V13, U17, T17, Y17",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Wired through 200 ohm series resistors, which limit its switching speed."
+            ]
           }
         }
       },
@@ -12278,11 +12772,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc; Digilent Zybo Z7 Reference Manual §5 (the clock's source)"
             },
             "type_label": "Clock",
             "pins_text": "K17",
-            "notes_text": "125 MHz. LVCMOS33"
+            "notes_text": "125 MHz. LVCMOS33",
+            "ai_hints": [
+              "The 125 MHz clock comes from the Ethernet PHY and stops while it is held in reset."
+            ]
           },
           "ld": {
             "type": "leds",
@@ -12383,11 +12880,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.4"
             },
             "type_label": "PMOD",
             "pins_text": "V8, W8, U7, V7, Y7, Y6, V6, W6",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pins 1-2, 3-4, 7-8 and 9-10 are routed as differential pairs, with no series resistors."
+            ]
           },
           "ja": {
             "type": "pmod",
@@ -12404,11 +12904,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.3"
             },
             "type_label": "PMOD",
             "pins_text": "N15, L14, K16, K14, N16, L15, J16, J14",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pairs 1-7, 2-8, 3-9 and 4-10 also go to XADC inputs through filters that may slow them."
+            ]
           },
           "jc": {
             "type": "pmod",
@@ -12425,11 +12928,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.4"
             },
             "type_label": "PMOD",
             "pins_text": "V15, W15, T11, T10, W14, Y14, T12, U12",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pins 1-2, 3-4, 7-8 and 9-10 are routed as differential pairs, with no series resistors."
+            ]
           },
           "jd": {
             "type": "pmod",
@@ -12446,11 +12952,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.4"
             },
             "type_label": "PMOD",
             "pins_text": "T14, T15, P14, R14, U14, U15, V17, V18",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Pins 1-2, 3-4, 7-8 and 9-10 are routed as differential pairs, with no series resistors."
+            ]
           },
           "je": {
             "type": "pmod",
@@ -12467,11 +12976,14 @@
             "io_standard": "LVCMOS33",
             "source": {
               "kind": "maker",
-              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9"
+              "ref": "github.com/Digilent/digilent-xdc Zybo-Z7-Master.xdc @ c8644a9; Digilent Zybo Z7 Reference Manual §16.1"
             },
             "type_label": "PMOD",
             "pins_text": "V12, W16, J15, H15, V13, U17, T17, Y17",
-            "notes_text": "LVCMOS33"
+            "notes_text": "LVCMOS33",
+            "ai_hints": [
+              "Wired through 200 ohm series resistors, which limit its switching speed."
+            ]
           }
         }
       },

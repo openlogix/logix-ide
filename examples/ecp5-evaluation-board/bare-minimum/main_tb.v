@@ -10,10 +10,12 @@ module main_tb;
 
   wire [7:0] led;
   reg button_1 = 1'b1;             // Not pressed.
+  reg sw2 = 1'b1;                  // Not pressed.
   reg [2:0] sw5_bank6 = 3'b111;    // Off.
   reg [4:0] sw5_bank1 = 5'b11111;  // Off.
 
-  main dut (.led(led), .button_1(button_1), .sw5_bank6(sw5_bank6), .sw5_bank1(sw5_bank1));
+  main dut (.led(led), .button_1(button_1), .sw2(sw2), .sw5_bank6(sw5_bank6),
+            .sw5_bank1(sw5_bank1));
 
   initial begin
     $dumpvars(0, main_tb);

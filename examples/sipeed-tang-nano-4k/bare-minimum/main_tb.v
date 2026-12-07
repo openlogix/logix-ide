@@ -21,7 +21,7 @@ module main_tb;
 
     repeat (32) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)  // Off (lit when 0).
+    `EXPECT_EQ(led, 1'b0)  // Off (lit when 1).
 
     // Add your own checks here.
 

@@ -139,7 +139,7 @@ module main_tb;
 
     repeat (100) @(posedge clk);
     `EXPECT_EQ(received_count, 0)   // Quiet until the first Enter.
-    `EXPECT_EQ(led, 6'd0)           // The LEDs are off.
+    `EXPECT_EQ(led, 6'b111111)      // The LEDs are off.
 
     // The greeting comes on the first Enter.
     type_char(8'd13);
@@ -161,9 +161,9 @@ module main_tb;
     // A system word's help.
     run_line("HELP DUP", " \015\012DUP ( n -- n n ) copies the top value\015\012ok\015\012");
 
-    // LED!: 5 lights LEDs 0 and 2.
+    // LED!: 5 lights LEDs 0 and 2, which are lit when their pins are 0.
     run_line("5 LED!", " ok\015\012");
-    `EXPECT_EQ(led, 6'd5)
+    `EXPECT_EQ(led, 6'b111010)
 
     // A loop.
     run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP", " 0 1 2 3 4 ok\015\012");

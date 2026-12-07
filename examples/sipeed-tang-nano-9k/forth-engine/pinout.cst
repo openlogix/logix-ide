@@ -12,3 +12,4 @@ IO_PORT "uart_rx" IO_TYPE=LVCMOS33;
 
 // led: LED (active low).
 IO_LOC "led" 10;
+IO_PORT "led" IO_TYPE=LVCMOS18;

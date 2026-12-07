@@ -13,7 +13,7 @@ module main_tb;
 
   // The design's ports.
   reg clk = 1'b0;
-  wire led;
+  wire [5:0] led;
 
   // A fade step every 2 clock cycles, so the test runs quickly: the 8-bit
   // timer overflows every 2 clock cycles with a speed of 128.
@@ -32,7 +32,7 @@ module main_tb;
   // The board's 27 MHz clock: a period of 37.037 ns.
   always #18.519 clk = !clk;
 
-  // Clock cycles the LED was lit, out of 256.
+  // Clock cycles LED 0 was lit, out of 256.
   integer lit = 0;
   // Clock cycles the PWM count was below the brightness, out of 256.
   integer below = 0;
@@ -44,7 +44,7 @@ module main_tb;
     #1;
     `EXPECT_EQ(dut.level, 8'd0)
     `EXPECT_EQ(dut.direction, 1'b0)
-    `EXPECT_EQ(led, 1'b1)
+    `EXPECT_EQ(led, 6'b111111)
 
     // At speed 255, the top speed the Debugger can drive, the timer
     // overflows on almost every clock cycle: 10 clock cycles take 10 steps.
@@ -72,7 +72,7 @@ module main_tb;
     #1;
     `EXPECT_EQ(dut.brightness, 8'd251)
 
-    // The PWM: over 256 clock cycles, the LED is lit as many clock cycles as
+    // The PWM: over 256 clock cycles, LED 0 is lit as many clock cycles as
     // the PWM count was below the brightness.
     wait (dut.level == 8'd200);
     repeat (256) begin
@@ -80,9 +80,12 @@ module main_tb;
       if (dut.pwm_count < dut.brightness) below = below + 1;
       @(posedge clk);
       #1;
-      if (led == 1'b0) lit = lit + 1;
+      if (led[0] == 1'b0) lit = lit + 1;
     end
     `EXPECT_EQ(lit, below)
+
+    // The other LEDs are held off.
+    `EXPECT_EQ(led[5:1], 5'b11111)
 
     // Add your own checks here.
 

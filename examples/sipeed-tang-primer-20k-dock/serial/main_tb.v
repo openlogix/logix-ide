@@ -79,7 +79,7 @@ module main_tb;
         read_char(echoed, started);
       join
       `EXPECT_EQ(echoed, c)
-      `EXPECT_EQ(led, c[5:0])  // The LEDs show its lowest 6 bits.
+      `EXPECT_EQ(led, ~c[5:0])  // The LEDs show its lowest 6 bits, lit by a 0.
     end
   endtask
 
@@ -121,7 +121,7 @@ module main_tb;
 
     repeat (2) @(posedge clk);
     `EXPECT_EQ(uart_tx, 1'b1)  // The line is idle (high).
-    `EXPECT_EQ(led, 6'h0)      // Nothing received yet.
+    `EXPECT_EQ(led, 6'b111111)  // Nothing received yet: the LEDs are off.
 
     // After the quiet time, the greeting comes, complete (nothing typed
     // yet, so no new line first).

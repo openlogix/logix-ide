@@ -1,4 +1,4 @@
-// Testbench for blinky: with a 4-bit counter, the LED is off at first, on
+// Testbench for blinky: with a 4-bit counter, LED 0 is off at first, on
 // after 8 clock cycles and off again after 16.
 
 `timescale 1ns / 1ps
@@ -10,9 +10,9 @@ module main_tb;
 
   // The design's ports.
   reg clk = 1'b0;
-  wire led;
+  wire [5:0] led;
 
-  // A 4-bit counter, so the LED changes every 8 clock cycles.
+  // A 4-bit counter, so LED 0 changes every 8 clock cycles.
   main #(.N(4)) dut (
     .clk(clk),
     .led(led)
@@ -24,19 +24,19 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    // The LED is off at first (it lights at 0).
+    // The LEDs are off at first (they light at 0).
     #1;
-    `EXPECT_EQ(led, 1'b1)
+    `EXPECT_EQ(led, 6'b111111)
 
     // On after 8 clock cycles.
     repeat (8) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b0)
+    `EXPECT_EQ(led, 6'b111110)
 
     // Off again after 16.
     repeat (8) @(posedge clk);
     #1;
-    `EXPECT_EQ(led, 1'b1)
+    `EXPECT_EQ(led, 6'b111111)
 
     // Add your own checks here.
 

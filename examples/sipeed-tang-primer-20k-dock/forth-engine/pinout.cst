@@ -10,7 +10,7 @@ IO_PORT "uart_tx" IO_TYPE=LVCMOS33;
 IO_LOC "uart_rx" T13;
 IO_PORT "uart_rx" IO_TYPE=LVCMOS33;
 
-// led: 6 LEDs (active high).
+// led: 6 LEDs (active low).
 IO_LOC "led[0]" L16;
 IO_PORT "led[0]" IO_TYPE=LVCMOS33;
 IO_LOC "led[1]" L14;

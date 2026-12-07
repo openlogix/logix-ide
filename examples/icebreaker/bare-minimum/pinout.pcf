@@ -14,6 +14,11 @@ set_io pmod_led[2] 25
 set_io pmod_led[3] 23
 set_io pmod_led[4] 21
 
+# rgb_led: RGB LED (active low), on the FPGA's RGB LED driver pads.
+set_io rgb_led[0] 39
+set_io rgb_led[1] 40
+set_io rgb_led[2] 41
+
 # btn: Button (active low).
 set_io btn 10
 

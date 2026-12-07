@@ -3,11 +3,11 @@
 
 module main (
   input clk,     // 27 MHz clock.
-  output led     // LED, lit when 0.
+  output led     // LED, lit when 1.
 );
 
   // Everything off for now.
-  assign led = 1'b1;
+  assign led = 1'b0;
 
   // Your design goes here.
 

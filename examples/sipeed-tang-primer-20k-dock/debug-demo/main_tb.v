@@ -44,7 +44,7 @@ module main_tb;
     #1;
     `EXPECT_EQ(dut.level, 8'd0)
     `EXPECT_EQ(dut.direction, 1'b0)
-    `EXPECT_EQ(led, 6'b000000)
+    `EXPECT_EQ(led, 6'b111111)
 
     // At speed 255, the top speed the Debugger can drive, the timer
     // overflows on almost every clock cycle: 10 clock cycles take 10 steps.
@@ -80,12 +80,12 @@ module main_tb;
       if (dut.pwm_count < dut.brightness) below = below + 1;
       @(posedge clk);
       #1;
-      if (led[0] == 1'b1) lit = lit + 1;
+      if (led[0] == 1'b0) lit = lit + 1;
     end
     `EXPECT_EQ(lit, below)
 
     // The other LEDs are held off.
-    `EXPECT_EQ(led[5:1], 5'b00000)
+    `EXPECT_EQ(led[5:1], 5'b11111)
 
     // Add your own checks here.
 

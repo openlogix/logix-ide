@@ -8,3 +8,4 @@ IO_PORT "ext_clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
 // LED, active low.
 IO_LOC  "led_n" 10;
+IO_PORT "led_n" IO_TYPE=LVCMOS18 PULL_MODE=NONE;

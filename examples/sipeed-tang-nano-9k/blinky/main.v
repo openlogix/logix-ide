@@ -1,6 +1,6 @@
-// Blinky for the Sipeed Tang Nano 9k: blinks the LED about once a second.
+// Blinky for the Sipeed Tang Nano 9k: blinks LED 0 about once a second.
 //
-// Upload it to the board and the LED turns on and off, proof that the board,
+// Upload it to the board and LED 0 turns on and off, proof that the board,
 // the tools and the upload all work.
 
 module main #(
@@ -9,7 +9,7 @@ module main #(
   parameter N = 25
 ) (
   input clk,       // 27 MHz clock
-  output led       // LED, lit when 0
+  output [5:0] led // 6 LEDs, lit when 0
 );
 
   // A free-running counter of clock cycles. It starts at 0, with the LED
@@ -20,8 +20,8 @@ module main #(
     counter <= counter + 1'b1;
   end
 
-  // The counter's top bit lights the LED, so it's on half the time. The LED
-  // lights at 0, so the bit is inverted.
-  assign led = !counter[N-1];
+  // The counter's top bit lights LED 0, so it's on half the time. The LEDs
+  // light at 0, so the bit is inverted, and the other LEDs are held off.
+  assign led = {5'b11111, !counter[N-1]};
 
 endmodule

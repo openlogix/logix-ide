@@ -3,11 +3,11 @@
 
 module main (
   input gclk,        // 100 MHz clock.
-  output [3:0] ld    // 4 LEDs, lit when 1.
+  output [7:0] ld    // 8 LEDs, lit when 1.
 );
 
   // Everything off for now.
-  assign ld = 4'b0000;
+  assign ld = 8'b00000000;
 
   // Your design goes here.
 

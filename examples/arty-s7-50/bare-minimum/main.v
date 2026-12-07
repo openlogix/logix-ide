@@ -3,6 +3,7 @@
 
 module main (
   input clk12mhz,    // 12 MHz clock.
+  input clk100mhz,   // 100 MHz clock.
   output [3:0] ld    // 4 LEDs, lit when 1.
 );
 

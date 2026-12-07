@@ -9,7 +9,7 @@
 module main_tb;
 
   reg gclk = 1'b0;
-  wire [3:0] ld;
+  wire [7:0] ld;
 
   main dut (.gclk(gclk), .ld(ld));
 
@@ -21,7 +21,7 @@ module main_tb;
 
     repeat (32) @(posedge gclk);
     #1;
-    `EXPECT_EQ(ld, 4'b0000)  // All off (lit when 1).
+    `EXPECT_EQ(ld, 8'b00000000)  // All off (lit when 1).
 
     // Add your own checks here.
 

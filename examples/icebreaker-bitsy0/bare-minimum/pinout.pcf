@@ -5,3 +5,8 @@ set_io clk 35
 
 # led: LED (active low).
 set_io led 11
+
+# rgb_led: RGB LED (active low), on the FPGA's RGB LED driver pads.
+set_io rgb_led[0] 39
+set_io rgb_led[1] 40
+set_io rgb_led[2] 41
