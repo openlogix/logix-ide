@@ -4,4 +4,5 @@ summary = "A small computer made in the FPGA, running Forth: type at it over the
 notes = [
   "On boards from older batches, green and blue are swapped, so 2 LED! lights it blue.",
   "SWITCHES not yet tried on the board.",
+  "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU.",
 ]

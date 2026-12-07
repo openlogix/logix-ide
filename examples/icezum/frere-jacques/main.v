@@ -1,4 +1,6 @@
 //-- Plays Frere Jacques in two voices, one on each buzzer.
+//-- README.md, in the project's folder (Project > Show Project Folder),
+//-- says where to connect the buzzers and which tutorial it comes from.
 
 //-- Include the divider module's constants.
 `include "divider.vh"

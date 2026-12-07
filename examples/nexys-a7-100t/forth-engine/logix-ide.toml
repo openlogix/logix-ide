@@ -3,4 +3,5 @@ board = "nexys-a7-100t"
 summary = "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LEDs."
 notes = [
   "Not yet tried on the board.",
+  "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU.",
 ]
