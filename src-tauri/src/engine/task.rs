@@ -1509,7 +1509,7 @@ mod tests {
         let tb = dir.join("main_tb.v");
         let tb_text = std::fs::read_to_string(&tb).unwrap();
         // Expect LED 0 off where the example expects it lit, so the test fails.
-        let wrong = tb_text.replacen("`EXPECT_EQ(leds[0], 1'b1)", "`EXPECT_EQ(leds[0], 1'b0)", 1);
+        let wrong = tb_text.replacen("`EXPECT_EQ(led[0], 1'b1)", "`EXPECT_EQ(led[0], 1'b0)", 1);
         assert_ne!(wrong, tb_text, "the example's testbench changed");
         std::fs::write(&tb, wrong).unwrap();
         input.target = Some("main_tb.v");
