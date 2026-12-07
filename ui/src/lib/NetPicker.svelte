@@ -142,6 +142,19 @@
     value: String(b),
     label: "",
   }));
+  /** The design's ports on the debugger's UART pins, shown at once (the
+   *  user's rule, 2026-12-07: the debugger's UART pins must be free of the
+   *  design and of test points; test points are checked below). list_nets'
+   *  board_pins gives each pin's port; Logix Engine checks it again at build. */
+  const designOnUart = $derived.by(() => {
+    const roles: [string, string | null | undefined][] = boardUart
+      ? [["TX", boardUart.tx], ["RX", boardUart.rx]]
+      : uart === PINS ? [["TX", tx.trim()], ["RX", rx.trim()]] : [];
+    return roles.flatMap(([role, pin]) => {
+      const port = pin ? boardPins.find((b) => b.pin === pin)?.port : undefined;
+      return port ? [{ role, pin: pin as string, port }] : [];
+    });
+  });
   /** What's missing or wrong in each field, shown next to it (the user's
    *  request, 2026-12-04); empty when it's fine. */
   const problems = $derived.by(() => {
@@ -160,7 +173,13 @@
           : boardMhz === null && mhzValue === null
             ? "Required"
             : "",
-      uart: uart !== PINS && !uartNames.includes(uart) ? "Not on this board: choose another UART." : pinProblem(),
+      uart:
+        uart !== PINS && !uartNames.includes(uart)
+          ? "Not on this board: choose another UART."
+          : pinProblem() ||
+            (designOnUart.length
+              ? `The design uses ${designOnUart.map((d) => `${d.role} pin ${d.pin} (${d.port})`).join(" and ")}: choose another UART, or take ${designOnUart.length > 1 ? "them" : "it"} out of the design.`
+              : ""),
       baud: baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0) ? "Must be a whole number above 0." : "",
     };
   });
@@ -176,7 +195,7 @@
   );
   /** Which sections are open: the settings when they need something. */
   // svelte-ignore state_referenced_locally
-  let open = $state({ settings: !!notice || !config.exists || !config.clock, chosen: true, all: true });
+  let open = $state({ settings: !!notice || !config.exists || !config.clock || settingsProblem, chosen: true, all: true });
   // svelte-ignore state_referenced_locally
   let watch = $state(new Set(config.watch));
   // svelte-ignore state_referenced_locally
@@ -744,13 +763,16 @@
                   <option value={PINS}>User specified</option>
                 </select>
                 {#if boardUart}
-                  TX <input class="pin" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
-                  RX <input class="pin" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
+                  {@const usedTx = designOnUart.some((d) => d.role === "TX")}
+                  {@const usedRx = designOnUart.some((d) => d.role === "RX")}
+                  TX <input class="pin" class:invalid={usedTx} aria-invalid={usedTx} aria-describedby="dbg-uart-err" aria-label="Board TX pin" value={boardUart.tx ?? "?"} disabled />
+                  RX <input class="pin" class:invalid={usedRx} aria-invalid={usedRx} aria-describedby="dbg-uart-err" aria-label="Board RX pin" value={boardUart.rx ?? "?"} disabled />
+                  {@render err("dbg-uart-err", problems.uart)}
                 {:else if uart !== PINS}
                   {@render err("dbg-uart-err", problems.uart)}
                 {:else}
-                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())))}
-                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())))}
+                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())) || designOnUart.some((d) => d.role === "TX"))}
+                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())) || designOnUart.some((d) => d.role === "RX"))}
                   TX <ComboField
                     id="dbg-tx"
                     label="TX pin"

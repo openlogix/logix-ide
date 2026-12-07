@@ -2898,6 +2898,40 @@ test("Debug on a design that uses the debugger's UART: its settings open again, 
   await expect(status(page)).toContainText("Debugger ready");
 });
 
+test("The net picker shows at once that the design uses the debugger's UART pins, and Debug waits for another UART", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    const f = (window as unknown as { __fake: { boardPins: { pin: string; port?: string }[] } }).__fake;
+    f.boardPins = f.boardPins.map((b) => (b.pin === "6" ? { ...b, port: "uart_tx" } : b.pin === "4" ? { ...b, port: "uart_rx" } : b));
+  });
+  await menu(page, "debug");
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  // The settings open with the problem, before any net is chosen.
+  await expect(picker.getByLabel("UART pins")).toBeVisible();
+  await expect(picker.locator("#dbg-uart-err")).toHaveText(
+    "The design uses TX pin 6 (uart_tx) and RX pin 4 (uart_rx): choose another UART, or take them out of the design.",
+  );
+  await expect(picker.getByLabel("Board TX pin")).toHaveAttribute("aria-invalid", "true");
+  await picker.getByRole("region", { name: "All nets" }).getByLabel("Watch main.count").check();
+  const debug = picker.getByRole("button", { name: "Debug", exact: true });
+  await expect(debug).toBeDisabled();
+  // User-specified pins: one the design uses is refused too.
+  await picker.getByLabel("UART pins").selectOption({ label: "User specified" });
+  await picker.getByLabel("TX pin", { exact: true }).fill("40");
+  await picker.getByLabel("RX pin", { exact: true }).fill("3");
+  await expect(picker.locator("#dbg-uart-err")).toHaveText(
+    "The design uses TX pin 40 (led): choose another UART, or take it out of the design.",
+  );
+  await expect(debug).toBeDisabled();
+  // Free pins: Debug goes on.
+  await picker.getByLabel("TX pin", { exact: true }).fill("2");
+  await expect(picker.locator("#dbg-uart-err")).toBeHidden();
+  await expect(debug).toBeEnabled();
+  await debug.click();
+  await expect(picker).toBeHidden();
+  await expect(status(page)).toContainText("Debugger ready");
+});
+
 test("The net picker shows the design's hierarchy, and the filter opens the branches with matches", async ({ page }) => {
   await start(page);
   const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
