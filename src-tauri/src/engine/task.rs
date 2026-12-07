@@ -1612,17 +1612,17 @@ mod tests {
     const EXPECTED_WARNINGS: &[(&str, &str, &str)] = &[
         (
             "sipeed-tang-nano-9k/forth-engine",
-            "brams_map.v:114:",
+            "brams_map.v:114",
             WHY_GOWIN_BRAMS,
         ),
         (
             "sipeed-tang-nano-20k/forth-engine",
-            "brams_map.v:114:",
+            "brams_map.v:114",
             WHY_GOWIN_BRAMS,
         ),
         (
             "sipeed-tang-primer-20k-dock/forth-engine",
-            "brams_map.v:114:",
+            "brams_map.v:114",
             WHY_GOWIN_BRAMS,
         ),
     ];
@@ -1690,11 +1690,20 @@ mod tests {
                 // Examples verify and build with no warnings (the user's
                 // rule, 2026-11-11), apart from the inevitable ones listed in
                 // EXPECTED_WARNINGS, which Logix IDE still shows.
+                // Matched on the file, line and message together: Logix
+                // Engine puts the yosys file's path in the file on Windows,
+                // and leaves it in the message on macOS and Linux.
                 for d in build.diagnostics.iter().filter(|d| {
+                    let full = format!(
+                        "{}:{} {}",
+                        d.file.as_deref().unwrap_or(""),
+                        d.line.unwrap_or(0),
+                        d.message
+                    );
                     d.severity != Severity::Error
                         && !EXPECTED_WARNINGS
                             .iter()
-                            .any(|(e, text, _)| *e == label && d.message.contains(text))
+                            .any(|(e, text, _)| *e == label && full.contains(text))
                 }) {
                     problems.push(format!(
                         "warning: {}:{} {}",
