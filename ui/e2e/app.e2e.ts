@@ -2684,14 +2684,13 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   expect(await last()).toEqual([{ net: "main.count", pins: ["10", ...Array(23).fill("")] }]);
 });
 
-test("The net picker's Debugger settings: a clock that isn't the board's needs its MHz, user-specified UART pins their pins, from a menu of the FPGA's, whose port Debug guesses, and each field shows its own problem", async ({ page }) => {
+test("The net picker's Debugger settings: a clock that isn't the board's needs its MHz, user-specified UART pins their pins, from a menu of the FPGA's, whose port Logix Engine guesses, and each field shows its own problem", async ({ page }) => {
   await start(page);
   const net = (path: string, width = 1) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
   await page.evaluate(
     (nets) => {
-      const f = (window as unknown as { __fake: { debugNets: unknown[]; otherPorts: unknown[] } }).__fake;
+      const f = (window as unknown as { __fake: { debugNets: unknown[] } }).__fake;
       f.debugNets = nets;
-      f.otherPorts = [{ port: "/dev/cu.usbserial-A1", interface: null, description: "A serial port of a USB serial adapter" }];
     },
     [
       { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12 },
@@ -2829,9 +2828,9 @@ test("The net picker's Debugger settings: a clock that isn't the board's needs i
     return { settings: f.debugSettings, port: f.debugPort };
   });
   expect(f.settings).toEqual([{ clock: "main.pll_clk", clockMhz: 48, uart: null, tx: "2", rx: "3", baud: 921600 }]);
-  // The port isn't in debug.toml: it goes with the run, guessed: the first
-  // serial port that isn't the board's.
-  expect(f.port).toBe("/dev/cu.usbserial-A1");
+  // The port isn't in debug.toml: it goes with the run, none at first, and
+  // Logix Engine's open_debug guesses it.
+  expect(f.port).toBeNull();
   // Another port chosen in the Debugger window: the next Debug starts there.
   await page.evaluate(() => {
     const f = (window as unknown as {

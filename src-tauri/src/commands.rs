@@ -1448,8 +1448,27 @@ fn project_name(project_dir: Option<&str>) -> String {
 /// as far as the net picker needs it, with what's wrong in it (not valid
 /// TOML, entries Logix Engine would refuse) for the picker to show.
 #[tauri::command]
-pub fn debug_config(text: Option<String>) -> Result<debug_file::DebugConfig, UserError> {
-    Ok(debug_file::read(text.as_deref()).map_err(|e| anyhow!(e))?)
+pub async fn debug_config(
+    state: State<'_, AppState>,
+    text: Option<String>,
+) -> Result<debug_file::DebugConfig, UserError> {
+    let (text, removed) = checked_debug_file(&state, text).await?;
+    Ok(debug_file::read(text.as_deref(), removed).map_err(|e| anyhow!(e))?)
+}
+
+/// The debug file as Logix Engine's `check_debug_file` cleans it (what
+/// the engine would refuse taken out, comments kept), and what it took
+/// out; the file as it is when nothing was.
+async fn checked_debug_file(
+    state: &State<'_, AppState>,
+    text: Option<String>,
+) -> Result<(Option<String>, Vec<String>), UserError> {
+    let Some(text) = text else {
+        return Ok((None, Vec::new()));
+    };
+    let engine = ready_engine(state).await?;
+    let check = engine::debug::check_file(&engine, &text).await?;
+    Ok((Some(check.cleaned.unwrap_or(text)), check.removed))
 }
 
 /// The project's `debug.toml` with the net picker's choice (its Debugger
@@ -1458,7 +1477,8 @@ pub fn debug_config(text: Option<String>) -> Result<debug_file::DebugConfig, Use
 /// file from none, or from one that isn't valid TOML). The UI takes it in
 /// as an edit, saved with the project.
 #[tauri::command]
-pub fn update_debug_config(
+pub async fn update_debug_config(
+    state: State<'_, AppState>,
     text: Option<String>,
     settings: debug_file::Settings,
     watch: Vec<String>,
@@ -1466,6 +1486,7 @@ pub fn update_debug_config(
     test_points: Vec<debug_file::TestPoint>,
     drop_lists: Vec<debug_file::NetList>,
 ) -> Result<String, UserError> {
+    let (text, _) = checked_debug_file(&state, text).await?;
     Ok(debug_file::update(
         text.as_deref(),
         &settings,

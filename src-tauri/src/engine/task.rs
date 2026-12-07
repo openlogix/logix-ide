@@ -482,17 +482,19 @@ where
             "device": device,
             "allow_no_link": true,
         });
-        // An uplink on pins: the port is a guess (the last one used, or the
-        // first that isn't the board's), possibly none, which the user
-        // corrects in the Debugger window's Port menu (the engine's panel).
+        // An uplink on pins: the port last used for the project, else none,
+        // and the engine guesses (a USB serial port that isn't a board's,
+        // `port_guessed`) or opens the session with no port; the user
+        // corrects it in the Debugger window's Port menu (the engine's panel).
         if let Some(port) = port {
             args["port"] = json!(port);
         }
         let opened = self.call("open_debug", args).await?;
-        let (session, port, link_problem) = match opened {
+        let (session, port, guessed, link_problem) = match opened {
             Ok(v) => (
                 v["session"].as_str().unwrap_or_default().to_string(),
                 v["port"].as_str().unwrap_or_default().to_string(),
+                v["port_guessed"].as_bool() == Some(true),
                 v["link_problem"].as_str().map(String::from),
             ),
             Err(e) if is_cancelled(&e) => return Ok(false),
@@ -514,6 +516,9 @@ where
                 self.line(match link_problem {
                     Some(problem) => format!(
                         "{problem} Choose the debugger's serial port in the Debugger window's Port menu."
+                    ),
+                    None if guessed => format!(
+                        "Debugging on {port}, a guess: if it's the wrong port, choose another in the Debugger window's Port menu."
                     ),
                     None => format!("Debugging on {port}."),
                 });
@@ -760,21 +765,13 @@ where
 
 /// A list of texts, such as the engine's `checked_files`.
 /// The ports of a choose_debug_uart error, each with its pin and which of
-/// the UART's pins it is (TX or RX).
+/// the UART's pins it is (TX or RX), as the engine's `data` gives them.
 fn uart_ports(data: &Value) -> Vec<crate::outcome::UartPort> {
     strings(&data["ports"])
         .into_iter()
         .map(|port| {
             let pin = data["pins"][&port].as_str().map(String::from);
-            let role = pin.as_deref().and_then(|p| {
-                if data["tx"].as_str() == Some(p) {
-                    Some("TX".to_string())
-                } else if data["rx"].as_str() == Some(p) {
-                    Some("RX".to_string())
-                } else {
-                    None
-                }
-            });
+            let role = data["roles"][&port].as_str().map(String::from);
             crate::outcome::UartPort { port, pin, role }
         })
         .collect()
@@ -1255,7 +1252,7 @@ mod tests {
             "category": "design",
             "message": "The design uses the debugger's UART.",
             "action": {"code": "choose_debug_uart", "description": "Choose another UART."},
-            "data": {"ports": ["uart_tx", "uart_rx"], "pins": {"uart_rx": "62", "uart_tx": "61"}, "tx": "61", "rx": "62"}
+            "data": {"ports": ["uart_tx", "uart_rx"], "pins": {"uart_rx": "62", "uart_tx": "61"}, "roles": {"uart_rx": "RX", "uart_tx": "TX"}, "tx": "61", "rx": "62"}
         });
         failed(&mut debug, &uart, &|_| {});
         let port = |port: &str, pin: &str, role: &str| crate::outcome::UartPort {

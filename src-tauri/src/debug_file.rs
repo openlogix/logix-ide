@@ -94,9 +94,15 @@ pub struct DebugConfig {
 }
 
 /// Reads the project's debug file; none is an empty config, and one that
-/// isn't valid TOML is an empty config with its `error`.
-pub fn read(text: Option<&str>) -> Result<DebugConfig, String> {
-    text.map_or_else(|| Ok(DebugConfig::default()), parse)
+/// isn't valid TOML is an empty config with its `error`. `text` is the
+/// file as Logix Engine's `check_debug_file` cleaned it, and `removed`
+/// what it took out, for the picker to show (`unusable`).
+pub fn read(text: Option<&str>, removed: Vec<String>) -> Result<DebugConfig, String> {
+    let mut config = text.map_or_else(|| Ok(DebugConfig::default()), parse)?;
+    if config.error.is_none() {
+        config.unusable = removed;
+    }
+    Ok(config)
 }
 
 fn parse(text: &str) -> Result<DebugConfig, String> {
@@ -110,7 +116,7 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
             })
         }
     };
-    let unusable = clean(&mut doc);
+    inline_to_tables(&mut doc);
     let mut net_lists = Vec::new();
     let mut nets = |key: &str| -> (Vec<String>, usize) {
         let Some(arr) = doc.get(key).and_then(Item::as_array_of_tables) else {
@@ -174,7 +180,7 @@ fn parse(text: &str) -> Result<DebugConfig, String> {
         drive,
         test_points,
         net_lists,
-        unusable,
+        unusable: Vec::new(),
         has_nets: nw + nd + nt > 0,
     })
 }
@@ -213,98 +219,12 @@ fn pins_of(pin: &Item) -> Vec<String> {
     }
 }
 
-/// The keys `logix-debug-v1.json` allows, by place.
-const TOP_KEYS: &[&str] = &[
-    "clock",
-    "clock_mhz",
-    "uplink",
-    "drive",
-    "watch",
-    "test_point",
-    "panel",
-];
-const UPLINK_KEYS: &[&str] = &["kind", "resource", "tx", "rx", "baud"];
-const NET_KEYS: &[&str] = &["name", "net", "format", "color"];
-const TEST_POINT_KEYS: &[&str] = &["name", "net", "pin", "io_standard"];
-const PANEL_KEYS: &[&str] = &["refresh_ms", "window_s"];
-const FORMATS: &[&str] = &["hex", "dec", "bin"];
-const COLORS: &[&str] = &[
-    "default", "green", "blue", "orange", "purple", "magenta", "teal",
-];
-
-/// Takes out of the file what Logix Engine would refuse (its
-/// `logix-debug-v1.json`): unknown settings, values of the wrong kind,
-/// entries without a net, so Debug never hands the engine a file it can't
-/// read. Says what it took, for people. A list of inline tables
-/// (`watch = [{ net = "a" }]`) becomes `[[watch]]` entries, as the picker
-/// writes them.
-fn clean(doc: &mut DocumentMut) -> Vec<String> {
-    let mut out = Vec::new();
-    let keys: Vec<String> = doc.iter().map(|(k, _)| k.to_string()).collect();
-    for k in keys {
-        if !TOP_KEYS.contains(&k.as_str()) {
-            doc.remove(&k);
-            out.push(format!("the unknown setting `{k}`"));
-        }
-    }
-    let wrong = |doc: &mut DocumentMut,
-                 key: &str,
-                 ok: fn(&Item) -> bool,
-                 what: &str,
-                 out: &mut Vec<String>| {
-        if doc.get(key).is_some_and(|i| !ok(i)) {
-            doc.remove(key);
-            out.push(format!("`{key}`, which isn't {what}"));
-        }
-    };
-    wrong(doc, "clock", |i| i.is_str(), "a net's name", &mut out);
-    wrong(
-        doc,
-        "clock_mhz",
-        |i| i.is_float() || i.is_integer(),
-        "a number",
-        &mut out,
-    );
-    wrong(doc, "uplink", Item::is_table_like, "a table", &mut out);
-    wrong(doc, "panel", Item::is_table_like, "a table", &mut out);
-    if let Some(up) = doc.get_mut("uplink").and_then(Item::as_table_like_mut) {
-        let keys: Vec<String> = up.iter().map(|(k, _)| k.to_string()).collect();
-        for k in keys {
-            let item = up.get(&k);
-            let bad = match k.as_str() {
-                "kind" => item.and_then(Item::as_str) != Some("uart"),
-                "resource" | "tx" | "rx" => !item.is_some_and(Item::is_str),
-                "baud" => !item
-                    .and_then(Item::as_integer)
-                    .is_some_and(|n| u32::try_from(n).is_ok()),
-                _ => true,
-            };
-            if bad {
-                up.remove(&k);
-                out.push(if UPLINK_KEYS.contains(&k.as_str()) {
-                    format!("the uplink's `{k}`, which isn't valid")
-                } else {
-                    format!("the unknown uplink setting `{k}`")
-                });
-            }
-        }
-    }
-    if let Some(panel) = doc.get_mut("panel").and_then(Item::as_table_like_mut) {
-        let keys: Vec<String> = panel.iter().map(|(k, _)| k.to_string()).collect();
-        for k in keys {
-            let ok = PANEL_KEYS.contains(&k.as_str())
-                && panel
-                    .get(&k)
-                    .and_then(Item::as_integer)
-                    .is_some_and(|n| n >= 0);
-            if !ok {
-                panel.remove(&k);
-                out.push(format!("the panel setting `{k}`, which isn't valid"));
-            }
-        }
-    }
+/// A list of inline tables (`watch = [{ net = "a" }]`) as `[[watch]]`
+/// entries, as the picker reads and writes them. What Logix Engine would
+/// refuse is its to say: the commands take it out first, with its
+/// `check_debug_file`.
+fn inline_to_tables(doc: &mut DocumentMut) {
     for key in ["watch", "drive", "test_point"] {
-        // Inline tables in a list, as `[[key]]` entries.
         let inline: Option<ArrayOfTables> = doc.get(key).and_then(Item::as_array).and_then(|a| {
             a.iter()
                 .map(|v| v.as_inline_table().map(|t| t.clone().into_table()))
@@ -312,83 +232,18 @@ fn clean(doc: &mut DocumentMut) -> Vec<String> {
                 .map(|ts| ts.into_iter().collect())
         });
         if let Some(arr) = inline {
-            doc[key] = Item::ArrayOfTables(arr);
-        }
-        if doc.get(key).is_some_and(|i| !i.is_array_of_tables()) {
             doc.remove(key);
-            out.push(format!("`{key}`, which isn't a list of [[{key}]] entries"));
-            continue;
-        }
-        let Some(arr) = doc.get_mut(key).and_then(Item::as_array_of_tables_mut) else {
-            continue;
-        };
-        let allowed = if key == "test_point" {
-            TEST_POINT_KEYS
-        } else {
-            NET_KEYS
-        };
-        let mut kept = ArrayOfTables::new();
-        for t in arr.iter() {
-            let label = match net_of(t) {
-                Some(Net::One(n)) => n,
-                Some(Net::List(ns)) => ns.join(", "),
-                None => {
-                    out.push(format!("a [[{key}]] entry without a net"));
-                    continue;
-                }
-            };
-            let mut t = t.clone();
-            let keys: Vec<String> = t.iter().map(|(k, _)| k.to_string()).collect();
-            for k in keys {
-                let item = t.get(&k);
-                let bad = if !allowed.contains(&k.as_str()) {
-                    Some(format!("the unknown setting `{k}` of [[{key}]] {label}"))
-                } else {
-                    let ok = match k.as_str() {
-                        "name" | "io_standard" => item.is_some_and(Item::is_str),
-                        "format" => item
-                            .and_then(Item::as_str)
-                            .is_some_and(|f| FORMATS.contains(&f)),
-                        "color" => item
-                            .and_then(Item::as_str)
-                            .is_some_and(|c| COLORS.contains(&c)),
-                        "pin" => item.is_some_and(|p| {
-                            p.is_str() || p.as_array().is_some_and(|a| a.iter().all(|v| v.is_str()))
-                        }),
-                        _ => true,
-                    };
-                    (!ok).then(|| format!("the {k} of [[{key}]] {label}, which isn't valid"))
-                };
-                if let Some(why) = bad {
-                    t.remove(&k);
-                    out.push(why);
-                }
-            }
-            // A net list's test point needs its pins: the picker can't
-            // give them, so it's left out.
-            if key == "test_point"
-                && t.get("pin").is_none()
-                && matches!(net_of(&t), Some(Net::List(_)))
-            {
-                out.push(format!("[[test_point]] {label}, which has no pins"));
-                continue;
-            }
-            kept.push(t);
-        }
-        if kept.is_empty() {
-            doc.remove(key);
-        } else {
-            doc[key] = Item::ArrayOfTables(kept);
+            doc.insert(key, Item::ArrayOfTables(arr));
         }
     }
-    out
 }
 
 /// The project's debug file with the picker's choice written in, keeping
 /// the rest of it; a new file when there's none, or when the old one isn't
 /// valid TOML (the picker said so and the user chose to start over). It
-/// leaves out what Logix Engine would refuse (`clean`) and the net lists
-/// in `drop_lists`, so Debug never hands the engine a broken file.
+/// leaves out the net lists in `drop_lists`; `old` is the file as Logix
+/// Engine's `check_debug_file` cleaned it, so Debug never hands the engine
+/// a broken file.
 pub fn update(
     old: Option<&str>,
     settings: &Settings,
@@ -400,7 +255,7 @@ pub fn update(
     let parsed = old.and_then(|o| o.parse::<DocumentMut>().ok());
     let fresh = parsed.is_none();
     let mut doc = parsed.unwrap_or_default();
-    clean(&mut doc);
+    inline_to_tables(&mut doc);
     drop_net_lists(&mut doc, drop_lists);
     doc["clock"] = value(settings.clock.as_str());
     match settings.clock_mhz {
@@ -935,9 +790,9 @@ mod tests {
 
     #[test]
     fn a_missing_file_is_empty() {
-        assert_eq!(read(None).unwrap(), DebugConfig::default());
+        assert_eq!(read(None, Vec::new()).unwrap(), DebugConfig::default());
         let text = update(None, &clk("clk"), &s(&["main.x"]), &[], &[], &[]).unwrap();
-        let c = read(Some(&text)).unwrap();
+        let c = read(Some(&text), Vec::new()).unwrap();
         assert!(c.exists && c.has_nets);
     }
 
@@ -967,52 +822,22 @@ mod tests {
     }
 
     #[test]
-    fn what_the_engine_would_refuse_is_reported_and_left_out() {
-        let old = "clock = \"clk\"\nspeed = 3\n\
-                   uplink = { kind = \"spi\", resource = \"uart\", baud = \"fast\", parity = 1 }\n\n\
-                   [[watch]]\nname = \"a\"\n\n\
-                   [[watch]]\nnet = \"main.b\"\nformat = \"oct\"\nlabel = \"x\"\n\n\
-                   [[test_point]]\nnet = \"main.c\"\npin = 3\n\n\
-                   [[test_point]]\nnet = [\"main.d\", \"main.e\"]\n";
-        let c = parse(old).unwrap();
-        let has = |what: &str| c.unusable.iter().any(|u| u.contains(what));
-        assert!(has("`speed`"), "{:?}", c.unusable);
-        assert!(has("uplink's `kind`") && has("uplink's `baud`") && has("uplink setting `parity`"));
-        assert!(has("[[watch]] entry without a net"));
-        assert!(has("format of [[watch]] main.b") && has("`label` of [[watch]] main.b"));
-        assert!(has("pin of [[test_point]] main.c"));
-        assert!(has("main.d, main.e, which has no pins"));
-        assert_eq!(c.unusable.len(), 9, "{:?}", c.unusable);
-        assert_eq!(c.watch, s(&["main.b"]));
-        // A test point whose pins are gone comes back without them.
-        assert_eq!(c.test_points, vec![tp("main.c", &[])]);
-        assert!(c.net_lists.is_empty());
-        // Debug writes none of it.
-        let text = update(
-            Some(old),
-            &clk("clk"),
-            &s(&["main.b"]),
-            &[],
-            &[tp("main.c", &["4"])],
-            &[],
-        )
-        .unwrap();
-        let again = parse(&text).unwrap();
-        assert!(again.unusable.is_empty(), "{:?}\n{text}", again.unusable);
-        assert!(
-            text.contains("kind = \"uart\"") && !text.contains("spi"),
-            "{text}"
-        );
-        assert_eq!(again.test_points, vec![tp("main.c", &["4"])]);
-    }
-
-    #[test]
     fn inline_entries_become_tables() {
         let c = parse("clock = \"clk\"\nwatch = [{ net = \"main.a\" }]\n").unwrap();
         assert!(c.unusable.is_empty(), "{:?}", c.unusable);
         assert_eq!(c.watch, s(&["main.a"]));
-        let c = parse("clock = \"clk\"\nwatch = \"main.a\"\n").unwrap();
-        assert_eq!(c.unusable.len(), 1, "{:?}", c.unusable);
+    }
+
+    #[test]
+    fn what_the_engine_took_out_is_shown() {
+        let c = read(
+            Some("clock = \"clk\"\n"),
+            vec!["the unknown setting `speed`".into()],
+        )
+        .unwrap();
+        assert_eq!(c.unusable, vec!["the unknown setting `speed`".to_string()]);
+        let c = read(Some("clock = "), vec!["x".into()]).unwrap();
+        assert!(c.error.is_some() && c.unusable.is_empty());
     }
 
     #[test]

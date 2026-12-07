@@ -1,7 +1,8 @@
 //! Debug's engine calls besides the task's own (`task.rs` builds with the
 //! debug file, programs, then `open_debug` and `open_debug_panel`):
-//! Logix Engine's `list_nets`, for the net picker, and `close_debug`, for
-//! Stop and closing the debug window (its docs/tool-api.md, Debugger).
+//! Logix Engine's `list_nets`, for the net picker, `check_debug_file`, for
+//! the debug file the picker reads and writes, and `close_debug`, for Stop
+//! and closing the debug window (its docs/tool-api.md, Debugger).
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -105,6 +106,23 @@ impl Net {
         }
         self
     }
+}
+
+/// `check_debug_file`'s answer, as far as the IDE needs it: the file with
+/// what the engine would refuse taken out (None when there was nothing to
+/// take out, or the text isn't TOML), and what it took out, for people.
+#[derive(Debug, Default, Deserialize)]
+pub struct FileCheck {
+    #[serde(default)]
+    pub cleaned: Option<String>,
+    #[serde(default)]
+    pub removed: Vec<String>,
+}
+
+/// Logix Engine's check of a debug file's text, with the cleaned copy.
+pub async fn check_file(engine: &Engine, text: &str) -> Result<FileCheck> {
+    let out = call(engine, "check_debug_file", json!({ "text": text })).await?;
+    Ok(serde_json::from_value(out)?)
 }
 
 async fn call(engine: &Engine, tool: &str, args: Value) -> Result<Value> {

@@ -269,7 +269,8 @@ to it, and Debug waits until it's fixed.
 
 With a USB serial adapter, choose its serial port in the Debugger window's
 **Port** menu. Debug starts on the port you chose last for the project, or
-else on the first serial port that isn't the board's. The port isn't saved
+else on a USB serial port that isn't a board's, which Logix Engine guesses
+(the output says so). The port isn't saved
 in `debug.toml`, since it's this computer's.
 
 The debugger can't share its UART with the design. If your design uses the
