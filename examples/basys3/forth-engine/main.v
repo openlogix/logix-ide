@@ -12,6 +12,9 @@
 //   BLINK            blinks LED 0 10 times
 //   HELP             lists what you can type, and HELP <word> explains one
 //
+// README.md, in the project's folder (Project > Show Project Folder), has a
+// benchmark that times the CPU.
+//
 // Ctrl-C stops a word that runs forever (the CPU starts over, keeping your
 // words).
 //
