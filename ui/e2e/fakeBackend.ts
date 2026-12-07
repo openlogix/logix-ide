@@ -1358,8 +1358,15 @@ export const backend: typeof Real.backend = {
       hasNets: watch.length + drive.length + testPoints.length > 0,
       error: null,
       netLists: [],
-      // An unknown setting, which the real one reports among others.
-      unusable: /^speed = /m.test(text) ? ["the unknown setting `speed`"] : [],
+      // An unknown setting, which the real one reports among others, and
+      // a line that isn't TOML, which Logix Engine takes out (since
+      // 2026-12-07): the fake knows only a `clock =` without a value.
+      unusable: [
+        ...(/^speed = /m.test(text) ? ["the unknown setting `speed`"] : []),
+        ...text
+          .split("\n")
+          .flatMap((l, i) => (/^clock =\s*$/.test(l) ? [`line ${i + 1}, \`clock =\`, which isn't valid TOML`] : [])),
+      ],
     };
   },
   updateDebugConfig: async (_text, settings, watch, drive, testPoints) => {

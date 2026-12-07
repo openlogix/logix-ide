@@ -318,15 +318,17 @@ is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):
 the choice changes only the settings above and the single-net entries, and
 keeps the rest.
 If something in `debug.toml` is wrong, Debug shows it on top of the window
-before Logix Engine ever sees it. If the file isn't valid TOML, **Start
-over** writes a new `debug.toml` from your choice (or Cancel, and fix it in
-another editor). Anything Logix Engine would refuse, such as a net the
-design no longer has (deleted or renamed) or a setting it doesn't know, is
-listed under **Problems in debug.toml**, each with **Drop** (or **Drop
+before Logix Engine ever sees it. Anything Logix Engine would refuse, such
+as a net the design no longer has (deleted or renamed), a setting it
+doesn't know or a line that isn't valid TOML (such as `clock =` with no
+value), is listed under **Problems in debug.toml**, each with **Drop** (or **Drop
 all**); **Debug** is enabled once they're gone, and writes the file without
 them. A setting the design or the board no longer has, such as a clock or a
 UART, is marked in red in the settings, to choose again, and a test point
-whose net changed width has its pins cleared, to choose again.
+whose net changed width has its pins cleared, to choose again. The rest of
+the file is kept: dropping a line that isn't valid TOML keeps the lines
+around it. If no line of the file can be read, **Start over** writes a new
+`debug.toml` from your choice (or Cancel, and fix it in another editor).
 
 In the Debugger window, the **Live** badge shows that it's reading the
 board; click it to pause the reads (it then says **Paused**), and again to

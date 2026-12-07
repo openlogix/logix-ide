@@ -2393,7 +2393,25 @@ test("a broken debug.toml doesn't block Debug: the net picker offers to fix it o
   const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
   const all = picker.getByRole("region", { name: "All nets" });
   const go = picker.getByRole("button", { name: "Debug", exact: true });
-  // Not valid TOML: the picker says so, and Debug waits for a choice.
+  // A line that isn't TOML: Logix Engine takes it out and the picker keeps
+  // the rest (the nets), listing the line under Problems with Drop.
+  await disk('clock =\nuplink = { kind = "uart" }\n\n[[watch]]\nnet = "main.led"\n');
+  await menu(page, "debug");
+  const problems = picker.getByRole("region", { name: "Problems in debug.toml" });
+  await expect(problems).toContainText("line 1, `clock =`, which isn't valid TOML");
+  await expect(picker.getByRole("alert")).toHaveCount(0);
+  await expect(picker.getByRole("region", { name: "Chosen nets" })).toContainText("main.led");
+  await expect(go).toBeDisabled();
+  await problems.getByRole("button", { name: /^Drop debug\.toml has line 1/ }).click();
+  await expect(problems).toHaveCount(0);
+  await picker.getByLabel("Clock", { exact: true }).selectOption("clk");
+  await go.click();
+  await expect(status(page)).toContainText("Debugger ready");
+  expect((await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.debugUpdates)).at(-1)?.watch).toEqual(["main.led"]);
+  await page.getByTitle("Stop: stop debugging").click();
+  // Not valid TOML at all, from an engine older than 2026-12-07 (which
+  // didn't keep the lines that read): the picker says so, and Debug waits
+  // for a choice.
   await disk('clock = "clk"\nspeed = =\n');
   await menu(page, "debug");
   await expect(picker.getByRole("alert")).toContainText("debug.toml isn't valid TOML");

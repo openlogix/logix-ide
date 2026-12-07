@@ -18,9 +18,13 @@
      and the net's row in Chosen Nets has a menu per bit to change them
      (Logix Engine's list_nets `board_pins`). A debug.toml that's broken
      (the user's request, 2026-12-05: recovered here, never handed to Logix
-     Engine) shows on top: text that isn't valid TOML, with Start over (or
-     Cancel, to fix it in another editor), and a Problems list of what the engine would refuse
-     (nets the design no longer has, unknown settings), each with Drop;
+     Engine) shows on top: a Problems list of what the engine would refuse
+     (nets the design no longer has, unknown settings, and since 2026-12-07
+     lines that aren't valid TOML, which the engine's check_debug_file takes
+     out, keeping the lines that read), each with Drop; and, when nothing
+     in the file reads (or from an older engine, which kept no line of a
+     file that isn't TOML), its TOML error with Start over (or Cancel, to
+     fix it in another editor);
      Debug waits until they're dealt with, then writes a clean file. -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
