@@ -49,13 +49,16 @@
     }
   }
   let ending = $state(stored("logix.serial.ending", "\n"));
-  let liveKeys = $state(stored("logix.serial.liveKeys", "false") === "true");
+  /** Each key goes to the board as it's pressed, as in a terminal: Line
+   * buffer off, the default. Kept under its own key, so the default
+   * reaches everyone (the old key, logix.serial.liveKeys, saved it). */
+  let liveKeys = $state(stored("logix.serial.lineBuffer", "false") !== "true");
   let timestamps = $state(stored("logix.serial.timestamps", "false") === "true");
   /** Shows what's sent in the output too, for a design that doesn't echo
    * it back. Off by default: the serial example echoes. */
   let localEcho = $state(stored("logix.serial.localEcho", "false") === "true");
   $effect(() => store("logix.serial.ending", ending));
-  $effect(() => store("logix.serial.liveKeys", String(liveKeys)));
+  $effect(() => store("logix.serial.lineBuffer", String(!liveKeys)));
   $effect(() => store("logix.serial.timestamps", String(timestamps)));
   $effect(() => store("logix.serial.localEcho", String(localEcho)));
   /** The port the user chose for a board, such as an external USB to
@@ -325,12 +328,19 @@
     return [chars.slice(0, l.column).join(""), chars.slice(l.column).join("")];
   }
 
-  /** Where the user types: the message bar (Line buffer), or the output. Focused when the tab is shown, so typing needs no click first (the
+  /** Where the user types: the message bar (Line buffer), or the output.
+   * Focused when the tab is shown, so typing needs no click first (the
    * user's request, 2026-12-06). */
   function focusTyping() {
     if (!open) return;
     if (liveKeys) keysEl?.focus({ preventScroll: true });
     else inputEl?.focus({ preventScroll: true });
+  }
+  /** Line buffer turned on or off: typing goes on in the new place. */
+  async function setLineBuffer(on: boolean) {
+    liveKeys = !on;
+    await tick();
+    focusTyping();
   }
   /** The tab was shown while the port wasn't open yet (its field is then
    * disabled): focused once the port opens, by the connect it starts. */
@@ -464,7 +474,7 @@
     <label
       class="check"
       title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
-      ><input type="checkbox" checked={!liveKeys} onchange={(e) => (liveKeys = !e.currentTarget.checked)} /> Line buffer</label
+      ><input type="checkbox" checked={!liveKeys} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
     >
     <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
       ><input type="checkbox" bind:checked={localEcho} /> Local echo</label

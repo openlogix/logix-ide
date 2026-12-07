@@ -466,12 +466,12 @@ shows as it arrives.
   answered the one before (or for a moment, if it doesn't answer), so a
   design with a small receive buffer, such as the Forth example, loses
   nothing. Each ends as ++enter++ does; **Stop** drops the rest.
-- **Line buffer** (on by default): you type a line in the bar and send it
-  with ++enter++. Turn it off to work as in a terminal: click the output
-  and type, and each key goes to the board as you press it. ++enter++
-  sends the **Enter sends** ending, ++backspace++ sends a backspace
-  (0x08), and pasted text is sent too. You can still select text in the
-  output to copy it.
+- **Line buffer** (off by default): off, it works as in a terminal: click
+  the output and type, and each key goes to the board as you press it.
+  ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
+  backspace (0x08), and pasted text is sent too. You can still select text
+  in the output to copy it. Turn it on to type a whole line in a bar under
+  the output first, and send it with ++enter++.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.

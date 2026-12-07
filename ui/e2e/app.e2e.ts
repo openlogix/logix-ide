@@ -1983,7 +1983,12 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   const connection = page.getByRole("switch", { name: "Connection" });
   await expect(connection).toHaveText("Connected");
   await expect(connection).toHaveAttribute("aria-checked", "true");
-  // Ready to type, with no click first, once the port is open.
+  // Ready to type, with no click first, once the port is open: each key goes
+  // out as it's pressed (Line buffer off, the default).
+  await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: "Message to send" })).toBeHidden();
+  // Line buffer on: a bar to type a line in, ready to type.
+  await page.getByRole("checkbox", { name: "Line buffer" }).check();
   await expect(page.getByRole("textbox", { name: "Message to send" })).toBeFocused();
   expect((await fake()).serialOpened).toEqual([
     { port: "/dev/cu.usbmodem114202", baud: 115200, device: "usb:1-1.4.2:1d50:602b:07000001004300413100001056313032a5a5a5a500000000" },
