@@ -204,7 +204,8 @@ jobs:
           dir="$RUNNER_TEMP/engine-program"
           mkdir -p "$dir" "$RUNNER_TEMP/engine-data"
           gh release download "$release" -R openlogix/logix-engine --pattern "logix-engine-$platform-*.tgz" --dir "$dir"
-          tar -xzf "$dir"/logix-engine-*.tgz -C "$dir"
+          # A relative archive name: Windows' GNU tar takes "D:" in a path for a host.
+          (cd "$dir" && tar -xzf logix-engine-*.tgz)
           binary=$(find "$dir" -name "$exe" -type f | head -n 1)
           test -n "$binary"
           echo "LOGIX_DEV_ENGINE_BINARY=$binary" >> "$GITHUB_ENV"

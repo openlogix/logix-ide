@@ -134,7 +134,8 @@ jobs:
             dl="$RUNNER_TEMP/old-examples-dl/$release"
             mkdir -p "$dl" "$root/$release"
             gh release download "$release" -R openlogix/logix-ide --pattern 'logix-ide-examples-*.tgz' --dir "$dl"
-            tar -xzf "$dl"/logix-ide-examples-*.tgz -C "$dl"
+            # A relative archive name: Windows' GNU tar takes "D:" in a path for a host.
+            (cd "$dl" && tar -xzf logix-ide-examples-*.tgz)
             mv "$dl"/logix-ide-examples/* "$root/$release/"
             echo "$release: $(ls "$root/$release" | tr '\n' ' ')"
           done
