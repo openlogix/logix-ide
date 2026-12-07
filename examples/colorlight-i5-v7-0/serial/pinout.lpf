@@ -1,0 +1,16 @@
+# Pins of ColorLight-i5 used by main.v.
+
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P3";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "J17";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;
+LOCATE COMP "uart_rx" SITE "H18";
+IOBUF PORT "uart_rx" IO_TYPE=LVCMOS33;
+
+# led: LED (active low).
+LOCATE COMP "led" SITE "U16";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;

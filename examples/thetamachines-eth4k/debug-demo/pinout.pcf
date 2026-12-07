@@ -1,0 +1,10 @@
+# Pins of Theta Machines ETH4K used by main.v.
+
+# clk_25mhz: 25 MHz clock.
+set_io clk_25mhz 52
+
+# led: LEDs 0 to 3 (active high).
+set_io led[0] 41
+set_io led[1] 39
+set_io led[2] 38
+set_io led[3] 37

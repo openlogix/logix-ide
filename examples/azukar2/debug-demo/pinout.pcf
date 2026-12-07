@@ -1,0 +1,14 @@
+# Pins of AZUKAR v2 used by main.v.
+
+# clk12: 12 MHz clock.
+set_io clk12 49
+
+# led: LEDs 0 to 7 (active high).
+set_io led[0] 37
+set_io led[1] 38
+set_io led[2] 39
+set_io led[3] 41
+set_io led[4] 42
+set_io led[5] 43
+set_io led[6] 44
+set_io led[7] 45

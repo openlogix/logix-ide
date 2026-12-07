@@ -1,0 +1,10 @@
+# Pins of ColorLight-i9 v7.2 used by main.v.
+
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P3";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
+
+# led: LED (active low).
+LOCATE COMP "led" SITE "L2";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;

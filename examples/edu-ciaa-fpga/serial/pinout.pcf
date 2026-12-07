@@ -1,0 +1,14 @@
+# Pins of EDU-CIAA-FPGA used by main.v.
+
+# clk: 12 MHz clock.
+set_io clk 94
+
+# uart: the USB serial port.
+set_io uart_tx 56
+set_io uart_rx 55
+
+# led: 4 LEDs (active high).
+set_io led[0] 1
+set_io led[1] 2
+set_io led[2] 3
+set_io led[3] 4
