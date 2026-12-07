@@ -176,7 +176,7 @@ pub fn write(board: &str, name: &str, dst: &Path) -> Result<PathBuf> {
 
 /// Copies `src`'s files, and its subfolders' (such as `boards/`), into
 /// `dst`.
-fn copy_dir(src: &Path, dst: &Path) -> Result<()> {
+pub(crate) fn copy_dir(src: &Path, dst: &Path) -> Result<()> {
     std::fs::create_dir_all(dst).with_context(|| format!("can't create {}", dst.display()))?;
     for entry in std::fs::read_dir(src).with_context(|| format!("can't read {}", src.display()))? {
         let path = entry?.path();

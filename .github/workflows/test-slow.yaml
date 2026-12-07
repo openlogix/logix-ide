@@ -2,7 +2,11 @@
 # so the test workflow doesn't run them), on the Logix Engine release the
 # remote config names, with the FPGA tools it downloads: Verify, Run Tests,
 # Simulate and Show Diagram on an example, every example built, linted and
-# tested, and every example opened in the language server with no problems.
+# tested, and every example opened in the language server with no problems;
+# and old projects: the examples of every stable release since the public
+# launch, opened by this code and built and tested (lint, build, tests),
+# as users' projects made from them would be (the website repo's CLAUDE.md,
+# Backward compatibility).
 # They download the engine's packages and take a while, so they run daily
 # and by hand, not on every push. Green before every promotion (the website
 # repo's CLAUDE.md, Promotion).
@@ -19,6 +23,11 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The oldest release whose projects the old-projects step covers: the
+  # public launch's (2026-11-25 promotion), as test-compat.yaml's.
+  COMPAT_SINCE: "2026-11-24"
 
 concurrency:
   group: test-slow-${{ github.ref }}
@@ -57,6 +66,7 @@ jobs:
         shell: bash
     env:
       LOGIX_IDE_CHANNEL: ${{ matrix.channel }}
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Keep LF line endings
@@ -100,10 +110,36 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           grep -E '^(LOGIX_DEV_ENGINE_FOLDER|LOGIX_IDE_TEST_ENGINE_FOLDER)=' "$RUNNER_TEMP/setup.log" >> "$GITHUB_ENV"
 
-      # Every other real-engine test, except real_language_server (it needs
+      # Every other real-engine test, except real_old_projects_build (the
+      # next steps), real_language_server (it needs
       # a language server path of its own; real_examples_language_server
       # covers it) and capture_fixtures (a tool that writes the UI tests'
       # fixtures, not a test).
       - name: Run the real-engine tests
         working-directory: src-tauri
-        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_language_server --skip capture_fixtures
+        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_language_server --skip capture_fixtures --skip real_old_projects_build
+
+      # Old projects: each stable release's logix-ide-examples package (from
+      # COMPAT_SINCE on), unpacked into old-examples/<release>/, then every
+      # project in it opened and built and tested on the channel's engine.
+      - name: Download the old releases' examples
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/old-examples"
+          mkdir -p "$root"
+          releases=$(gh release list -R openlogix/logix-ide --exclude-pre-releases --exclude-drafts --limit 100 --json tagName -q '.[].tagName' \
+            | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | awk -v since="$COMPAT_SINCE" '$0 >= since' | sort)
+          test -n "$releases"
+          for release in $releases; do
+            dl="$RUNNER_TEMP/old-examples-dl/$release"
+            mkdir -p "$dl" "$root/$release"
+            gh release download "$release" -R openlogix/logix-ide --pattern 'logix-ide-examples-*.tgz' --dir "$dl"
+            tar -xzf "$dl"/logix-ide-examples-*.tgz -C "$dl"
+            mv "$dl"/logix-ide-examples/* "$root/$release/"
+            echo "$release: $(ls "$root/$release" | tr '\n' ' ')"
+          done
+          echo "LOGIX_IDE_TEST_OLD_EXAMPLES_FOLDER=$root" >> "$GITHUB_ENV"
+
+      - name: Build and test the old projects
+        working-directory: src-tauri
+        run: cargo test real_old_projects_build -- --ignored --nocapture

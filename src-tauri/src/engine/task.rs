@@ -1747,6 +1747,137 @@ mod tests {
         assert!(failed.is_empty(), "{} failed", failed.len());
     }
 
+    /// Old projects (backward compatibility, in the website repo's
+    /// CLAUDE.md): every project of older `logix-ide-examples` packages,
+    /// such as those of the stable releases users have, opens in this
+    /// Logix IDE and verifies (lint, then build) and passes its tests on a
+    /// real engine, as a user's project made from one would. The folder
+    /// holds one unpacked package per subfolder (`<release>/<board>/<name>/`;
+    /// the test-slow workflow's old-projects step). Warnings are printed,
+    /// not failures: a newer tool may warn about old code that still works.
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_OLD_EXAMPLES_FOLDER=<folder> cargo test real_old_projects_build -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore]
+    async fn real_old_projects_build() {
+        let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("set {k}"));
+        let engine = Engine::start(
+            &crate::engine::test_engine_exe(),
+            Path::new(&var("LOGIX_IDE_TEST_ENGINE_FOLDER")),
+        )
+        .await
+        .unwrap();
+        let catalog = super::super::catalog(&engine).await.unwrap();
+        let old = PathBuf::from(var("LOGIX_IDE_TEST_OLD_EXAMPLES_FOLDER"));
+        let subdirs = |dir: &Path| {
+            let mut list: Vec<PathBuf> = std::fs::read_dir(dir)
+                .unwrap()
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.is_dir() && !p.file_name().unwrap().to_string_lossy().starts_with('.')
+                })
+                .collect();
+            list.sort();
+            list
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        let cancel = CancellationToken::new();
+        let mut failed = Vec::new();
+        let mut count = 0;
+        for release in subdirs(&old) {
+            for board in subdirs(&release) {
+                for example in subdirs(&board) {
+                    let label = example.strip_prefix(&old).unwrap().display().to_string();
+                    count += 1;
+                    // A copy, as a user's project made from it: the build
+                    // writes into the project folder.
+                    let dir = tmp.path().join(format!("p{count}"));
+                    crate::examples::copy_dir(&example, &dir).unwrap();
+                    let opened = match crate::project::load(&dir) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            println!("{label}: FAILED");
+                            failed.push(format!("{label}: open: {e:#}"));
+                            continue;
+                        }
+                    };
+                    let Some(board) = opened.board.clone() else {
+                        println!("{label}: FAILED");
+                        failed.push(format!("{label}: open: no board"));
+                        continue;
+                    };
+                    let family = catalog
+                        .boards
+                        .iter()
+                        .find(|b| b.id == board)
+                        .map(|b| b.family.clone())
+                        .unwrap_or_default();
+                    let files: Vec<String> = opened.files.iter().map(|f| f.name.clone()).collect();
+                    let constraint =
+                        crate::build_dir::constraint_file_name(&files).map(str::to_owned);
+                    let variant = (!opened.variant.is_empty()).then_some(&opened.variant);
+                    let mut input = TaskInput {
+                        board: &board,
+                        board_variant: variant,
+                        custom_boards: None,
+                        family: &family,
+                        source_folder: &dir,
+                        files: &files,
+                        constraint_file: constraint.as_deref(),
+                        lint: true,
+                        target: None,
+                        device: None,
+                        debug_port: None,
+                        install_driver: false,
+                        allow_same_ids: false,
+                        redraw_diagram: false,
+                        diagram_module: None,
+                    };
+                    let mut problems = Vec::new();
+                    let build = run(&engine, Task::Build, &input, |_| {}, &cancel)
+                        .await
+                        .unwrap();
+                    if !build.ok {
+                        problems.push(format!("build: {:?}", build.diagnostics));
+                    }
+                    for d in build
+                        .diagnostics
+                        .iter()
+                        .filter(|d| d.severity != Severity::Error)
+                    {
+                        println!(
+                            "{label}: warning: {}:{} {}",
+                            d.file.as_deref().unwrap_or("-"),
+                            d.line.unwrap_or(0),
+                            d.message.replace('\n', " | ")
+                        );
+                    }
+                    if files.iter().any(|f| project::is_testbench(f)) {
+                        input.target = None;
+                        let test = run(&engine, Task::Test, &input, |_| {}, &cancel)
+                            .await
+                            .unwrap();
+                        if !test.ok {
+                            problems.push(format!("test: {:?}", test.diagnostics));
+                        }
+                    }
+                    println!(
+                        "{label}: {}",
+                        if problems.is_empty() { "ok" } else { "FAILED" }
+                    );
+                    if !problems.is_empty() {
+                        failed.push(format!("{label}: {problems:?}"));
+                    }
+                }
+            }
+        }
+        for f in &failed {
+            println!("{f}");
+        }
+        assert!(count > 0, "no project in {}", old.display());
+        assert!(failed.is_empty(), "{} of {count} failed", failed.len());
+    }
+
     /// Every example's and every board's Bare Minimum's Verilog files open
     /// in the editor with no language server problems (Verible's, run as
     /// Logix Engine gives it, as Logix IDE runs it). Its parser differs from

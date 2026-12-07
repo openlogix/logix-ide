@@ -11,6 +11,7 @@
 
 [![ide-test](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test.yaml?branch=main&label=ide-test)](https://github.com/openlogix/logix-ide/actions/workflows/test.yaml)
 [![ide-test-slow](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-slow.yaml?branch=main&label=ide-test-slow)](https://github.com/openlogix/logix-ide/actions/workflows/test-slow.yaml)
+[![ide-compat](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-compat.yaml?branch=main&label=ide-compat)](https://github.com/openlogix/logix-ide/actions/workflows/test-compat.yaml)
 [![ide-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/build-pre-release.yaml?branch=main&label=ide-build)](https://github.com/openlogix/logix-ide/actions/workflows/build-pre-release.yaml)
 [![ide-docs](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/publish-docs.yaml?branch=main&label=ide-docs)](https://github.com/openlogix/logix-ide/actions/workflows/publish-docs.yaml)
 
