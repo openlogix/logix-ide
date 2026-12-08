@@ -2681,6 +2681,9 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   const msb = picked.getByLabel("Test point main.count bit 23 pin", { exact: true });
   await expect(msb).toHaveValue("");
   await expect(picked.locator(".tp-pin .tp-label").first()).toHaveText("[23]");
+  // Only the field opens its menu: a click on the bit's label does nothing.
+  await picked.locator(".tp-pin .tp-label").first().click();
+  await expect(msb).not.toBeFocused();
   await expect(picked.locator(".tp-pin")).toHaveCount(24);
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
   await expect(go).toBeDisabled();

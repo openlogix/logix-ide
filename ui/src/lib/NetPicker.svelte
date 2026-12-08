@@ -887,7 +887,9 @@
             {#each ps as p, bit (bit)}
               {@const b = n.width - 1 - bit}
               {@const bad = p ? pinProblem(p, n.path) : none}
-              <label class="tp-pin">
+              <!-- A div, not a label: only the pin field itself opens its menu, not
+                   a click anywhere on the row (the user's request, 2026-12-08). -->
+              <div class="tp-pin">
                 <span class="tp-label">{n.width > 1 ? `[${b}]` : "Pin"}</span>
                 <!-- The same field as the debugger's TX and RX pins (the user's
                      request, 2026-12-07). -->
@@ -916,7 +918,7 @@
                     setTestPin(n.path, bit, "");
                   }}>✕</button
                 >
-              </label>
+              </div>
             {/each}
           </div>
         {/snippet}
