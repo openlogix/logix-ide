@@ -185,6 +185,13 @@ export interface Configuration {
   tested: boolean;
   /** Warnings for users, e.g. to hold a button while plugging the board in. */
   userNotes?: string;
+  /**
+   * The program the engine runs to program the board this way, such as
+   * `dfu-util`, and its arguments, with the `${...}` placeholders the
+   * engine fills in at Upload (optional only so tests can leave them out).
+   */
+  programmer?: string;
+  args?: string;
 }
 
 /**

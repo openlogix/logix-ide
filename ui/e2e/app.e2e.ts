@@ -1730,6 +1730,11 @@ test("the Board Explorer shows the board's FPGA and the boards with the same FPG
   await expect(details).toContainText("Lattice iCE40");
   await expect(details).toContainText(".pcf");
   await expect(details).toContainText("USB · Flash (default)");
+  // Each way's command, with the engine's placeholders, closed until asked for.
+  const command = details.locator("details.command").first();
+  await expect(command.locator("code")).toBeHidden();
+  await command.getByText("Command").click();
+  await expect(command.locator("code")).toHaveText(/^openfpgaloader .*\$\{BITSTREAM\}/);
   // Its resources, from the engine's catalog.
   const resources = details.locator("table.resources");
   await expect(resources.getByRole("row", { name: /^Clock|clk/ }).first()).toContainText("12 MHz");

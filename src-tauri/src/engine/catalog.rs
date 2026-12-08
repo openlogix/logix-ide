@@ -116,6 +116,11 @@ pub struct Configuration {
     /// Warnings for users, e.g. to hold a button while plugging it in.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_notes: Option<String>,
+    /// The program the engine runs to program the board this way, e.g.
+    /// `dfu-util`, and its arguments, with the engine's `${...}`
+    /// placeholders it fills in at Upload. Shown in the Board Explorer.
+    pub programmer: String,
+    pub args: String,
 }
 
 /// An engine selector, e.g. `{"connection": "usb", "memory": "ram"}`, as
@@ -443,6 +448,8 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                             label: c["label"].as_str().unwrap_or_default().to_string(),
                             tested: c["tested"].as_bool().unwrap_or(true),
                             user_notes: c["user_notes"].as_str().map(String::from),
+                            programmer: c["programmer"].as_str().unwrap_or_default().to_string(),
+                            args: c["args"].as_str().unwrap_or_default().to_string(),
                         })
                         .collect()
                 })
@@ -544,6 +551,9 @@ mod tests {
         // The engine's label for people.
         assert_eq!(b.configurations[1].label, "USB · RAM");
         assert_eq!(b.configurations[1].user_notes.as_deref(), Some("Try it."));
+        // How the engine programs the board this way.
+        assert_eq!(b.configurations[1].programmer, "p");
+        assert_eq!(b.configurations[1].args, "a");
     }
 
     #[test]

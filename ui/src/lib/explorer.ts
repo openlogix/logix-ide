@@ -249,9 +249,16 @@ export interface Link {
   custom?: string;
 }
 
+/** A way to program a board: its line, and the command the engine runs, if known. */
+export interface Way {
+  text: string;
+  command: string;
+}
+
 export type Section =
   | { title: string; kind: "links"; links: Link[]; empty: string }
   | { title: string; kind: "lines"; lines: string[] }
+  | { title: string; kind: "ways"; ways: Way[] }
   | { title: string; kind: "resources"; rows: ResourceRow[]; empty: string };
 
 export interface Details {
@@ -362,12 +369,14 @@ export function detailsOf(m: Model, ref: Ref): Details | null {
         sections: [
           {
             title: "Ways to program it",
-            kind: "lines",
-            lines: b.configurations.map(
-              (c, i) =>
+            kind: "ways",
+            ways: b.configurations.map((c, i) => ({
+              text:
                 `${variantLabel(b, c.when)}${i === 0 ? " (default)" : ""}${c.tested ? "" : " (not yet tried on a board)"}` +
                 (c.userNotes ? `. ${c.userNotes}` : ""),
-            ),
+              // The engine's command, with its placeholders; shown collapsed.
+              command: [c.programmer, c.args].filter(Boolean).join(" "),
+            })),
           },
           ...(b.requires?.length
             ? [{ title: "Every design must", kind: "lines" as const, lines: b.requires.map((q) => str(q.text)) }]

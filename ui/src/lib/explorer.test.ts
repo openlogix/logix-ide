@@ -44,7 +44,11 @@ const boards = [
   board("icebreaker", "iCEBreaker", "ice40up5k-sg48", {
     requires: [{ type: "drive", name: "flash_cs", pins: ["16"], level: "high", text: "Drive flash_cs (16) high" }],
   }),
-  board("mine", "My Board", "ice40up5k-sg48", { custom: true, aiHints: ["A board hint."] }),
+  board("mine", "My Board", "ice40up5k-sg48", {
+    custom: true,
+    aiHints: ["A board hint."],
+    configurations: [{ when: {}, label: "USB · Flash", tested: false, programmer: "iceprog", args: "-d ${USB_PATH} ${BITSTREAM}" }],
+  }),
 ];
 
 const examples: Example[] = [
@@ -100,6 +104,8 @@ describe("detailsOf", () => {
           ? `${s.title}: ${s.links.map((l) => `${l.ref.kind}/${l.ref.id}`).join(", ") || s.empty}`
           : s.kind === "lines"
             ? `${s.title}: ${s.lines.join(" | ")}`
+            : s.kind === "ways"
+              ? `${s.title}: ${s.ways.map((w) => w.text + (w.command ? ` [${w.command}]` : "")).join(" | ")}`
             : `${s.title}: ${s.rows.map((r) => r.name).join(", ") || s.empty}`,
       ),
     };
@@ -150,6 +156,10 @@ describe("detailsOf", () => {
     expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.facts).toContain("Stored in: This project: boards/mine.json");
     // AI hints after the resources, only for boards that have some.
     expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.sections).toContain("AI hints: A board hint.");
+    // Each way to program it carries the engine's command, placeholders and all.
+    expect(text(detailsOf(model, { kind: "board", id: "mine" }))!.sections[0]).toBe(
+      "Ways to program it: USB · Flash (default) (not yet tried on a board) [iceprog -d ${USB_PATH} ${BITSTREAM}]",
+    );
     // Marked as the project's own, in the lists, the details and the links.
     expect(detailsOf(model, { kind: "board", id: "mine" })!.kindLabel).toBe("Custom board");
     expect(listGroups(model, "board", "mine")[0].items[0].custom).toBe("Custom board, in this project: boards/mine.json");

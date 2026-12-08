@@ -224,6 +224,21 @@
               <ul class="lines">
                 {#each s.lines as line, i (i)}<li>{line}</li>{/each}
               </ul>
+            {:else if s.kind === "ways"}
+              <ul class="lines">
+                {#each s.ways as w, i (i)}
+                  <li>
+                    {w.text}
+                    {#if w.command}
+                      <!-- Closed by default: most people don't need the command. -->
+                      <details class="command">
+                        <summary>Command</summary>
+                        <code>{w.command}</code>
+                      </details>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
             {:else if s.kind === "links"}
               {#if s.links.length === 0}
                 <p class="muted">{s.empty}</p>
@@ -514,6 +529,18 @@
   .lines li,
   .links li {
     padding: 2px 0;
+  }
+  .command summary {
+    width: fit-content;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .command code {
+    display: block;
+    margin: 2px 0 4px 14px;
+    overflow-wrap: anywhere;
+    user-select: text;
   }
   .links li {
     display: flex;

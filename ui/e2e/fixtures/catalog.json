@@ -44,7 +44,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board alchitry_au --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -52,7 +54,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board alchitry_au --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -146,7 +150,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board alchitry_au_plus --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -154,7 +160,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board alchitry_au_plus --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -243,7 +251,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -322,7 +332,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b ice40_generic --vid ${VID} --pid ${PID} --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -415,7 +427,9 @@
             "memory": "flash"
           },
           "label": "FT232H adapter · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -f -c ft232 --fpga-part xc7a35t --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -492,7 +506,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -575,7 +591,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_a7_100t --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -583,7 +601,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_a7_100t --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -673,7 +693,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_a7_35t --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -681,7 +703,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_a7_35t --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -786,7 +810,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_s7_25 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -794,7 +820,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_s7_25 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -884,7 +912,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_s7_50 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -892,7 +922,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board arty_s7_50 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -977,7 +1009,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1061,7 +1095,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board basys3 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1069,7 +1105,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board basys3 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1158,7 +1196,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b brs-100-gw1nr9 -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1232,7 +1272,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b epm11 -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1322,7 +1364,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         },
         {
           "when": {
@@ -1330,7 +1374,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1338,7 +1384,9 @@
             "memory": "ram"
           },
           "label": "FT232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1432,7 +1480,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board cmoda7_35t --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1440,7 +1490,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board cmoda7_35t --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1528,7 +1580,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board colorlight-i9+ -c cmsisdap --write-flash ${BITSTREAM}"
         },
         {
           "when": {
@@ -1536,7 +1590,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board colorlight-i9+ -c cmsisdap ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1624,7 +1680,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1632,7 +1690,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1712,7 +1772,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1720,7 +1782,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1800,7 +1864,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1808,7 +1874,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1888,7 +1956,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1896,7 +1966,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -1986,7 +2058,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -1995,7 +2069,9 @@
           },
           "label": "FT232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2004,7 +2080,9 @@
           },
           "label": "USB-Blaster · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --write-flash --unprotect-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2012,7 +2090,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2020,7 +2100,9 @@
             "memory": "ram"
           },
           "label": "FT232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2028,7 +2110,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --file-type bin ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2107,7 +2191,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap --vid 0x${VID} --pid 0x${PID} --write-flash --unprotect-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2115,7 +2201,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap --vid 0x${VID} --pid 0x${PID} --file-type bin ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2210,7 +2298,9 @@
           },
           "label": "CMSIS-DAP adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap -v --write-flash --unprotect-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2219,7 +2309,9 @@
           },
           "label": "FT2232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2228,7 +2320,9 @@
           },
           "label": "FT232H adapter · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --write-flash --unprotect-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2237,7 +2331,9 @@
           },
           "label": "USB-Blaster · Flash",
           "tested": false,
-          "userNotes": "Writing the flash replaces the firmware the board came with."
+          "userNotes": "Writing the flash replaces the firmware the board came with.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --write-flash --unprotect-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2245,7 +2341,9 @@
             "memory": "ram"
           },
           "label": "CMSIS-DAP adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap -v --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2253,7 +2351,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2261,7 +2361,9 @@
             "memory": "ram"
           },
           "label": "FT232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2269,7 +2371,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --file-type bin ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2343,7 +2447,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2422,7 +2528,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2430,7 +2538,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2515,7 +2625,9 @@
             "memory": "flash"
           },
           "label": "FT2232H adapter · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2523,7 +2635,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2603,7 +2717,9 @@
             "memory": "flash"
           },
           "label": "FT2232H adapter · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2611,7 +2727,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2686,7 +2804,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2773,7 +2893,9 @@
             "memory": "flash"
           },
           "label": "FT2232H adapter · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2781,7 +2903,9 @@
             "memory": "flash"
           },
           "label": "FT232H adapter · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2789,7 +2913,9 @@
             "memory": "flash"
           },
           "label": "USB-Blaster · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --write-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -2797,7 +2923,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2805,7 +2933,9 @@
             "memory": "ram"
           },
           "label": "FT232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -2813,7 +2943,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster -v --file-type bin ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2888,7 +3020,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3007,7 +3141,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3083,7 +3219,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3159,7 +3297,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3238,7 +3378,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3325,7 +3467,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3398,7 +3542,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3470,7 +3616,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3554,7 +3702,9 @@
           },
           "label": "USB · Flash",
           "tested": false,
-          "userNotes": "Its USB chip reports the chip's factory name, FT231X USB UART, as other boards with that chip may."
+          "userNotes": "Its USB chip reports the chip's factory name, FT231X USB UART, as other boards with that chip may.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft231X --pins=7:3:5:6 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -3563,7 +3713,9 @@
           },
           "label": "USB · RAM",
           "tested": true,
-          "userNotes": "Its USB chip reports the chip's factory name, FT231X USB UART, as other boards with that chip may."
+          "userNotes": "Its USB chip reports the chip's factory name, FT231X USB UART, as other boards with that chip may.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft231X --pins=7:3:5:6 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3641,7 +3793,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3722,7 +3876,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap --vid 0x${VID} --pid 0x${PID} --write-flash --file-type bin ${BITSTREAM}"
         },
         {
           "when": {
@@ -3730,7 +3886,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c cmsisdap --vid 0x${VID} --pid 0x${PID} --file-type bin ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -3819,7 +3977,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Connect only this iCESugar when programming: its programmer can't tell iCESugar boards apart, so the engine refuses when another board with the same USB IDs, such as an iCESugar-Pro, is connected."
+          "userNotes": "Connect only this iCESugar when programming: its programmer can't tell iCESugar boards apart, so the engine refuses when another board with the same USB IDs, such as an iCESugar-Pro, is connected.",
+          "programmer": "icesprog",
+          "args": "${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4095,7 +4255,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Connect only this iCESugar when programming: its programmer can't tell iCESugar boards apart, so the engine refuses when another board with the same USB IDs, such as an iCESugar-Pro, is connected."
+          "userNotes": "Connect only this iCESugar when programming: its programmer can't tell iCESugar boards apart, so the engine refuses when another board with the same USB IDs, such as an iCESugar-Pro, is connected.",
+          "programmer": "icesprog",
+          "args": "${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4167,7 +4329,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4251,7 +4415,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 --fpga-part xc7a200tfbg484 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -4259,7 +4425,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft232 --fpga-part xc7a200tfbg484 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4347,7 +4515,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board mimas_a7 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -4355,7 +4525,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board mimas_a7 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4449,7 +4621,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --write-flash --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -4457,7 +4631,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 -v --file-type bin --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4536,7 +4712,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board nexys_a7_100 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -4544,7 +4722,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board nexys_a7_100 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4646,7 +4826,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board nexys_a7_50 --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -4654,7 +4836,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board nexys_a7_50 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4752,7 +4936,9 @@
           },
           "label": "USB · Flash",
           "tested": false,
-          "userNotes": "Its USB filter matches any device with an FTDI FT232H chip."
+          "userNotes": "Its USB filter matches any device with an FTDI FT232H chip.",
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4816,7 +5002,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4893,7 +5081,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -4968,7 +5158,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5043,7 +5235,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
       ],
       "custom": false,
@@ -5111,7 +5305,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board pynq_z1 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5196,7 +5392,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board pynq_z2 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5281,7 +5479,9 @@
             "memory": "ram"
           },
           "label": "FT2232H adapter · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c ft2232 --fpga-part xc7a100tfgg676 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5369,7 +5569,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano --write-flash --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         },
         {
           "when": {
@@ -5377,7 +5579,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5452,7 +5656,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger."
+          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano1k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5526,7 +5732,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano20k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5601,7 +5809,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger."
+          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano4k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5674,7 +5884,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Other Sipeed boards with the same USB debugger chip may report the same name, JTAG Debugger."
+          "userNotes": "Other Sipeed boards with the same USB debugger chip may report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano9k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5762,7 +5974,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger."
+          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangprimer20k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5841,7 +6055,9 @@
           },
           "label": "USB · Flash",
           "tested": true,
-          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger."
+          "userNotes": "Other Sipeed boards with the same USB debugger chip report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangprimer20k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -5989,7 +6205,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi-Mini."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi-Mini.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6214,7 +6432,9 @@
           },
           "label": "USB bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in."
+          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "programmer": "dfu-util",
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6298,7 +6518,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6373,7 +6595,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6449,7 +6673,9 @@
           },
           "label": "USB · RAM",
           "tested": false,
-          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size."
+          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b ulx3s --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6547,7 +6773,9 @@
           },
           "label": "USB · RAM",
           "tested": false,
-          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size."
+          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b ulx3s --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6645,7 +6873,9 @@
           },
           "label": "USB · RAM",
           "tested": false,
-          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size."
+          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b ulx3s --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6743,7 +6973,9 @@
           },
           "label": "USB · RAM",
           "tested": false,
-          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size."
+          "userNotes": "Programming writes the FPGA's SRAM, so the design is lost at power-off. A ULX3S whose USB chip has no ULX3S name, or only an early name without the FPGA size, matches every ULX3S size.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b ulx3s --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6840,7 +7072,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -6922,7 +7156,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7004,7 +7240,9 @@
             "memory": "flash"
           },
           "label": "USB · Flash",
-          "tested": true
+          "tested": true,
+          "programmer": "iceprog",
+          "args": "-d d:${BUS}/${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7081,7 +7319,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board zedboard --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7171,7 +7411,9 @@
             "memory": "flash"
           },
           "label": "USB-Blaster · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster --fpga-part xc7a35tfgg484 --write-flash ${BITSTREAM}"
         },
         {
           "when": {
@@ -7179,7 +7421,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7266,7 +7510,9 @@
             "memory": "flash"
           },
           "label": "USB-Blaster · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster --fpga-part xc7a100tfgg484 --write-flash ${BITSTREAM}"
         },
         {
           "when": {
@@ -7274,7 +7520,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7361,7 +7609,9 @@
             "memory": "flash"
           },
           "label": "USB-Blaster · Flash",
-          "tested": false
+          "tested": false,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster --fpga-part xc7a200tfbg484 --write-flash ${BITSTREAM}"
         },
         {
           "when": {
@@ -7369,7 +7619,9 @@
             "memory": "ram"
           },
           "label": "USB-Blaster · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -c usb-blaster ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7451,7 +7703,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board zybo_z7_10 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -7536,7 +7790,9 @@
             "memory": "ram"
           },
           "label": "USB · RAM",
-          "tested": true
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify --board zybo_z7_20 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
