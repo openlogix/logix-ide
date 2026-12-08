@@ -2665,6 +2665,17 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
       return box.y + box.height <= body.y + body.height + 1;
     })
     .toBe(true);
+  // It doesn't stick out past the picker's right edge either (it opens to
+  // the field's left), so its scrollbar shows, and always does, even on
+  // macOS, which hides scrollbars until they're scrolled.
+  const right = await list1.evaluate((ul) => {
+    const body = ul.closest(".body")!;
+    return [ul.getBoundingClientRect().right, body.getBoundingClientRect().right, body.scrollWidth - body.clientWidth];
+  });
+  expect(right[0]).toBeLessThanOrEqual(right[1]);
+  expect(right[2]).toBe(0);
+  expect(await list1.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
+  expect(await list1.evaluate((ul) => getComputedStyle(ul, "::-webkit-scrollbar").width)).toBe("8px");
   const fieldY = (await menu1.boundingBox())!.y;
   await menu1.hover();
   await page.mouse.wheel(0, -40);
@@ -2874,6 +2885,14 @@ test("The net picker's Debugger settings: a clock that isn't the board's needs i
   await expect(txMenu.getByRole("option")).toHaveCount(10);
   await expect(txMenu.getByRole("option").first()).toHaveText("4 uart.rx, pmod1[6]");
   await expect(txMenu.getByRole("option").nth(1)).toHaveText("40 rgb_led.red");
+  // One highlight: the mouse moves it, and ↓ goes on from there.
+  await expect(txMenu.locator("li.active")).toHaveCount(1);
+  await txMenu.getByRole("option").nth(2).hover();
+  await expect(txMenu.locator("li.active")).toHaveCount(1);
+  await expect(txMenu.getByRole("option").nth(2)).toHaveAttribute("aria-selected", "true");
+  await picker.getByLabel("TX pin", { exact: true }).press("ArrowDown");
+  await expect(txMenu.locator("li.active")).toHaveCount(1);
+  await expect(txMenu.getByRole("option").nth(3)).toHaveAttribute("aria-selected", "true");
   await picker.getByLabel("TX pin", { exact: true }).fill("pmod3");
   await expect(txMenu.getByRole("option").first()).toHaveText(/^\d+ pmod3\[/);
   // Typing highlights the first match, which Enter picks; ↓ moves on.

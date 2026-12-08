@@ -62,10 +62,26 @@
 
   // A menu that opens near the bottom of what scrolls around it (the net
   // picker's body) scrolls into view whole, so none of it is cut off (the
-  // user's report, 2026-12-08).
+  // user's report, 2026-12-08). One that would stick out past that box's
+  // right edge opens to the field's left instead, so its scrollbar stays in
+  // view (the user's report, 2026-12-08).
   $effect(() => {
-    list?.scrollIntoView({ block: "nearest" });
+    if (!list) return;
+    const box = scroller(list);
+    if (box && list.getBoundingClientRect().right > box.getBoundingClientRect().right) {
+      list.style.left = "auto";
+      list.style.right = "0";
+    }
+    list.scrollIntoView({ block: "nearest" });
   });
+
+  /** The nearest element around `el` that scrolls or clips sideways. */
+  function scroller(el: HTMLElement): HTMLElement | null {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (getComputedStyle(p).overflowX !== "visible") return p;
+    }
+    return null;
+  }
 
   function pick(c: Choice) {
     value = c.value;
@@ -142,6 +158,7 @@
           role="option"
           aria-selected={i === active}
           class:active={i === active}
+          onmousemove={() => (active = i)}
           onmousedown={(e) => {
             // Keeps the focus in the field until the pick.
             e.preventDefault();
@@ -188,6 +205,15 @@
     border-radius: 4px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   }
+  /* A scrollbar that always shows, so a long menu looks long: macOS hides
+     scrollbars until they're scrolled (the user's report, 2026-12-08). */
+  ul::-webkit-scrollbar {
+    width: 8px;
+  }
+  ul::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--fg) 30%, transparent);
+    border-radius: 4px;
+  }
   li {
     display: flex;
     gap: 10px;
@@ -195,8 +221,10 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  li.active,
-  li:hover {
+  /* One highlight: the mouse moves it as ↓ and ↑ do (on a move, not when
+     a scroll brings a row under it), so they never show two rows (the
+     user's report, 2026-12-08). */
+  li.active {
     background: color-mix(in srgb, var(--accent) 18%, transparent);
   }
   .name {
