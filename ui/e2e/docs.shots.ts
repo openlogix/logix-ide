@@ -201,6 +201,7 @@ test("toolbar icons", async ({ page }) => {
   const buttons: [string, RegExp][] = [
     ["verify", /^Verify/],
     ["upload", /^Upload/],
+    ["debug", /^Debug:/],
     ["test", /^Run tests/],
     ["simulate", /^Simulate/],
     ["stop", /^Stop/],

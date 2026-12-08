@@ -252,14 +252,42 @@ projects** on the start screen. The projects folder is, by default:
 
     `~/Documents/OpenLogix/IDE`
 
-## 13. Explore the boards
+## 13. Look inside with the debugger
+
+A simulation shows every signal, but only on your computer. The debugger
+shows them on the board itself: Logix IDE adds a small debugger to the
+design, which reads the signals you choose while the design runs and lets
+you set some of them. It talks to your computer over the board's USB serial
+port, on the same cable, and your code doesn't change.
+
+1. Choose **File > Examples…**, select **debug-demo** and click **New
+   Project**. Its LED breathes: it fades in and out, about every 4 seconds.
+2. Click **Debug**
+   ![Debug button](images/icon-debug.png){ .toolbar-icon }, next to Upload.
+   It first shows its choice of signals: debug-demo has chosen its own, so
+   click **Debug**.
+3. Logix IDE builds the design with the debugger, programs the board and
+   opens the **Debugger** window. Under **Watch**, the fade's signals change
+   as the LED breathes, and the chart draws them over time.
+4. Under **Drive**, type `0` in **speed**'s field and click **Drive**: the
+   fade stops, and the LED stays as it is. Type `44` and click **Drive**:
+   it breathes twice as fast as at the start.
+5. Click **Pulse** on **reverse**: the fade turns around at once.
+6. Click **Release** on **speed** to give it back to the design.
+7. Click **Stop** ![Stop button](images/icon-stop.png){ .toolbar-icon } to
+   end debugging.
+
+To debug your own design, click **Debug** in its project and choose the
+signals to watch and to drive. See [Debug](using-logix.md#debug).
+
+## 14. Explore the boards
 
 Open the board list in the toolbar to see the [supported boards](https://www.openlogix.org/logix-catalog/boards/),
 81 so far, and any boards of your own ([Custom boards](custom-boards.md)). The **ⓘ** button next to the list opens the **Board Explorer**, with
 the selected board's facts: its FPGA, what its pins connect to (the clock, LEDs,
 buttons), how it's programmed, and its examples.
 
-## 14. Explore the settings
+## 15. Explore the settings
 
 Open the settings to change how Logix IDE works:
 

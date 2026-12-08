@@ -29,6 +29,7 @@ To get it, see [Installing Logix IDE](installing.md).
 | :---: | :--- | :--- |
 | ![Verify](images/icon-verify.png){ .toolbar-icon } | **Verify** | Checks the design and builds it |
 | ![Upload](images/icon-upload.png){ .toolbar-icon } | **Upload** | Builds the design and programs the board |
+| ![Debug](images/icon-debug.png){ .toolbar-icon } | **Debug** | Builds the design with the debugger, programs the board and shows its signals as it runs |
 | ![Run Tests](images/icon-test.png){ .toolbar-icon } | **Run Tests** | Runs all the project's testbenches |
 | ![Simulate](images/icon-simulate.png){ .toolbar-icon } | **Simulate** | Shows the signals over time in the Waveforms window |
 | ![Stop](images/icon-stop.png){ .toolbar-icon } | **Stop** | Stops whatever is running |
