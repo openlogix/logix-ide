@@ -2686,7 +2686,9 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await expect(go).toBeDisabled();
   // One bit is enough: the others may stay untapped. A pin may be typed.
   await msb.fill("10");
-  await msb.press("Escape");
+  // Tab, not Escape: Escape closes the popover too when the pin's menu has
+  // already closed (a scroll anywhere closes it), which made this flaky.
+  await msb.press("Tab");
   await expect(go).toBeEnabled();
   await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
   await expect(picked.getByLabel("Test point main.count pins")).toHaveAttribute("title", /^\[23\]: pin 10\n\[22\]:\n/);
