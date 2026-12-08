@@ -163,7 +163,9 @@
       const missing = [!tx.trim() && "TX", !rx.trim() && "RX"].filter(Boolean);
       if (missing.length) return `Enter the ${missing.join(" and ")} pin${missing.length > 1 ? "s" : ""}.`;
       const bad = pins.length ? [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.value === p)) : undefined;
-      return bad ? `${bad} isn't one of the FPGA's pins.` : "";
+      if (bad) return `${bad} isn't one of the FPGA's pins.`;
+      // One pin can't be both (the user's request, 2026-12-07).
+      return tx.trim() === rx.trim() ? "TX and RX can't be the same pin." : "";
     };
     return {
       clock: !clock ? "Choose a clock." : clockNet ? "" : "Not in the design: choose another clock.",
@@ -222,27 +224,24 @@
    *  list_nets gives them header and PMOD pins first, then those no board
    *  resource names, then the others (an LED's, a button's). */
   const freePins = $derived(boardPins.filter((b) => !b.port && !uplinkPins.has(b.pin)));
-  /** The free pins for the menus, in list_nets' order: one group per
-   *  header, then the pins no resource names, then the resources' pins. */
-  const pinGroups = $derived.by(() => {
-    const groups = new Map<string, BoardPin[]>();
-    for (const b of freePins) {
-      const g = b.header ?? (b.on.length ? "Pins of board resources" : "Other FPGA pins");
-      groups.set(g, [...(groups.get(g) ?? []), b]);
-    }
-    return [...groups];
-  });
-  /** A pin as its menu shows it: where it is, the FPGA pin, and anything
-   *  else on it, such as "pmod1[3] · pin 2 · led" or "pin 12 · IOT_1_A". */
-  function pinLabel(b: BoardPin): string {
-    const at = b.header ? `${b.header}[${b.position ?? "?"}]` : undefined;
-    const others = b.on.filter((o) => o !== at);
-    return [
-      ...(at ? [at] : []),
-      `pin ${b.pin}`,
-      ...(others.length ? [others.join(", ")] : []),
-      ...(b.function ? [b.function] : []),
-    ].join(" · ");
+  /** A test point's pin menu, as the TX and RX pins' (the user's request,
+   *  2026-12-07): each free pin, in list_nets' order, with where it is and
+   *  anything else on it, such as "pmod1[3], led" or "IOT_1_A", and the
+   *  test point that already has it. */
+  function testPinChoices(net: string): Choice[] {
+    return freePins.map((b) => {
+      const at = b.header ? `${b.header}[${b.position ?? "?"}]` : undefined;
+      const other = takenBy(b.pin, net);
+      return {
+        value: b.pin,
+        label: [
+          ...(at ? [at] : []),
+          ...b.on.filter((o) => o !== at),
+          ...(b.function ? [b.function] : []),
+          ...(other ? [`in ${other}`] : []),
+        ].join(", "),
+      };
+    });
   }
   /** Why a net can't be a test point, or "" when it can. */
   function whyNoTestPoint(n: DebugNet): string {
@@ -774,8 +773,8 @@
                 {:else if uart !== PINS}
                   {@render err("dbg-uart-err", problems.uart)}
                 {:else}
-                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())) || designOnUart.some((d) => d.role === "TX"))}
-                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())) || designOnUart.some((d) => d.role === "RX"))}
+                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "TX"))}
+                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "RX"))}
                   TX <ComboField
                     id="dbg-tx"
                     label="TX pin"
@@ -885,27 +884,17 @@
               {@const bad = p ? pinProblem(p, n.path) : none}
               <label class="tp-pin">
                 <span class="tp-label">{n.width > 1 ? `[${b}]` : "Pin"}</span>
-                <select
-                  aria-label={`Test point ${n.path} bit ${b} pin`}
-                  class:invalid={bad}
-                  value={p}
-                  onchange={(e) => setTestPin(n.path, bit, e.currentTarget.value)}
-                >
-                  <!-- An empty choice: no pin on this bit (blank on a wide net, the
-                       user's request, 2026-12-05). -->
-                  <option value="">{n.width > 1 ? "" : "Choose a pin"}</option>
-                  {#if p && !freePins.some((b) => b.pin === p)}
-                    <option value={p}>pin {p} (not a free pin)</option>
-                  {/if}
-                  {#each pinGroups as [header, group] (header)}
-                    <optgroup label={header}>
-                      {#each group as b (b.pin)}
-                        {@const other = takenBy(b.pin, n.path)}
-                        <option value={b.pin}>{pinLabel(b)}{other ? ` (in ${other})` : ""}</option>
-                      {/each}
-                    </optgroup>
-                  {/each}
-                </select>
+                <!-- The same field as the debugger's TX and RX pins (the user's
+                     request, 2026-12-07). -->
+                <ComboField
+                  id={`tp-${n.path}-${b}`.replace(/[^\w-]/g, "_")}
+                  label={`Test point ${n.path} bit ${b} pin`}
+                  placeholder="pin"
+                  bind:value={() => p, (v) => setTestPin(n.path, bit, v.trim())}
+                  choices={testPinChoices(n.path)}
+                  invalid={bad}
+                  floating
+                />
                 <!-- Clears the bit's pin: the menu's empty choice is a blank
                      line, easy to miss (the user's choice, 2026-12-05). Kept
                      in place, hidden, on a bit without one, so the menus
@@ -1236,8 +1225,7 @@
     font-size: 12px;
     font-family: var(--mono, monospace);
   }
-  .tp-button.invalid,
-  .tp-pop select.invalid {
+  .tp-button.invalid {
     border-color: var(--error, #c0392b);
   }
   .tp-pop {
@@ -1266,16 +1254,6 @@
     color: var(--muted);
     font-size: 12px;
     overflow-wrap: anywhere;
-  }
-  /* Narrow: the start of a pin's label (its header place and pin) is
-     enough once chosen, and the open menu shows the labels whole (the
-     user's request, 2026-12-05). */
-  .tp-pin select {
-    flex: 0 1 104px;
-    width: 104px;
-    min-width: 80px;
-    font: inherit;
-    font-size: 12px;
   }
   /* Fills the space after the menu, its ✕ centered there (the user's
      request, 2026-12-05). */

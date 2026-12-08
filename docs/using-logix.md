@@ -261,6 +261,7 @@ until they're set, then folded to one line:
   to (TX is the FPGA's output). Each pin field has a menu of the FPGA's
   pins, with what the board wires to each; type to narrow it to the pins,
   or the board's parts (such as `pmod2`), that start with what you typed.
+  TX and RX must be different pins.
 - **Baud rate**: the serial speed, 115200 when empty. Its menu has the
   standard rates up to 1000000; you can also type another.
 
@@ -291,11 +292,11 @@ net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
 Tick **Test point** to wire a net to free pins of the FPGA, for an
 oscilloscope or a logic analyzer. Under **Chosen Nets**, the net's pin
-button opens a list with a menu for each bit, titled with the bit's index (such as
+button opens a list with a pin field for each bit, like the UART's, titled with the bit's index (such as
 `[23]`), most significant bit first, all empty at first: choose a pin
 for each bit you want to see. To watch only some bits of a wide net, such
 as its most significant bit, leave the others empty: at least one bit
-needs a pin. The ✕ after a menu takes its bit's pin away. The button then
+needs a pin. The ✕ after a field takes its bit's pin away. The button then
 shows the pins you chose. Each pin can be
 in only one test point: a pin another test point has is marked with that
 net's name, and choosing it is an error until you change one. The menus
