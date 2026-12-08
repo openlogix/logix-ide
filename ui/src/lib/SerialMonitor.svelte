@@ -571,11 +571,17 @@
        user's request, 2026-12-05). -->
   {#if !liveKeys}
     <div class="send">
+      <!-- No autocorrect: macOS's suggestion bubble took the first Up
+           (the user's report, 2026-12-07), and commands aren't words. -->
       <input
         aria-label="Message to send"
         bind:this={inputEl}
         placeholder="Type a message, then Enter to send it to the board"
         bind:value={input}
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
         onkeydown={onKey}
         onpaste={onPaste}
         disabled={!open || pacing != null}
