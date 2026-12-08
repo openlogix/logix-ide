@@ -898,8 +898,10 @@
                    a click anywhere on the row (the user's request, 2026-12-08). -->
               <div class="tp-pin">
                 <span class="tp-label">{n.width > 1 ? `[${b}]` : "Pin"}</span>
-                <!-- The same field as the debugger's TX and RX pins (the user's
-                     request, 2026-12-07). -->
+                <!-- The same field as the debugger's TX and RX pins, menu and
+                     all: the popover doesn't clip, so the menu scrolls with the
+                     picker as theirs do (the user's requests, 2026-12-07 and
+                     2026-12-08). -->
                 <ComboField
                   id={`tp-${n.path}-${b}`.replace(/[^\w-]/g, "_")}
                   label={`Test point ${n.path} bit ${b} pin`}
@@ -907,7 +909,6 @@
                   bind:value={() => p, (v) => setTestPin(n.path, bit, v.trim())}
                   choices={testPinChoices(n.path)}
                   invalid={bad}
-                  floating
                 />
                 <!-- Clears the bit's pin: the menu's empty choice is a blank
                      line, easy to miss (the user's choice, 2026-12-05). Kept
@@ -929,7 +930,7 @@
             {/each}
           </div>
         {/snippet}
-        <div use:arrowNav={{ items: "td input, td button.twist" }}>
+        <div use:arrowNav={{ items: "td input:not([role='combobox']), td button.twist" }}>
           <!-- The current choice, always in sight, whatever the filter. -->
           <section aria-label="Chosen nets">
             {@render fold("chosen", "Chosen Nets", open.chosen ? "" : plural(chosenNets.filter(isChosen).length, "net"))}
@@ -1248,8 +1249,6 @@
     top: 100%;
     z-index: 3;
     width: 160px;
-    max-height: 320px;
-    overflow-y: auto;
     padding: 6px 2px 6px 6px;
     white-space: normal;
     background: var(--bg);

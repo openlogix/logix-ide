@@ -2644,6 +2644,9 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
     .evaluateAll((els) => els.map((e) => e.querySelector(".name")?.textContent ?? ""));
   expect(order.indexOf("21")).toBeLessThan(order.indexOf("5"));
   expect(order.indexOf("5")).toBeLessThan(order.indexOf("39"));
+  // The same menu as the TX and RX pins': placed in the picker, not over the
+  // window, so it scrolls with its field and no scroll closes it.
+  await expect(list1).toHaveCSS("position", "absolute");
   // A scroll moves the menu with its field, as the TX and RX pins' menus.
   // A shorter window makes the picker's body scroll.
   const size = page.viewportSize()!;
@@ -2661,6 +2664,10 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
       return Math.round((await list1.boundingBox())!.y - (f.y + f.height));
     })
     .toBe(2);
+  // A sideways scroll (a trackpad's) leaves it open too.
+  await page.mouse.wheel(40, 0);
+  await page.mouse.wheel(-40, 0);
+  await expect(list1).toBeVisible();
   await page.setViewportSize(size);
   // A bit without a pin is a problem that keeps Debug off.
   const go = picker.getByRole("button", { name: "Debug", exact: true });
@@ -2702,6 +2709,16 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   // Only the field opens its menu: a click on the bit's label does nothing.
   await picked.locator(".tp-pin .tp-label").first().click();
   await expect(msb).not.toBeFocused();
+  // ↓ and ↑ move in the field's menu, as in the TX and RX pins', and the
+  // focus stays in the field (the picker's rows don't take the keys).
+  await msb.click();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await expect(msb).toBeFocused();
+  await expect(picked.getByRole("listbox").getByRole("option", { selected: true })).toHaveCount(1);
+  await msb.press("Escape");
+  await expect(msb).toBeFocused();
   await expect(picked.locator(".tp-pin")).toHaveCount(24);
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
   await expect(go).toBeDisabled();
