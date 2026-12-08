@@ -249,9 +249,12 @@
 
   /**
    * Shows the hidden output by itself when a command starts or something
-   * fails, as the "Show the output" setting says.
+   * fails, as the "Show the output" setting says. Its tab comes to the
+   * front too, in place of the Serial Monitor (which stays open), so what
+   * the command writes is in view (the user's request, 2026-12-07).
    */
   function showOutput(reason: "command" | "error") {
+    bottomTab = "output";
     if (outputComesBack(prefs?.showOutput ?? "onCommand", reason)) {
       setConsoleVisible(true);
     }
