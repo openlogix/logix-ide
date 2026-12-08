@@ -268,6 +268,20 @@ pub fn run() {
             commands::set_document_state,
             commands::close_window,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running the Logix IDE application");
+        .build(tauri::generate_context!())
+        .expect("error while running the Logix IDE application")
+        .run(|_app, _event| {
+            // macOS: a click on the Dock icon brings back the main window
+            // when it's minimized, even while a Waveforms, Diagram or
+            // Debugger window is open (macOS does nothing then, since a
+            // window is visible; the user's report, 2026-12-07).
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                if let Some(main) = _app.get_webview_window("main") {
+                    if main.is_minimized().unwrap_or(false) {
+                        menu::bring_main_forward(_app);
+                    }
+                }
+            }
+        });
 }
