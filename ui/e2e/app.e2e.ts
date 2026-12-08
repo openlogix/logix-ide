@@ -2066,11 +2066,23 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
     for (let i = 0; i < 60; i++) f.serialReceive(`line ${i}\r\n`);
   });
   await expect(monitor.locator(".line").nth(-2)).toHaveText("line 59");
-  await monitor.evaluate((el) => (el.scrollTop = 0));
+  // The monitor learns of a scroll from its scroll event, which comes
+  // after the scroll itself, so each scroll here waits for it, as a
+  // person's scroll has always fired before more text arrives.
+  const scrollTo = (top: "start" | "end") =>
+    monitor.evaluate(
+      (el, top) =>
+        new Promise<void>((done) => {
+          el.addEventListener("scroll", () => done(), { once: true });
+          el.scrollTop = top === "start" ? 0 : el.scrollHeight;
+        }),
+      top,
+    );
+  await scrollTo("start");
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("more\r\n"));
   await expect(monitor.locator(".line").nth(-2)).toHaveText("more");
   expect(await monitor.evaluate((el) => el.scrollTop)).toBe(0);
-  await monitor.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await scrollTo("end");
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("last\r\n"));
   await expect.poll(() => monitor.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(8);
   // Timestamps show and hide the times of every line, then two spaces.
