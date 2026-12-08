@@ -2606,7 +2606,7 @@ test("Debug asks for the nets first, keeps them in debug.toml, and Stop, Upload 
   await expect(picked.getByLabel("Watch main.count")).toBeChecked();
 });
 
-test("The net picker's Test point column wires a net to any free FPGA pin, header and PMOD pins first, chosen in a popover with one menu per bit, none filled in, and bits may stay untapped", async ({ page }) => {
+test("The net picker's Test point column wires a net to any free FPGA pin, header and PMOD pins first, chosen in a popover with one pin field per bit, none filled in, and bits may stay untapped", async ({ page }) => {
   type Update = { testPoints: { net: string; pins: string[] }[] };
   const last = () =>
     page.evaluate(() => (window as unknown as { __fake: { debugUpdates: Update[] } }).__fake.debugUpdates.at(-1)?.testPoints);
@@ -2628,23 +2628,29 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   const button = picked.getByLabel("Test point main.led pins");
   await expect(button).toHaveText("Choose a pin");
   await expect(button).toHaveAttribute("aria-expanded", "true");
-  const menu1 = picked.getByLabel("Test point main.led bit 0 pin");
+  const menu1 = picked.getByLabel("Test point main.led bit 0 pin", { exact: true });
   await expect(menu1).toHaveValue("");
   await expect(picker).toContainText("0 watched, 0 driven, 1 test point");
-  // The menu offers every free pin: by header, then the pins no resource
-  // names, then the resources' pins.
-  await expect(menu1.locator("option", { hasText: "pin 6 " })).toHaveCount(0);
-  await expect(menu1.locator("option", { hasText: "pin 35" })).toHaveCount(0);
-  await expect(menu1.locator("option", { hasText: "pin 40" })).toHaveCount(0);
-  await expect(menu1.locator("optgroup")).toHaveCount(6);
-  await expect(menu1.locator("option", { hasText: "pmod4[7] · pin 21 · switches[4]" })).toHaveCount(1);
-  await expect(menu1.locator('optgroup[label="Other FPGA pins"] option')).toHaveText(["pin 5 · IOB_X"]);
-  await expect(menu1.locator('optgroup[label="Pins of board resources"] option', { hasText: "pin 39 · rgb_led.green" })).toHaveCount(1);
+  // The menu (the TX and RX pins' field) offers every free pin, in
+  // list_nets' order: the headers' pins, then the pins no resource names,
+  // then the resources' pins.
+  await menu1.click();
+  const list1 = picker.getByRole("listbox", { name: "Test point main.led bit 0 pins" });
+  await expect(list1.getByRole("option", { name: /^(6|35|40)( |$)/ })).toHaveCount(0);
+  await expect(list1.getByRole("option", { name: "21 pmod4[7], switches[4]" })).toHaveCount(1);
+  await expect(list1.getByRole("option", { name: "5 IOB_X" })).toHaveCount(1);
+  const order = await list1
+    .getByRole("option")
+    .evaluateAll((els) => els.map((e) => e.querySelector(".name")?.textContent ?? ""));
+  expect(order.indexOf("21")).toBeLessThan(order.indexOf("5"));
+  expect(order.indexOf("5")).toBeLessThan(order.indexOf("39"));
   // A bit without a pin is a problem that keeps Debug off.
   const go = picker.getByRole("button", { name: "Debug", exact: true });
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for main.led's test point.");
   await expect(go).toBeDisabled();
-  await menu1.selectOption("3");
+  await list1.getByRole("option", { name: /^3( |$)/ }).click();
+  await expect(list1).toHaveCount(0);
+  await expect(menu1).toHaveValue("3");
   await expect(go).toBeEnabled();
   await expect(button).toHaveText("3");
   // Escape closes the popover (and not the picker); the button opens it.
@@ -2664,23 +2670,23 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await expect(picked.getByLabel("Test point main.led", { exact: true })).toBeChecked();
   await expect(picked.getByLabel("Test point main.led pins")).toHaveText("3");
   await picked.getByLabel("Test point main.led pins").click();
-  await expect(picked.getByLabel("Test point main.led bit 0 pin")).toHaveValue("3");
+  await expect(picked.getByLabel("Test point main.led bit 0 pin", { exact: true })).toHaveValue("3");
   // Unticked, it leaves debug.toml.
   await all.getByLabel("Watch main.count").check();
   await all.getByLabel("Test point main.led", { exact: true }).uncheck();
   await expect(picked.getByLabel("Test point main.led pins")).toHaveCount(0);
   // A wide net's popover has a menu per bit, most significant first,
-  // titled with the bit, all empty at first (a blank choice).
+  // titled with the bit, all empty at first.
   await all.getByLabel("Test point main.count", { exact: true }).check();
-  const msb = picked.getByLabel("Test point main.count bit 23 pin");
+  const msb = picked.getByLabel("Test point main.count bit 23 pin", { exact: true });
   await expect(msb).toHaveValue("");
   await expect(picked.locator(".tp-pin .tp-label").first()).toHaveText("[23]");
   await expect(picked.locator(".tp-pin")).toHaveCount(24);
-  await expect(picked.getByLabel("Test point main.count bit 0 pin").locator("option").first()).toHaveText("");
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for at least one bit of main.count's test point.");
   await expect(go).toBeDisabled();
-  // One bit is enough: the others may stay untapped.
-  await msb.selectOption("10");
+  // One bit is enough: the others may stay untapped. A pin may be typed.
+  await msb.fill("10");
+  await msb.press("Escape");
   await expect(go).toBeEnabled();
   await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
   await expect(picked.getByLabel("Test point main.count pins")).toHaveAttribute("title", /^\[23\]: pin 10\n\[22\]:\n/);
@@ -2689,7 +2695,7 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await picked.getByLabel("Remove the pin of main.count[23]").click();
   await expect(msb).toHaveValue("");
   await expect(go).toBeDisabled();
-  await msb.selectOption("10");
+  await msb.fill("10");
   // A click outside the dialog closes only the popover, never the picker:
   // only Cancel, ✕ or Escape does, so the choice isn't lost.
   await page.mouse.click(4, 4);
@@ -2701,15 +2707,17 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await picked.getByLabel("Test point main.count", { exact: true }).uncheck();
   await expect(picked.getByLabel("Test point main.count", { exact: true })).not.toBeChecked();
   await picked.getByLabel("Test point main.count", { exact: true }).check();
-  await expect(picked.getByLabel("Test point main.count bit 23 pin")).toHaveValue("10");
+  await expect(picked.getByLabel("Test point main.count bit 23 pin", { exact: true })).toHaveValue("10");
   await page.mouse.click(4, 4);
   await expect(picked.getByLabel("Test point main.count pins")).toHaveText("10");
   // A pin another test point has is offered, named, and a problem.
   await all.getByLabel("Test point main.led", { exact: true }).check();
-  await expect(picked.getByLabel("Test point main.count bit 23 pin")).toHaveCount(0);
-  const led = picked.getByLabel("Test point main.led bit 0 pin");
-  await expect(led.locator("option", { hasText: "pin 10 " })).toContainText("(in main.count)");
-  await led.selectOption("10");
+  await expect(picked.getByLabel("Test point main.count bit 23 pin", { exact: true })).toHaveCount(0);
+  const led = picked.getByLabel("Test point main.led bit 0 pin", { exact: true });
+  await led.fill("10");
+  await expect(
+    picker.getByRole("listbox", { name: "Test point main.led bit 0 pins" }).getByRole("option", { name: /^10 / }),
+  ).toContainText("in main.count");
   await expect(picker.getByRole("alert")).toContainText("Pin 10 is in two test points");
   await expect(go).toBeDisabled();
   await all.getByLabel("Test point main.led", { exact: true }).uncheck();
