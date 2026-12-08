@@ -399,7 +399,10 @@ immediate
 :: GREETING
   ." Forth on the ULX3S 25K. Type HELP for help."
   LOADED @ ?DUP IF CR ." Saved words loaded: " 1- . THEN ;
-:: ENTER GREETED @ IF SPACE ELSE -1 GREETED ! CR GREETING CR THEN ;
+\ After Enter: a space between the typed line and what it prints, or the
+\ greeting on the first Enter. An empty line gets no space, so its ok
+\ starts the line.
+:: ENTER GREETED @ IF #TIB @ IF SPACE THEN ELSE -1 GREETED ! CR GREETING CR THEN ;
 :: PROMPT STATE @ IF ." compiled" ELSE ." ok" THEN CR ;
 :: CLEAR-STACK BEGIN DEPTH WHILE DROP REPEAT ;
 :: QUIT 0 STATE ! BEGIN ACCEPT ENTER INTERPRET PROMPT AGAIN ;

@@ -146,6 +146,10 @@ module main_tb;
     expect_text("\015\012Forth on the Sipeed Tang Nano 9k. Type HELP for help.\015\012");
     expect_text("ok\015\012");
 
+    // An empty line: ok at the start of the line.
+    type_char(8'd13);
+    expect_text("ok\015\012");
+
     // Numbers and words.
     run_line("2 3 + .", " 5 ok\015\012");
     run_line("7 -3 * .  100 7 / .  100 7 MOD .", " -21 14 2 ok\015\012");
