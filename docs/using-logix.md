@@ -512,7 +512,9 @@ shows as it arrives.
   output.
 
 The Serial Monitor stays open while you look at the **Output** tab, so
-nothing the board sends is missed.
+nothing the board sends is missed. When a command starts (Build, Upload,
+Simulate and the others), the **Output** tab comes to the front by itself,
+so you see what it writes; click **Serial Monitor** to go back.
 
 ## Your own boards
 
