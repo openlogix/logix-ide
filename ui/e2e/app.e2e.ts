@@ -2719,6 +2719,18 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   await expect(msb).toHaveValue("");
   await expect(go).toBeDisabled();
   await msb.fill("10");
+  // The same pin on two bits marks both bits and the test point's button.
+  const bit22 = picked.getByLabel("Test point main.count bit 22 pin", { exact: true });
+  await bit22.fill("10");
+  await bit22.press("Tab");
+  await expect(picker.getByRole("alert")).toContainText("Pin 10 is on two bits of main.count's test point.");
+  await expect(bit22).toHaveAttribute("aria-invalid", "true");
+  await expect(msb).toHaveAttribute("aria-invalid", "true");
+  await expect(picked.getByLabel("Test point main.count pins")).toHaveClass(/invalid/);
+  await expect(go).toBeDisabled();
+  await picked.getByLabel("Remove the pin of main.count[22]").click();
+  await expect(picked.getByLabel("Test point main.count pins")).not.toHaveClass(/invalid/);
+  await expect(go).toBeEnabled();
   // A click outside the dialog closes only the popover, never the picker:
   // only Cancel, ✕ or Escape does, so the choice isn't lost.
   await page.mouse.click(4, 4);

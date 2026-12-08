@@ -297,13 +297,19 @@
   /** Whether a test point has a pin problem, to mark its button. */
   function pinsBad(n: DebugNet): boolean {
     const ps = testPoints.get(n.path) ?? [];
-    return !ps.some((p) => p) || ps.some((p) => p && pinProblem(p, n.path));
+    return !ps.some((p) => p) || ps.some((p, bit) => p && pinProblem(p, n.path, bit));
   }
   /** Whether a test point's pin can't be used: the debugger's, another
-   *  test point's, or not a free pin (a port of the design now, or not on
-   *  the board). */
-  function pinProblem(p: string, net: string): boolean {
-    return uplinkPins.has(p) || !!takenBy(p, net) || (boardPins.length > 0 && !freePins.some((b) => b.pin === p));
+   *  test point's, another bit's of the same test point, or not a free pin
+   *  (a port of the design now, or not on the board). */
+  function pinProblem(p: string, net: string, bit: number): boolean {
+    const ps = testPoints.get(net) ?? [];
+    return (
+      uplinkPins.has(p) ||
+      !!takenBy(p, net) ||
+      ps.some((q, i) => i !== bit && q === p) ||
+      (boardPins.length > 0 && !freePins.some((b) => b.pin === p))
+    );
   }
   /** Closes the pins' popover on a click outside it and its button. It
    *  listens to mousedown as well as pointerdown: after a pin is chosen in
@@ -381,6 +387,7 @@
         if (uplinkPins.has(p)) return `Pin ${p} is the debugger's: choose another for ${n.path}.`;
         if (boardPins.length > 0 && !freePins.some((b) => b.pin === p))
           return `Pin ${p} isn't a free pin: choose another for ${n.path}.`;
+        if (seen.get(p) === n.path) return `Pin ${p} is on two bits of ${n.path}'s test point.`;
         if (seen.has(p)) return `Pin ${p} is in two test points: ${seen.get(p)} and ${n.path}.`;
         seen.set(p, n.path);
       }
@@ -886,7 +893,7 @@
           <div class="tp-pop" role="group" aria-label={`Test point ${n.path} pin choice`}>
             {#each ps as p, bit (bit)}
               {@const b = n.width - 1 - bit}
-              {@const bad = p ? pinProblem(p, n.path) : none}
+              {@const bad = p ? pinProblem(p, n.path, bit) : none}
               <!-- A div, not a label: only the pin field itself opens its menu, not
                    a click anywhere on the row (the user's request, 2026-12-08). -->
               <div class="tp-pin">
