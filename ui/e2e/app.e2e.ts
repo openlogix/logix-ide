@@ -2644,6 +2644,24 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
     .evaluateAll((els) => els.map((e) => e.querySelector(".name")?.textContent ?? ""));
   expect(order.indexOf("21")).toBeLessThan(order.indexOf("5"));
   expect(order.indexOf("5")).toBeLessThan(order.indexOf("39"));
+  // A scroll moves the menu with its field, as the TX and RX pins' menus.
+  // A shorter window makes the picker's body scroll.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 420 });
+  await menu1.scrollIntoViewIfNeeded();
+  await expect(list1).toBeVisible();
+  const fieldY = (await menu1.boundingBox())!.y;
+  await menu1.hover();
+  await page.mouse.wheel(0, 40);
+  await expect.poll(async () => (await menu1.boundingBox())!.y).toBeLessThan(fieldY);
+  await expect(list1).toBeVisible();
+  await expect
+    .poll(async () => {
+      const f = (await menu1.boundingBox())!;
+      return Math.round((await list1.boundingBox())!.y - (f.y + f.height));
+    })
+    .toBe(2);
+  await page.setViewportSize(size);
   // A bit without a pin is a problem that keeps Debug off.
   const go = picker.getByRole("button", { name: "Debug", exact: true });
   await expect(picker.getByRole("alert")).toContainText("Choose a pin for main.led's test point.");

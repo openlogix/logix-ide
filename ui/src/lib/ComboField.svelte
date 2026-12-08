@@ -41,8 +41,8 @@
     describedby?: string;
     width?: string;
     /** Shows the menu over everything, placed by the window, for a field
-     *  inside something that scrolls or clips (a test point's popover):
-     *  a scroll closes it, since it wouldn't follow. */
+     *  inside something that scrolls or clips (a test point's popover);
+     *  it follows its field when anything scrolls. */
     floating?: boolean;
   } = $props();
 
@@ -52,7 +52,7 @@
   let list: HTMLUListElement | null = $state(null);
   let input: HTMLInputElement | null = $state(null);
   /** Where a floating menu goes: under the field, in the window. */
-  let place = $state({ top: 0, left: 0, width: 0 });
+  let place = $state({ top: 0, left: 0, width: 0, fieldTop: 0 });
 
   /** The choices whose value, or a part of their label, starts with the text. */
   const shown = $derived.by(() => {
@@ -68,16 +68,30 @@
     );
   });
 
-  // A floating menu doesn't follow its field: a scroll anywhere else (any
-  // element, so in the capture phase) closes it.
+  // A floating menu follows its field: a scroll anywhere (any element, so
+  // in the capture phase) or a resize moves it with the field, as the TX
+  // and RX pins' menus move with theirs (the user's request, 2026-12-08).
+  // It closes only when its field leaves the window.
   $effect(() => {
     if (!floating || !open) return;
-    const close = (e: Event) => {
-      if (e.target !== list) open = false;
+    const follow = (e: Event) => {
+      if (e.target === list) return;
+      place = under();
+      if (place.top < 2 || place.fieldTop > window.innerHeight) open = false;
     };
-    window.addEventListener("scroll", close, true);
-    return () => window.removeEventListener("scroll", close, true);
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
   });
+
+  /** Where a floating menu goes: under the field, in the window. */
+  function under() {
+    const r = input?.getBoundingClientRect();
+    return r ? { top: r.bottom + 2, left: r.left, width: r.width, fieldTop: r.top } : place;
+  }
 
   function pick(c: Choice) {
     value = c.value;
@@ -86,10 +100,7 @@
 
   function show() {
     if (!choices.length) return;
-    if (floating && input) {
-      const r = input.getBoundingClientRect();
-      place = { top: r.bottom + 2, left: r.left, width: r.width };
-    }
+    if (floating) place = under();
     open = true;
     active = shown.findIndex((c) => c.value === value.trim());
   }
