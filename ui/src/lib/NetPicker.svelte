@@ -637,7 +637,10 @@
   let filterBox: HTMLInputElement | null = null;
   function focusOnOpen(el: HTMLInputElement) {
     filterBox = el;
-    el.focus();
+    // Without scrolling to it: the picker opens at its top, so problems
+    // and Debugger settings above the filter box are in view (the user's
+    // report, 2026-12-07).
+    el.focus({ preventScroll: true });
   }
 </script>
 
