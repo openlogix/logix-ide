@@ -1462,7 +1462,7 @@
     const variant = boardInfo ? toStore(boardInfo, p.variant) : p.variant;
     // With a notice, the status bar keeps the error it's about.
     if (!notice) status = { text: "Reading the design's nets…", kind: "info" };
-    const { nets, board_pins: boardPins } = await backend.listDebugNets(
+    const { nets, board_pins: listed } = await backend.listDebugNets(
       buildKey(p),
       copySource(p),
       p.dir,
@@ -1472,6 +1472,18 @@
     );
     if (project !== p) return;
     if (!notice) status = { text: "Choose the nets to debug.", kind: "info" };
+    // The pin menus name no `unclassified` resource (such as the iCESugar
+    // v1.5's "other"): it isn't a real resource, only the board's leftover
+    // wired pins (the user's request, 2026-12-07).
+    const leftover = new Set(
+      Object.entries(boardInfo?.resources ?? {})
+        .filter(([, r]) => r.type === "unclassified")
+        .map(([name]) => name),
+    );
+    const boardPins = listed.map((b) => ({
+      ...b,
+      on: b.on.filter((o) => !leftover.has(o.split(/[[.]/)[0])),
+    }));
     // The board's UARTs, for the debugger's uplink (Debugger settings).
     const uarts = Object.entries(boardInfo?.resources ?? {})
       .filter(([, r]) => r.type === "uart")
