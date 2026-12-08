@@ -806,7 +806,7 @@ fn message(error: &Value) -> String {
 /// The hint for a damaged package (action `download_packages`). The
 /// engine's own ("Download the logix-core package again, which may be
 /// damaged.") is for agents, who call a tool; here the engine has already
-/// forgotten the package, so running the task again downloads it again.
+/// forgotten the package, so doing the same again downloads it again.
 /// The package's name comes from the engine's text when it gives one.
 fn download_hint(error: &Value) -> String {
     let package = error["action"]["description"]
@@ -816,7 +816,7 @@ fn download_hint(error: &Value) -> String {
         .map(|(name, _)| name)
         .filter(|name| name.starts_with("logix-") && !name.contains(' '))
         .unwrap_or("One of Logix Engine's packages");
-    format!("{package} may be damaged: try again to download it again.")
+    format!("{package} may be damaged. Do the same again (such as Build), and Logix IDE downloads it again.")
 }
 
 /// Records a failed step: the error's diagnostics, or else its message as
@@ -1274,11 +1274,11 @@ mod tests {
         };
         assert_eq!(
             damaged("Download the logix-core package again, which may be damaged."),
-            "Can't start yosys. logix-core may be damaged: try again to download it again."
+            "Can't start yosys. logix-core may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
         );
         assert_eq!(
             damaged("Something else."),
-            "Can't start yosys. One of Logix Engine's packages may be damaged: try again to download it again."
+            "Can't start yosys. One of Logix Engine's packages may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
         );
         assert!(outcome.uart_ports.is_empty());
         // Debug's choose_debug_uart: the ports on the debugger's UART pins.
