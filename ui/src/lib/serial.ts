@@ -218,3 +218,43 @@ export async function sendPaced(
   }
   return true;
 }
+
+/**
+ * The lines sent from the message bar (Line buffer), for Up and Down, as in
+ * a shell: Up shows the line sent before, Down the one after, and Down past
+ * the newest brings back what was being typed. Empty lines and a repeat of
+ * the line before aren't kept; at most `max` lines, for this session only.
+ */
+export class LineHistory {
+  private list: string[] = [];
+  /** Where Up and Down are: list.length is the line being typed. */
+  private at = 0;
+  /** What was being typed when Up first left it. */
+  private draft = "";
+
+  constructor(private max = 100) {}
+
+  /** A line was sent: kept, and Up and Down start again from the end. */
+  add(line: string) {
+    if (line !== "" && this.list[this.list.length - 1] !== line) {
+      this.list.push(line);
+      if (this.list.length > this.max) this.list.shift();
+    }
+    this.at = this.list.length;
+    this.draft = "";
+  }
+
+  /** Up: the line before, or null at the oldest. `current` is the bar's text. */
+  up(current: string): string | null {
+    if (this.at === 0) return null;
+    if (this.at === this.list.length) this.draft = current;
+    return this.list[--this.at];
+  }
+
+  /** Down: the line after, the draft past the newest, or null when there. */
+  down(): string | null {
+    if (this.at >= this.list.length) return null;
+    this.at++;
+    return this.at === this.list.length ? this.draft : this.list[this.at];
+  }
+}

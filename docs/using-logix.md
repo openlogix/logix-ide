@@ -478,7 +478,8 @@ shows as it arrives.
   ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
   backspace (0x08), and pasted text is sent too. You can still select text
   in the output to copy it. Turn it on to type a whole line in a bar under
-  the output first, and send it with ++enter++.
+  the output first, and send it with ++enter++. There, ++up++ and
+  ++down++ bring back the lines you sent before, as in a shell.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.

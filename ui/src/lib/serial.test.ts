@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  LineHistory,
   MAX_LINES,
   sendPaced,
   serialLines,
@@ -176,5 +177,41 @@ describe("sendPaced", () => {
     f.stopAfter(1);
     expect(await sendPaced(["a", "b", "c"], "\n", f.io)).toBe(false);
     expect(f.log).toEqual(["0 a\n"]);
+  });
+});
+
+describe("LineHistory", () => {
+  it("walks the sent lines with Up and Down, back to the draft", () => {
+    const h = new LineHistory();
+    h.add("1 2 +");
+    h.add("WORDS");
+    expect(h.up("dra")).toBe("WORDS");
+    expect(h.up("WORDS")).toBe("1 2 +");
+    expect(h.up("1 2 +")).toBeNull();
+    expect(h.down()).toBe("WORDS");
+    expect(h.down()).toBe("dra");
+    expect(h.down()).toBeNull();
+  });
+  it("skips empty lines and repeats, and keeps at most max", () => {
+    const h = new LineHistory(2);
+    for (const l of ["a", "", "b", "b", "c"]) h.add(l);
+    expect(h.up("")).toBe("c");
+    expect(h.up("")).toBe("b");
+    expect(h.up("")).toBeNull();
+  });
+  it("starts again from the end after a line is sent", () => {
+    const h = new LineHistory();
+    h.add("a");
+    h.add("b");
+    h.up("");
+    h.up("");
+    h.add("a");
+    expect(h.up("")).toBe("a");
+    expect(h.up("")).toBe("b");
+  });
+  it("does nothing with no lines", () => {
+    const h = new LineHistory();
+    expect(h.up("x")).toBeNull();
+    expect(h.down()).toBeNull();
   });
 });

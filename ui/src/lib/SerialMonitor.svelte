@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
+  import { LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
 
   interface Props {
     /** The toolbar's board: its UART is the port opened by itself. */
@@ -75,6 +75,9 @@
   let note = $state<{ text: string; warn: boolean } | null>(null);
   let lines = $state<SerialLine[]>([]);
   let input = $state("");
+  /** The lines sent from the message bar, for Up and Down (the user's
+   * request, 2026-12-07). */
+  const history = new LineHistory();
   let outEl: HTMLDivElement | undefined = $state();
   /** The message bar's field. */
   let inputEl: HTMLInputElement | undefined = $state();
@@ -217,6 +220,7 @@
     }
   }
   function sendLine() {
+    history.add(input);
     const text = input + ending;
     input = "";
     send(text);
@@ -265,12 +269,21 @@
     const end = inputEl.selectionEnd ?? input.length;
     const { lines: list, rest } = splitPaste(input.slice(0, start) + text + input.slice(end));
     input = rest;
+    for (const l of list) history.add(l);
     sendLines(list);
   }
   function onKey(e: KeyboardEvent) {
     if (e.key === "Enter") {
       e.preventDefault();
       sendLine();
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.isComposing) {
+      // Up and Down: the lines sent before, as in a shell.
+      e.preventDefault();
+      const line = e.key === "ArrowUp" ? history.up(input) : history.down();
+      if (line == null) return;
+      input = line;
+      // The cursor at the end of the line, as in a shell.
+      tick().then(() => inputEl?.setSelectionRange(line.length, line.length));
     }
   }
 
