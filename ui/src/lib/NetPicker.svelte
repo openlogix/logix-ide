@@ -308,11 +308,16 @@
   /** Closes the pins' popover on a click outside it and its button. It
    *  listens to mousedown as well as pointerdown: after a pin is chosen in
    *  a select's native menu, macOS's web view sends the next click's
-   *  mousedown but not its pointerdown, which took a second click. */
+   *  mousedown but not its pointerdown, which took a second click. It
+   *  looks at the event's path, not its target's ancestors: a pick in a pin
+   *  field's menu removes the menu before this runs, so the target is
+   *  detached by then. */
   function closePinsOutside(e: Event) {
     if (pinsOpen === null) return;
-    const t = e.target as Element | null;
-    if (!t?.closest(".tp-pop, .tp-button")) pinsOpen = null;
+    const inside = e
+      .composedPath()
+      .some((n) => n instanceof Element && n.matches(".tp-pop, .tp-button"));
+    if (!inside) pinsOpen = null;
   }
   function setTestPin(net: string, bit: number, pin: string) {
     const next = new Map(testPoints);
