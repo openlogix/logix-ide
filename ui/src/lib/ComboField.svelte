@@ -60,6 +60,13 @@
     );
   });
 
+  // A menu that opens near the bottom of what scrolls around it (the net
+  // picker's body) scrolls into view whole, so none of it is cut off (the
+  // user's report, 2026-12-08).
+  $effect(() => {
+    list?.scrollIntoView({ block: "nearest" });
+  });
+
   function pick(c: Choice) {
     value = c.value;
     open = false;

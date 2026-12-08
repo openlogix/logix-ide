@@ -2651,12 +2651,24 @@ test("The net picker's Test point column wires a net to any free FPGA pin, heade
   // A shorter window makes the picker's body scroll.
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: size.width, height: 420 });
-  await menu1.scrollIntoViewIfNeeded();
+  // A menu opening at the bottom of the picker's body scrolls into view
+  // whole, not cut off.
+  await menu1.press("Escape");
+  await expect(list1).toHaveCount(0);
+  await menu1.evaluate((e) => e.scrollIntoView({ block: "end" }));
+  await menu1.click();
   await expect(list1).toBeVisible();
+  await expect
+    .poll(async () => {
+      const box = (await list1.boundingBox())!;
+      const body = (await picker.locator(".body").boundingBox())!;
+      return box.y + box.height <= body.y + body.height + 1;
+    })
+    .toBe(true);
   const fieldY = (await menu1.boundingBox())!.y;
   await menu1.hover();
-  await page.mouse.wheel(0, 40);
-  await expect.poll(async () => (await menu1.boundingBox())!.y).toBeLessThan(fieldY);
+  await page.mouse.wheel(0, -40);
+  await expect.poll(async () => (await menu1.boundingBox())!.y).toBeGreaterThan(fieldY);
   await expect(list1).toBeVisible();
   await expect
     .poll(async () => {
