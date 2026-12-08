@@ -441,6 +441,11 @@
     list-style: none;
     overflow: auto;
   }
+  /* Room past the last example, so the end of the list reads as its end
+     and not as more examples below (the user's request, 2026-12-08). */
+  .examples {
+    padding-bottom: 32px;
+  }
   .body.single {
     grid-template-columns: 1fr;
   }
