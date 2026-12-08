@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isCtrlC,
   LineHistory,
   MAX_LINES,
   sendPaced,
@@ -213,5 +214,41 @@ describe("LineHistory", () => {
     const h = new LineHistory();
     expect(h.up("x")).toBeNull();
     expect(h.down()).toBeNull();
+  });
+});
+
+describe("isCtrlC", () => {
+  const key = (
+    k: string,
+    mods: Partial<
+      Record<"ctrlKey" | "metaKey" | "altKey" | "shiftKey", boolean>
+    > = {},
+  ) => ({
+    key: k,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    shiftKey: false,
+    ...mods,
+  });
+  it("is Ctrl+C alone", () => {
+    expect(isCtrlC(key("c", { ctrlKey: true }), false, "Win32")).toBe(true);
+    expect(isCtrlC(key("c"), false, "Win32")).toBe(false);
+    expect(isCtrlC(key("c", { metaKey: true }), false, "MacIntel")).toBe(false);
+    expect(
+      isCtrlC(
+        key("c", { ctrlKey: true, shiftKey: true }),
+        false,
+        "Linux x86_64",
+      ),
+    ).toBe(false);
+    expect(isCtrlC(key("v", { ctrlKey: true }), false, "Win32")).toBe(false);
+  });
+  it("copies a selection on Windows and Linux, never on macOS", () => {
+    expect(isCtrlC(key("c", { ctrlKey: true }), true, "Win32")).toBe(false);
+    expect(isCtrlC(key("c", { ctrlKey: true }), true, "Linux x86_64")).toBe(
+      false,
+    );
+    expect(isCtrlC(key("c", { ctrlKey: true }), true, "MacIntel")).toBe(true);
   });
 });

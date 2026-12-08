@@ -258,3 +258,31 @@ export class LineHistory {
     return this.at === this.list.length ? this.draft : this.list[this.at];
   }
 }
+
+/**
+ * Whether a key is Ctrl+C for the board (byte 3, which stops a running
+ * program, such as a word in the Forth example), as in a terminal. On
+ * Windows and Linux, Ctrl+C with text selected still copies it (as Windows
+ * Terminal does); on macOS, ⌘C copies, so Ctrl+C always goes to the board.
+ */
+export function isCtrlC(
+  e: {
+    key: string;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    altKey: boolean;
+    shiftKey: boolean;
+  },
+  hasSelection: boolean,
+  platform: string,
+): boolean {
+  if (
+    !e.ctrlKey ||
+    e.metaKey ||
+    e.altKey ||
+    e.shiftKey ||
+    e.key.toLowerCase() !== "c"
+  )
+    return false;
+  return /^Mac/i.test(platform) || !hasSelection;
+}
