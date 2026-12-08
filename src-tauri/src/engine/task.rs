@@ -794,10 +794,29 @@ fn is_cancelled(error: &Value) -> bool {
 /// then retry.").
 fn message(error: &Value) -> String {
     let message = error["message"].as_str().unwrap_or("Unknown error.");
+    if error["action"]["code"] == "download_packages" {
+        return format!("{message} {}", download_hint(error));
+    }
     match error["action"]["description"].as_str() {
         Some(action) => format!("{message} {action}"),
         None => message.to_string(),
     }
+}
+
+/// The hint for a damaged package (action `download_packages`). The
+/// engine's own ("Download the logix-core package again, which may be
+/// damaged.") is for agents, who call a tool; here the engine has already
+/// forgotten the package, so running the task again downloads it again.
+/// The package's name comes from the engine's text when it gives one.
+fn download_hint(error: &Value) -> String {
+    let package = error["action"]["description"]
+        .as_str()
+        .and_then(|d| d.split_once("Download the "))
+        .and_then(|(_, rest)| rest.split_once(" package again"))
+        .map(|(name, _)| name)
+        .filter(|name| name.starts_with("logix-") && !name.contains(' '))
+        .unwrap_or("One of Logix Engine's packages");
+    format!("{package} may be damaged: try again to download it again.")
 }
 
 /// Records a failed step: the error's diagnostics, or else its message as
@@ -1245,6 +1264,22 @@ mod tests {
         failed(&mut outcome, &e, &|l| lines.lock().unwrap().push(l));
         assert!(!outcome.ok);
         assert_eq!(outcome.action.as_deref(), Some("connect_board"));
+        // A damaged package: Logix IDE's hint, not the engine's.
+        let damaged = |description: &str| {
+            message(&json!({
+                "category": "setup",
+                "message": "Can't start yosys.",
+                "action": {"code": "download_packages", "description": description}
+            }))
+        };
+        assert_eq!(
+            damaged("Download the logix-core package again, which may be damaged."),
+            "Can't start yosys. logix-core may be damaged: try again to download it again."
+        );
+        assert_eq!(
+            damaged("Something else."),
+            "Can't start yosys. One of Logix Engine's packages may be damaged: try again to download it again."
+        );
         assert!(outcome.uart_ports.is_empty());
         // Debug's choose_debug_uart: the ports on the debugger's UART pins.
         let mut debug = outcome.clone();
