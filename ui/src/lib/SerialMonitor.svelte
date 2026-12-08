@@ -101,28 +101,34 @@
   /** Stop, Disconnect: the pasted lines not sent yet are dropped. */
   let stopPacing = false;
 
-  /** Whether the output is scrolled to its end (within a few pixels): new
-   * text then keeps it there; scrolled up to read, it stays put (the user's
-   * report, 2026-11-20). */
-  function atEnd(): boolean {
-    return !outEl || outEl.scrollHeight - outEl.scrollTop - outEl.clientHeight < 8;
+  /** Whether the output follows new text: true while it's scrolled to its
+   * end; scrolled up to read, it stays put (the user's report, 2026-11-20).
+   * Set only by scrolling (onOutScroll), not measured when text arrives:
+   * the output getting shorter, such as when Line buffer adds the message
+   * bar, isn't the user scrolling up (the user's report, 2026-12-07). */
+  let following = true;
+  function onOutScroll() {
+    if (outEl) following = outEl.scrollHeight - outEl.scrollTop - outEl.clientHeight < 8;
   }
-  function follow(wasAtEnd: boolean) {
-    if (!wasAtEnd) return;
-    queueMicrotask(() => {
-      if (outEl) outEl.scrollTop = outEl.scrollHeight;
-    });
+  function toEnd() {
+    if (following && outEl) outEl.scrollTop = outEl.scrollHeight;
   }
+  // A new size (the message bar shown or hidden, the pane or window
+  // resized) keeps the end in view while following.
+  $effect(() => {
+    if (!outEl) return;
+    const seen = new ResizeObserver(toEnd);
+    seen.observe(outEl);
+    return () => seen.disconnect();
+  });
   function addText(text: string) {
-    const wasAtEnd = atEnd();
     // Every line keeps its time; Timestamps only shows or hides them.
     lines = serialLines(lines, text, new Date());
-    follow(wasAtEnd);
+    queueMicrotask(toEnd);
   }
   function addNote(text: string) {
-    const wasAtEnd = atEnd();
     lines = serialLines(lines, null, new Date(), text);
-    follow(wasAtEnd);
+    queueMicrotask(toEnd);
   }
 
   /** Empties the monitor: the status bar's Clear, while this tab is shown. */
@@ -521,6 +527,7 @@
       class="out"
       class:live={liveKeys && open}
       bind:this={outEl}
+      onscroll={onOutScroll}
       role="log"
       aria-label="Serial Monitor output"
       tabindex="0"
