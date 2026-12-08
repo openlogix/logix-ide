@@ -480,6 +480,9 @@ shows as it arrives.
   in the output to copy it. Turn it on to type a whole line in a bar under
   the output first, and send it with ++enter++. There, ++up++ and
   ++down++ bring back the lines you sent before, as in a shell.
+- **Ctrl+C** sends byte 3 to the board at once, in either mode, such as
+  to stop a running word in the Forth example. On Windows and Linux, with
+  text selected, it copies the text instead.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.
