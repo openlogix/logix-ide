@@ -59,10 +59,14 @@ body { background: var(--bg); color: var(--ink); font: 14px var(--font-ui); disp
 .ctx .it:hover, .ctx .it:focus { background: var(--accent-soft); outline: none; border: 0; }
 .ctx .it:disabled { opacity: .4; cursor: default; background: none; }
 .ctx .sep { height: 1px; background: var(--line); margin: 4px 6px; }
-.help { position: fixed; z-index: 60; width: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.18); padding: 12px; }
+.help { position: fixed; z-index: 60; width: min(440px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.18); padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
 .help h3 { margin: 0 0 10px; font-size: 12px; font-weight: 600; }
-.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 12px; align-items: start; }
-.keys kbd { font-family: var(--font-mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: nowrap; justify-self: start; }
+/* The key column is as wide as its labels, up to 45% of the box: a long
+   label wraps rather than squeezing the descriptions or scrolling the box
+   sideways (the user's macOS test, 2026-11-23, on the waveform page). */
+.keys { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; font-size: 12px; align-items: start; }
+.keys kbd { font-family: var(--font-mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: normal; overflow-wrap: anywhere; justify-self: start; max-width: 100%; }
+.keys span { overflow-wrap: anywhere; }
 .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 8px 14px; font-size: 13px; }
 .crumbs { font: 500 13px var(--font-mono); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
 .crumbs a { color: var(--accent); text-decoration: none; cursor: pointer; }
@@ -74,6 +78,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button[hidden] { display: none; }
 .canvas { flex: 1; min-height: 0; margin: 0 max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); border: 1px solid var(--line); border-radius: 10px; background: var(--logix-diagram-sheet); position: relative; touch-action: none; overflow: hidden; }
 .canvas.dragging { cursor: grabbing; }
+/* No text selection in the drawing: a double-click on a block selected a
+   port's name (the user's macOS test, 2026-11-23; WebKit needs the prefix). */
+.canvas, .canvas svg, .canvas svg * { -webkit-user-select: none; user-select: none; }
 .canvas > svg { width: 100%; height: 100%; display: block; }
 .canvas svg [data-block] { cursor: default; }
 .canvas svg .cat-module, .canvas svg .cat-module * { cursor: pointer; }
@@ -119,7 +126,16 @@ button[hidden] { display: none; }
 <script>
 (function () {
   "use strict";
-  const DATA = {"format":1,"top":"main","modules":{"main":{"name":"main","top":true,"source":{"file":"main.v","line":4},"svg_file":"main.svg","blocks":{"driver":{"kind":"fpga","category":"fpga","title":"RGB LED driver","type":"SB_RGBA_DRV","instance":"driver","source":{"file":"main.v","line":26},"fixed":{"CURREN":"1","RGB1PWM":"0","RGB2PWM":"0","RGBLEDEN":"1"},"ports":{"CURREN":{"direction":"input","width":1,"signal":"fixed value 1","by_label":false},"RGB0":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB0PWM":{"direction":"input","width":1,"signal":"counter","by_label":false},"RGB1":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB1PWM":{"direction":"input","width":1,"signal":"fixed value 0","by_label":false},"RGB2":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB2PWM":{"direction":"input","width":1,"signal":"fixed value 0","by_label":false},"RGBLEDEN":{"direction":"input","width":1,"signal":"fixed value 1","by_label":false}}},"$logix_reg$counter":{"kind":"logic","category":"reg","title":"Register","type":"$logix_reg","width":24,"name":"counter","source":{"file":"main.v","line":13},"ports":{"CLK":{"direction":"input","width":1,"signal":"sys_clk","by_label":false},"counter":{"direction":"input","width":24,"signal":"counter","by_label":false},"Q":{"direction":"output","width":24,"signal":"counter","by_label":false}}}},"labels":{"l0":{"text":"1","kind":"fixed","direction":"in","block":"driver","port":"CURREN","bits":[30]},"l1":{"text":"0","kind":"fixed","direction":"in","block":"driver","port":"RGB1PWM","bits":[31]},"l2":{"text":"0","kind":"fixed","direction":"in","block":"driver","port":"RGB2PWM","bits":[32]},"l3":{"text":"1","kind":"fixed","direction":"in","block":"driver","port":"RGBLEDEN","bits":[33]}},"pins":{"sys_clk":{"direction":"input","width":1,"bits":[2]},"rgb_led":{"direction":"output","width":3,"bits":[3,4,5]}},"signals":{"2":{"name":"sys_clk","width":1},"3":{"name":"rgb_led","width":3},"4":{"name":"rgb_led","width":3},"5":{"name":"rgb_led","width":3},"6":{"name":"counter","width":24},"7":{"name":"counter","width":24},"8":{"name":"counter","width":24},"9":{"name":"counter","width":24},"10":{"name":"counter","width":24},"11":{"name":"counter","width":24},"12":{"name":"counter","width":24},"13":{"name":"counter","width":24},"14":{"name":"counter","width":24},"15":{"name":"counter","width":24},"16":{"name":"counter","width":24},"17":{"name":"counter","width":24},"18":{"name":"counter","width":24},"19":{"name":"counter","width":24},"20":{"name":"counter","width":24},"21":{"name":"counter","width":24},"22":{"name":"counter","width":24},"23":{"name":"counter","width":24},"24":{"name":"counter","width":24},"25":{"name":"counter","width":24},"26":{"name":"counter","width":24},"27":{"name":"counter","width":24},"28":{"name":"counter","width":24},"29":{"name":"counter","width":24},"30":{"name":"fixed value 1","width":1},"31":{"name":"fixed value 0","width":1},"32":{"name":"fixed value 0","width":1},"33":{"name":"fixed value 1","width":1}},"clocks":[2],"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"logix-diagram\" viewBox=\"0 0 528 204\" width=\"528\" height=\"204\" data-module=\"main\"><style>svg.logix-diagram{stroke:var(--logix-diagram-wire,#23303c);fill:none;stroke-linecap:round}\nsvg.logix-diagram text{fill:var(--logix-diagram-text,var(--logix-diagram-wire,#23303c));stroke:none;font:400 10px var(--logix-diagram-font,ui-monospace,\"SF Mono\",Menlo,Consolas,monospace)}\nsvg.logix-diagram .nodelabel{text-anchor:middle}\nsvg.logix-diagram .glyph{text-anchor:middle;font-weight:600}\nsvg.logix-diagram .bar,svg.logix-diagram .junction{fill:var(--logix-diagram-wire,#23303c);stroke:none}\nsvg.logix-diagram .block>.body{stroke-width:1.6;fill:var(--logix-diagram-gate-fill,#e9eef3);stroke:var(--logix-diagram-gate,#4b5a69)}\nsvg.logix-diagram .block>.mark{stroke:var(--logix-diagram-wire,#23303c)}\nsvg.logix-diagram .cat-reg>.body{fill:var(--logix-diagram-register-fill,#e4eefb);stroke:var(--logix-diagram-register,#2463b5)}\nsvg.logix-diagram .cat-arith>.body{fill:var(--logix-diagram-arithmetic-fill,#fdf0d8);stroke:var(--logix-diagram-arithmetic,#a8650a)}\nsvg.logix-diagram .cat-cmp>.body{fill:var(--logix-diagram-compare-fill,#eee7fb);stroke:var(--logix-diagram-compare,#6a43c2)}\nsvg.logix-diagram .cat-mux>.body{fill:var(--logix-diagram-mux-fill,#fae4f0);stroke:var(--logix-diagram-mux,#ad2f7a)}\nsvg.logix-diagram .cat-mem>.body{fill:var(--logix-diagram-memory-fill,#dff3e8);stroke:var(--logix-diagram-memory,#237a4b)}\nsvg.logix-diagram .cat-module>.body{fill:var(--logix-diagram-module-fill,#dcf1f1);stroke:var(--logix-diagram-module,#0f7f84)}\nsvg.logix-diagram .cat-fpga>.body{fill:var(--logix-diagram-fpga-fill,#fbe7da);stroke:var(--logix-diagram-fpga,#b84d16)}\nsvg.logix-diagram .cat-port>.body{fill:var(--logix-diagram-pin-fill,#eef1f4);stroke:var(--logix-diagram-wire,#23303c)}\nsvg.logix-diagram .cat-const>.body{fill:var(--logix-diagram-pin-fill,#eef1f4);stroke:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .cat-const text{fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .wire.clock,svg.logix-diagram .wire.global{stroke:var(--logix-diagram-clock,#2463b5);stroke-width:2}\nsvg.logix-diagram .junction.clock,svg.logix-diagram .junction.global{fill:var(--logix-diagram-clock,#2463b5)}\nsvg.logix-diagram .wire.fixed{stroke:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram text.lbltext{font-size:9px}\nsvg.logix-diagram text.signal{fill:var(--logix-diagram-clock,#2463b5)}\nsvg.logix-diagram text.fixed{fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .portbox{fill:var(--logix-diagram-sheet,#fff);stroke:var(--logix-diagram-wire,#23303c);stroke-width:1.2}\nsvg.logix-diagram text.portname{font-size:9px;fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .wire.bus{stroke-width:2.6}\nsvg.logix-diagram .busmark{stroke-width:1.2}\nsvg.logix-diagram text.buswidth{font-size:8px}\n<\/style><g class=\"blocks\"><g class=\"block cat-fpga\" data-block=\"driver\" transform=\"translate(330,32)\"><rect width=\"30\" height=\"100\" class=\"body\"/><\/g><g class=\"block cat-reg\" data-block=\"$logix_reg$counter\" transform=\"translate(109,52)\"><rect width=\"84\" height=\"40\" class=\"body\"/><text x=\"4\" y=\"13.5\" text-anchor=\"start\" class=\"portname\">CLK<\/text><text x=\"4\" y=\"33.5\" text-anchor=\"start\" class=\"portname\">counter<\/text><text x=\"42\" y=\"-7\" class=\"nodelabel\">counter<\/text><text x=\"70\" y=\"23.5\" class=\"glyph\">REG<\/text><\/g><g class=\"block cat-port\" data-pin=\"sys_clk\" transform=\"translate(18,52)\"><path d=\"M0,0 L0,20 L15,20 L30,10 L15,0 Z\" class=\"body\"/><text x=\"15\" y=\"-7\" class=\"nodelabel\">sys_clk<\/text><\/g><g class=\"block cat-port\" data-pin=\"rgb_led\" transform=\"translate(480,32)\"><path d=\"M0,0 L0,20 L15,20 L30,10 L15,0 Z\" class=\"body\"/><text x=\"15\" y=\"-7\" class=\"nodelabel\">rgb_led<\/text><\/g><g class=\"block label\" data-label=\"l0\" transform=\"translate(248,12)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">1<\/text><\/g><g class=\"block label\" data-label=\"l1\" transform=\"translate(248,102)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">0<\/text><\/g><g class=\"block label\" data-label=\"l2\" transform=\"translate(248,142)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">0<\/text><\/g><g class=\"block label\" data-label=\"l3\" transform=\"translate(248,182)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">1<\/text><\/g><g class=\"block splitjoin\" data-sj=\"j0\" data-kind=\"join\" data-bits=\"3,4,5\" transform=\"translate(424,32)\"><rect width=\"5\" height=\"60\" class=\"bar\"/><\/g><g class=\"block splitjoin\" data-sj=\"s0\" data-kind=\"split\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\" transform=\"translate(254.5,52)\"><rect width=\"5\" height=\"20\" class=\"bar\"/><\/g><\/g><g class=\"wires\"><line x1=\"266\" y1=\"12\" x2=\"286\" y2=\"12\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"286\" y1=\"12\" x2=\"286\" y2=\"42\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"286\" y1=\"42\" x2=\"330\" y2=\"42\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"258.5\" y1=\"62\" x2=\"330\" y2=\"62\" class=\"wire\" data-bits=\"29\"/><line x1=\"266\" y1=\"102\" x2=\"286\" y2=\"102\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"286\" y1=\"102\" x2=\"286\" y2=\"82\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"286\" y1=\"82\" x2=\"330\" y2=\"82\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"266\" y1=\"142\" x2=\"298\" y2=\"142\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"298\" y1=\"142\" x2=\"298\" y2=\"102\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"298\" y1=\"102\" x2=\"330\" y2=\"102\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"266\" y1=\"182\" x2=\"310\" y2=\"182\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"310\" y1=\"182\" x2=\"310\" y2=\"122\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"310\" y1=\"122\" x2=\"330\" y2=\"122\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"46\" y1=\"62\" x2=\"109\" y2=\"62\" class=\"wire clock\" data-bits=\"2\"/><line x1=\"207\" y1=\"69.6\" x2=\"199\" y2=\"74.4\" class=\"busmark\"/><text x=\"208\" y=\"75\" class=\"buswidth\">24<\/text><line x1=\"193\" y1=\"62\" x2=\"203\" y2=\"62\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"203\" y1=\"62\" x2=\"203\" y2=\"102\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"203\" y1=\"102\" x2=\"99\" y2=\"102\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"99\" y1=\"102\" x2=\"99\" y2=\"82\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"99\" y1=\"82\" x2=\"109\" y2=\"82\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"193\" y1=\"62\" x2=\"254.5\" y2=\"62\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"436.6\" y1=\"38\" x2=\"441.4\" y2=\"46\" class=\"busmark\"/><text x=\"441\" y=\"37\" class=\"buswidth\">3<\/text><line x1=\"429\" y1=\"42\" x2=\"480\" y2=\"42\" class=\"wire bus\" data-bits=\"3,4,5\"/><line x1=\"360\" y1=\"62\" x2=\"392\" y2=\"62\" class=\"wire\" data-bits=\"3\"/><line x1=\"392\" y1=\"62\" x2=\"392\" y2=\"42\" class=\"wire\" data-bits=\"3\"/><line x1=\"392\" y1=\"42\" x2=\"424\" y2=\"42\" class=\"wire\" data-bits=\"3\"/><line x1=\"360\" y1=\"42\" x2=\"380\" y2=\"42\" class=\"wire\" data-bits=\"4\"/><line x1=\"380\" y1=\"42\" x2=\"380\" y2=\"52\" class=\"wire\" data-bits=\"4\"/><line x1=\"380\" y1=\"52\" x2=\"404\" y2=\"52\" class=\"wire\" data-bits=\"4\"/><line x1=\"404\" y1=\"52\" x2=\"404\" y2=\"62\" class=\"wire\" data-bits=\"4\"/><line x1=\"404\" y1=\"62\" x2=\"424\" y2=\"62\" class=\"wire\" data-bits=\"4\"/><line x1=\"360\" y1=\"82\" x2=\"424\" y2=\"82\" class=\"wire\" data-bits=\"5\"/><\/g><g class=\"ports\"><rect x=\"327.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"CURREN\"/><rect x=\"327.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB0PWM\"/><rect x=\"327.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB1PWM\"/><rect x=\"327.5\" y=\"99.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB2PWM\"/><rect x=\"327.5\" y=\"119.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGBLEDEN\"/><rect x=\"357.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB0\"/><rect x=\"357.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB1\"/><rect x=\"357.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"driver\" data-port=\"RGB2\"/><rect x=\"106.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"$logix_reg$counter\" data-port=\"CLK\"/><rect x=\"106.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"$logix_reg$counter\" data-port=\"counter\"/><rect x=\"190.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"$logix_reg$counter\" data-port=\"Q\"/><rect x=\"418.5\" y=\"40\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[0]\" data-side=\"in\"/><rect x=\"418.5\" y=\"60\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[1]\" data-side=\"in\"/><rect x=\"418.5\" y=\"80\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[2]\" data-side=\"in\"/><rect x=\"429.5\" y=\"40\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[2:0]\" data-side=\"out\"/><rect x=\"249\" y=\"60\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"s0\" data-part=\"[23:0]\" data-side=\"in\"/><rect x=\"260\" y=\"60\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"s0\" data-part=\"[23]\" data-side=\"out\"/><\/g><\/svg>"}}};
+  // The page as the engine wrote it, without its data, taken before the
+  // script changes anything: Export's web page is this page with the view
+  // built into its data, as the waveform page's (R48).
+  const PAGE = (() => {
+    // The data's line starts the line (this code has the same words in it).
+    const h = "<!doctype html>\n" + document.documentElement.outerHTML, mark = "\n  const DATA = ", k = h.indexOf(mark);
+    if (k < 0) return null;
+    return { head: h.slice(0, k + mark.length), tail: h.slice(h.indexOf("\n", k + 1)) };
+  })();
+  const DATA = {"format":1,"top":"main","modules":{"main":{"name":"main","top":true,"source":{"file":"main.v","line":7},"svg_file":"main.svg","blocks":{"rgb_driver":{"kind":"fpga","category":"fpga","title":"RGB LED driver","type":"SB_RGBA_DRV","instance":"rgb_driver","source":{"file":"main.v","line":41},"fixed":{"CURREN":"1","RGB1PWM":"0","RGB2PWM":"0","RGBLEDEN":"1"},"ports":{"CURREN":{"direction":"input","width":1,"signal":"fixed value 1","by_label":false},"RGB0":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB0PWM":{"direction":"input","width":1,"signal":"counter","by_label":false},"RGB1":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB1PWM":{"direction":"input","width":1,"signal":"fixed value 0","by_label":false},"RGB2":{"direction":"output","width":1,"signal":"rgb_led","by_label":false},"RGB2PWM":{"direction":"input","width":1,"signal":"fixed value 0","by_label":false},"RGBLEDEN":{"direction":"input","width":1,"signal":"fixed value 1","by_label":false}}},"$logix_reg$counter":{"kind":"logic","category":"reg","title":"Register","type":"$logix_reg","width":24,"name":"counter","source":{"file":"main.v","line":20},"ports":{"CLK":{"direction":"input","width":1,"signal":"clk","by_label":false},"counter":{"direction":"input","width":24,"signal":"counter","by_label":false},"Q":{"direction":"output","width":24,"signal":"counter","by_label":false}}}},"labels":{"l0":{"text":"1","kind":"fixed","direction":"in","block":"rgb_driver","port":"CURREN","bits":[30]},"l1":{"text":"0","kind":"fixed","direction":"in","block":"rgb_driver","port":"RGB1PWM","bits":[31]},"l2":{"text":"0","kind":"fixed","direction":"in","block":"rgb_driver","port":"RGB2PWM","bits":[32]},"l3":{"text":"1","kind":"fixed","direction":"in","block":"rgb_driver","port":"RGBLEDEN","bits":[33]}},"pins":{"clk":{"direction":"input","width":1,"bits":[2]},"rgb_led":{"direction":"output","width":3,"bits":[3,4,5]}},"signals":{"2":{"name":"clk","width":1},"3":{"name":"rgb_led","width":3},"4":{"name":"rgb_led","width":3},"5":{"name":"rgb_led","width":3},"6":{"name":"counter","width":24},"7":{"name":"counter","width":24},"8":{"name":"counter","width":24},"9":{"name":"counter","width":24},"10":{"name":"counter","width":24},"11":{"name":"counter","width":24},"12":{"name":"counter","width":24},"13":{"name":"counter","width":24},"14":{"name":"counter","width":24},"15":{"name":"counter","width":24},"16":{"name":"counter","width":24},"17":{"name":"counter","width":24},"18":{"name":"counter","width":24},"19":{"name":"counter","width":24},"20":{"name":"counter","width":24},"21":{"name":"counter","width":24},"22":{"name":"counter","width":24},"23":{"name":"counter","width":24},"24":{"name":"counter","width":24},"25":{"name":"counter","width":24},"26":{"name":"counter","width":24},"27":{"name":"counter","width":24},"28":{"name":"counter","width":24},"29":{"name":"counter","width":24},"30":{"name":"fixed value 1","width":1},"31":{"name":"fixed value 0","width":1},"32":{"name":"fixed value 0","width":1},"33":{"name":"fixed value 1","width":1}},"clocks":[2],"svg":"<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"logix-diagram\" viewBox=\"0 0 496 204\" width=\"496\" height=\"204\" data-module=\"main\"><style>svg.logix-diagram{stroke:var(--logix-diagram-wire,#23303c);fill:none;stroke-linecap:round}\nsvg.logix-diagram text{fill:var(--logix-diagram-text,var(--logix-diagram-wire,#23303c));stroke:none;font:400 10px var(--logix-diagram-font,ui-monospace,\"SF Mono\",Menlo,Consolas,monospace)}\nsvg.logix-diagram .nodelabel{text-anchor:middle}\nsvg.logix-diagram .glyph{text-anchor:middle;font-weight:600}\nsvg.logix-diagram .bar,svg.logix-diagram .junction{fill:var(--logix-diagram-wire,#23303c);stroke:none}\nsvg.logix-diagram .block>.body{stroke-width:1.6;fill:var(--logix-diagram-gate-fill,#e9eef3);stroke:var(--logix-diagram-gate,#4b5a69)}\nsvg.logix-diagram .block>.mark{stroke:var(--logix-diagram-wire,#23303c)}\nsvg.logix-diagram .cat-reg>.body{fill:var(--logix-diagram-register-fill,#e4eefb);stroke:var(--logix-diagram-register,#2463b5)}\nsvg.logix-diagram .cat-arith>.body{fill:var(--logix-diagram-arithmetic-fill,#fdf0d8);stroke:var(--logix-diagram-arithmetic,#a8650a)}\nsvg.logix-diagram .cat-cmp>.body{fill:var(--logix-diagram-compare-fill,#eee7fb);stroke:var(--logix-diagram-compare,#6a43c2)}\nsvg.logix-diagram .cat-mux>.body{fill:var(--logix-diagram-mux-fill,#fae4f0);stroke:var(--logix-diagram-mux,#ad2f7a)}\nsvg.logix-diagram .cat-mem>.body{fill:var(--logix-diagram-memory-fill,#dff3e8);stroke:var(--logix-diagram-memory,#237a4b)}\nsvg.logix-diagram .cat-module>.body{fill:var(--logix-diagram-module-fill,#dcf1f1);stroke:var(--logix-diagram-module,#0f7f84)}\nsvg.logix-diagram .cat-fpga>.body{fill:var(--logix-diagram-fpga-fill,#fbe7da);stroke:var(--logix-diagram-fpga,#b84d16)}\nsvg.logix-diagram .cat-port>.body{fill:var(--logix-diagram-pin-fill,#eef1f4);stroke:var(--logix-diagram-wire,#23303c)}\nsvg.logix-diagram .cat-const>.body{fill:var(--logix-diagram-pin-fill,#eef1f4);stroke:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .cat-const text{fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .wire.clock,svg.logix-diagram .wire.global{stroke:var(--logix-diagram-clock,#2463b5)}\nsvg.logix-diagram .junction.clock,svg.logix-diagram .junction.global{fill:var(--logix-diagram-clock,#2463b5)}\nsvg.logix-diagram .wire.fixed{stroke:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram text.lbltext{font-size:9px}\nsvg.logix-diagram text.signal{fill:var(--logix-diagram-clock,#2463b5)}\nsvg.logix-diagram text.fixed{fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .portbox{fill:var(--logix-diagram-sheet,#fff);stroke:var(--logix-diagram-wire,#23303c);stroke-width:1.2}\nsvg.logix-diagram text.portname{font-size:9px;fill:var(--logix-diagram-fixed,#7b8794)}\nsvg.logix-diagram .wire.bus{stroke-width:2.6}\nsvg.logix-diagram .busmark{stroke-width:1.2}\nsvg.logix-diagram text.buswidth{font-size:8px}\n<\/style><g class=\"wires\"><line x1=\"228\" y1=\"12\" x2=\"248\" y2=\"12\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"248\" y1=\"12\" x2=\"248\" y2=\"42\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"248\" y1=\"42\" x2=\"292\" y2=\"42\" class=\"wire fixed\" data-bits=\"30\"/><line x1=\"224.5\" y1=\"62\" x2=\"292\" y2=\"62\" class=\"wire\" data-bits=\"29\"/><line x1=\"228\" y1=\"102\" x2=\"248\" y2=\"102\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"248\" y1=\"102\" x2=\"248\" y2=\"82\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"248\" y1=\"82\" x2=\"292\" y2=\"82\" class=\"wire fixed\" data-bits=\"31\"/><line x1=\"228\" y1=\"142\" x2=\"260\" y2=\"142\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"260\" y1=\"142\" x2=\"260\" y2=\"102\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"260\" y1=\"102\" x2=\"292\" y2=\"102\" class=\"wire fixed\" data-bits=\"32\"/><line x1=\"228\" y1=\"182\" x2=\"272\" y2=\"182\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"272\" y1=\"182\" x2=\"272\" y2=\"122\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"272\" y1=\"122\" x2=\"292\" y2=\"122\" class=\"wire fixed\" data-bits=\"33\"/><line x1=\"40\" y1=\"62\" x2=\"97\" y2=\"62\" class=\"wire clock\" data-bits=\"2\"/><line x1=\"169\" y1=\"69.6\" x2=\"161\" y2=\"74.4\" class=\"busmark\"/><text x=\"170\" y=\"75\" class=\"buswidth\">24<\/text><line x1=\"155\" y1=\"62\" x2=\"165\" y2=\"62\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"165\" y1=\"62\" x2=\"165\" y2=\"102\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"165\" y1=\"102\" x2=\"87\" y2=\"102\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"87\" y1=\"102\" x2=\"87\" y2=\"82\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"87\" y1=\"82\" x2=\"97\" y2=\"82\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"155\" y1=\"62\" x2=\"213.5\" y2=\"62\" class=\"wire bus\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\"/><line x1=\"404.6\" y1=\"38\" x2=\"409.4\" y2=\"46\" class=\"busmark\"/><text x=\"409\" y=\"37\" class=\"buswidth\">3<\/text><line x1=\"397\" y1=\"42\" x2=\"448\" y2=\"42\" class=\"wire bus\" data-bits=\"3,4,5\"/><line x1=\"322\" y1=\"62\" x2=\"354\" y2=\"62\" class=\"wire\" data-bits=\"3\"/><line x1=\"354\" y1=\"62\" x2=\"354\" y2=\"42\" class=\"wire\" data-bits=\"3\"/><line x1=\"354\" y1=\"42\" x2=\"386\" y2=\"42\" class=\"wire\" data-bits=\"3\"/><line x1=\"322\" y1=\"42\" x2=\"342\" y2=\"42\" class=\"wire\" data-bits=\"4\"/><line x1=\"342\" y1=\"42\" x2=\"342\" y2=\"52\" class=\"wire\" data-bits=\"4\"/><line x1=\"342\" y1=\"52\" x2=\"366\" y2=\"52\" class=\"wire\" data-bits=\"4\"/><line x1=\"366\" y1=\"52\" x2=\"366\" y2=\"62\" class=\"wire\" data-bits=\"4\"/><line x1=\"366\" y1=\"62\" x2=\"386\" y2=\"62\" class=\"wire\" data-bits=\"4\"/><line x1=\"322\" y1=\"82\" x2=\"386\" y2=\"82\" class=\"wire\" data-bits=\"5\"/><\/g><g class=\"blocks\"><g class=\"block cat-fpga\" data-block=\"rgb_driver\" transform=\"translate(292,32)\"><rect width=\"30\" height=\"100\" class=\"body\"/><\/g><g class=\"block cat-reg\" data-block=\"$logix_reg$counter\" transform=\"translate(97,52)\"><rect width=\"58\" height=\"40\" class=\"body\"/><text x=\"4\" y=\"13.5\" text-anchor=\"start\" class=\"portname\">CLK<\/text><text x=\"4\" y=\"33.5\" text-anchor=\"start\" class=\"portname\">counter<\/text><text x=\"29\" y=\"-7\" class=\"nodelabel\">counter<\/text><\/g><g class=\"block cat-port\" data-pin=\"clk\" transform=\"translate(12,52)\"><path d=\"M0,0 L0,20 L15,20 L30,10 L15,0 Z\" class=\"body\"/><text x=\"15\" y=\"-7\" class=\"nodelabel\">clk<\/text><\/g><g class=\"block cat-port\" data-pin=\"rgb_led\" transform=\"translate(448,32)\"><path d=\"M0,0 L0,20 L15,20 L30,10 L15,0 Z\" class=\"body\"/><text x=\"15\" y=\"-7\" class=\"nodelabel\">rgb_led<\/text><\/g><g class=\"block label\" data-label=\"l0\" transform=\"translate(210,12)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">1<\/text><\/g><g class=\"block label\" data-label=\"l1\" transform=\"translate(210,102)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">0<\/text><\/g><g class=\"block label\" data-label=\"l2\" transform=\"translate(210,142)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">0<\/text><\/g><g class=\"block label\" data-label=\"l3\" transform=\"translate(210,182)\"><text x=\"15\" y=\"3\" text-anchor=\"end\" class=\"lbltext fixed\">1<\/text><\/g><g class=\"block splitjoin\" data-sj=\"j0\" data-kind=\"join\" data-bits=\"3,4,5\" transform=\"translate(389,32)\"><rect width=\"5\" height=\"60\" class=\"bar\"/><\/g><g class=\"block splitjoin\" data-sj=\"s0\" data-kind=\"split\" data-bits=\"6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29\" transform=\"translate(216.5,52)\"><rect width=\"5\" height=\"20\" class=\"bar\"/><\/g><\/g><g class=\"ports\"><rect x=\"289.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"CURREN\"/><rect x=\"289.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB0PWM\"/><rect x=\"289.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB1PWM\"/><rect x=\"289.5\" y=\"99.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB2PWM\"/><rect x=\"289.5\" y=\"119.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGBLEDEN\"/><rect x=\"319.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB0\"/><rect x=\"319.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB1\"/><rect x=\"319.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"rgb_driver\" data-port=\"RGB2\"/><path d=\"M94.5,58 L100.5,62 L94.5,66 Z\" class=\"portbox clock\" data-block=\"$logix_reg$counter\" data-port=\"CLK\"/><rect x=\"94.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"$logix_reg$counter\" data-port=\"counter\"/><rect x=\"152.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-block=\"$logix_reg$counter\" data-port=\"Q\"/><rect x=\"383.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[0]\" data-side=\"in\"/><rect x=\"383.5\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[1]\" data-side=\"in\"/><rect x=\"383.5\" y=\"79.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[2]\" data-side=\"in\"/><rect x=\"394.5\" y=\"39.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"j0\" data-part=\"[2:0]\" data-side=\"out\"/><rect x=\"211\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"s0\" data-part=\"[23:0]\" data-side=\"in\"/><rect x=\"222\" y=\"59.5\" width=\"5\" height=\"5\" class=\"portbox\" data-sj=\"s0\" data-part=\"[23]\" data-side=\"out\"/><\/g><\/svg>"}}};
   const $ = (id) => document.getElementById(id);
   const canvas = $("canvas"), pop = $("pop");
   // The page's host: window.logixHost (the page contract, version 1) in a
@@ -128,8 +144,13 @@ button[hidden] { display: none; }
   const host = () => (window.logixHost && window.logixHost.version >= 1 ? window.logixHost : null);
   const inFrame = window.parent !== window;
   const hosted = !!host() || inFrame;
+  // Hosts that open a source file at a line list openSource in their
+  // features (Logix IDE); Logix Viewer has no editor and doesn't: there a
+  // block's place shows only in its hover box (the user's decision,
+  // 2026-11-23, as on the waveform page).
+  const opensSource = inFrame || !!(host() && Array.isArray(host().features) && host().features.includes("openSource"));
   let path = [];
-  let vb = null, home = null;
+  let vb = null, home = null, startView = null;
 
   // Theme: ?theme=, a host's message, else the system's.
   const root = document.documentElement;
@@ -172,7 +193,7 @@ button[hidden] { display: none; }
       a.onclick = () => go(path.slice(0, Number(a.dataset.depth)));
     });
     const src = mod().source;
-    $("source").hidden = !(hosted && src);
+    $("source").hidden = !(opensSource && src);
     $("source").onclick = () => openSource(src);
     $("source").title = src ? place(src) : "";
   }
@@ -200,6 +221,8 @@ button[hidden] { display: none; }
     const pad = Math.max(b[2], b[3]) * 0.04;
     home = { x: b[0] - pad, y: b[1] - pad, w: b[2] + 2 * pad, h: b[3] + 2 * pad };
     vb = { ...home };
+    // A saved web page opens at the zoom it was saved with, once.
+    if (startView) { vb = { ...startView }; startView = null; }
     apply();
     // Wider hover targets for the wires.
     svg.querySelectorAll(".wire").forEach((el) => {
@@ -293,19 +316,51 @@ button[hidden] { display: none; }
     const t = document.createElement("div"); t.className = "toast"; t.textContent = text;
     document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
   }
+  // The picture as plain SVG, the way the waveform page writes it, so any
+  // app shows it as the page does: each shape's colors, line and font as
+  // attributes, from the page's computed style (no stylesheet, no CSS
+  // variables, which Inkscape and older librsvg drop: a blank picture), a
+  // background over the whole picture, and whole-pixel sizes (macOS
+  // Preview framed the fractional ones). The user's tests, 2026-11-23.
+  const PAINT = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-dasharray", "opacity",
+    "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline"];
+  function background(el) {
+    for (let e = el; e; e = e.parentElement) {
+      const c = getComputedStyle(e).backgroundColor;
+      if (c && c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c)) return c;
+    }
+    return "#ffffff";
+  }
   function shownSvg() {
     const svg = canvas.querySelector("svg");
     if (!svg || !vb) return null;
+    // No highlight in the picture: only what the diagram shows.
+    const lit = [...svg.querySelectorAll(".hl, .netHl")].map((e) => [e, e.getAttribute("class")]);
+    lit.forEach(([e]) => e.classList.remove("hl", "netHl"));
     const copy = svg.cloneNode(true);
-    copy.querySelectorAll(".hit").forEach((h) => h.remove());
-    copy.querySelectorAll(".hl, .netHl").forEach((h) => h.classList.remove("hl", "netHl"));
-    const w = Math.round(vb.w), h = Math.round(vb.h);
+    const live = [svg, ...svg.querySelectorAll("*")], copied = [copy, ...copy.querySelectorAll("*")];
+    live.forEach((el, k) => {
+      const c = copied[k];
+      if (!c || el.tagName === "style") return;
+      const cs = getComputedStyle(el);
+      for (const p of PAINT) { const v = cs.getPropertyValue(p); if (v) c.setAttribute(p, v); }
+      c.removeAttribute("style");
+    });
+    lit.forEach(([e, c]) => e.setAttribute("class", c));
+    copy.querySelectorAll("style, .hit").forEach((e) => e.remove());
+    copy.removeAttribute("class");
+    // As big as it shows on screen, never smaller than its own units: at
+    // its units' size, apps showed it small (text 10 pixels high; the
+    // user's report, 2026-11-23).
+    const k = Math.max(1, Math.min(svg.clientWidth / vb.w, svg.clientHeight / vb.h) || 1);
+    const w = Math.ceil(vb.w * k), h = Math.ceil(vb.h * k);
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    copy.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    copy.setAttribute("viewBox", `${vb.x} ${vb.y} ${w / k} ${h / k}`);
     copy.setAttribute("width", w); copy.setAttribute("height", h);
+    copy.removeAttribute("preserveAspectRatio");
     const sheet = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    sheet.setAttribute("x", vb.x); sheet.setAttribute("y", vb.y); sheet.setAttribute("width", vb.w); sheet.setAttribute("height", vb.h);
-    sheet.setAttribute("fill", getComputedStyle(canvas).backgroundColor);
+    sheet.setAttribute("x", vb.x); sheet.setAttribute("y", vb.y); sheet.setAttribute("width", w / k); sheet.setAttribute("height", h / k);
+    sheet.setAttribute("fill", background(canvas)); sheet.setAttribute("stroke", "none");
     copy.insertBefore(sheet, copy.firstChild);
     return { text: new XMLSerializer().serializeToString(copy), w, h };
   }
@@ -335,6 +390,18 @@ button[hidden] { display: none; }
         .then(() => toast("Copied a picture of the diagram: paste it into a message or a document."), failed);
     } catch (e) { failed(); }
   }
+  // The diagram as a web page to share: this page, with the whole design
+  // (every module), opening at the module and zoom shown. Anyone opens it
+  // in a browser and can zoom, pan and open modules; their changes stay in
+  // their copy (the user's request, 2026-11-23, as the waveform page's).
+  function savePage() {
+    if (!PAGE) return;
+    const name = baseName() + ".html";
+    const data = { ...DATA, view: { path: [...path], vb: vb ? { ...vb } : null } };
+    const json = JSON.stringify(data).replace(/<\//g, "<\\/");
+    save(name, "text/html", PAGE.head + json + ";" + PAGE.tail);
+    if (hosted) toast(`Exported ${name}: open it in any web browser.`);
+  }
   function saveImage(kind) {
     const name = baseName() + "." + kind;
     if (kind === "svg") { const s = shownSvg(); if (s) save(name, "image/svg+xml", s.text); return; }
@@ -360,8 +427,10 @@ button[hidden] { display: none; }
     const items = [
       { label: "Copy shown image", act: copyImage },
       "-",
-      { label: "Save shown image (PNG)…", act: () => saveImage("png"), disabled: !canSave() },
-      { label: "Save shown image (SVG)…", act: () => saveImage("svg"), disabled: !canSave() },
+      { label: "Shown image (PNG)…", act: () => saveImage("png"), disabled: !canSave() },
+      { label: "Shown image (SVG)…", act: () => saveImage("svg"), disabled: !canSave() },
+      "-",
+      { label: "Web viewer (HTML)…", act: savePage, disabled: !canSave() || !PAGE },
     ];
     menu = document.createElement("div"); menu.className = "ctx"; menu.setAttribute("role", "menu");
     for (const it of items) {
@@ -381,9 +450,11 @@ button[hidden] { display: none; }
       ["Hover", "A block, port, wire, pin or label's details"], ["Double-click a module", "Open its diagram"],
       ["The path at the top left", "Back to a module above"], ["Drag", "Move around"], ["Wheel or pinch", "Zoom around the pointer"],
       ["+  −", "Zoom in, out"], ["F", "Show the whole module"],
-    ].concat(hosted ? [["Double-click a block", "Go to its source line"]] : []);
+    ].concat(opensSource ? [["Double-click a block", "Go to its source line"]] : []);
     help.innerHTML = `<h3>Keyboard and mouse</h3><div class="keys">${rows.map(([k, t]) => `<kbd>${esc(k)}</kbd><span>${esc(t)}</span>`).join("")}</div>`;
     placeAt(help, e.currentTarget);
+    // In a short window, as tall as the room below the button, scrolling.
+    help.style.maxHeight = Math.max(80, window.innerHeight - help.getBoundingClientRect().top - 8) + "px";
   });
   document.addEventListener("pointerdown", (e) => {
     if ((menu && !menu.contains(e.target) && !e.target.closest("#exportBtn")) || (help && !help.contains(e.target) && !e.target.closest("#helpBtn"))) closeMenus();
@@ -545,7 +616,7 @@ button[hidden] { display: none; }
     const fixed = Object.entries(info.fixed || {});
     if (fixed.length) html += `<h2>Fixed inputs</h2><dl class="kv">${fixed.map(([p, v]) => `<dt>${esc(p)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
     if (info.kind === "module") html += `<p class="hint2">Double-click to open it.</p>`;
-    else if (hosted && info.source) html += `<p class="hint2">Double-click to go to its source.</p>`;
+    else if (opensSource && info.source) html += `<p class="hint2">Double-click to go to its source.</p>`;
     return html;
   }
 
@@ -560,17 +631,26 @@ button[hidden] { display: none; }
   // Opening a module, or going to a block's source, takes a double-click,
   // so a stray click while exploring changes nothing.
   function click() {}
+  // A second press never starts a text selection (WebKit selected a port's
+  // name on a double-click even with user-select off for some elements).
+  canvas.addEventListener("mousedown", (e) => { if (e.detail > 1) e.preventDefault(); });
   canvas.addEventListener("dblclick", (e) => {
     const info = blockAt(e.clientX, e.clientY);
     if (!info) return;
     if (info.kind === "module" && DATA.modules[info.module]) go([...path, info.module]);
-    else if (info.kind !== "module" && hosted) openSource(info.source);
+    else if (info.kind !== "module" && opensSource) openSource(info.source);
   });
 
-  // Open the module the address names, such as #main/notegen.
+  // Open the module the address names, such as #main/notegen; else, in a
+  // saved web page, the module and zoom it was saved with.
   const start = decodeURIComponent(location.hash.slice(1)).split("/").filter(Boolean);
   if (start[0] === DATA.top) start.shift();
-  path = start.filter((k) => DATA.modules[k]);
+  const saved = DATA.view && Array.isArray(DATA.view.path) ? DATA.view : null;
+  if (!start.length && saved) {
+    path = saved.path.filter((k) => DATA.modules[k]);
+    const v = saved.vb;
+    if (v && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 0 && v.h > 0) startView = v;
+  } else path = start.filter((k) => DATA.modules[k]);
   render();
 })();
 </script>

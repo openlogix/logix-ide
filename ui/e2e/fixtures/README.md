@@ -12,7 +12,7 @@ the console makes a link.
 
 - `verify.json`: Verify (`build` with `lint`).
 - `verify-report.json`: that build's report, as Board Utilization shows it.
-- `verify-error.json`: the same with the `;` missing at the end of `reg [N-1:0] counter = 0;`.
+- `verify-error.json`: the same with the `;` missing at the end of `reg [N-1:0] counter = {N{1'b0}};`.
 - `test.json`: Run Tests (the engine's `test`).
 - `diagram.json`, `diagram.html`: Show Diagram (the engine's `diagram`): its output and the page the Diagram window shows (also the docs' diagram screenshot).
 - `simulate.json`, `waveforms.html`: Simulate (the engine's `simulate` on `main_tb.v`): its output and the waveform viewer's page the Waveforms window shows (also the docs' waveforms screenshot).

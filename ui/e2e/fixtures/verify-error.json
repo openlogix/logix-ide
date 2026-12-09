@@ -1,21 +1,21 @@
 [
   {
     "kind": "line",
-    "line": "\u001b[2m$ verilator_bin --lint-only --quiet --bbox-unsup --timing -Wno-TIMESCALEMOD -Wno-MULTITOP -DSYNTHESIZE -DLOGIX_SIM=0 --top-module main -DNO_ICE40_DEFAULT_ASSIGNMENTS -I~/.logix/engine-dev/engine-data/packages/logix-core/2026-11-22/oss-cad-suite/share/yosys/ice40 ~/.logix/engine-dev/engine-data/tmp/models-34da1b9144277169.vlt ~/.logix/engine-dev/engine-data/packages/logix-core/2026-11-22/oss-cad-suite/share/yosys/ice40/cells_sim.v main.v\u001b[0m"
+    "line": "\u001b[2m$ verilator_bin --lint-only --quiet --bbox-unsup --timing -Wno-TIMESCALEMOD -Wno-MULTITOP -DSYNTHESIZE -DLOGIX_SIM=0 --top-module main -DNO_ICE40_DEFAULT_ASSIGNMENTS -I~/.logix/engine-dev/engine-data/packages/logix-core/2026-12-08/oss-cad-suite/share/yosys/ice40 ~/.logix/engine-dev/engine-data/tmp/models-de36bc845a111987.vlt ~/.logix/engine-dev/engine-data/packages/logix-core/2026-12-08/oss-cad-suite/share/yosys/ice40/cells_sim.v main.v\u001b[0m"
   },
   {
     "kind": "line",
-    "line": "\u001b[31m%Error: main.v:13:3: syntax error, unexpected always, expecting ',' or ';'\u001b[0m",
+    "line": "\u001b[31m%Error: main.v:20:3: syntax error, unexpected always, expecting ',' or ';'\u001b[0m",
     "tool": "verilator_bin",
     "location": {
       "file": "main.v",
-      "line": 13,
+      "line": 20,
       "column": 3
     }
   },
   {
     "kind": "line",
-    "line": "   13 |   always @(posedge sys_clk) counter <= counter + 1'b1;",
+    "line": "   20 |   always @(posedge clk) begin",
     "tool": "verilator_bin"
   },
   {
@@ -34,11 +34,11 @@
   },
   {
     "kind": "line",
-    "line": "\u001b[31mmain.v:13: ERROR: syntax error, unexpected TOK_ALWAYS\u001b[0m",
+    "line": "\u001b[31mmain.v:20: ERROR: syntax error, unexpected TOK_ALWAYS\u001b[0m",
     "tool": "yosys",
     "location": {
       "file": "main.v",
-      "line": 13
+      "line": 20
     }
   }
 ]

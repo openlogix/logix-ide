@@ -132,11 +132,11 @@
   ],
   "clocks": [
     {
-      "name": "sys_clk",
-      "net": "sys_clk$SB_IO_IN_$glb_clk",
+      "name": "clk",
+      "net": "clk$SB_IO_IN_$glb_clk",
       "fmaxMhz": 79.74
     }
   ],
-  "text": "The design uses 27 of 5280 logic cells (1%).\nThe design uses 1 of 39 I/O pins (3%).\nMaximum clock speed: 79.7 MHz (sys_clk).",
+  "text": "The design uses 27 of 5280 logic cells (1%).\nThe design uses 1 of 39 I/O pins (3%).\nMaximum clock speed: 79.7 MHz (clk).",
   "summaryLine": "Uses 1% of logic cells, max clock 79.7 MHz."
 }

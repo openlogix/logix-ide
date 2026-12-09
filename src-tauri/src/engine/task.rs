@@ -2054,7 +2054,7 @@ mod tests {
     /// The board the fake backend's fixtures are captured for, and the line
     /// its build error comes from (with its ";" removed).
     const FIXTURES_BOARD: &str = "icesugar-1-5";
-    const FIXTURES_BROKEN: &str = "reg [N-1:0] counter = 0;";
+    const FIXTURES_BROKEN: &str = "reg [N-1:0] counter = {N{1'b0}};";
 
     /// Recaptures the fake backend's fixtures (`ui/e2e/fixtures/`) from a
     /// real engine, for the iCESugar v1.5 Blinky (the fake's, `fakeBackend.ts`):

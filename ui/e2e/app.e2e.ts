@@ -147,14 +147,14 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
   // The start screen's output: Logix IDE's own first lines (opening a project
   // clears them).
   await page.goto("/");
-  await expect(output(page)).toContainText("122 examples available.");
+  await expect(output(page)).toContainText("231 examples available.");
   await start(page);
-  await expect(output(page)).not.toContainText("122 examples available.");
+  await expect(output(page)).not.toContainText("231 examples available.");
   // Logix Engine's 81 boards, grouped by FPGA family. Only the current
   // board's group starts expanded; searching shows matches in all groups.
   await boardButton(page).click();
   await expect(page.locator(".group")).toHaveText([
-    /Lattice iCE40\s*27/,
+    /Lattice iCE40\s*28/,
     /Lattice ECP5\s*22/,
     /Gowin GW1N\s*6/,
     /Gowin GW2A\s*3/,
@@ -162,9 +162,9 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
     /Xilinx Spartan-7\s*2/,
     /Xilinx Zynq-7000\s*5/,
   ]);
-  await expect(page.getByRole("option")).toHaveCount(27);
+  await expect(page.getByRole("option")).toHaveCount(28);
   await page.getByRole("button", { name: /Gowin GW1N/ }).click();
-  await expect(page.getByRole("option")).toHaveCount(33);
+  await expect(page.getByRole("option")).toHaveCount(34);
   await page.getByRole("button", { name: /Lattice iCE40/ }).click();
   await expect(page.getByRole("option")).toHaveCount(6);
   await page.getByRole("combobox").fill("a");
@@ -238,7 +238,7 @@ test("Board Utilization shows the used resources, all on request, and copies the
   await expect(rows).toHaveCount(4);
   await expect(rows.first()).toContainText("ICESTORM_LC");
   await expect(rows.first()).toContainText("Logic cell: a 4-input LUT, a flip-flop and carry logic");
-  await expect(dialog).toContainText("sys_clk$SB_IO_IN_$glb_clk");
+  await expect(dialog).toContainText("clk$SB_IO_IN_$glb_clk");
   await dialog.getByLabel(/Show also unused resources \(12\)/).check();
   await expect(rows).toHaveCount(16);
   // Unused rows have no count or share, rather than "0" and "0%".
@@ -578,12 +578,12 @@ test("a value that doesn't go with the others is greyed out, and choosing it swi
 }) => {
   const summary = page.locator(".variant .summary");
   await start(page);
-  // The ButterStick's USB bootloader writes flash, its JTAG adapters RAM.
-  await pickBoard(page, "butterstick r1.0");
+  // The ButterStick's DFU bootloader writes flash, its JTAG adapters RAM.
+  await pickBoard(page, "ButterStick r1.0");
   await changeTheBoard(page);
-  await expect(summary).toHaveText(/^\s*USB bootloader · Flash/);
+  await expect(summary).toHaveText(/^\s*DFU bootloader · Flash/);
   await summary.click();
-  const panel = page.getByRole("dialog", { name: "butterstick r1.0 options" });
+  const panel = page.getByRole("dialog", { name: "ButterStick r1.0 options" });
   const ram = panel.getByRole("radio", { name: "RAM" });
   await expect(ram).toHaveClass(/unavailable/);
   await ram.click();
@@ -592,7 +592,7 @@ test("a value that doesn't go with the others is greyed out, and choosing it swi
   await expect(panel).toContainText("lost when the board is powered off");
   await expect(panel).toContainText("FT2232H chip");
   await expect(status(page)).toContainText("Connection: FT2232H adapter changed with it");
-  await expect(panel.getByRole("radio", { name: "USB bootloader" })).toHaveClass(/unavailable/);
+  await expect(panel.getByRole("radio", { name: "DFU bootloader" })).toHaveClass(/unavailable/);
 });
 
 test("changing the board offers project options: the current project first", async ({ page }) => {

@@ -106,8 +106,12 @@ button { font: inherit; color: inherit; }
 .btns button { border: 0; background: none; height: 26px; min-width: 28px; padding: 0 8px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--fg); }
 .btns button:hover:not(:disabled) { background: var(--panel); }
 .btns button:disabled { opacity: .35; cursor: default; }
-.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 12px; align-items: start; }
-.keys kbd { font-family: var(--mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: nowrap; justify-self: start; }
+/* The key column is as wide as its labels, up to 45% of the box: a long
+   label wraps rather than squeezing the descriptions or scrolling the box
+   sideways (the user's macOS test, 2026-11-23). */
+.keys { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 6px 12px; font-size: 12px; align-items: start; }
+.keys kbd { font-family: var(--mono); font-size: 11px; background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; white-space: normal; overflow-wrap: anywhere; justify-self: start; max-width: 100%; box-sizing: border-box; }
+.keys span { overflow-wrap: anywhere; }
 /* A group row is a group's title: gray in the Signal column only, as the
    board picker's family headings, and an arrow that folds the group. */
 .nrow.group, .nrow.group.sel, .nrow.group:hover { background: var(--group-bg); }
@@ -228,7 +232,7 @@ button { font: inherit; color: inherit; }
 .ctx .sub { padding: 4px 10px 6px; display: flex; flex-direction: column; gap: 5px; }
 .ctx .sub .lbl { font-size: 11px; color: var(--muted); }
 .ctx .seg button { font-size: 11.5px; }
-.pop { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.18); padding: 12px; width: 250px; display: flex; flex-direction: column; gap: 12px; }
+.pop { position: fixed; z-index: 40; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.18); padding: 12px; width: 250px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; }
 .pop h3 { margin: 0; font-size: 12px; font-family: var(--mono); font-weight: 600; overflow-wrap: anywhere; }
 .pop .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
 .seg { display: flex; flex-wrap: wrap; gap: 2px; background: var(--soft); padding: 2px; border-radius: 8px; }
@@ -398,7 +402,7 @@ const PAGE = (() => {
 const $ = (s) => document.querySelector(s);
 const S = { wave: null, file: '', rows: [], start: 0, end: 1, cursor: null, anchor: null, clock: null, edges: [], cycles: false, marker: null, sel: -1, rowH: 30, grid: true, theme: 'auto', marks: [] };
 // The data the engine wrote into the page.
-const DATA = {"waveform":"main_tb.vcd","testbench":"main_tb.v","view_file":"main_tb.view","vcd":"$date\n\tSun Nov 22 20:02:50 2026\n$end\n$version\n\tIcarus Verilog\n$end\n$timescale\n\t1ps\n$end\n$scope module main_tb $end\n$var wire 3 ! rgb_led [2:0] $end\n$var reg 1 \" sys_clk $end\n$scope module dut $end\n$var wire 3 # rgb_led [2:0] $end\n$var wire 1 \" sys_clk $end\n$var wire 1 $ green_on $end\n$var parameter 32 % N $end\n$var reg 4 & counter [3:0] $end\n$upscope $end\n$scope task cycles $end\n$var integer 32 ' n [31:0] $end\n$upscope $end\n$upscope $end\n$enddefinitions $end\n$comment Show the parameter values. $end\n$dumpall\nb100 %\n$end\n#0\n$dumpvars\nbx '\nb0 &\n0$\nb111 #\n0\"\nb111 !\n$end\n#1000\nb1000 '\n#41667\nb1 &\n1\"\n#83334\n0\"\n#125001\nb10 &\n1\"\n#166668\n0\"\n#208335\nb11 &\n1\"\n#250002\n0\"\n#291669\nb100 &\n1\"\n#333336\n0\"\n#375003\nb101 &\n1\"\n#416670\n0\"\n#458337\nb110 &\n1\"\n#500004\n0\"\n#541671\nb111 &\n1\"\n#583338\n0\"\n#625005\nb101 !\nb101 #\n1$\nb1000 &\n1\"\n#666672\n0\"\n#708339\nb1001 &\n1\"\n#750006\n0\"\n#791673\nb1010 &\n1\"\n#833340\n0\"\n#875007\nb1011 &\n1\"\n#916674\n0\"\n#958341\nb1100 &\n1\"\n#1000008\n0\"\n#1041675\nb1101 &\n1\"\n#1083342\n0\"\n#1125009\nb1110 &\n1\"\n#1166676\n0\"\n#1208343\nb1111 &\n1\"\n#1250010\n0\"\n#1291677\nb111 !\nb111 #\n0$\nb0 &\n1\"\n#1292677\nb10000 '\n#1333344\n0\"\n#1375011\nb1 &\n1\"\n#1416678\n0\"\n#1458345\nb10 &\n1\"\n#1500012\n0\"\n#1541679\nb11 &\n1\"\n#1583346\n0\"\n#1625013\nb100 &\n1\"\n#1666680\n0\"\n#1708347\nb101 &\n1\"\n#1750014\n0\"\n#1791681\nb110 &\n1\"\n#1833348\n0\"\n#1875015\nb111 &\n1\"\n#1916682\n0\"\n#1958349\nb101 !\nb101 #\n1$\nb1000 &\n1\"\n#2000016\n0\"\n#2041683\nb1001 &\n1\"\n#2083350\n0\"\n#2125017\nb1010 &\n1\"\n#2166684\n0\"\n#2208351\nb1011 &\n1\"\n#2250018\n0\"\n#2291685\nb1100 &\n1\"\n#2333352\n0\"\n#2375019\nb1101 &\n1\"\n#2416686\n0\"\n#2458353\nb1110 &\n1\"\n#2500020\n0\"\n#2541687\nb1111 &\n1\"\n#2583354\n0\"\n#2625021\nb111 !\nb111 #\n0$\nb0 &\n1\"\n","truncated":null,"order":["main_tb.sys_clk","main_tb.rgb_led"],"declarations":{"main_tb.rgb_led":{"file":"main_tb.v","line":13},"main_tb.sys_clk":{"file":"main_tb.v","line":12}},"failures":[],"failure_count":0,"view":null,"focus":null};
+const DATA = {"waveform":"main_tb.vcd","testbench":"main_tb.v","view_file":"main_tb.view","vcd":"$date\n\tTue Dec  8 20:40:00 2026\n$end\n$version\n\tIcarus Verilog\n$end\n$timescale\n\t1ps\n$end\n$scope module main_tb $end\n$var wire 3 ! rgb_led [2:0] $end\n$var reg 1 \" clk $end\n$scope module dut $end\n$var wire 1 # blue_on $end\n$var wire 1 \" clk $end\n$var wire 1 $ red_on $end\n$var wire 3 % rgb_led [2:0] $end\n$var wire 1 & green_on $end\n$var parameter 32 ' N $end\n$var reg 4 ( counter [3:0] $end\n$upscope $end\n$upscope $end\n$enddefinitions $end\n$comment Show the parameter values. $end\n$dumpall\nb100 '\n$end\n#0\n$dumpvars\nb0 (\n0&\nb111 %\n0$\n0#\n0\"\nb111 !\n$end\n#41667\nb1 (\n1\"\n#83334\n0\"\n#125001\nb10 (\n1\"\n#166668\n0\"\n#208335\nb11 (\n1\"\n#250002\n0\"\n#291669\nb100 (\n1\"\n#333336\n0\"\n#375003\nb101 (\n1\"\n#416670\n0\"\n#458337\nb110 (\n1\"\n#500004\n0\"\n#541671\nb111 (\n1\"\n#583338\n0\"\n#625005\nb101 !\nb101 %\n1&\nb1000 (\n1\"\n#666672\n0\"\n#708339\nb1001 (\n1\"\n#750006\n0\"\n#791673\nb1010 (\n1\"\n#833340\n0\"\n#875007\nb1011 (\n1\"\n#916674\n0\"\n#958341\nb1100 (\n1\"\n#1000008\n0\"\n#1041675\nb1101 (\n1\"\n#1083342\n0\"\n#1125009\nb1110 (\n1\"\n#1166676\n0\"\n#1208343\nb1111 (\n1\"\n#1250010\n0\"\n#1291677\nb111 !\nb111 %\n0&\nb0 (\n1\"\n#1333344\n0\"\n#1375011\nb1 (\n1\"\n#1416678\n0\"\n#1458345\nb10 (\n1\"\n#1500012\n0\"\n#1541679\nb11 (\n1\"\n#1583346\n0\"\n#1625013\nb100 (\n1\"\n#1666680\n0\"\n#1708347\nb101 (\n1\"\n#1750014\n0\"\n#1791681\nb110 (\n1\"\n#1833348\n0\"\n#1875015\nb111 (\n1\"\n#1916682\n0\"\n#1958349\nb101 !\nb101 %\n1&\nb1000 (\n1\"\n#2000016\n0\"\n#2041683\nb1001 (\n1\"\n#2083350\n0\"\n#2125017\nb1010 (\n1\"\n#2166684\n0\"\n#2208351\nb1011 (\n1\"\n#2250018\n0\"\n#2291685\nb1100 (\n1\"\n#2333352\n0\"\n#2375019\nb1101 (\n1\"\n#2416686\n0\"\n#2458353\nb1110 (\n1\"\n#2500020\n0\"\n#2541687\nb1111 (\n1\"\n#2583354\n0\"\n#2625021\nb111 !\nb111 %\n0&\nb0 (\n1\"\n","truncated":null,"order":["main_tb.clk","main_tb.rgb_led"],"declarations":{"main_tb.clk":{"file":"main_tb.v","line":12},"main_tb.rgb_led":{"file":"main_tb.v","line":13}},"failures":[],"failure_count":0,"view":null,"focus":null};
 // The page's host: window.logixHost (the page contract, version 1) in a
 // host's own window, such as Logix IDE's or Logix Viewer's; messages to the
 // parent in an iframe; nothing in a plain browser. Hosted: the view is
@@ -406,6 +410,12 @@ const DATA = {"waveform":"main_tb.vcd","testbench":"main_tb.v","view_file":"main
 const host = () => (window.logixHost && window.logixHost.version >= 1 ? window.logixHost : null);
 const inFrame = window.parent !== window;
 const hosted = !!host() || inFrame;
+// Hosts that open a source file at a line, such as Logix IDE's editor,
+// list openSource in their features; an iframe's parent is asked by
+// message. Logix Viewer has no editor and doesn't list it: there a
+// signal's place shows only in its hover box, and double-clicking does
+// nothing (the user's decision, 2026-11-23: a note repeated the hover).
+const opensSource = () => inFrame || !!(host() && Array.isArray(host().features) && host().features.includes('openSource'));
 function openSource(file, line) {
   if (!file) return;
   if (host()) host().openSource(file, line);
@@ -419,6 +429,42 @@ function setTheme(t) {
 setTheme(new URLSearchParams(location.search).get('theme'));
 window.addEventListener('message', (e) => { if (e.data && e.data.type === 'logix-wave:theme') setTheme(e.data.theme); });
 const RADIX = [['bin', 'Binary'], ['hex', 'Hex'], ['dec', 'Decimal'], ['signed', 'Signed'], ['ascii', 'ASCII']];
+// The formats a signal's menu offers (the user's design, 2026-11-25): a
+// bus's values as Binary, Hex, ASCII or Decimal text, or Analog, a line
+// (R59); Signed, a checkbox under them, reads Decimal and Analog as two's
+// complement. A row keeps 'radix' for its text ('signed' when Decimal or
+// Analog is signed) and 'analog' for the line, as saved views store them,
+// and 'signed' remembers the checkbox while another format shows.
+const FORMATS = [['bin', 'Binary'], ['hex', 'Hex'], ['ascii', 'ASCII'], ['dec', 'Decimal'], ['analog', 'Analog']];
+const isReal = (v) => v.type === 'real';
+const formatOf = (r) => (r.analog ? 'analog' : r.radix === 'signed' ? 'dec' : r.radix);
+const signedApplies = (r) => !isReal(r.v) && (r.analog || r.radix === 'dec' || r.radix === 'signed');
+function setFormat(r, f) {
+  r.analog = f === 'analog';
+  if (isReal(r.v)) return;
+  r.radix = f === 'analog' || f === 'dec' ? (r.signed ? 'signed' : 'dec') : f;
+}
+function setSigned(r, on) {
+  r.signed = on;
+  if (signedApplies(r)) r.radix = on ? 'signed' : 'dec';
+}
+// The formats part of a menu, for one row or several: a real has Decimal
+// and Analog only, and no Signed.
+function formatItems(rows) {
+  const real = rows.every((r) => isReal(r.v));
+  const shown = rows.length && rows.every((r) => formatOf(r) === formatOf(rows[0])) ? formatOf(rows[0]) : null;
+  const list = FORMATS.filter(([k]) => !real || k === 'dec' || k === 'analog');
+  const items = [{ html: `<div class="lbl">Show values as</div><div class="seg">${list.map(([k, n]) => `<button data-format="${k}" class="${shown === k ? 'on' : ''}">${n}</button>`).join('')}</div>`,
+    click: (e) => { const b = e.target.closest('[data-format]'); if (!b) return false; for (const r of rows) setFormat(r, b.dataset.format); renderRows(); commit(); } }];
+  if (!real) {
+    const applies = rows.some(signedApplies), on = rows.every((r) => !!r.signed);
+    items.push({ label: 'Signed', checked: on, disabled: !applies, act: () => { for (const r of rows) setSigned(r, !on); renderRows(); commit(); } });
+  }
+  // Adaptive scale: an analog line's range fits the shown time range.
+  const fit = rows.every((r) => !!r.adaptive);
+  items.push({ label: 'Adaptive scale', checked: fit, disabled: !rows.some((r) => r.analog), act: () => { for (const r of rows) r.adaptive = !fit; renderRows(); commit(); } });
+  return items;
+}
 
 /* ---------- VCD reading ---------- */
 function parseTimescale(s) {
@@ -754,9 +800,6 @@ function bitByPath(map, p) {
 const MAX_BITS = 64;
 function toggleBits(i) {
   const r = S.rows[i]; if (!r || !r.v || r.v.width < 2 || r.v.bitOf) return;
-  // A row shows its bits or an analog line, not both (the user's rules,
-  // 2026-11-22): showing the bits turns analog off.
-  if (!r.expanded && r.analog) r.analog = false;
   if (r.expanded) {
     let n = 0; while (S.rows[i + 1 + n] && S.rows[i + 1 + n].v && S.rows[i + 1 + n].v.bitOf === r.v.path) n++;
     S.rows.splice(i + 1, n); r.expanded = false;
@@ -769,9 +812,12 @@ function toggleBits(i) {
   S.anchor = null; S.sel = i; renderRows(); commit();
 }
 
-// An analog row draws its values as a line, three rows tall (R59: the
+// An analog row draws its values as a line, two rows tall (R59: the
 // user's request, 2026-11-21, as GTKWave's analog formats).
-const ANALOG_ROWS = 3;
+// An analog row is two rows tall, with or without its bits under it (the
+// user's choice, 2026-11-25: compact, with room for its range, and the
+// row's height never changes when the bits show or hide).
+const ANALOG_ROWS = 2;
 const rowHeight = (r) => (r && r.v && r.analog ? S.rowH * ANALOG_ROWS : S.rowH);
 // Where each shown row is: its index in S.rows, its top and its height.
 function layout() {
@@ -791,7 +837,46 @@ function analogNumber(val, w, radix) {
 }
 // The range the line spans: the values the run has.
 const RANGES = new Map();
+// Adaptive scale (R59; the user's requests, 2026-11-25): an analog row's
+// range fits the values shown, recomputed at every redraw, so it follows
+// a pan or a zoom as it happens. Only the rows' hover boxes, which print
+// the range, wait for the view to settle before they're written again.
+const TITLES = { start: null, end: null, timer: null };
+function titlesFollowView() {
+  if (TITLES.start === S.start && TITLES.end === S.end) return;
+  clearTimeout(TITLES.timer);
+  TITLES.timer = setTimeout(() => { TITLES.timer = null; renderRows(); }, 150);
+}
+// Adaptive ranges by signal, format and window, so drawing stays cheap.
+const ADAPTIVE = new Map();
+// The range of the values shown between two times: the value at the start
+// and every change up to the end.
+function rangeBetween(r, d, from, to) {
+  let lo = Infinity, hi = -Infinity;
+  for (let a = Math.max(idx(d.t, from), 0); a < d.t.length && d.t[a] <= to; a++) {
+    const n = analogNumber(d.v[a], r.v.width, r.radix);
+    if (n == null || !isFinite(n)) continue;
+    if (n < lo) lo = n; if (n > hi) hi = n;
+  }
+  return { lo, hi };
+}
+// An analog row's scale for its name's hover box: the range in use, and
+// which (the run's, or the shown time range's).
+function scaleText(r) {
+  const { lo, hi } = analogRange(r), n = (x) => String(+x.toPrecision(6));
+  return `Analog scale: ${n(lo)} to ${n(hi)}${r.adaptive ? ' (shown range)' : ' (whole run)'}`;
+}
+function adaptiveRange(r, from, to) {
+  const key = r.v.id + '|' + r.radix + '|' + from + '|' + to;
+  if (ADAPTIVE.has(key)) return ADAPTIVE.get(key);
+  let { lo, hi } = rangeBetween(r, S.wave.data.get(r.v.id), from, to);
+  if (lo === Infinity) { lo = 0; hi = 1; }
+  if (lo === hi) { lo -= 1; hi += 1; }
+  if (ADAPTIVE.size > 200) ADAPTIVE.clear();
+  const out = { lo, hi }; ADAPTIVE.set(key, out); return out;
+}
 function analogRange(r) {
+  if (r.adaptive) { titlesFollowView(); return adaptiveRange(r, S.start, S.end); }
   const key = r.v.id + '|' + r.radix;
   if (RANGES.has(key)) return RANGES.get(key);
   const d = S.wave.data.get(r.v.id); let lo = Infinity, hi = -Infinity;
@@ -856,7 +941,7 @@ function bitsInPlace() {
     if (r.v && r.v.bitOf) continue;
     out.push(r);
     if (!r.v || !r.expanded) continue;
-    if (r.v.width < 2 || r.v.width > MAX_BITS || r.analog) { r.expanded = false; continue; }
+    if (r.v.width < 2 || r.v.width > MAX_BITS) { r.expanded = false; continue; }
     for (let k = r.v.width - 1; k >= 0; k--) {
       const v = bitVar(r.v, k), old = S.rows.find((x) => x.v === v);
       out.push(Object.assign(old || { kind: 'signal', v, radix: 'bin' }, { color: r.color, analog: false }));
@@ -871,8 +956,9 @@ const isBit = (i) => !!(S.rows[i] && S.rows[i].v && S.rows[i].v.bitOf);
 function busOf(i) { while (i > 0 && isBit(i)) i--; return i; }
 function renderRows() {
   bitsInPlace();
+  TITLES.start = S.start; TITLES.end = S.end;
   document.documentElement.style.setProperty('--row-h', S.rowH + 'px');
-  $('#names').innerHTML = visible().map((i) => { const r = S.rows[i]; return !r.v ? `<div class="nrow ${r.kind} ${isSel(i) ? 'sel' : ''}" draggable="true" data-i="${i}" style="--c:var(--muted)">${r.kind === 'group' ? `<button class="fold" data-i="${i}" aria-expanded="${!r.collapsed}" title="${r.collapsed ? 'Show' : 'Hide'} the ${groupSize(i)} signals of this group"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${r.collapsed ? 'M6 3.5 10.5 8 6 12.5' : 'M3.5 6 8 10.5 12.5 6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''}<span class="nm">${r.kind === 'group' ? esc(r.text) + (r.collapsed ? ` <span class="hidden-n">(${groupSize(i)})</span>` : '') : 'blank row'}</span></div>` : `<div class="nrow ${isSel(i) ? 'sel' : ''} ${r.v.bitOf ? 'bit' : ''}" draggable="${!r.v.bitOf}" data-i="${i}" style="--c:var(--s${r.color});${r.analog ? `height:${rowHeight(r)}px` : ''}" title="${esc(r.v.path)}">${r.v.width > 1 && !r.v.bitOf ? `<button class="fold bits" data-bits="${i}" aria-expanded="${!!r.expanded}" title="${r.expanded ? 'Hide' : 'Show'} each bit (${r.v.width})"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${r.expanded ? 'M3.5 6 8 10.5 12.5 6' : 'M6 3.5 10.5 8 6 12.5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''}<span class="dot"></span><span class="nm">${rowLabel(r.v)}${clockBadge(r.v.path)}</span></div>`; }).join('');
+  $('#names').innerHTML = visible().map((i) => { const r = S.rows[i]; return !r.v ? `<div class="nrow ${r.kind} ${isSel(i) ? 'sel' : ''}" draggable="true" data-i="${i}" style="--c:var(--muted)">${r.kind === 'group' ? `<button class="fold" data-i="${i}" aria-expanded="${!r.collapsed}" title="${r.collapsed ? 'Show' : 'Hide'} the ${groupSize(i)} signals of this group"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${r.collapsed ? 'M6 3.5 10.5 8 6 12.5' : 'M3.5 6 8 10.5 12.5 6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''}<span class="nm">${r.kind === 'group' ? esc(r.text) + (r.collapsed ? ` <span class="hidden-n">(${groupSize(i)})</span>` : '') : 'blank row'}</span></div>` : `<div class="nrow ${isSel(i) ? 'sel' : ''} ${r.v.bitOf ? 'bit' : ''}" draggable="${!r.v.bitOf}" data-i="${i}" style="--c:var(--s${r.color});${r.analog ? `height:${rowHeight(r)}px` : ''}" title="${esc(r.v.path)}${S.decl[r.v.path] ? `\n${esc(placeOf(S.decl[r.v.path]))}` : ''}${r.analog ? `\n${esc(scaleText(r))}` : ''}">${r.v.width > 1 && !r.v.bitOf ? `<button class="fold bits" data-bits="${i}" aria-expanded="${!!r.expanded}" title="${r.expanded ? 'Hide' : 'Show'} each bit (${r.v.width})"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${r.expanded ? 'M3.5 6 8 10.5 12.5 6' : 'M6 3.5 10.5 8 6 12.5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''}<span class="dot"></span><span class="nm">${rowLabel(r.v)}${clockBadge(r.v.path)}</span></div>`; }).join('');
   $('#empty').hidden = S.rows.length > 0;
   renderValues(); renderTree(); renderTimeBase(); draw();
 }
@@ -1001,6 +1087,8 @@ function draw() {
       // range (printed at the row's left), x and z as gaps (R59).
       const { lo: vmin, hi: vmax } = analogRange(r), Y = (n) => lo - (n - vmin) / (vmax - vmin) * (lo - hi);
       ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+      // The line never leaves its row, whatever its scale.
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, ctx.canvas.width, RH); ctx.clip();
       let a = Math.max(idx(d.t, S.start), 0), prevY = null;
       ctx.beginPath();
       for (; a < d.t.length && d.t[a] <= S.end; a++) {
@@ -1016,6 +1104,7 @@ function draw() {
         ctx.lineTo(x2, y); prevY = y;
       }
       ctx.stroke();
+      ctx.restore();
       // The scale, over the line, on the row's background.
       ctx.font = `500 10px ${mono}`; ctx.textAlign = 'left';
       for (const [n, y] of [[vmax, hi + 6], [vmin, lo - 6]]) {
@@ -1178,7 +1267,8 @@ waves.addEventListener('pointermove', (e) => {
   let text = fmt(v, r.v.width, r.radix);
   if (r.v.width > 1 && r.radix !== 'hex' && !isX(v)) text += `  (0x${fmt(v, r.v.width, 'hex')})`;
   const tip = $('#tip');
-  tip.innerHTML = `<code>${esc(r.v.path)}</code> = <b><code>${esc(text)}</code></b><div class="t">${S.hoverSnap ? 'Edge at ' : ''}${counting() ? fmtAt(Math.round(S.hoverT)) + ', ' : ''}${fmtTime(Math.round(S.hoverT))}${S.hoverSnap ? ' (Alt: anywhere)' : ''}</div>`;
+  const d = S.decl[r.v.path];
+  tip.innerHTML = `<code>${esc(r.v.path)}</code> = <b><code>${esc(text)}</code></b>${d ? `<div class="t">${esc(placeOf(d))}</div>` : ''}<div class="t">${S.hoverSnap ? 'Edge at ' : ''}${counting() ? fmtAt(Math.round(S.hoverT)) + ', ' : ''}${fmtTime(Math.round(S.hoverT))}${S.hoverSnap ? ' (Alt: anywhere)' : ''}</div>`;
   tip.hidden = false;
   const tw = tip.offsetWidth;
   tip.style.left = Math.min(e.clientX + 14, window.innerWidth - tw - 8) + 'px';
@@ -1193,6 +1283,17 @@ waves.addEventListener('pointerup', (e) => {
     else { if (S.rows[i]) { S.anchor = null; S.sel = i; } setCursor(t); renderRows(); }
   }
   drag = null;
+});
+// Double-click a signal's wave: its declaration too, as on its name (the
+// user's report, 2026-11-23: double-clicking the wave did nothing), where
+// the host opens sources. Otherwise it's a click: its first click put the
+// cursor there and selected the row, and that stays (the user's macOS
+// test, 2026-11-24: putting them back, as #90 did, moved the cursor away
+// and back, which looked broken).
+waves.addEventListener('click', (e) => {
+  if (e.detail !== 2 || e.shiftKey) return;
+  const rect = waves.getBoundingClientRect();
+  showDeclaration(rowAtY(e.clientY - rect.top));
 });
 waves.addEventListener('pointerleave', () => { S.hoverT = null; S.hoverSnap = false; hideTip(); draw(); });
 function hideTip() { $('#tip').hidden = true; }
@@ -1256,18 +1357,31 @@ $('#names').addEventListener('click', (e) => {
   const fold = e.target.closest('.fold.bits'); if (fold) { toggleBits(+fold.dataset.bits); return; }
   const rowEl = e.target.closest('.nrow'); if (!rowEl) return;
   const i = +rowEl.dataset.i;
+  // A double-click on a signal: its first click selected the row, and the
+  // second opens the declaration where the host opens sources (else it's
+  // a click). The click's count, not the dblclick event, which WebKitGTK
+  // doesn't always send for a draggable row (Linux, 2026-11-23).
+  if (e.detail === 2 && !(S.rows[i] && S.rows[i].kind === 'group')) { showDeclaration(i); return; }
   // Shift+click: the range from the selected row to this one (R46).
   if (e.shiftKey && S.sel >= 0) { if (S.anchor == null) S.anchor = S.sel; S.sel = i; showSelection(); return; }
   S.anchor = null; S.sel = i;
   if (S.rows[i] && S.rows[i].kind === 'group') toggleGroup(i);
   else showSelection();
 });
-// Double-click a signal's name: its declaration, in hosts that can (R27).
-$('#names').addEventListener('dblclick', (e) => {
-  const el = e.target.closest('.nrow'); if (!el) return;
-  const r = S.rows[+el.dataset.i];
-  if (r && r.v && S.decl[r.v.path]) openSource(S.decl[r.v.path].file, S.decl[r.v.path].line);
-});
+// Where a testbench signal is declared, as its hover boxes say it.
+function placeOf(d) { return `Declared in ${d.file}, line ${d.line}`; }
+// A double-clicked signal's declaration, in hosts that open sources (R27).
+// Only the testbench's own signals have a known place: for others, say so
+// rather than do nothing.
+function showDeclaration(i) {
+  const r = S.rows[i]; if (!r || !r.v || !opensSource()) return;
+  const d = S.decl[r.v.path];
+  if (d) openSource(d.file, d.line);
+  // A waveform opened without its testbench knows no places at all: say
+  // that, rather than blame the signal.
+  else if (!Object.keys(S.decl).length) toast(`Where ${r.v.path} is declared isn't known: this waveform was opened without its testbench, so no signal's place in the source is known.`);
+  else toast(`Where ${r.v.path} is declared isn't known: only the testbench's own signals show their place in the source.`);
+}
 let dragRow = null;
 $('#names').addEventListener('dragstart', (e) => { const el = e.target.closest('.nrow'); if (!el || isBit(+el.dataset.i)) { e.preventDefault(); return; } dragRow = +el.dataset.i;
   // Selects the row in place: redrawing the list would replace the row being
@@ -1287,7 +1401,11 @@ function dropAt(y) {
   return { at: below ? t + blockLen(t) : t, el: t, below };
 }
 function clearDrop() { document.querySelectorAll('.nrow.drop, .nrow.drop-below').forEach((n) => n.classList.remove('drop', 'drop-below')); }
-$('#rows').addEventListener('dragover', (e) => {
+// Over the whole page, not only the rows: a row dragged past the top or
+// bottom of the list still lands where its line shows, the first or last
+// place (the user's report, 2026-11-23: dropped above the list, the line
+// showed first place and the row didn't move).
+document.addEventListener('dragover', (e) => {
   if (dragRow == null) return; e.preventDefault(); clearDrop();
   // The line shows where the rows will land, after landing()'s rule.
   const sp = editSpan(), from = dragRow, inSpan = sp && from >= sp.lo && from < sp.end;
@@ -1297,7 +1415,7 @@ $('#rows').addEventListener('dragover', (e) => {
   const el = before != null ? $(`.nrow[data-i="${before}"]`) : after != null && $(`.nrow[data-i="${after}"]`);
   if (el) el.classList.add(before != null ? 'drop' : 'drop-below');
 });
-$('#rows').addEventListener('drop', (e) => {
+document.addEventListener('drop', (e) => {
   if (dragRow == null) return; e.preventDefault(); e.stopPropagation();
   clearDrop(); moveBlockTo(dragRow, dropAt(e.clientY).at); dragRow = null;
   $('#names').classList.add('after-drop');
@@ -1307,11 +1425,17 @@ $('#names').addEventListener('dragend', () => { dragRow = null; clearDrop(); });
 /* ---------- Popovers ---------- */
 let pop = null;
 function closePop() { if (pop) { pop.remove(); pop = null; } }
+// A box taller than the room below its button goes above it if it fits
+// there; otherwise below, as tall as the window leaves, scrolling (the
+// help list was cut off in a short window, the user's macOS test,
+// 2026-11-23).
 function placePop(el, anchor) {
   document.body.appendChild(el); pop = el;
-  const a = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const a = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, H = window.innerHeight;
   el.style.left = Math.max(8, Math.min(a.left, window.innerWidth - w - 8)) + 'px';
-  el.style.top = (a.bottom + h + 8 > window.innerHeight ? Math.max(8, a.top - h - 6) : a.bottom + 6) + 'px';
+  const top = a.bottom + 6 + h + 8 <= H || a.top - h - 6 < 8 ? a.bottom + 6 : a.top - h - 6;
+  el.style.top = top + 'px';
+  el.style.maxHeight = Math.max(80, H - top - 8) + 'px';
 }
 // The group or blank row's box: a group's name, and Remove.
 function openRowPop(i, anchor) {
@@ -1336,7 +1460,7 @@ function openPlainRowPop(r, anchor) {
 }
 function openHelp(anchor) {
   closePop();
-  const el = document.createElement('div'); el.className = 'pop'; el.style.width = '300px'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Keyboard and mouse');
+  const el = document.createElement('div'); el.className = 'pop'; el.style.width = 'min(440px, calc(100vw - 16px))'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Keyboard and mouse');
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
   const rows = [
     ['Click', 'Put the cursor there; near an edge, on the edge'], ['Shift+click', 'Put the marker there, the same way'], ['Alt+click', 'Anywhere, without snapping to an edge'], ['Drag', 'Move along in time'],
@@ -1497,7 +1621,9 @@ function defaultRows() {
   return paths.map((p) => map.get(p)).filter(Boolean).map(sigRow);
 }
 function serRow(r) {
-  if (r.v) return Object.assign({ signal: r.v.path, show_as: r.radix, color: r.color }, r.expanded ? { expanded: true } : {}, r.analog ? { analog: true } : {});
+  // 'signed' only remembers the checkbox while Binary, Hex or ASCII shows;
+  // otherwise show_as says it ('signed'), as views always have.
+  if (r.v) return Object.assign({ signal: r.v.path, show_as: r.radix, color: r.color }, r.expanded ? { expanded: true } : {}, r.analog ? { analog: true } : {}, r.signed && r.radix !== 'signed' ? { signed: true } : {}, r.adaptive ? { adaptive: true } : {});
   return r.kind === 'group' ? (r.collapsed ? { group: r.text, collapsed: true } : { group: r.text }) : { blank: true };
 }
 // A saved row, or null for one this run can't show: a signal that's gone
@@ -1511,7 +1637,10 @@ function deserRow(o) {
     const color = Number.isInteger(o.color) && o.color >= 1 && o.color <= 6 ? o.color : 1;
     // Analog is for buses and reals (R59), bits for buses (R58).
     const analog = !!o.analog && (v.width > 1 || v.type === 'real');
-    return { kind: 'signal', v, radix, color, expanded: !!o.expanded && v.width > 1, analog };
+    // A line reads its values as decimal, signed or not: a view from before
+    // Analog was a format may pair it with Binary or Hex.
+    const text = analog && radix !== 'signed' ? 'dec' : radix;
+    return { kind: 'signal', v, radix: text, color, expanded: !!o.expanded && v.width > 1, analog, signed: text === 'signed' || o.signed === true, adaptive: o.adaptive === true };
   }
   if (typeof o.group === 'string') return { kind: 'group', text: o.group, collapsed: !!o.collapsed };
   if (o.blank) return { kind: 'blank' };
@@ -1691,14 +1820,14 @@ function copyImage() {
 const EXPORT_ITEMS = () => [
   { label: 'Copy shown image', act: copyImage },
   '-',
-  { label: 'Save shown image (PNG)…', act: () => exportImage('png') },
-  { label: 'Save shown image (SVG)…', act: () => exportImage('svg') },
+  { label: 'Shown image (PNG)…', act: () => exportImage('png') },
+  { label: 'Shown image (SVG)…', act: () => exportImage('svg') },
   '-',
-  { label: 'Spreadsheet of all signals…', act: () => exportCSV(true) },
-  { label: 'Spreadsheet of shown signals…', act: () => exportCSV(false) },
+  { label: 'Spreadsheet, all waveforms (CSV)…', act: () => exportCSV(true) },
+  { label: 'Spreadsheet, shown waveforms (CSV)…', act: () => exportCSV(false) },
   '-',
-  { label: 'Web page of all signals…', act: () => exportPage(true), disabled: !PAGE },
-  { label: 'Web page of shown signals…', act: () => exportPage(false), disabled: !PAGE },
+  { label: 'Web viewer, all waveforms (HTML)…', act: () => exportPage(true), disabled: !PAGE },
+  { label: 'Web viewer, shown waveforms (HTML)…', act: () => exportPage(false), disabled: !PAGE },
 ];
 function imageMenu(x, y) { openMenu(x, y, EXPORT_ITEMS()); }
 
@@ -1947,6 +2076,7 @@ function rowMenu(i, t, x, y) {
   const common = [
     { label: 'Add a group above', act: () => addRowAt('group', i) },
     { label: 'Add a group below', act: () => addRowAt('group', after) },
+    '-',
     { label: 'Add a blank row above', act: () => addRowAt('blank', i) },
     { label: 'Add a blank row below', act: () => addRowAt('blank', after) },
   ];
@@ -1973,18 +2103,15 @@ function rowMenu(i, t, x, y) {
     openMenu(x, y, [
       ...(t != null ? [...timeItems(t), '-'] : []),
       ...(looksLikeClock(r.v) ? [clockItem(r.v.path), '-'] : []),
-      ...copyItems, '-',
-      { label: `Show each bit (${S.rows[bus].v.width})`, checked: true, act: () => toggleBits(bus) },
+      ...copyItems,
     ], r.v.path);
     return;
   }
   openMenu(x, y, [
     ...(t != null ? [...timeItems(t), '-'] : []),
-    r.v.width > 1 ? { html: `<div class="lbl">Show values as</div><div class="seg">${RADIX.map(([k, n]) => `<button data-radix="${k}" class="${r.radix === k ? 'on' : ''}">${n}</button>`).join('')}</div>`,
-      click: (e) => { const b = e.target.closest('[data-radix]'); if (!b) return false; r.radix = b.dataset.radix; renderRows(); } } : null,
-    // Checkboxes, each turning the other off: a row shows its bits or a line.
-    r.v.width > 1 ? { label: `Show each bit (${r.v.width})`, checked: !!r.expanded, act: () => toggleBits(i) } : null,
-    r.v.width > 1 || r.v.type === 'real' ? { label: 'Show as analog (a line)', checked: !!r.analog, act: () => { r.analog = !r.analog; renderRows(); commit(); } } : null,
+    // Its bits show with the row's chevron, not from here (the user's
+    // design, 2026-11-25).
+    ...(r.v.width > 1 || isReal(r.v) ? formatItems([r]) : []),
     { html: `<div class="lbl">Color</div><div class="swatches">${[1, 2, 3, 4, 5, 6].map((c) => `<button data-color="${c}" style="--c:var(--s${c})" class="${r.color === c ? 'on' : ''}" aria-label="Color ${c}"></button>`).join('')}</div>`,
       click: (e) => { const b = e.target.closest('[data-color]'); if (!b) return false; r.color = +b.dataset.color; renderRows(); } },
     '-', ...common, '-',
@@ -1998,14 +2125,12 @@ function rowMenu(i, t, x, y) {
 // signals, and removing them all; what reads or changes one signal (its
 // cycles, its name and value, its bits, analog) is on a single row's menu.
 function selectionMenu(chosen, t, x, y) {
-  const sigs = chosen.filter((r) => r.v), buses = sigs.filter((r) => r.v.width > 1);
-  const radix = buses.length && buses.every((r) => r.radix === buses[0].radix) ? buses[0].radix : null;
+  const sigs = chosen.filter((r) => r.v), buses = sigs.filter((r) => r.v.width > 1 || isReal(r.v));
   const color = sigs.length && sigs.every((r) => r.color === sigs[0].color) ? sigs[0].color : null;
   const all = sigs.length === chosen.length;
   openMenu(x, y, [
     ...(t != null ? [...timeItems(t), '-'] : []),
-    buses.length ? { html: `<div class="lbl">Show values as</div><div class="seg">${RADIX.map(([k, n]) => `<button data-radix="${k}" class="${radix === k ? 'on' : ''}">${n}</button>`).join('')}</div>`,
-      click: (e) => { const b = e.target.closest('[data-radix]'); if (!b) return false; for (const r of buses) r.radix = b.dataset.radix; renderRows(); } } : null,
+    ...(buses.length ? formatItems(buses) : []),
     sigs.length ? { html: `<div class="lbl">Color</div><div class="swatches">${[1, 2, 3, 4, 5, 6].map((c) => `<button data-color="${c}" style="--c:var(--s${c})" class="${color === c ? 'on' : ''}" aria-label="Color ${c}"></button>`).join('')}</div>`,
       click: (e) => { const b = e.target.closest('[data-color]'); if (!b) return false; for (const r of sigs) r.color = +b.dataset.color; renderRows(); } } : null,
     '-',
