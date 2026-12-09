@@ -8,8 +8,10 @@
 
 `timescale 1ns / 1ps
 
-// Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %h, got %h", (expected_val), (actual_val));
+// Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
+// an error with both values. Run Tests stops at the first error; Simulate
+// runs to the end so the signals can be viewed.
+`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected 'h%h, actual 'h%h", (expected_val), (actual_val));
 
 module main_tb;
 

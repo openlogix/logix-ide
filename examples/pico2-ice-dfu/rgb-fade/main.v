@@ -103,7 +103,12 @@ module main #(
 
   // The gamma curve scaled to the color's top: gamma_out * color_max / 4096.
   wire [19:0] scaled = gamma_out * color_max;
-  wire [11:0] duty = {4'd0, scaled[19:12]};
+  // A register, one clock behind: the long path from the gamma table
+  // through the multiplication ends here, so the clock speed the build
+  // reports counts it, and a debug build that watches the LED nets reports
+  // the same speed.
+  reg [11:0] duty = 12'd0;
+  always @(posedge clk) duty <= {4'd0, scaled[19:12]};
 
   // ---------------------------------------------------------------------
   // The LED

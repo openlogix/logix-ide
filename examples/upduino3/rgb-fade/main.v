@@ -111,7 +111,12 @@ module main #(
   wire [11:0] color_max = (color == 0) ? RED_MAX :
                           (color == 1) ? GREEN_MAX : BLUE_MAX;
   wire [23:0] product = gamma_out * color_max;
-  wire [11:0] duty = product[23:12];  // gamma_out * color_max / 4096
+  // A register, one clock behind: the long path from the gamma table
+  // through the multiplication ends here, so the clock speed the build
+  // reports counts it, and a debug build that watches the LED nets reports
+  // the same speed.
+  reg [11:0] duty = 12'd0;
+  always @(posedge clk) duty <= product[23:12];  // gamma_out * color_max / 4096
 
   // Each color's PWM: on while the counter is below the duty, in the
   // fade's color only.
