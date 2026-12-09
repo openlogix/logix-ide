@@ -1324,8 +1324,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             },
             {
               "id": "ft2232h",
@@ -1362,9 +1362,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         },
@@ -2995,8 +2995,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -3018,9 +3018,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -3442,8 +3442,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -3465,9 +3465,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -3517,8 +3517,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -3540,9 +3540,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -5056,8 +5056,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -5079,9 +5079,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -5133,8 +5133,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -5156,9 +5156,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in. Its USB filter also matches the other OrangeCrab r0.2 size (25K or 85K), so the engine can't tell which one is connected.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -5210,8 +5210,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -5233,9 +5233,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
@@ -6180,8 +6180,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -6203,9 +6203,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi-Mini.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi-Mini.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }
@@ -6407,8 +6407,8 @@
           "values": [
             {
               "id": "bootloader",
-              "label": "USB bootloader",
-              "help": "The board's own USB port, with the board in its bootloader mode."
+              "label": "DFU bootloader",
+              "help": "The board's own USB port, through a USB DFU bootloader or firmware on the board."
             }
           ]
         },
@@ -6430,9 +6430,9 @@
             "connection": "bootloader",
             "memory": "flash"
           },
-          "label": "USB bootloader · Flash",
+          "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the USB bootloader needs the board in its bootloader (DFU) mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
           "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
         }

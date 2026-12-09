@@ -53,7 +53,7 @@ const stick: Board = {
       id: "connection",
       label: "Connection",
       values: [
-        { id: "bootloader", label: "USB bootloader" },
+        { id: "bootloader", label: "DFU bootloader" },
         { id: "ft232h", label: "FT232H adapter" },
       ],
     },
@@ -67,7 +67,7 @@ const stick: Board = {
     },
   ],
   configurations: [
-    { when: { connection: "bootloader", memory: "flash" }, label: "USB bootloader · Flash", tested: true },
+    { when: { connection: "bootloader", memory: "flash" }, label: "DFU bootloader · Flash", tested: true },
     { when: { connection: "ft232h", memory: "flash" }, label: "FT232H adapter · Flash", tested: true },
     { when: { connection: "ft232h", memory: "ram" }, label: "FT232H adapter · RAM", tested: false },
   ],
@@ -76,7 +76,7 @@ const stick: Board = {
 describe("variants", () => {
   it("defaults to the first configuration", () => {
     expect(resolve(stick, {})).toEqual({ connection: "bootloader", memory: "flash" });
-    expect(summary(stick, {})).toBe("USB bootloader · Flash");
+    expect(summary(stick, {})).toBe("DFU bootloader · Flash");
     expect(summary(plain, {})).toBe("USB · Flash");
     expect(configurationOf(plain, {})).toBe(plain.configurations[0]);
   });

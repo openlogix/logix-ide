@@ -406,7 +406,7 @@ number.
 
 On Windows, boards whose programmer chip is an FTDI chip (such as the
 iCEstick, the Alhambra II, the Arty and the Tang Nano), and boards in their
-USB bootloader, need the WinUSB driver before Logix IDE can program them.
+DFU bootloader, need the WinUSB driver before Logix IDE can program them.
 Windows gives them another driver by itself, such as FTDI's. Boards like the
 iCESugar need none.
 

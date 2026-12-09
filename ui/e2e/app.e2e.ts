@@ -578,10 +578,10 @@ test("a value that doesn't go with the others is greyed out, and choosing it swi
 }) => {
   const summary = page.locator(".variant .summary");
   await start(page);
-  // The ButterStick's USB bootloader writes flash, its JTAG adapters RAM.
+  // The ButterStick's DFU bootloader writes flash, its JTAG adapters RAM.
   await pickBoard(page, "butterstick r1.0");
   await changeTheBoard(page);
-  await expect(summary).toHaveText(/^\s*USB bootloader · Flash/);
+  await expect(summary).toHaveText(/^\s*DFU bootloader · Flash/);
   await summary.click();
   const panel = page.getByRole("dialog", { name: "butterstick r1.0 options" });
   const ram = panel.getByRole("radio", { name: "RAM" });
@@ -592,7 +592,7 @@ test("a value that doesn't go with the others is greyed out, and choosing it swi
   await expect(panel).toContainText("lost when the board is powered off");
   await expect(panel).toContainText("FT2232H chip");
   await expect(status(page)).toContainText("Connection: FT2232H adapter changed with it");
-  await expect(panel.getByRole("radio", { name: "USB bootloader" })).toHaveClass(/unavailable/);
+  await expect(panel.getByRole("radio", { name: "DFU bootloader" })).toHaveClass(/unavailable/);
 });
 
 test("changing the board offers project options: the current project first", async ({ page }) => {
