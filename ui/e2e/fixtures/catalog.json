@@ -8653,17 +8653,18 @@
         "clk": {
           "type": "clock",
           "pin": "35",
-          "mhz": 48.0,
+          "mhz": 12.0,
           "source": {
             "kind": "schematic",
             "ref": "tinyvision-ai-inc pico2-ice Rev2 schematic and PCB; pico-ice-sdk rtl/pico2_ice.pcf"
           },
-          "user_notes": "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz.",
+          "user_notes": "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal.",
           "type_label": "Clock",
           "pins_text": "35",
-          "notes_text": "48 MHz. The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz.",
+          "notes_text": "12 MHz. The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal.",
           "ai_hints": [
-            "The clock comes from the RP2350 (GPIO21); its firmware starts it at 48 MHz.",
+            "The clock comes from the RP2350 (GPIO21); its firmware starts it at 12 MHz.",
+            "For more speed, multiply it with SB_PLL40_PAD: this pin is the PLL's input.",
             "For a clock that needs no firmware, use the FPGA's internal SB_HFOSC (48 MHz)."
           ]
         },
@@ -14063,7 +14064,7 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": [
-        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz."
+        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal."
       ]
     },
     {
@@ -14071,7 +14072,18 @@
       "name": "debug-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": [
-        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz."
+        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal."
+      ]
+    },
+    {
+      "board": "pico2-ice-dfu",
+      "name": "forth-engine",
+      "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and SAVE them in the board's flash.",
+      "notes": [
+        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal.",
+        "Uses UART A (interface 2), the second of the board's two USB serial ports.",
+        "Not yet tried on the board.",
+        "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
       ]
     },
     {
@@ -14079,7 +14091,7 @@
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
-        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz."
+        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal."
       ]
     },
     {
@@ -14087,7 +14099,7 @@
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, and greets you after 5 seconds of quiet.",
       "notes": [
-        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 48 MHz."
+        "The clock comes from the RP2350, whose firmware sets its frequency; the DFU plus two UARTs firmware gives it 12 MHz, from the RP2350's crystal."
       ]
     },
     {
