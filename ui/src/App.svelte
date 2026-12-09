@@ -288,6 +288,13 @@
   );
 
   const ready = $derived(stage === "ready");
+  /** Logix IDE or the FPGA tools are downloading (a first start, or a large
+   * update): the board and example lists come after, so the start screen's
+   * Examples… is greyed out meanwhile. Not while setup only checks, so it
+   * doesn't flicker grey at every start. */
+  const downloading = $derived(
+    !setupError && (stage === "downloadingEngine" || stage === "downloadingEnginePackages"),
+  );
   const downloadFraction = $derived(
     downloadStep?.percent != null ? downloadStep.percent / 100 : null,
   );
@@ -419,10 +426,6 @@
       case "developerSettings":
         developerSettings = event.names;
         break;
-      case "catalogReady":
-        // The start screen's Examples work while the FPGA tools download.
-        loadCatalog();
-        break;
     }
   }
 
@@ -434,8 +437,9 @@
       // The "ready" event comes through another channel and may arrive
       // after this returns; don't wait for it.
       stage = "ready";
-      // Boards and examples first (unless loaded while the FPGA tools
-      // downloaded), so "Ready." comes last.
+      // Boards and examples first, so "Ready." comes last. They're read
+      // only now: Logix Engine gets its packages (the FPGA tools) before
+      // it lists them.
       await loadCatalog();
       if (examplesLine) log(examplesLine);
       startLsp();
@@ -478,8 +482,8 @@
   let examplesOpen = $state(false);
 
   /** The board and example lists are loaded (`loadCatalog`). */
-  /** The boards and examples load, started once (on catalogReady, or when
-   * setup is done); awaited by setup so its lines come in order. */
+  /** The boards and examples load, started once setup is done; awaited by
+   * setup so its lines come in order. */
   let catalogLoading: Promise<void> | null = null;
 
   /** The example count line, printed once setup is done. */
@@ -729,8 +733,8 @@
 
   function showExamples() {
     if (!examplesLoaded) {
-      // The list is still loading (it comes with the board catalog, right
-      // after Logix Engine starts): open it as soon as it's there.
+      // The list is still loading (it comes with the board catalog, once
+      // setup is done): open it as soon as it's there.
       openExamplesWhenLoaded = true;
       status = { text: LOADING_EXAMPLES, kind: "info" };
       return;
@@ -3201,7 +3205,11 @@
               <span class="start-title">Open Project…</span>
               <span class="start-hint">A project folder on this computer</span>
             </button>
-            <button disabled={examplesLoaded && examples.length === 0} onclick={showExamples}>
+            <button
+              disabled={downloading || (examplesLoaded && examples.length === 0)}
+              title={downloading ? "The examples are available once the FPGA tools are ready." : undefined}
+              onclick={showExamples}
+            >
               <span class="start-icon"><Icon name="example" size={36} /></span>
               <span class="start-title">Examples…</span>
               <span class="start-hint">Blinky and more, ready to build</span>

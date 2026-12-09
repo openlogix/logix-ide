@@ -24,9 +24,6 @@ pub enum SetupEvent {
     Stage {
         stage: SetupStage,
     },
-    /// The engine is running and the board and example lists are ready
-    /// (`get_boards`, `get_examples`), before the FPGA tools are downloaded.
-    CatalogReady,
     /// A download's progress: the current phase's message (such as
     /// "Downloading Logix Engine", or the engine's "Downloading logix-core")
     /// and its percentage, when known: 0 to 60 downloading, 60 to 100

@@ -258,15 +258,10 @@ pub async fn setup(
         };
         let result = async {
             let (started, _info) = engine::start_engine(emit.clone()).await?;
-            // The boards and examples need no FPGA tools: list them before
-            // downloading those, so the start screen's Examples work meanwhile.
-            match build_catalog(&started).await {
-                Ok(c) => {
-                    *state.catalog.lock().await = Some(c);
-                    emit(SetupEvent::CatalogReady);
-                }
-                Err(e) => crate::log!("Board list before the download failed: {e:#}"),
-            }
+            // The engine's packages first: every engine tool that uses
+            // packages, get_catalog included, downloads all of them first
+            // (Logix Engine's rule), so the board and example lists are read
+            // once setup is done (`catalog`), never before `check_updates`.
             if engine::check_packages_at_start(&started, emit).await? {
                 // It switched to the releases its saved config names, such
                 // as a newer logix-catalog: what was read from it may differ.

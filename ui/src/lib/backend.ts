@@ -120,9 +120,7 @@ export type SetupEvent =
    * Developer settings are in effect (such as LOGIX_DEV_ENGINE_FOLDER or
    * LOGIX_IDE_CHANNEL): their names, Logix IDE's and then the engine's.
    */
-  | { kind: "developerSettings"; names: string[] }
-  /** The board and example lists are ready, before the FPGA tools are. */
-  | { kind: "catalogReady" };
+  | { kind: "developerSettings"; names: string[] };
 
 /** One of an FPGA's package pins (Logix Engine's get_fpga_pins). */
 export interface FpgaPin {

@@ -129,8 +129,8 @@ async fn ensure_examples(
 
 /// Reads the remote config (cached while fresh), downloads the examples and
 /// the engine release it names if needed, and starts the engine, returning
-/// it with its `get_engine_info`. It can already answer what needs no FPGA
-/// tools, such as `get_catalog`; its packages may still be missing. The
+/// it with its `get_engine_info`. Its packages may still be missing:
+/// `check_packages_at_start` gets them, before anything else asks it. The
 /// remote config is needed only for the dependencies that aren't local
 /// (`LOGIX_DEV_ENGINE_FOLDER`, `LOGIX_DEV_IDE_EXAMPLES_FOLDER`): when every
 /// one is local (and no remote config override is set), failing to read it,
