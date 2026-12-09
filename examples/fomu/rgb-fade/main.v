@@ -90,46 +90,7 @@ module main #(
   // output scaled to it, so at the top it's the color's highest.
   wire [11:0] color_max = (color == 0) ? RED_MAX :
                           (color == 1) ? GREEN_MAX : BLUE_MAX;
-  // The multiplication. At the Fomu's 48 MHz, a multiplication built from
-  // logic cells is too slow for one clock, so the build uses one of the
-  // FPGA's hardware multipliers; Simulate uses the plain multiplication.
-  wire [31:0] product;
-`ifdef SYNTHESIZE
-  SB_MAC16 #(
-      .TOPOUTPUT_SELECT(2'b11),  // the multiplier's output, not registered
-      .BOTOUTPUT_SELECT(2'b11)
-  ) multiplier (
-      .CLK(clki),
-      .CE(1'b1),
-      .A({4'd0, gamma_out}),
-      .B({4'd0, color_max}),
-      .C(16'd0),
-      .D(16'd0),
-      .AHOLD(1'b0),
-      .BHOLD(1'b0),
-      .CHOLD(1'b0),
-      .DHOLD(1'b0),
-      .IRSTTOP(1'b0),
-      .IRSTBOT(1'b0),
-      .ORSTTOP(1'b0),
-      .ORSTBOT(1'b0),
-      .OLOADTOP(1'b0),
-      .OLOADBOT(1'b0),
-      .ADDSUBTOP(1'b0),
-      .ADDSUBBOT(1'b0),
-      .OHOLDTOP(1'b0),
-      .OHOLDBOT(1'b0),
-      .CI(1'b0),
-      .ACCUMCI(1'b0),
-      .SIGNEXTIN(1'b0),
-      .O(product),
-      .CO(),
-      .ACCUMCO(),
-      .SIGNEXTOUT()
-  );
-`else
-  assign product = gamma_out * color_max;
-`endif
+  wire [23:0] product = gamma_out * color_max;
   // A register, one clock behind: the long path from the gamma table
   // through the multiplication ends here, so the clock speed the build
   // reports counts it, and a debug build that watches the LED nets reports
