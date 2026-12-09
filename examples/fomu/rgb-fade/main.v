@@ -11,10 +11,10 @@
 // shows the PWM and the fade.
 
 // The LED is switched with 12-bit pulse width modulation: on for 'duty'
-// of every 4096 clocks, about 11,719 times a second, far too fast to
+// of every 4096 clocks, about 3,906 times a second, far too fast to
 // see. STEP sets the speed: the fade moves one step every STEP clocks,
-// 4,094 steps up and down per color. With the default STEP = 46898 and
-// the 48 MHz clock, each color rises and falls in about 4 seconds. The
+// 4,094 steps up and down per color. With the default STEP = 15633 and
+// the 16 MHz clock, each color rises and falls in about 4 seconds. The
 // testbench uses a small STEP to run quickly.
 //
 // RED_MAX, GREEN_MAX and BLUE_MAX are each color's highest brightness, in
@@ -23,7 +23,7 @@
 // three take X^2.5 times the power (the gamma): 0.75^2.5 = 0.49 times
 // the power looks 25% dimmer.
 module main #(
-    parameter integer STEP = 46898,
+    parameter integer STEP = 15633,
     parameter [11:0] RED_MAX = 121,
     parameter [11:0] GREEN_MAX = 76,
     parameter [11:0] BLUE_MAX = 243
@@ -41,6 +41,40 @@ module main #(
   assign usb_dn = 1'b0;
   assign usb_dp_pu = 1'b0;
 
+  // The clock everything below runs on: 16 MHz, made by the FPGA's PLL
+  // from the board's 48 MHz (settings from icepll -i 48 -o 16). The
+  // gamma scaling below is too slow for 48 MHz, and the PLL can't go
+  // lower than 16 MHz.
+  wire clk;
+
+`ifdef SYNTHESIZE
+  SB_PLL40_CORE #(
+      .FEEDBACK_PATH("SIMPLE"),
+      .DIVR(4'd2),  // 48 MHz / 3: 16 MHz into the PLL's phase detector
+      .DIVF(7'd63),  // x 64: 1024 MHz
+      .DIVQ(3'd6),  // / 64: 16 MHz
+      .FILTER_RANGE(3'd1)
+  ) pll (
+      .REFERENCECLK(clki),
+      .PLLOUTCORE(clk),
+      .RESETB(1'b1),
+      .BYPASS(1'b0),
+      // Unused.
+      .LOCK(),
+      .PLLOUTGLOBAL(),
+      .EXTFEEDBACK(1'b0),
+      .DYNAMICDELAY(8'd0),
+      .LATCHINPUTVALUE(1'b0),
+      .SDI(1'b0),
+      .SCLK(1'b0),
+      .SDO()
+  );
+`else
+  // Simulation only: the simulator has no model of the PLL, so the design
+  // runs on the board's clock.
+  assign clk = clki;
+`endif
+
   // The PWM counter: the LED is on while it's below the duty.
   reg [11:0] pwm = 0;
 
@@ -56,7 +90,7 @@ module main #(
   reg        rising = 1;
   reg [ 1:0] color = 0;
 
-  always @(posedge clki) begin
+  always @(posedge clk) begin
     pwm   <= pwm + 1;
     timer <= step ? 0 : timer + 1;
     // Once every STEP clocks, one step up or down.
@@ -81,7 +115,7 @@ module main #(
   wire [ 7:0] gamma_in = fade[10:3];
   wire [11:0] gamma_out;
   gamma gamma_table (
-      .clk  (clki),
+      .clk  (clk),
       .index(gamma_in),
       .value(gamma_out)
   );
@@ -96,7 +130,7 @@ module main #(
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge clki) duty <= product[23:12];  // gamma_out * color_max / 4096
+  always @(posedge clk) duty <= product[23:12];  // gamma_out * color_max / 4096
 
   // Each color's PWM: on while the counter is below the duty, in the
   // fade's color only.
