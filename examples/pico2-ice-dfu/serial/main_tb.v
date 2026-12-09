@@ -6,7 +6,7 @@
 //   - typing starts the quiet time over, so the greeting waits;
 //   - after typing, the greeting starts on a new line.
 //
-// To keep the run short, it uses a fast baud rate (1 Mbit/s, so a bit is 48
+// To keep the run short, it uses a fast baud rate (1 Mbit/s, so a bit is 12
 // clock cycles) and a short quiet time (500 bits instead of 5 seconds).
 // Run Tests checks it; Simulate shows the signals.
 
@@ -17,7 +17,7 @@
 
 module main_tb;
 
-  localparam CYCLES_PER_BIT = 48;  // 48 MHz / 1 Mbit/s.
+  localparam CYCLES_PER_BIT = 12;  // 12 MHz / 1 Mbit/s.
   localparam QUIET = 500 * CYCLES_PER_BIT;  // Quiet time before a greeting: 500 bits.
 
   reg clk = 1'b0;
@@ -28,8 +28,8 @@ module main_tb;
     .clk(clk), .uart_tx(uart_tx), .uart_rx(uart_rx)
   );
 
-  // The board's 48 MHz clock, and a count of its cycles to measure time.
-  always #10.417 clk = ~clk;
+  // The board's 12 MHz clock, and a count of its cycles to measure time.
+  always #41.667 clk = ~clk;
   integer cycle = 0;
   always @(posedge clk) cycle = cycle + 1;
 

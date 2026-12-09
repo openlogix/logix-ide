@@ -18,7 +18,7 @@
 module main #(
   parameter BAUD = 115_200    // Serial speed, in bits per second.
 ) (
-  input clk,          // 48 MHz clock.
+  input clk,          // 12 MHz clock.
   output uart_tx,     // Serial line to the computer (UART A).
   input uart_rx       // Serial line from the computer (UART A).
 );
@@ -33,12 +33,12 @@ module main #(
   wire [7:0] rx_data;     // The last character received.
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
-  uart_tx #(.CLK_HZ(48_000_000), .BAUD(BAUD)) sender (
+  uart_tx #(.CLK_HZ(12_000_000), .BAUD(BAUD)) sender (
     .clk(clk),
     .data(tx_data), .valid(tx_valid), .ready(tx_ready), .tx(uart_tx)
   );
 
-  uart_rx #(.CLK_HZ(48_000_000), .BAUD(BAUD)) receiver (
+  uart_rx #(.CLK_HZ(12_000_000), .BAUD(BAUD)) receiver (
     .clk(clk),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );

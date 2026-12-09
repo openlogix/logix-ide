@@ -3,10 +3,10 @@
 
 module main #(
   // The counter's width. Its top bit changes every 2^(N-1) clock cycles:
-  // with N = 26 at 48 MHz, a blink (on and off) takes about 1.4 seconds.
-  parameter N = 26
+  // with N = 24 at 12 MHz, a blink (on and off) takes about 1.4 seconds.
+  parameter N = 24
 ) (
-  input clk,            // 48 MHz clock.
+  input clk,            // 12 MHz clock.
   output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
 );
 

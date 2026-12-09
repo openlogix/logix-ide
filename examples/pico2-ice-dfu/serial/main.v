@@ -15,9 +15,9 @@
 
 module main #(
   parameter BAUD = 115_200,         // Serial speed, in bits per second.
-  parameter QUIET_CYCLES = 240_000_000 // Clock cycles of quiet before a greeting: 5 s at 48 MHz.
+  parameter QUIET_CYCLES = 60_000_000 // Clock cycles of quiet before a greeting: 5 s at 12 MHz.
 ) (
-  input clk,          // 48 MHz clock.
+  input clk,          // 12 MHz clock.
   output uart_tx,     // Serial line to the computer.
   input uart_rx       // Serial line from the computer.
 );
@@ -32,12 +32,12 @@ module main #(
   wire [7:0] rx_data;     // The last character received.
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
-  uart_tx #(.CLK_HZ(48_000_000), .BAUD(BAUD)) sender (
+  uart_tx #(.CLK_HZ(12_000_000), .BAUD(BAUD)) sender (
     .clk(clk),
     .data(tx_data), .valid(tx_valid), .ready(tx_ready), .tx(uart_tx)
   );
 
-  uart_rx #(.CLK_HZ(48_000_000), .BAUD(BAUD)) receiver (
+  uart_rx #(.CLK_HZ(12_000_000), .BAUD(BAUD)) receiver (
     .clk(clk),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );
@@ -72,8 +72,8 @@ module main #(
   localparam [4:0] LAST = LENGTH - 1;
 
   // Counts the quiet time. Every character received starts it over.
-  // 28 bits count up to 268 million, enough for 5 seconds at 48 MHz.
-  reg [27:0] quiet_cycles = 28'd0;
+  // 26 bits count up to 67 million, enough for 5 seconds at 12 MHz.
+  reg [25:0] quiet_cycles = 26'd0;
 
   reg sending_greeting = 1'b0;   // 1 while the greeting is being sent.
   reg [4:0] char_number = 5'd0;  // Which character of the greeting is next (0 first).
@@ -101,10 +101,10 @@ module main #(
     // The quiet time: start over on each character received; when it
     // reaches QUIET_CYCLES, start a greeting (unless one is being sent).
     if (rx_valid) begin
-      quiet_cycles <= 28'd0;
+      quiet_cycles <= 26'd0;
       typed <= 1'b1;
     end else if (quiet_cycles == QUIET_CYCLES - 1) begin
-      quiet_cycles <= 28'd0;
+      quiet_cycles <= 26'd0;
       if (!sending_greeting) begin
         // Start a greeting: on a new line if something was typed since the
         // last one.
@@ -113,7 +113,7 @@ module main #(
         typed <= 1'b0;
       end
     end else begin
-      quiet_cycles <= quiet_cycles + 28'd1;
+      quiet_cycles <= quiet_cycles + 26'd1;
     end
 
     // The greeting: move to the next character each time one is sent. After

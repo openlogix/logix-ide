@@ -32,8 +32,8 @@ module main_tb;
     .rgb_led(rgb_led)
   );
 
-  // The board's 48 MHz clock: a period of 20.833 ns.
-  always #10.417 clk = ~clk;
+  // The board's 12 MHz clock: a period of 83.333 ns.
+  always #41.667 clk = ~clk;
 
   // The highest duty a color can reach: its top, scaled by the gamma
   // curve's highest value, 4095 of 4096.

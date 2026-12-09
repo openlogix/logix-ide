@@ -7,7 +7,7 @@
 // it is. The serial example shows how to use them.
 
 module main (
-  input clk,             // 48 MHz clock.
+  input clk,             // 12 MHz clock.
   output [2:0] rgb_led,  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
   input button           // Button SW2, 0 while pressed.
 );

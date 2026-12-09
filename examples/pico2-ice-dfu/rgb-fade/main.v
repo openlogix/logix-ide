@@ -17,14 +17,14 @@
 
 module main #(
   // Clock cycles per fade step. A color rises and falls in 4,094 steps:
-  // 46898 at 48 MHz makes it about 4 seconds.
-  parameter STEP = 46898,
+  // 11724 at 12 MHz makes it about 4 seconds.
+  parameter STEP = 11724,
   // Each color's top, in PWM steps out of 4096.
   parameter RED_MAX = 121,
   parameter GREEN_MAX = 76,
   parameter BLUE_MAX = 243
 ) (
-  input clk,            // 48 MHz clock.
+  input clk,            // 12 MHz clock.
   output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
 );
 

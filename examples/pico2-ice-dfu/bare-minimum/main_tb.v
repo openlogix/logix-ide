@@ -19,8 +19,8 @@ module main_tb;
     .button(button)
   );
 
-  // The board's 48 MHz clock: a period of 20.833 ns.
-  always #10.417 clk = ~clk;
+  // The board's 12 MHz clock: a period of 83.333 ns.
+  always #41.667 clk = ~clk;
 
   initial begin
     $dumpvars(0, main_tb);

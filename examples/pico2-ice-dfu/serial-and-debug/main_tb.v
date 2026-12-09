@@ -6,7 +6,7 @@
 //
 // uppercase isn't checked: only the Debugger drives it.
 //
-// To keep the run short, it uses a fast baud rate (4 Mbit/s, so a bit is 12
+// To keep the run short, it uses a fast baud rate (1 Mbit/s, so a bit is 12
 // clock cycles). Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
@@ -16,18 +16,18 @@
 
 module main_tb;
 
-  localparam CYCLES_PER_BIT = 12;  // 48 MHz / 4 Mbit/s.
+  localparam CYCLES_PER_BIT = 12;  // 12 MHz / 1 Mbit/s.
 
   reg clk = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.
   wire uart_tx;
 
-  main #(.BAUD(4_000_000)) dut (
+  main #(.BAUD(1_000_000)) dut (
     .clk(clk), .uart_tx(uart_tx), .uart_rx(uart_rx)
   );
 
-  // The board's 48 MHz clock: a period of 20.833 ns.
-  always #10.417 clk = ~clk;
+  // The board's 12 MHz clock: a period of 83.333 ns.
+  always #41.667 clk = ~clk;
 
   // Reads one character from the board, as the computer would: waits for
   // the start bit, then reads each bit in its middle.

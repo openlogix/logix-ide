@@ -8,9 +8,9 @@ module main #(
   // quickly.
   parameter integer SPEED = 22,
   // The fade's timer width, 8 or more.
-  parameter integer TIMER_BITS = 23
+  parameter integer TIMER_BITS = 21
 ) (
-  input clk,          // 48 MHz clock
+  input clk,          // 12 MHz clock
   output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
@@ -76,7 +76,7 @@ module main #(
   end
 
   // Pulse width modulation (PWM): the LED is switched on for brightness
-  // clock cycles out of every 256, about 188,000 times a second, far too
+  // clock cycles out of every 256, about 47,000 times a second, far too
   // fast to see, so it looks dimmer or brighter. pwm is 1 while the LED
   // is on.
   reg [7:0] pwm_count = 8'd0;

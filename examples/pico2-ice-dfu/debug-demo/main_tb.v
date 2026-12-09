@@ -29,8 +29,8 @@ module main_tb;
     .rgb_led()
   );
 
-  // The board's 48 MHz clock: a period of 20.833 ns.
-  always #10.417 clk = !clk;
+  // The board's 12 MHz clock: a period of 83.333 ns.
+  always #41.667 clk = !clk;
 
   // Clock cycles the LED's green was lit, out of 256.
   integer lit = 0;

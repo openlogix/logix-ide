@@ -1,6 +1,6 @@
 # Pins of pico2-ice (DFU) used by main.v.
 
-# clk: 48 MHz clock.
+# clk: 12 MHz clock.
 set_io clk 35
 
 # uart: the USB serial port.
