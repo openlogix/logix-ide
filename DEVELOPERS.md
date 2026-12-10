@@ -266,7 +266,8 @@ Then open http://127.0.0.1:8000.
 Installers are **never built on a developer machine**; GitHub Actions does
 it from the public code (see [`.github/workflows`](.github/workflows)):
 
-- **test.yaml**: runs `scripts/test.sh` on every push and pull request, and daily.
+- **test.yaml**: runs `scripts/test.sh` on every push to `main` and every
+  pull request, and daily.
 - **test-slow.yaml**: runs the real-engine tests on the Logix Engine release
   the remote config names, daily and on demand; green before every promotion.
 - **build-pre-release.yaml**: builds the installer, scans it for viruses

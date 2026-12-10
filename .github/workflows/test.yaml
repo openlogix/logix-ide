@@ -3,18 +3,26 @@
 name: test
 
 on:
+  # Pushes to main only: a pull request's commits are tested by its
+  # pull_request run, so a push to its branch would start a second run of
+  # the same commit, doubling the macOS jobs the org's runners can take at
+  # once (the free plan runs at most 5 macOS jobs at a time, org-wide).
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
-    # Daily at the start of the UTC day, to catch breakage from new
-    # dependency or tool versions even when the code doesn't change.
-    - cron: "0 0 * * *"
+    # Daily, to catch breakage from new dependency or tool versions even
+    # when the code doesn't change. At 02:30 UTC, not 00:00, so its macOS
+    # jobs don't queue behind the pre-release builds' (00:00 UTC) and
+    # Logix Engine's daily tests (01:30 UTC).
+    - cron: "30 2 * * *"
 
 permissions:
   contents: read
 
-# A newer run for the same branch or PR replaces an older one.
+# A newer run for the same branch or PR replaces an older one, so a new
+# push to a pull request cancels the older run's queued macOS jobs.
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
