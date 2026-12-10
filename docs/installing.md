@@ -5,7 +5,8 @@ Logix IDE runs on:
 - **macOS** on a Mac with **Apple Silicon** (M1 or newer), macOS 11 or newer.
 - **Windows** on a 64-bit (x64) PC, Windows 10 or 11.
 - **Linux** on a 64-bit (x64) PC: Ubuntu 22.04 or newer, Debian, or a system
-  based on them.
+  based on them. For other Linux systems, the release also has an AppImage:
+  the least preferred option, which may need some manual setup.
 
 Always install the [**Latest** release](https://github.com/openlogix/logix-ide/releases/latest). Newer pre-releases on the
 [releases page](https://github.com/openlogix/logix-ide/releases) are

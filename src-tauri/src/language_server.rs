@@ -34,6 +34,8 @@ impl LanguageServer {
             crate::logging::open_child("verible-verilog-ls", &format!("{} started", exe.display()))
                 .map_or_else(Stdio::null, Stdio::from);
         let mut cmd = Command::new(exe);
+        // Before the engine's own variables, which win.
+        crate::platform::clean_appimage_env_async(&mut cmd);
         cmd.args(&server.args)
             .envs(&server.env)
             .stdin(Stdio::piped())

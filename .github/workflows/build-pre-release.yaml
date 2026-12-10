@@ -159,6 +159,7 @@ jobs:
 
           EOF
           deb="logix-ide-linux-x86-64-${PACKAGE_TAG}.deb"
+          image="logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage"
           cat >> CONTENT.md <<EOF
           ---
 
@@ -176,6 +177,20 @@ jobs:
           3. Start Logix IDE. On Ubuntu, click **Show Applications** (the grid of dots at the bottom of the dock, on the left of the screen), type \`Logix IDE\` and click its icon. The Windows key on your keyboard opens the same search. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
 
           To uninstall, run \`sudo apt remove logix-ide\`. You can also delete the \`~/.logix/ide\` folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
+
+          #### AppImage (if the \`.deb\` doesn't suit your system)
+
+          The \`.deb\` above is the way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, such as the FUSE library below.
+
+          1. Download [$image](${url}/$image) to your **Downloads** folder.
+          2. In a terminal, make it executable and start it:
+             \`\`\`
+             chmod +x ~/Downloads/$image
+             ~/Downloads/$image
+             \`\`\`
+             If it says it can't find \`libfuse.so.2\`, install FUSE 2 (on Ubuntu 24.04 or newer, \`sudo apt install libfuse2t64\`; on Ubuntu 22.04, \`sudo apt install libfuse2\`), or start it with \`--appimage-extract-and-run\` after its name. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
+
+          The AppImage adds no icon to your applications: start it from the terminal or your file manager. To uninstall, delete the file. You can also delete the \`~/.logix/ide\` folder, as for the \`.deb\`.
 
           EOF
           cat >> CONTENT.md <<EOF
@@ -196,3 +211,4 @@ jobs:
             _artifacts/logix-ide-windows-x86-64-${{ env.PACKAGE_TAG }}.msi
             _artifacts/logix-ide-examples-${{ env.PACKAGE_TAG }}.tgz
             _artifacts/logix-ide-linux-x86-64-${{ env.PACKAGE_TAG }}.deb
+            _artifacts/logix-ide-linux-x86-64-${{ env.PACKAGE_TAG }}.AppImage

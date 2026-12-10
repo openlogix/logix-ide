@@ -263,6 +263,7 @@ impl Engine {
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .kill_on_drop(true);
+        crate::platform::clean_appimage_env_async(&mut cmd);
         crate::platform::hide_console_async(&mut cmd);
         let mut child = cmd
             .spawn()

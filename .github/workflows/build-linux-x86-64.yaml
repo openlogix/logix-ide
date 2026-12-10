@@ -1,5 +1,6 @@
-# Builds the Logix IDE Linux (x64) package: a .deb (Milestone 4; only the
-# .deb for now, the user's decision, 2026-11-16). Called by build-pre-release.yaml, which passes
+# Builds the Logix IDE Linux (x64) packages: a .deb (Milestone 4), the main
+# one, and an AppImage, a fallback for systems the .deb doesn't suit (the
+# user's decision, 2026-12-10). Called by build-pre-release.yaml, which passes
 # BUILD-INFO.json as the 'build-info' artifact. While Linux is being ported,
 # the pre-release goes out without it when it fails (a stated, temporary
 # step: the website repo's CLAUDE.md, Strict CI).
@@ -91,11 +92,13 @@ jobs:
           git diff --stat
           test "$(git diff --numstat | wc -l)" -eq 5
 
-      - name: Build Logix IDE and the .deb
+      # Tauri's bundler downloads linuxdeploy and its plugins for the
+      # AppImage.
+      - name: Build Logix IDE, the .deb and the AppImage
         working-directory: _repo
         env:
           LOGIX_IDE_BUILD_VERSION: ${{ env.RELEASE_TAG }}
-        run: npm run tauri -- build --bundles deb
+        run: npm run tauri -- build --bundles deb,appimage
 
       - name: Collect the .deb
         run: |
@@ -120,15 +123,46 @@ jobs:
 
       # Every package a CI build makes is scanned (the website repo's
       # CLAUDE.md, Virus scans).
-      - name: Scan the .deb for viruses
+      - name: Collect the AppImage
+        run: |
+          images=(_repo/src-tauri/target/release/bundle/appimage/*.AppImage)
+          if [[ ${#images[@]} -ne 1 || ! -f "${images[0]}" ]]; then
+            echo "Error: expected exactly one AppImage, found: ${images[*]}"
+            exit 1
+          fi
+          cp "${images[0]}" "logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage"
+          chmod +x "logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage"
+          ls -al *.AppImage
+
+      # Checks what users get: the AppImage unpacks (no FUSE needed for
+      # that) and holds the logix-ide program, its launcher and the GTK
+      # hook whose variables Logix IDE removes for the programs it starts
+      # (platform.rs, clean_appimage_env).
+      - name: Verify the AppImage
+        run: |
+          image="$PWD/logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage"
+          file "$image"
+          mkdir _appimage
+          (cd _appimage && "$image" --appimage-extract > /dev/null)
+          ls -al _appimage/squashfs-root _appimage/squashfs-root/apprun-hooks
+          test -x _appimage/squashfs-root/AppRun
+          test -x _appimage/squashfs-root/usr/bin/logix-ide
+          test -f _appimage/squashfs-root/apprun-hooks/linuxdeploy-plugin-gtk.sh
+          cat _appimage/squashfs-root/apprun-hooks/*.sh
+          rm -rf _appimage
+
+      - name: Scan the .deb and the AppImage for viruses
         uses: openlogix/.github/actions/scan-files-for-viruses@main
         with:
           file-patterns: |
             logix-ide-linux-x86-64-*.deb
+            logix-ide-linux-x86-64-*.AppImage
 
-      - name: Export the .deb as an artifact
+      - name: Export the .deb and the AppImage as an artifact
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: logix-ide-linux-x86-64
-          path: logix-ide-linux-x86-64-${{ env.PACKAGE_TAG }}.deb
+          path: |
+            logix-ide-linux-x86-64-${{ env.PACKAGE_TAG }}.deb
+            logix-ide-linux-x86-64-${{ env.PACKAGE_TAG }}.AppImage

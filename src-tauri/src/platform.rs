@@ -208,8 +208,9 @@ impl Platform {
 /// (xdg-open, part of every desktop Linux). It's started and not waited for:
 /// some desktops' xdg-open waits for the app it opens.
 fn xdg_open(target: &std::ffi::OsStr) -> Result<()> {
-    std::process::Command::new("xdg-open")
-        .arg(target)
+    let mut cmd = std::process::Command::new("xdg-open");
+    clean_appimage_env(&mut cmd);
+    cmd.arg(target)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
@@ -241,6 +242,110 @@ pub fn hide_console_async(cmd: &mut tokio::process::Command) {
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// One change to a started program's environment: set a variable to a
+/// value, or remove it (`None`).
+type EnvChange = (std::ffi::OsString, Option<std::ffi::OsString>);
+
+/// Linux AppImage: the programs Logix IDE starts (the engine, Verible's
+/// language server, xdg-open and what it opens, such as a browser) get the
+/// environment Logix IDE was started with, not the one the AppImage's
+/// launcher made for Logix IDE's own GTK and WebKitGTK. The launcher (the
+/// AppImage runtime and the apprun hooks Tauri's bundler adds: linuxdeploy's
+/// gtk and gstreamer plugins) sets variables that point into the AppImage
+/// (`GTK_PATH`, `GDK_PIXBUF_MODULE_FILE`, `GSETTINGS_SCHEMA_DIR`,
+/// `GIO_MODULE_DIR`, `GST_PLUGIN_*` and more), prepends its folders to
+/// lists (`XDG_DATA_DIRS`), and adds its own (`APPDIR`, `APPIMAGE`,
+/// `ARGV0`, `OWD`). A program built for the system, given those, loads the
+/// AppImage's libraries and modules and can crash or misbehave. Nothing to
+/// do outside an AppImage (the .deb, macOS, Windows): no changes then.
+pub fn clean_appimage_env(cmd: &mut std::process::Command) {
+    for (name, value) in appimage_env_changes() {
+        match value {
+            Some(v) => cmd.env(name, v),
+            None => cmd.env_remove(name),
+        };
+    }
+}
+
+/// clean_appimage_env for tokio's Command.
+pub fn clean_appimage_env_async(cmd: &mut tokio::process::Command) {
+    for (name, value) in appimage_env_changes() {
+        match value {
+            Some(v) => cmd.env(name, v),
+            None => cmd.env_remove(name),
+        };
+    }
+}
+
+/// The changes clean_appimage_env makes, worked out once. Empty unless
+/// Logix IDE runs from an AppImage: on Linux, with `APPDIR` set and its own
+/// program inside that folder (so an unrelated `APPDIR` changes nothing).
+pub fn appimage_env_changes() -> &'static [EnvChange] {
+    static CHANGES: std::sync::OnceLock<Vec<EnvChange>> = std::sync::OnceLock::new();
+    CHANGES.get_or_init(|| {
+        if !cfg!(target_os = "linux") {
+            return Vec::new();
+        }
+        let Ok(exe) = std::env::current_exe() else {
+            return Vec::new();
+        };
+        appimage_env_changes_from(std::env::vars_os(), &exe)
+    })
+}
+
+/// Variables the AppImage's launcher sets whose values don't point into it.
+const APPIMAGE_OWN_VARIABLES: [&str; 6] = [
+    "APPDIR",
+    "APPIMAGE",
+    "ARGV0",
+    "OWD",
+    "APPIMAGE_GTK_THEME",
+    "GST_REGISTRY_REUSE_PLUGIN_SCANNER",
+];
+
+/// appimage_env_changes, from the given environment and Logix IDE's own
+/// program: every value is read as a `:`-separated list, its entries in the
+/// AppImage's folder are dropped (and empty ones, which the hooks leave when
+/// a list was unset), and a variable left empty is removed; the launcher's
+/// own variables are removed, and `GTK_THEME` when empty (the gtk hook sets
+/// it to `APPIMAGE_GTK_THEME`, unset by default).
+fn appimage_env_changes_from(
+    vars: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+    exe: &Path,
+) -> Vec<EnvChange> {
+    let vars: Vec<_> = vars.into_iter().collect();
+    let Some(app_dir) = vars
+        .iter()
+        .find(|(k, _)| k == "APPDIR")
+        .map(|(_, v)| PathBuf::from(v))
+        .filter(|d| d.is_absolute() && exe.starts_with(d))
+    else {
+        return Vec::new();
+    };
+    let mut changes = Vec::new();
+    for (name, value) in vars {
+        let own = APPIMAGE_OWN_VARIABLES.iter().any(|v| name == *v);
+        if own || (name == "GTK_THEME" && value.is_empty()) {
+            changes.push((name, None));
+            continue;
+        }
+        let Some(text) = value.to_str() else {
+            continue;
+        };
+        let kept: Vec<&str> = text
+            .split(':')
+            .filter(|e| !e.is_empty() && !Path::new(e).starts_with(&app_dir))
+            .collect();
+        if kept.len() == text.split(':').count() {
+            continue;
+        }
+        let kept = kept.join(":");
+        changes.push((name, (!kept.is_empty()).then(|| kept.into())));
+    }
+    changes.sort();
+    changes
+}
 
 /// Moves a file or folder to the system's Trash (recoverable), e.g. a
 /// project replaced by Save As.
@@ -516,6 +621,53 @@ pub fn write_logix_readme(data_dir: &Path, home_variable_set: bool) -> Result<()
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn appimage_variables_are_cleaned_for_started_programs() {
+        let env = |pairs: &[(&str, &str)]| -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
+            pairs.iter().map(|(k, v)| (k.into(), v.into())).collect()
+        };
+        let vars = env(&[
+            ("APPDIR", "/tmp/.mount_logixA1"),
+            ("APPIMAGE", "/home/you/logix-ide.AppImage"),
+            ("ARGV0", "./logix-ide.AppImage"),
+            ("OWD", "/home/you"),
+            ("GTK_THEME", ""),
+            ("GTK_PATH", "/tmp/.mount_logixA1/usr/lib/gtk-3.0"),
+            (
+                "XDG_DATA_DIRS",
+                "/tmp/.mount_logixA1/usr/share:/usr/share:/usr/local/share",
+            ),
+            (
+                "GI_TYPELIB_PATH",
+                "/tmp/.mount_logixA1/usr/lib/girepository-1.0:",
+            ),
+            ("HOME", "/home/you"),
+            ("PATH", "/usr/bin:/bin"),
+            ("OTHER", "/tmp/.mount_logixA10/x"),
+        ]);
+        let exe = Path::new("/tmp/.mount_logixA1/usr/bin/logix-ide");
+        let removed = |n: &str| (n.into(), None);
+        assert_eq!(
+            appimage_env_changes_from(vars.clone(), exe),
+            vec![
+                removed("APPDIR"),
+                removed("APPIMAGE"),
+                removed("ARGV0"),
+                removed("GI_TYPELIB_PATH"),
+                removed("GTK_PATH"),
+                removed("GTK_THEME"),
+                removed("OWD"),
+                (
+                    "XDG_DATA_DIRS".into(),
+                    Some("/usr/share:/usr/local/share".into())
+                ),
+            ]
+        );
+        // Not from an AppImage: Logix IDE's program is elsewhere, or no APPDIR.
+        assert!(appimage_env_changes_from(vars, Path::new("/usr/bin/logix-ide")).is_empty());
+        assert!(appimage_env_changes_from(env(&[("GTK_THEME", "")]), exe).is_empty());
+    }
 
     #[test]
     fn shell_paths_are_quoted_only_when_needed() {

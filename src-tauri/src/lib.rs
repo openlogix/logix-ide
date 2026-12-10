@@ -127,6 +127,15 @@ pub fn run() {
             if let Some(note) = web_view_note {
                 crate::log!("{note}");
             }
+            // From an AppImage: what the programs Logix IDE starts don't get.
+            let appimage_env = platform::appimage_env_changes();
+            if !appimage_env.is_empty() {
+                let names: Vec<_> = appimage_env.iter().map(|(n, _)| n.to_string_lossy()).collect();
+                crate::log!(
+                    "AppImage: started programs get the environment without its launcher's changes ({})",
+                    names.join(", ")
+                );
+            }
             if let Some(home) = std::env::var_os(platform::HOME_VARIABLE).filter(|v| !v.is_empty())
             {
                 log!(

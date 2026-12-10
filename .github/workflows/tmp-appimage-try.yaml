@@ -1,0 +1,20 @@
+# Temporary: tries the Linux build (with the AppImage) on its branch,
+# publishing nothing. Removed before merging.
+name: tmp-appimage-try
+on:
+  push:
+    branches: [linux-appimage]
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          jq -n --arg c "$GITHUB_SHA" '{"package-name":"logix-ide","release-tag":"2026-12-10","package-tag":"20261210","repo":"openlogix/logix-ide","repo-branch":"linux-appimage","repo-commit":$c}' > BUILD-INFO.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: build-info
+          path: BUILD-INFO.json
+  linux:
+    needs: info
+    uses: ./.github/workflows/build-linux-x86-64.yaml
+    secrets: inherit
