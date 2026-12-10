@@ -1,0 +1,3 @@
+# Logix IDE project settings.
+board = "fpga101"
+summary = "Shows red, green and blue on the RGB LED, then off, about a second each."

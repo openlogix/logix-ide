@@ -1,0 +1,93 @@
+// RGB LED fade, on the Sipeed Tang Nano 1k: the RGB LED fades in and out, one color at a time, red,
+// then green, then blue, about 4 seconds each, and looks even to the eye from off to the top.
+//
+// The LED's brightness is set by PWM: it's switched on and off thousands of times a second, and the
+// share of time it's on, the duty, sets how bright it looks. The fade moves in equal steps, and the
+// gamma table (gamma.v) turns each step into a duty that looks evenly brighter to the eye.
+//
+// RED_MAX, GREEN_MAX and BLUE_MAX are each color's top duty, in PWM steps out of 4096, tuned by eye
+// on an iCESugar v1.5 so the three look alike and not too bright. To tune them, raise or lower one
+// and compare the colors. To make all three look X times as bright, multiply each by X^2.5: they
+// then take X^2.5 times the power (twice as bright, about 5.7 times as much).
+
+module main #(
+    // Clock cycles per fade step: a color rises and falls in 4,094 steps, so 26380 at 27 MHz makes
+    // a fade about 4 seconds long.
+    parameter STEP = 26380,
+    // Each color's top duty, out of 4096 (see above).
+    parameter RED_MAX = 121,
+    parameter GREEN_MAX = 76,
+    parameter BLUE_MAX = 243
+) (
+    input        clk,     // 27 MHz clock
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
+);
+
+  // PWM: a free-running 12-bit counter. The LED is on while it's below the
+  // duty, so the duty, out of 4096, is the share of time the LED is on.
+  reg [11:0] pwm = 0;
+
+  always @(posedge clk) begin
+    pwm <= pwm + 1'b1;
+  end
+
+  // The fade: every STEP clock cycles, fade moves one step up while rising,
+  // or down while falling. It turns at the top, 2047, and when it's back
+  // at 0 it rises again in the next color: 0 red, 1 green, 2 blue.
+  //
+  // Registers start at 0 (some FPGAs, such as the iCE40, can only start them
+  // at 0), so the design stores "falling" and rising is its inverse: the
+  // fade starts rising.
+  reg [$clog2(STEP)-1:0] timer = 0;
+  reg [10:0] fade = 0;
+  reg falling = 0;
+  reg [1:0] color = 0;
+  wire rising = !falling;
+
+  always @(posedge clk) begin
+    if (timer == STEP - 1) begin
+      timer <= 0;
+      if (rising) begin
+        fade <= fade + 1'b1;
+        if (fade == 11'd2046) falling <= 1;  // the top, 2047, is next: turn
+      end else begin
+        fade <= fade - 1'b1;
+        if (fade == 11'd1) begin  // back at 0 next: rise again in the next color
+          falling <= 0;
+          color <= (color == 2'd2) ? 2'd0 : color + 1'b1;
+        end
+      end
+    end else begin
+      timer <= timer + 1'b1;
+    end
+  end
+
+  // The gamma function: its input is the fade's top 8 bits, and its output,
+  // 0 to 65535, comes one clock later from a table in block RAM.
+  wire [7:0] gamma_in = fade[10:3];
+  wire [15:0] gamma_out;
+
+  gamma gamma_table (
+      .clk  (clk),
+      .index(gamma_in),
+      .value(gamma_out)
+  );
+
+  // The duty: the gamma function's output scaled to the color's top,
+  // gamma_out * color_max / 65536.
+  wire [7:0] color_max = (color == 2'd0) ? RED_MAX : (color == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire [23:0] scaled = gamma_out * color_max;
+  wire [11:0] duty = {4'd0, scaled[23:16]};
+
+  // The LED: the current color is on while the PWM counter is below the
+  // duty; the other colors stay off.
+  wire led_on = (pwm < duty);
+  wire red_pwm = led_on && (color == 2'd0);
+  wire green_pwm = led_on && (color == 2'd1);
+  wire blue_pwm = led_on && (color == 2'd2);
+
+  // The LED's pins: each color is lit when its pin is 0, so each pin is
+  // the inverse of its color's on signal.
+  assign rgb_led = ~{blue_pwm, green_pwm, red_pwm};
+
+endmodule

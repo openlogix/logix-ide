@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "icesugar-1-5"
-summary = "Cycles the RGB LED through its colors"
+summary = "Shows red, green and blue on the RGB LED, then off, about a second each."
+notes = [
+  "On older boards the LED's green and blue are swapped (they follow the schematic): if the second color is blue and the third green, yours is an older one.",
+]

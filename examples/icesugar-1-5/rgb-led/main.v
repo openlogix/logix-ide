@@ -1,27 +1,56 @@
-// Cycles the RGB LED through all the combinations of its three colors.
+// RGB LED colors, on the iCESugar v1.5: the RGB LED shows red, then green, then blue, then goes
+// off, about 1.4 seconds each, and starts again, through the FPGA's RGB LED driver. It shows that
+// each color of the LED works and is wired where the board says.
 
-// N is the counter width. The colors change every 2^(N-3) clocks.
-// With the default N = 25 and a 12MHz clock, they change about
-// every 0.35 seconds. The testbench uses a small N to run quickly.
 module main #(
-    parameter integer N = 25
+    // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
+    // frequency (12 MHz), so each step lasts 16,777,216 clock cycles, about 1.4 seconds.
+    parameter N = 24
 ) (
-    input        clk,       // 12MHz clock
-    output [2:0] rgb_led_n  // RGB LED, active low. [0]=red, [1]=green, [2]=blue.
+    input        clk,     // 12 MHz clock
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
 );
 
-  // The counter. It starts at 0 when the FPGA is configured.
-  reg [N-1:0] counter = 0;
+  // The timer: a free-running counter of clock cycles. It wraps around to 0
+  // after the last step, and the steps start again.
+  reg [N+1:0] counter = 0;
 
-  // Count up on every clock.
-  always @(posedge clk) counter <= counter + 1;
+  always @(posedge clk) begin
+    counter <= counter + 1'b1;
+  end
 
-  // The counter's top 3 bits turn the colors on and off: red is the lowest
-  // of the three, so it changes fastest, and the LED counts through the
-  // colors in binary: off, red, green, yellow, blue, magenta, cyan, white.
-  wire [2:0] rgb_led = counter[N-1:N-3];
+  // The step: the counter's top 2 bits, 0 red, 1 green, 2 blue, 3 off.
+  wire [1:0] step = counter[N+1:N];
 
-  // The RGB LED is active low, so invert it.
-  assign rgb_led_n = ~rgb_led;
+  // Each color is lit alone in its step.
+  wire red_on = (step == 2'd0);
+  wire green_on = (step == 2'd1);
+  wire blue_on = (step == 2'd2);
+
+  // The LED is wired to the FPGA's RGB LED driver (SB_RGBA_DRV), which
+  // sinks a set current through each color while its PWM input is 1, so
+  // the LED needs no resistors. Half current mode and the lowest current,
+  // 2 mA per color: bright enough, and easy on the eyes.
+`ifdef SYNTHESIZE
+  SB_RGBA_DRV #(
+      .CURRENT_MODE("0b1"),       // half current mode
+      .RGB0_CURRENT("0b000001"),  // 2 mA
+      .RGB1_CURRENT("0b000001"),  // 2 mA
+      .RGB2_CURRENT("0b000001")   // 2 mA
+  ) led_driver (
+      .CURREN  (1'b1),  // turn the driver's current source on
+      .RGBLEDEN(1'b1),  // and its outputs
+      .RGB0PWM (green_on),
+      .RGB1PWM (red_on),
+      .RGB2PWM (blue_on),
+      .RGB0    (rgb_led[1]),  // pad RGB0: green
+      .RGB1    (rgb_led[0]),  // pad RGB1: red
+      .RGB2    (rgb_led[2])   // pad RGB2: blue
+  );
+`else
+  // Simulation only: the simulator has no model of the driver. It pulls a
+  // color's pin to 0, lighting it, while that color's PWM input is 1.
+  assign rgb_led = ~{blue_on, green_on, red_on};
+`endif
 
 endmodule

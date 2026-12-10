@@ -1,11 +1,9 @@
-# Constraint file of the rgb-led example for the iCE40UP5K breakout board.
-# It assigns the design's signals to FPGA pins, and lists only
-# the pins that this example uses.
+# Pins of iCE40 UltraPlus Breakout used by main.v.
 
-# Clock (12MHz).
-set_io clk 35  # input
+# clk: 12 MHz clock.
+set_io clk 35
 
-# RGB LED, active low.
-set_io rgb_led_n[0] 41  # output, red
-set_io rgb_led_n[1] 40  # output, green
-set_io rgb_led_n[2] 39  # output, blue
+# rgb_led: RGB LED (active low).
+set_io rgb_led[0] 41
+set_io rgb_led[1] 40
+set_io rgb_led[2] 39

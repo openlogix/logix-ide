@@ -1,0 +1,6 @@
+# Pins of ODT_IcyBlue_Feather used by main.v.
+
+# rgb_led: RGB LED (active low).
+set_io rgb_led[0] 41
+set_io rgb_led[1] 40
+set_io rgb_led[2] 39

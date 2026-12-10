@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "upduino3"
+summary = "Shows red, green and blue on the RGB LED, then off, about a second each."
+notes = [
+  "No clock works as shipped: the design uses the FPGA's internal oscillator, at 12 MHz.",
+]

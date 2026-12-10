@@ -1,7 +1,3 @@
-// Testbench for main.v.
-// Run it in batch mode with Run Tests, or view the signals
-// over time with Simulate.
-
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
@@ -11,70 +7,45 @@
 
 module main_tb;
 
-  // Clock.
+  // The clock: 27 MHz, as on the board.
   reg clk = 0;
-  always #5 clk = ~clk;
+  always #18.519 clk = ~clk;
 
-  // Number of clk rising edges so far.
-  integer clk_num = 0;
-  always @(posedge clk) clk_num <= clk_num + 1;
+  // The RGB LED: [0] red, [1] green, [2] blue, each lit when 0.
+  wire [2:0] rgb_led;
 
-  // Clocks per color, reduced to run quickly.
-  localparam integer DIV = 3;
+  // The step being checked (0 red, 1 green, 2 blue, 3 off, then again),
+  // and the LED's pins expected in it.
+  integer step = 0;
+  reg [2:0] expected = 3'b111;
 
-  // The button, driven by the testbench. Released at the start.
-  reg btn_n = 1;
-
-  // The RGB LED driven by the design.
-  wire [2:0] rgb_led_n;
-
+  // The design, with N = 2: each step lasts 4 clock cycles.
   main #(
-      .DIV(DIV)
+      .N(2)
   ) dut (
-      .clk(clk),
-      .btn_n(btn_n),
-      .rgb_led_n(rgb_led_n)
+      .clk    (clk),
+      .rgb_led(rgb_led)
   );
 
-  // The colors in order, red, blue and green, as one-hot values.
-  function [2:0] color(input integer step);
-    case (step % 3)
-      0: color = 3'b001;
-      1: color = 3'b100;
-      default: color = 3'b010;
-    endcase
-  endfunction
-
-  // Loop index for the checks.
-  integer i = 0;
-
-  // The test sequence.
   initial begin
     $dumpvars(0, main_tb);
 
-    // The reset is high for the first 3 clocks. After clock i >= 3 the
-    // colors have moved (i - 3) / DIV steps from red.
-    for (i = 1; i <= 15; i = i + 1) begin
-      @(posedge clk);
+    // Two rounds of the 4 steps, 32 clock cycles: each step's LED is
+    // checked in its middle.
+    for (step = 0; step < 8; step = step + 1) begin
+      repeat (2) @(posedge clk);
       #1;
-      `EXPECT_EQ(dut.sys_rst, i < 3)
-      if (i >= 3) `EXPECT_EQ(rgb_led_n, ~color((i - 3) /DIV))
+      case (step % 4)
+        0: expected = 3'b110;  // red alone
+        1: expected = 3'b101;  // green alone
+        2: expected = 3'b011;  // blue alone
+        default: expected = 3'b111;  // all off
+      endcase
+      `EXPECT_EQ(rgb_led, expected)
+      repeat (2) @(posedge clk);
     end
 
-    // Press the button for 2 clocks. After the synchronizer's delay the
-    // design resets. The reset ends at the 5th clock after the release, and
-    // the colors start again from red.
-    btn_n = 0;
-    repeat (2) @(posedge clk);
-    #1;
-    btn_n = 1;
-    for (i = 1; i <= 10; i = i + 1) begin
-      @(posedge clk);
-      #1;
-      if (i == 1) `EXPECT_EQ(dut.sys_rst, 1'b1)
-      if (i >= 5) `EXPECT_EQ(dut.sys_rst, 1'b0)
-      if (i >= 5) `EXPECT_EQ(rgb_led_n, ~color((i - 5) /DIV))
-    end
+    // Add your own checks here.
 
     $display("End of simulation");
     $finish;

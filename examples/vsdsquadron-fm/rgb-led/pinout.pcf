@@ -1,0 +1,9 @@
+# Pins of VSDSquadron FPGA Mini used by main.v.
+
+# hw_clk: 12 MHz clock.
+set_io hw_clk 20
+
+# rgb_led: RGB LED (active low).
+set_io rgb_led[0] 41
+set_io rgb_led[1] 39
+set_io rgb_led[2] 40

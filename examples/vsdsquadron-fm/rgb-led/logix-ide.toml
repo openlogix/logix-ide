@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "vsdsquadron-fm"
+summary = "Shows red, green and blue on the RGB LED, then off, about a second each."
+notes = [
+  "Boards of the first revision (serial number 20241201_J) have a 25 MHz clock: each color lasts about half as long.",
+]

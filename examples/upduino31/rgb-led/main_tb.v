@@ -1,7 +1,3 @@
-// Testbench for main.v.
-// Run it in batch mode with Run Tests, or view the signals
-// over time with Simulate.
-
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
@@ -11,43 +7,43 @@
 
 module main_tb;
 
-  // Clock. The design makes its own clock with the oscillator model in
-  // hf_osc.v, which has a 10ns period.
-  wire clk_12m = dut.clk_12m;
-
-  // Number of clk_12m rising edges so far.
-  integer clk_num = 0;
-  always @(posedge clk_12m) clk_num <= clk_num + 1;
-
-  // The RGB LED pins driven by the design, active low.
+  // The RGB LED: [0] red, [1] green, [2] blue, each lit when 0.
   wire [2:0] rgb_led;
 
-  // A 4 bit counter, so the colors change every 4 clocks.
-  main #(.N(4)) dut (.rgb_led(rgb_led));
+  // The step being checked (0 red, 1 green, 2 blue, 3 off, then again),
+  // and the LED's pins expected in it.
+  integer step = 0;
+  reg [2:0] expected = 3'b111;
 
-  // Loop index for the LED checks.
-  integer i = 0;
+  // The design, with N = 2: each step lasts 4 clock cycles.
+  main #(
+      .N(2)
+  ) dut (
+      .rgb_led(rgb_led)
+  );
 
-  // The test sequence.
   initial begin
     $dumpvars(0, main_tb);
 
-    // After i clocks the counter equals i, and its top 2 bits select red
-    // (11), green (10), blue (01) or no color (00), past its wrap.
-    for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge clk_12m);
+    // Two rounds of the 4 steps, 32 clock cycles: each step's LED is
+    // checked in its middle.
+    for (step = 0; step < 8; step = step + 1) begin
+      repeat (2) @(posedge dut.clk);
       #1;
-      case ((i % 16) >> 2)
-        3: `EXPECT_EQ(rgb_led, 3'b110)
-        2: `EXPECT_EQ(rgb_led, 3'b101)
-        1: `EXPECT_EQ(rgb_led, 3'b011)
-        default: `EXPECT_EQ(rgb_led, 3'b111)
+      case (step % 4)
+        0: expected = 3'b110;  // red alone
+        1: expected = 3'b101;  // green alone
+        2: expected = 3'b011;  // blue alone
+        default: expected = 3'b111;  // all off
       endcase
+      `EXPECT_EQ(rgb_led, expected)
+      repeat (2) @(posedge dut.clk);
     end
+
+    // Add your own checks here.
 
     $display("End of simulation");
     $finish;
   end
-
 
 endmodule

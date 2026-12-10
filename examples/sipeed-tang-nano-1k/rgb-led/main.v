@@ -1,54 +1,34 @@
-// Rotates the RGB LED through red, blue and green. Button A restarts the
-// rotation from red. Adapted from the official Sipeed example at
-// https://github.com/sipeed/TangNano-1K-examples/tree/main/example_led
+// RGB LED colors, on the Sipeed Tang Nano 1k: the RGB LED shows red, then green, then blue, then
+// goes off, about 1.2 seconds each, and starts again. It shows that each color of the LED works and
+// is wired where the board says.
 
 module main #(
-    // Clocks per color. 13_500_000 changes the color every 0.5 seconds
-    // with the 27MHz clock. The testbench uses a small value to run
-    // quickly.
-    parameter integer DIV = 13_500_000
+    // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
+    // frequency (27 MHz), so each step lasts 33,554,432 clock cycles, about 1.2 seconds.
+    parameter N = 25
 ) (
-    input        clk,       // 27MHz clock
-    input        btn_n,     // Button A, active low.
-    output [2:0] rgb_led_n  // RGB LED, active low. [0]=red, [1]=green, [2]=blue.
+    input        clk,     // 27 MHz clock
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
 );
 
-  // Pass "pressed" through a two flip-flop synchronizer. The button is
-  // active low, so pressed is ~btn_n; it rests at 0, where registers start
-  // (some FPGAs can only start a register at 0).
-  reg [1:0] pressed_sync = 2'b00;
-  always @(posedge clk) pressed_sync <= {pressed_sync[0], ~btn_n};
+  // The timer: a free-running counter of clock cycles. It wraps around to 0
+  // after the last step, and the steps start again.
+  reg [N+1:0] counter = 0;
 
-  // 1 while the button is pressed.
-  wire btn = pressed_sync[1];
+  always @(posedge clk) begin
+    counter <= counter + 1'b1;
+  end
 
-  // Power-on reset: sys_rst is high for the first 3 clocks, and again
-  // while the button is pressed and for 3 clocks after it.
-  reg [1:0] rst_cnt = 0;
-  wire sys_rst = ~&rst_cnt;
-  always @(posedge clk)
-    if (btn) rst_cnt <= 2'd0;
-    else if (sys_rst) rst_cnt <= rst_cnt + 1;
+  // The step: the counter's top 2 bits, 0 red, 1 green, 2 blue, 3 off.
+  wire [1:0] step = counter[N+1:N];
 
-  // Counts clocks from 0 to DIV-1.
-  reg [31:0] counter = 32'd0;
+  // Each color is lit alone in its step.
+  wire red_on = (step == 2'd0);
+  wire green_on = (step == 2'd1);
+  wire blue_on = (step == 2'd2);
 
-  // The RGB LED colors, one-hot. Red after reset.
-  reg [ 2:0] rgb_led = 3'd0;
-
-  // Move to the next color, red -> blue -> green, every DIV clocks.
-  always @(posedge clk)
-    if (sys_rst) begin
-      counter <= 32'd0;
-      rgb_led <= 3'b001;
-    end else if (counter == DIV - 1) begin
-      counter <= 32'd0;
-      rgb_led <= {rgb_led[0], rgb_led[2:1]};
-    end else begin
-      counter <= counter + 1;
-    end
-
-  // The RGB LED is active low, so invert it.
-  assign rgb_led_n = ~rgb_led;
+  // The LED's pins: each color is lit when its pin is 0, so each pin is
+  // the inverse of its color's on signal.
+  assign rgb_led = ~{blue_on, green_on, red_on};
 
 endmodule

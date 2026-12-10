@@ -1,7 +1,3 @@
-// Testbench for main.v.
-// Run it in batch mode with Run Tests, or view the signals
-// over time with Simulate.
-
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
@@ -11,38 +7,45 @@
 
 module main_tb;
 
-  // Clock.
+  // The clock: 12 MHz, as on the board.
   reg clk = 0;
-  always #5 clk = ~clk;
+  always #41.667 clk = ~clk;
 
-  // Number of clk rising edges so far.
-  integer clk_num = 0;
-  always @(posedge clk) clk_num <= clk_num + 1;
+  // The RGB LED: [0] red, [1] green, [2] blue, each lit when 0.
+  wire [2:0] rgb_led;
 
-  // The RGB LED driven by the design.
-  wire [2:0] rgb_led_n;
+  // The step being checked (0 red, 1 green, 2 blue, 3 off, then again),
+  // and the LED's pins expected in it.
+  integer step = 0;
+  reg [2:0] expected = 3'b111;
 
-  // A 5 bit counter, so the colors change every 4 clocks.
+  // The design, with N = 2: each step lasts 4 clock cycles.
   main #(
-      .N(5)
+      .N(2)
   ) dut (
-      .clk  (clk),
-      .rgb_led_n(rgb_led_n)
+      .clk    (clk),
+      .rgb_led(rgb_led)
   );
 
-  // Loop index for the checks.
-  integer i = 0;
-
-  // The test sequence.
   initial begin
     $dumpvars(0, main_tb);
 
-    // After i clocks the counter equals i, past its wrap from 31 to 0.
-    for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge clk);
+    // Two rounds of the 4 steps, 32 clock cycles: each step's LED is
+    // checked in its middle.
+    for (step = 0; step < 8; step = step + 1) begin
+      repeat (2) @(posedge clk);
       #1;
-      `EXPECT_EQ(rgb_led_n, ~i[4:2])
+      case (step % 4)
+        0: expected = 3'b110;  // red alone
+        1: expected = 3'b101;  // green alone
+        2: expected = 3'b011;  // blue alone
+        default: expected = 3'b111;  // all off
+      endcase
+      `EXPECT_EQ(rgb_led, expected)
+      repeat (2) @(posedge clk);
     end
+
+    // Add your own checks here.
 
     $display("End of simulation");
     $finish;

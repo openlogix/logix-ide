@@ -1,0 +1,14 @@
+# Pins of Mimas ECP5 Mini used by main.v.
+
+# clk: 100 MHz clock.
+LOCATE COMP "clk" SITE "C7";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 100.0 MHZ;
+
+# rgb_led: RGB LED (active low).
+LOCATE COMP "rgb_led[0]" SITE "T6";
+IOBUF PORT "rgb_led[0]" IO_TYPE=LVCMOS33;
+LOCATE COMP "rgb_led[1]" SITE "R6";
+IOBUF PORT "rgb_led[1]" IO_TYPE=LVCMOS33;
+LOCATE COMP "rgb_led[2]" SITE "R7";
+IOBUF PORT "rgb_led[2]" IO_TYPE=LVCMOS33;

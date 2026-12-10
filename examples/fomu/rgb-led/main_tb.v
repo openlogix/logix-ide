@@ -1,7 +1,3 @@
-// Testbench for main.v.
-// Run it in batch mode with Run Tests, or view the signals
-// over time with Simulate.
-
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
@@ -11,50 +7,61 @@
 
 module main_tb;
 
-  // Clock.
+  // The clock: 48 MHz, as on the board.
   reg clki = 0;
-  always #5 clki = ~clki;
+  always #10.417 clki = ~clki;
 
-  // Number of clki rising edges so far.
-  integer clk_num = 0;
-  always @(posedge clki) clk_num <= clk_num + 1;
-
-  // The RGB LED pins driven by the design, active low.
+  // The RGB LED: [0] red, [1] green, [2] blue, each lit when 0.
   wire [2:0] rgb;
 
-  // The USB pins driven by the design.
-  wire usb_dp, usb_dn, usb_pu;
+  wire usb_dp;  // held low
+  wire usb_dn;  // held low
+  wire usb_dp_pu;  // held low
 
-  // A 5 bit counter, so the colors change every 4 clocks.
+  // The step being checked (0 red, 1 green, 2 blue, 3 off, then again),
+  // and the LED's pins expected in it.
+  integer step = 0;
+  reg [2:0] expected = 3'b111;
+
+  // The design, with N = 2: each step lasts 4 clock cycles.
   main #(
-      .N(5)
+      .N(2)
   ) dut (
-      .clki(clki),
-      .rgb(rgb),
-      .usb_dp (usb_dp),
-      .usb_dn (usb_dn),
-      .usb_pu (usb_pu)
+      .clki     (clki),
+      .rgb      (rgb),
+      .usb_dp   (usb_dp),
+      .usb_dn   (usb_dn),
+      .usb_dp_pu(usb_dp_pu)
   );
 
-  // Loop index for the LED checks.
-  integer i = 0;
-
-  // The test sequence.
   initial begin
     $dumpvars(0, main_tb);
 
-    // After i clocks the counter equals i, so the colors show its bits 4,
-    // 3 and 2, past its wrap from 31 to 0. The USB lines stay low.
-    for (i = 0; i <= 40; i = i + 1) begin
-      if (i > 0) @(posedge clki);
+    // The held outputs are at their levels.
+    #1;
+    `EXPECT_EQ(usb_dp, 1'b0)
+    `EXPECT_EQ(usb_dn, 1'b0)
+    `EXPECT_EQ(usb_dp_pu, 1'b0)
+
+    // Two rounds of the 4 steps, 32 clock cycles: each step's LED is
+    // checked in its middle.
+    for (step = 0; step < 8; step = step + 1) begin
+      repeat (2) @(posedge clki);
       #1;
-      `EXPECT_EQ(rgb, ~{i[4], i[2], i[3]})
-      `EXPECT_EQ({usb_dp, usb_dn, usb_pu}, 3'b000)
+      case (step % 4)
+        0: expected = 3'b110;  // red alone
+        1: expected = 3'b101;  // green alone
+        2: expected = 3'b011;  // blue alone
+        default: expected = 3'b111;  // all off
+      endcase
+      `EXPECT_EQ(rgb, expected)
+      repeat (2) @(posedge clki);
     end
+
+    // Add your own checks here.
 
     $display("End of simulation");
     $finish;
   end
-
 
 endmodule
