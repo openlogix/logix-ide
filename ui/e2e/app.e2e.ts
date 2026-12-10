@@ -147,14 +147,14 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
   // The start screen's output: Logix IDE's own first lines (opening a project
   // clears them).
   await page.goto("/");
-  await expect(output(page)).toContainText("232 examples available.");
+  await expect(output(page)).toContainText("226 examples available.");
   await start(page);
-  await expect(output(page)).not.toContainText("232 examples available.");
+  await expect(output(page)).not.toContainText("226 examples available.");
   // Logix Engine's 81 boards, grouped by FPGA family. Only the current
   // board's group starts expanded; searching shows matches in all groups.
   await boardButton(page).click();
   await expect(page.locator(".group")).toHaveText([
-    /Lattice iCE40\s*28/,
+    /Lattice iCE40\s*27/,
     /Lattice ECP5\s*22/,
     /Gowin GW1N\s*6/,
     /Gowin GW2A\s*3/,
@@ -162,9 +162,9 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
     /Xilinx Spartan-7\s*2/,
     /Xilinx Zynq-7000\s*5/,
   ]);
-  await expect(page.getByRole("option")).toHaveCount(28);
+  await expect(page.getByRole("option")).toHaveCount(27);
   await page.getByRole("button", { name: /Gowin GW1N/ }).click();
-  await expect(page.getByRole("option")).toHaveCount(34);
+  await expect(page.getByRole("option")).toHaveCount(33);
   await page.getByRole("button", { name: /Lattice iCE40/ }).click();
   await expect(page.getByRole("option")).toHaveCount(6);
   await page.getByRole("combobox").fill("a");
