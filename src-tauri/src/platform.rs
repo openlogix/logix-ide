@@ -622,6 +622,8 @@ pub fn write_logix_readme(data_dir: &Path, home_variable_set: bool) -> Result<()
 mod tests {
     use super::*;
 
+    // Unix paths: the cleanup runs only on Linux.
+    #[cfg(unix)]
     #[test]
     fn appimage_variables_are_cleaned_for_started_programs() {
         let env = |pairs: &[(&str, &str)]| -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
