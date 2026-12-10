@@ -29,7 +29,7 @@ module main_tb;
   );
 
   // The color of the fade now (0 red, 1 green, 2 blue), its highest duty:
-  // the top of the gamma curve (4095) scaled to the color's highest, the
+  // the top of the gamma curve (65535) scaled to the color's highest, the
   // highest duty seen in this fade, the duty a clock ago, and whether the
   // fade has started falling.
   integer color = 0;
@@ -42,7 +42,7 @@ module main_tb;
   integer i = 0;
 
   function integer top_of(input integer c);
-    top_of = (4095 * (c == 0 ? RED_MAX : c == 1 ? GREEN_MAX : BLUE_MAX)) / 4096;
+    top_of = (65535 * (c == 0 ? RED_MAX : c == 1 ? GREEN_MAX : BLUE_MAX)) / 65536;
   endfunction
 
   // The test sequence: 4 fades, red, green, blue, red again. Every clock:

@@ -81,10 +81,10 @@ module main #(
   // The gamma function
   // ---------------------------------------------------------------------
 
-  // Its input is the fade's top 8 bits; its output, 0 to 4095, comes one
+  // Its input is the fade's top 8 bits; its output, 0 to 65535, comes one
   // clock cycle later.
   wire [7:0] gamma_in = fade[10:3];
-  wire [11:0] gamma_out;
+  wire [15:0] gamma_out;
 
   gamma gamma_table (
     .clk(clk),
@@ -101,14 +101,14 @@ module main #(
                        : (color == 2'd1) ? GREEN_MAX[7:0]
                        : BLUE_MAX[7:0];
 
-  // The gamma curve scaled to the color's top: gamma_out * color_max / 4096.
-  wire [19:0] scaled = gamma_out * color_max;
+  // The gamma curve scaled to the color's top: gamma_out * color_max / 65536.
+  wire [23:0] scaled = gamma_out * color_max;
   // A register, one clock behind: the long path from the gamma table
   // through the multiplication ends here, so the clock speed the build
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge clk) duty <= {4'd0, scaled[19:12]};
+  always @(posedge clk) duty <= {4'd0, scaled[23:16]};
 
   // ---------------------------------------------------------------------
   // The LED

@@ -1,5 +1,5 @@
 // Testbench for gamma.v: for every input, gamma_out is
-// round(4095 * (gamma_in / 255) ^ 2.5),
+// round(65535 * (gamma_in / 255) ^ 2.5),
 // computed here independently.
 
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
@@ -17,7 +17,7 @@ module gamma_tb;
 
   // The gamma function's input, and its output one clock later.
   reg  [ 7:0] gamma_in = 0;
-  wire [11:0] gamma_out;
+  wire [15:0] gamma_out;
 
   gamma dut (
       .clk  (clk),
@@ -37,8 +37,8 @@ module gamma_tb;
       // The output is ready one clock after the input.
       @(posedge clk);
       #1;
-      expected = $rtoi(4095.0 * $pow(i / 255.0, 2.5) + 0.5);
-      `EXPECT_EQ(gamma_out, expected[11:0])
+      expected = $rtoi(65535.0 * $pow(i / 255.0, 2.5) + 0.5);
+      `EXPECT_EQ(gamma_out, expected[15:0])
     end
 
     $display("End of simulation");

@@ -25,9 +25,12 @@ FPGA's internal oscillator), both working as shipped. Other boards get no
 
 Besides COMMON.md's files, two files, the same on every board, copied
 unchanged from [`rgb-fade/`](rgb-fade/) next to this file: `gamma.v` (the
-module `gamma`, a 256-entry table of 12-bit values, `round(4095 * (i /
+module `gamma`, a 256-entry table of 16-bit values, `round(65535 * (i /
 255) ^ 2.5)`, read one clock after its index, which the build puts in one
-block RAM) and its testbench `gamma_tb.v`, which checks every entry
+block RAM; 16 bits, a whole block RAM word, though the PWM uses 12, since
+yosys 0.71 builds a block RAM table with unused bits wrong, which its
+comment says with a link to YosysHQ/yosys#6598: keep it until a yosys
+fix reaches logix-core) and its testbench `gamma_tb.v`, which checks every entry
 against the formula, its input and output named `gamma_in` and
 `gamma_out`, and the testbench's view `gamma_tb.view` (COMMON.md, Waveform
 view): groups "Clock" (`clk`), "Gamma function" (`gamma_in` and `gamma_out`
@@ -70,7 +73,7 @@ the drives (COMMON.md). Nothing else.
   the `gamma` module gives its output `gamma_out` one clock later. The
   names say what they are, since Simulate shows them (the user's review,
   2026-11-25).
-- **The duty:** `gamma_out * color_max / 4096`, `color_max` the color's top.
+- **The duty:** `gamma_out * color_max / 65536`, `color_max` the color's top.
 - **The LED:** the color's PWM input is `pwm < duty` for the current color
   and 0 for the others, through the LED driver the board's `ai_hints` name
   (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")`, half
@@ -84,7 +87,7 @@ the drives (COMMON.md). Nothing else.
 fades (red, green, blue, red again) and checks every clock: the LED is off
 or lit in the fade's color only; it's lit exactly while `dut.pwm <
 dut.duty`; the duty rises, then falls, never above the color's top
-(`4095 * top / 4096`); each fade reaches exactly that top, and the next
+(`65535 * top / 65536`); each fade reaches exactly that top, and the next
 color follows. Held outputs (drives) checked once. `gamma_tb.v` is the
 second testbench.
 

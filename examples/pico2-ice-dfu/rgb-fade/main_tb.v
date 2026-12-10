@@ -38,13 +38,13 @@ module main_tb;
   always #41.667 clk = ~clk;
 
   // The highest duty a color can reach: its top, scaled by the gamma
-  // curve's highest value, 4095 of 4096.
+  // curve's highest value, 65535 of 65536.
   function [11:0] top_duty(input [1:0] c);
     begin
       case (c)
-        2'd0: top_duty = 4095 * RED_MAX / 4096;
-        2'd1: top_duty = 4095 * GREEN_MAX / 4096;
-        default: top_duty = 4095 * BLUE_MAX / 4096;
+        2'd0: top_duty = 65535 * RED_MAX / 65536;
+        2'd1: top_duty = 65535 * GREEN_MAX / 65536;
+        default: top_duty = 65535 * BLUE_MAX / 65536;
       endcase
     end
   endfunction
