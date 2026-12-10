@@ -26,16 +26,68 @@ use crate::version::shown;
 
 // User-facing messages: the outermost message is plain
 // language, and the full chain (shown in the console) keeps the details.
-const MSG_CONFIG: &str =
-    "Couldn't check which Logix Engine to use. Check your internet connection, then click Retry.";
-const MSG_DOWNLOAD: &str =
-    "Couldn't download Logix Engine or the examples. Check your internet connection, then click Retry.";
+// The ones that can fail for the network get their fix from `failed`.
+const MSG_CONFIG: &str = "Couldn't check which Logix Engine to use.";
+const MSG_DOWNLOAD: &str = "Couldn't download Logix Engine or the examples.";
 const MSG_UNPACK: &str = "Couldn't set up Logix Engine on this computer.";
 const MSG_EXAMPLES: &str = "Couldn't download the examples.";
 const MSG_PREPARE: &str = "Couldn't prepare the folder for Logix Engine.";
 const MSG_START: &str = "Couldn't start Logix Engine.";
-const MSG_PACKAGES: &str =
-    "Couldn't download the FPGA tools. Check your internet connection, then click Retry.";
+const MSG_PACKAGES: &str = "Couldn't download the FPGA tools.";
+const MSG_NETWORK: &str = "Check your internet connection, then click Retry.";
+
+/// Whether an error comes from the network: no answer from a server, or an
+/// error status other than 404 (a file that isn't there). A missing or bad
+/// file is not the network's fault (a missing assign.jsonc was once blamed
+/// on the internet connection).
+fn network_failed(e: &anyhow::Error) -> bool {
+    e.chain().any(|c| {
+        c.downcast_ref::<reqwest::Error>()
+            .is_some_and(|r| r.status() != Some(reqwest::StatusCode::NOT_FOUND))
+    })
+}
+
+/// `what` failed, for the user: with "check your internet connection" when
+/// the network failed, else with the reason itself.
+fn failed(e: anyhow::Error, what: &str) -> anyhow::Error {
+    let shown = if network_failed(&e) {
+        format!("{what} {MSG_NETWORK}")
+    } else {
+        format!("{what} {}", sentence(&e.to_string()))
+    };
+    e.context(shown)
+}
+
+/// An engine tool's error, for the user: `what`, the engine's message and
+/// the fix it suggests (its `action`), which says whether the network is to
+/// blame; the details stay in the chain, for the console.
+fn engine_failed(name: &str, error: &Value, what: &str) -> anyhow::Error {
+    let message = error["message"].as_str().unwrap_or("unknown error");
+    let mut shown = format!("{what} {}", sentence(message));
+    if let Some(fix) = error["action"]["description"].as_str() {
+        shown = format!("{shown} {}", sentence(fix));
+    }
+    tool_error(name, error).context(shown)
+}
+
+/// A text as a sentence: a capital first letter (unless it starts with a
+/// path or an address) and a final period.
+fn sentence(text: &str) -> String {
+    let text = text.trim();
+    let first_word = text.split(char::is_whitespace).next().unwrap_or("");
+    let mut chars = text.chars();
+    let mut out = match chars.next() {
+        Some(c) if !first_word.contains(['/', '\\']) => {
+            c.to_uppercase().chain(chars).collect::<String>()
+        }
+        Some(_) => text.to_string(),
+        None => return String::new(),
+    };
+    if !out.ends_with(['.', '!', '?']) {
+        out.push('.');
+    }
+    out
+}
 
 /// After a failed check before an operation (such as offline), the next
 /// one waits this long, so operations don't each wait for the network.
@@ -144,7 +196,7 @@ where
         move |line: String| emit(SetupEvent::Log { line })
     };
     let platform = platform::current_implemented()?;
-    let source = ConfigSource::from_env().context(MSG_CONFIG)?;
+    let source = ConfigSource::from_env().map_err(|e| failed(e, MSG_CONFIG))?;
     let layout = Layout::new(&platform.data_dir()?, &source);
     let dev = dev_engine(std::env::var_os(DEV_ENGINE_VARIABLE)).context(MSG_START)?;
     let dev_examples =
@@ -161,7 +213,7 @@ where
             names: developer_settings.clone(),
         });
     }
-    if let Some(channel) = remote_config::channel_variable().context(MSG_CONFIG)? {
+    if let Some(channel) = remote_config::channel_variable().map_err(|e| failed(e, MSG_CONFIG))? {
         log(format!(
             "Using the release channel {channel} ({}).",
             remote_config::CHANNEL_VARIABLE
@@ -190,7 +242,7 @@ where
         Some(
             read_config(&layout, &source, platform, source.is_override)
                 .await
-                .context(MSG_CONFIG)?,
+                .map_err(|e| failed(e, MSG_CONFIG))?,
         )
     };
     if let Some(line) = config
@@ -381,7 +433,7 @@ pub async fn update_if_due(
             *LAST_FAILED_CHECK.lock().unwrap() = Some(Instant::now());
             return Ok(Updated::default());
         }
-        Err(e) => return Err(e.context(MSG_CONFIG)),
+        Err(e) => return Err(failed(e, MSG_CONFIG)),
     };
     *LAST_FAILED_CHECK.lock().unwrap() = None;
     let mut updated = Updated {
@@ -516,9 +568,8 @@ pub async fn check_for_updates(
     let out = engine
         .call("check_updates", json!({}), Some(sink))
         .await
-        .context(MSG_PACKAGES)?
-        .map_err(|e| tool_error("check_updates", &e))
-        .context(MSG_PACKAGES)?;
+        .map_err(|e| failed(e, MSG_PACKAGES))?
+        .map_err(|e| engine_failed("check_updates", &e, MSG_PACKAGES))?;
     Ok(update_summary(&out))
 }
 
@@ -557,7 +608,7 @@ where
     let out = match engine
         .call("check_updates", json!({"cached_config_ok": true}), sink())
         .await
-        .context(MSG_PACKAGES)?
+        .map_err(|e| failed(e, MSG_PACKAGES))?
     {
         Ok(out) => out,
         // An engine from before 2026-11-27 (such as the prod channel's
@@ -569,11 +620,10 @@ where
             engine
                 .call("download_packages", json!({}), sink())
                 .await
-                .context(MSG_PACKAGES)?
-                .map_err(|e| tool_error("download_packages", &e))
-                .context(MSG_PACKAGES)?
+                .map_err(|e| failed(e, MSG_PACKAGES))?
+                .map_err(|e| engine_failed("download_packages", &e, MSG_PACKAGES))?
         }
-        Err(e) => return Err(tool_error("check_updates", &e).context(MSG_PACKAGES)),
+        Err(e) => return Err(engine_failed("check_updates", &e, MSG_PACKAGES)),
     };
     // What it downloaded, in the engine's words ("Downloaded logix-core
     // 2026.11.10."); nothing when everything was there.
@@ -653,7 +703,7 @@ async fn download_dependency(
         ))
     })
     .await
-    .context(MSG_DOWNLOAD)?;
+    .map_err(|e| failed(e, MSG_DOWNLOAD))?;
     // Unpacking: the rest of the percentage, by how much of the archive has
     // been read, reported every 200 ms while it runs (as the engine does).
     let size = tokio::fs::metadata(&archive)
@@ -745,6 +795,42 @@ where
 
 #[cfg(test)]
 mod tests {
+    // Only the network gets "check your internet connection": a missing
+    // file gives its reason, and an engine error its own fix.
+    #[test]
+    fn says_the_network_only_when_it_failed() {
+        let e = super::failed(
+            anyhow::anyhow!("https://x/002/: there's no assign.jsonc"),
+            super::MSG_CONFIG,
+        );
+        assert_eq!(
+            e.to_string(),
+            "Couldn't check which Logix Engine to use. https://x/002/: there's no assign.jsonc."
+        );
+        let error = serde_json::json!({
+            "category": "setup",
+            "message": "Can't read the engine's remote config: there's no assign.jsonc",
+            "action": {"code": "download_packages", "description": "Retry later."},
+        });
+        let e = super::engine_failed("check_updates", &error, super::MSG_PACKAGES);
+        assert_eq!(
+            e.to_string(),
+            "Couldn't download the FPGA tools. Can't read the engine's remote config: there's no assign.jsonc. Retry later."
+        );
+        assert!(format!("{e:#}").contains("check_updates failed"));
+    }
+
+    #[tokio::test]
+    async fn an_unreachable_server_is_the_network() {
+        // Nothing listens on port 9 of this machine.
+        let r = reqwest::get("http://127.0.0.1:9/").await.unwrap_err();
+        let e = super::failed(
+            anyhow::Error::new(r).context("can't read"),
+            super::MSG_CONFIG,
+        );
+        assert!(e.to_string().ends_with(super::MSG_NETWORK), "{e}");
+    }
+
     use super::super::client::Progress;
     use super::*;
     use std::sync::{Arc, Mutex};

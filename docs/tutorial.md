@@ -321,7 +321,7 @@ The settings are:
 | :--- | :--- |
 | macOS or Windows won't open Logix IDE | Follow the steps for your system on the [**Latest** release](https://github.com/openlogix/logix-ide/releases/latest) again: they include the step that allows a release that isn't signed yet. |
 | On Windows, Upload says the board needs a driver | Click **Install Driver**, then **Yes** in Windows' prompt. See [Drivers on Windows](using-logix.md#drivers-on-windows). |
-| The FPGA tools don't download | A red bar shows the problem. Check your internet connection and click **Retry**. |
+| The FPGA tools don't download | A red bar says what went wrong and what to do, such as checking your internet connection. Then click **Retry**. |
 | Upload can't find the board | Check that **Connected** shows next to the board list, and try another USB cable: some cables only charge. |
 | Your board isn't in the list | It isn't supported yet. To ask for it, choose **Help > Report a Problem**. |
 
