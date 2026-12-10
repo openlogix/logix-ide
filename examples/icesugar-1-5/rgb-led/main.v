@@ -1,11 +1,15 @@
 // RGB LED colors, on the iCESugar v1.5: the RGB LED shows red, then green, then blue, then goes
 // off, about 1.4 seconds each, and starts again, through the FPGA's RGB LED driver. It shows that
-// each color of the LED works and is wired where the board says.
+// each color of the LED works and is wired where the board says. The LED is very bright, so it's
+// dimmed: each color is lit only 1/16 of the time, too fast to see.
 
 module main #(
     // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
     // frequency (12 MHz), so each step lasts 16,777,216 clock cycles, about 1.4 seconds.
-    parameter N = 24
+    parameter N = 24,
+    // The LED's brightness, in 16ths of the time it's lit: 1 to 16. 16 is fully on, which is hard
+    // on the eyes with this board's LED.
+    parameter [4:0] BRIGHTNESS = 1
 ) (
     input        clk,     // 12 MHz clock
     output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
@@ -22,10 +26,14 @@ module main #(
   // The step: the counter's top 2 bits, 0 red, 1 green, 2 blue, 3 off.
   wire [1:0] step = counter[N+1:N];
 
-  // Each color is lit alone in its step.
-  wire red_on = (step == 2'd0);
-  wire green_on = (step == 2'd1);
-  wire blue_on = (step == 2'd2);
+  // The dimming: pulse width modulation from the counter's low 4 bits, on
+  // while they're below BRIGHTNESS, 750,000 times a second at 12 MHz.
+  wire lit = {1'b0, counter[3:0]} < BRIGHTNESS;
+
+  // Each color is lit alone in its step, dimmed.
+  wire red_on = lit && (step == 2'd0);
+  wire green_on = lit && (step == 2'd1);
+  wire blue_on = lit && (step == 2'd2);
 
   // The LED is wired to the FPGA's RGB LED driver (SB_RGBA_DRV), which
   // sinks a set current through each color while its PWM input is 1, so

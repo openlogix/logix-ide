@@ -39,10 +39,18 @@ the drives (COMMON.md). Nothing else.
   `"0b000001"`, on each pad: 2 mA), with the pads in the board's order and
   a simulation model (COMMON.md, Code); otherwise straight to the pins,
   following `active`.
+- **Ultra-bright LEDs:** when the `rgb_led` has `ultra_bright` (the
+  iCESugar v1.5's), the design dims it, since fully on it's hard on the
+  eyes: a parameter `BRIGHTNESS` (5 bits, 1 to 16, default 1) sets the
+  share of the time a color is lit, in 16ths, by PWM from the counter's
+  low 4 bits (`lit = {1'b0, counter[3:0]} < BRIGHTNESS`), and each color is
+  lit only while `lit`. The header comment says the LED is dimmed, and
+  why. Other boards have no `BRIGHTNESS`. (The user's request,
+  2026-12-09.)
 
 ## Testbench
 
-With `N` set to 2: red alone for the first 4 clock cycles, then green
+With `N` set to 2 (and `BRIGHTNESS` to 16, fully on, where the design has it): red alone for the first 4 clock cycles, then green
 alone, then blue alone, then all off, then red again. Checks each step's
 LED in its middle, then runs to 32 cycles (two rounds). Held outputs
 (drives) checked once. No `.view` file.

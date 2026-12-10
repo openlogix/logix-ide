@@ -19,9 +19,11 @@ module main_tb;
   integer step = 0;
   reg [2:0] expected = 3'b111;
 
-  // The design, with N = 2: each step lasts 4 clock cycles.
+  // The design, with N = 2: each step lasts 4 clock cycles; and fully
+  // bright, so the LED is lit all through its step.
   main #(
-      .N(2)
+      .N(2),
+      .BRIGHTNESS(16)
   ) dut (
       .clk    (clk),
       .rgb_led(rgb_led)
