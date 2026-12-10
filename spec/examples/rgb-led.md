@@ -39,20 +39,23 @@ the drives (COMMON.md). Nothing else.
   `"0b000001"`, on each pad: 2 mA), with the pads in the board's order and
   a simulation model (COMMON.md, Code); otherwise straight to the pins,
   following `active`.
-- **Ultra-bright LEDs:** when the `rgb_led` has `ultra_bright` (the
-  iCESugar v1.5's), the design dims it, since fully on it's hard on the
-  eyes: a parameter `BRIGHTNESS` (5 bits, 1 to 16, default 1) sets the
-  share of the time a color is lit, in 16ths, by PWM from the counter's
-  low 4 bits (`lit = {1'b0, counter[3:0]} < BRIGHTNESS`), and each color is
-  lit only while `lit`. The header comment says the LED is dimmed, and
-  why. Other boards have no `BRIGHTNESS`. (The user's request,
-  2026-12-09.)
+- **The brightness:** every board's LED is dimmed by PWM, since fully on
+  it's hard on the eyes, to the same per-color tops as `rgb-fade`'s
+  (`RED_MAX`, `GREEN_MAX`, `BLUE_MAX`, 12-bit parameters, in steps out of
+  4096, with `rgb-fade`'s values for the board), so both examples peak
+  alike on every board (the user's decision, 2026-12-10, replacing the
+  1/16 dimming of ultra-bright LEDs only, 2026-12-09). A free-running
+  12-bit counter `pwm`, starting at 0, apart from the timer; `top` is the
+  step's color's top, and each color is lit only while `pwm < top`. The
+  header comment says the LED is dimmed, and why.
 
 ## Testbench
 
-With `N` set to 2 (and `BRIGHTNESS` to 16, fully on, where the design has it): red alone for the first 4 clock cycles, then green
+With `N` set to 2: red alone for the first 4 clock cycles, then green
 alone, then blue alone, then all off, then red again. Checks each step's
-LED in its middle, then runs to 32 cycles (two rounds). Held outputs
+LED in its middle, then runs to 32 cycles (two rounds); `pwm` stays
+below every top in those cycles, so each color is lit all through its
+step, which a comment says. Held outputs
 (drives) checked once. No `.view` file.
 
 ## logix-ide.toml

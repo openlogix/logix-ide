@@ -16,6 +16,8 @@ module main_tb;
   reg [2:0] expected = 3'b111;
 
   // The design, with N = 2: each step lasts 4 clock cycles.
+  // The PWM counter stays below every color's top in the 32 cycles
+  // checked, so each color is lit all through its step.
   main #(
       .N(2)
   ) dut (

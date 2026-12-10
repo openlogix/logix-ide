@@ -15,9 +15,9 @@ module main_tb;
   wire [2:0] rgb_led;
 
   // Each color's top, the same as main.v's.
-  localparam RED_MAX = 121;
-  localparam GREEN_MAX = 76;
-  localparam BLUE_MAX = 243;
+  localparam RED_MAX = 484;
+  localparam GREEN_MAX = 304;
+  localparam BLUE_MAX = 972;
 
   // The colors lit (1 = lit, [0] red, [1] green, [2] blue).
   wire [2:0] lit = ~rgb_led;

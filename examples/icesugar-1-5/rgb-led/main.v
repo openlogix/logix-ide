@@ -1,15 +1,19 @@
 // RGB LED colors, on the iCESugar v1.5: the RGB LED shows red, then green, then blue, then goes
 // off, about 1.4 seconds each, and starts again, through the FPGA's RGB LED driver. It shows that
-// each color of the LED works and is wired where the board says. The LED is very bright, so it's
-// dimmed: each color is lit only 1/16 of the time, too fast to see.
+// each color of the LED works and is wired where the board says. The LED is very bright, so each
+// color is dimmed to a few percent of the time, too fast to see.
 
 module main #(
     // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
     // frequency (12 MHz), so each step lasts 16,777,216 clock cycles, about 1.4 seconds.
     parameter N = 24,
-    // The LED's brightness, in 16ths of the time it's lit: 1 to 16. 16 is fully on, which is hard
-    // on the eyes with this board's LED.
-    parameter [4:0] BRIGHTNESS = 1
+    // Each color's brightness: the share of the time it's lit, in steps out of 4096, by pulse
+    // width modulation (PWM), too fast to see. The same tops as rgb-fade's, so both examples
+    // peak alike, and the three colors look alike: this board's LED is very bright, so they're
+    // low, a few percent.
+    parameter [11:0] RED_MAX = 121,
+    parameter [11:0] GREEN_MAX = 76,
+    parameter [11:0] BLUE_MAX = 243
 ) (
     input        clk,     // 12 MHz clock
     output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
@@ -26,9 +30,17 @@ module main #(
   // The step: the counter's top 2 bits, 0 red, 1 green, 2 blue, 3 off.
   wire [1:0] step = counter[N+1:N];
 
-  // The dimming: pulse width modulation from the counter's low 4 bits, on
-  // while they're below BRIGHTNESS, 750,000 times a second at 12 MHz.
-  wire lit = {1'b0, counter[3:0]} < BRIGHTNESS;
+  // The dimming: pulse width modulation (PWM). A 12-bit counter runs
+  // from 0 to 4095 again and again, and the step's color is lit while
+  // it's below the color's top (RED_MAX, GREEN_MAX or BLUE_MAX).
+  reg [11:0] pwm = 0;
+
+  always @(posedge clk) begin
+    pwm <= pwm + 1'b1;
+  end
+
+  wire [11:0] top = (step == 2'd0) ? RED_MAX : (step == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire lit = (pwm < top);
 
   // Each color is lit alone in its step, dimmed.
   wire red_on = lit && (step == 2'd0);

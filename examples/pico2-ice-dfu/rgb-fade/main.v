@@ -20,9 +20,10 @@ module main #(
   // 11724 at 12 MHz makes it about 4 seconds.
   parameter STEP = 11724,
   // Each color's top, in PWM steps out of 4096.
-  parameter RED_MAX = 121,
-  parameter GREEN_MAX = 76,
-  parameter BLUE_MAX = 243
+  // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+  parameter RED_MAX = 484,
+  parameter GREEN_MAX = 304,
+  parameter BLUE_MAX = 972
 ) (
   input clk,            // 12 MHz clock.
   output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
@@ -97,18 +98,18 @@ module main #(
   // ---------------------------------------------------------------------
 
   // The current color's top.
-  wire [7:0] color_max = (color == 2'd0) ? RED_MAX[7:0]
-                       : (color == 2'd1) ? GREEN_MAX[7:0]
-                       : BLUE_MAX[7:0];
+  wire [11:0] color_max = (color == 2'd0) ? RED_MAX[11:0]
+                        : (color == 2'd1) ? GREEN_MAX[11:0]
+                        : BLUE_MAX[11:0];
 
   // The gamma curve scaled to the color's top: gamma_out * color_max / 65536.
-  wire [23:0] scaled = gamma_out * color_max;
+  wire [27:0] scaled = gamma_out * color_max;
   // A register, one clock behind: the long path from the gamma table
   // through the multiplication ends here, so the clock speed the build
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge clk) duty <= {4'd0, scaled[23:16]};
+  always @(posedge clk) duty <= scaled[27:16];
 
   // ---------------------------------------------------------------------
   // The LED

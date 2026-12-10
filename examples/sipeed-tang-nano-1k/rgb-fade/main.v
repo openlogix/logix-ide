@@ -5,19 +5,21 @@
 // share of time it's on, the duty, sets how bright it looks. The fade moves in equal steps, and the
 // gamma table (gamma.v) turns each step into a duty that looks evenly brighter to the eye.
 //
-// RED_MAX, GREEN_MAX and BLUE_MAX are each color's top duty, in PWM steps out of 4096, tuned by eye
-// on an iCESugar v1.5 so the three look alike and not too bright. To tune them, raise or lower one
-// and compare the colors. To make all three look X times as bright, multiply each by X^2.5: they
-// then take X^2.5 times the power (twice as bright, about 5.7 times as much).
+// RED_MAX, GREEN_MAX and BLUE_MAX are each color's top duty, in PWM steps out of 4096, so the three
+// look alike and not too bright: 4 times those tuned by eye on an iCESugar v1.5, whose LED is
+// brighter. To tune them, raise or lower one and compare the colors. To make all three look X times
+// as bright, multiply each by X^2.5: they then take X^2.5 times the power (twice as bright, about
+// 5.7 times as much).
 
 module main #(
     // Clock cycles per fade step: a color rises and falls in 4,094 steps, so 26380 at 27 MHz makes
     // a fade about 4 seconds long.
     parameter STEP = 26380,
     // Each color's top duty, out of 4096 (see above).
-    parameter RED_MAX = 121,
-    parameter GREEN_MAX = 76,
-    parameter BLUE_MAX = 243
+    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+    parameter RED_MAX = 484,
+    parameter GREEN_MAX = 304,
+    parameter BLUE_MAX = 972
 ) (
     input        clk,     // 27 MHz clock
     output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
@@ -77,17 +79,21 @@ module main #(
   // gamma_out * color_max / 65536. This board's FPGA (GW1NZ-1) has no
   // multipliers, so the product is a sum of shifted copies of gamma_out,
   // one for each 1 bit of color_max.
-  wire [7:0] color_max = (color == 2'd0) ? RED_MAX : (color == 2'd1) ? GREEN_MAX : BLUE_MAX;
-  wire [23:0] scaled =
-      (color_max[0] ? {8'd0, gamma_out}       : 24'd0) +
-      (color_max[1] ? {7'd0, gamma_out, 1'b0} : 24'd0) +
-      (color_max[2] ? {6'd0, gamma_out, 2'b0} : 24'd0) +
-      (color_max[3] ? {5'd0, gamma_out, 3'b0} : 24'd0) +
-      (color_max[4] ? {4'd0, gamma_out, 4'b0} : 24'd0) +
-      (color_max[5] ? {3'd0, gamma_out, 5'b0} : 24'd0) +
-      (color_max[6] ? {2'd0, gamma_out, 6'b0} : 24'd0) +
-      (color_max[7] ? {1'd0, gamma_out, 7'b0} : 24'd0);
-  wire [11:0] duty = {4'd0, scaled[23:16]};
+  wire [11:0] color_max = (color == 2'd0) ? RED_MAX : (color == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire [27:0] scaled =
+      (color_max[0]  ? {12'd0, gamma_out}       : 28'd0) +
+      (color_max[1]  ? {11'd0, gamma_out, 1'b0} : 28'd0) +
+      (color_max[2]  ? {10'd0, gamma_out, 2'b0} : 28'd0) +
+      (color_max[3]  ? {9'd0, gamma_out, 3'b0}  : 28'd0) +
+      (color_max[4]  ? {8'd0, gamma_out, 4'b0}  : 28'd0) +
+      (color_max[5]  ? {7'd0, gamma_out, 5'b0}  : 28'd0) +
+      (color_max[6]  ? {6'd0, gamma_out, 6'b0}  : 28'd0) +
+      (color_max[7]  ? {5'd0, gamma_out, 7'b0}  : 28'd0) +
+      (color_max[8]  ? {4'd0, gamma_out, 8'b0}  : 28'd0) +
+      (color_max[9]  ? {3'd0, gamma_out, 9'b0}  : 28'd0) +
+      (color_max[10] ? {2'd0, gamma_out, 10'b0} : 28'd0) +
+      (color_max[11] ? {1'd0, gamma_out, 11'b0} : 28'd0);
+  wire [11:0] duty = scaled[27:16];
 
   // The LED: the current color is on while the PWM counter is below the
   // duty; the other colors stay off.

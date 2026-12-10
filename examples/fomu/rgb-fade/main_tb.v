@@ -23,7 +23,7 @@ module main_tb;
 
   // The fade moves one step every 2 clocks, so a color rises and falls in
   // about 8,200 clocks. Each color's highest brightness is as in main.v.
-  localparam [11:0] RED_MAX = 121, GREEN_MAX = 76, BLUE_MAX = 243;
+  localparam [11:0] RED_MAX = 484, GREEN_MAX = 304, BLUE_MAX = 972;
   main #(
       .STEP(2),
       .RED_MAX(RED_MAX),

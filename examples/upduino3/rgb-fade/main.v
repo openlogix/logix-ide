@@ -26,9 +26,10 @@
 // the power looks 25% dimmer.
 module main #(
     parameter integer STEP = 11724,
-    parameter [11:0] RED_MAX = 121,
-    parameter [11:0] GREEN_MAX = 76,
-    parameter [11:0] BLUE_MAX = 243
+    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+    parameter [11:0] RED_MAX = 484,
+    parameter [11:0] GREEN_MAX = 304,
+    parameter [11:0] BLUE_MAX = 972
 ) (
     output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
 );

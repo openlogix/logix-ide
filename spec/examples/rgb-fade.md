@@ -60,7 +60,12 @@ the drives (COMMON.md). Nothing else.
   11724 at 12 MHz, 46898 at 48 MHz. `RED_MAX = 121`, `GREEN_MAX = 76`,
   `BLUE_MAX = 243`: each color's top, in PWM steps out of 4096, tuned by
   eye on an iCESugar v1.5 through its LED driver, so the three look alike
-  and not too bright. The header comment says
+  and not too bright. Those are for a board whose `rgb_led` has
+  `ultra_bright` (the iCESugar v1.5's); every other board takes 4 times
+  them, `484`, `304` and `972` (about 12%, 7% and 24%), since its LED is
+  dimmer, which a comment says (the user's decision, 2026-12-10).
+  `rgb-led` uses the same tops, so both peak alike. All three are 12 bits
+  wide. The header comment says
   how to tune them, and that to look X times as bright all three take
   X^2.5 times the power.
 - **PWM:** a 12-bit counter `pwm`, free running; the LED is on while
@@ -73,7 +78,8 @@ the drives (COMMON.md). Nothing else.
   the `gamma` module gives its output `gamma_out` one clock later. The
   names say what they are, since Simulate shows them (the user's review,
   2026-11-25).
-- **The duty:** `gamma_out * color_max / 65536`, `color_max` the color's top.
+- **The duty:** `gamma_out * color_max / 65536`, `color_max` the color's
+  top, 12 bits (a 28-bit product).
 - **The LED:** the color's PWM input is `pwm < duty` for the current color
   and 0 for the others, through the LED driver the board's `ai_hints` name
   (on the iCE40 UltraPlus, `SB_RGBA_DRV` with `CURRENT_MODE("0b1")`, half
