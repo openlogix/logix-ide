@@ -180,7 +180,7 @@ jobs:
 
           #### AppImage (if the \`.deb\` doesn't suit your system)
 
-          The \`.deb\` above is the way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, such as the FUSE library below.
+          The \`.deb\` above is the way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, below. It needs a Linux at least as new as Ubuntu 22.04 (glibc 2.35 or newer) and FUSE, which most desktop systems have.
 
           1. Download [$image](${url}/$image) to your **Downloads** folder.
           2. In a terminal, make it executable and start it:
@@ -188,7 +188,7 @@ jobs:
              chmod +x ~/Downloads/$image
              ~/Downloads/$image
              \`\`\`
-             If it says it can't find \`libfuse.so.2\`, install FUSE 2 (on Ubuntu 24.04 or newer, \`sudo apt install libfuse2t64\`; on Ubuntu 22.04, \`sudo apt install libfuse2\`), or start it with \`--appimage-extract-and-run\` after its name. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
+             Start it from a terminal the first time: if something it needs is missing, it says so there, before Logix IDE opens. If it says \`No suitable fusermount binary found\` or \`Cannot mount AppImage\`, install FUSE (\`sudo apt install fuse3\`), or start it with \`--appimage-extract-and-run\` after its name. If it says \`GLIBC_2.35' not found\`, your system is too old for it. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
 
           The AppImage adds no icon to your applications: start it from the terminal or your file manager. To uninstall, delete the file. You can also delete the \`~/.logix/ide\` folder, as for the \`.deb\`.
 
