@@ -22,7 +22,19 @@ module main #(
   ) oscillator (
       .CLKHFPU(1'b1),  // power it up
       .CLKHFEN(1'b1),  // and turn its output on
-      .CLKHF  (clk)
+      .CLKHF  (clk),
+      // Trim inputs: unused, left unconnected (they act only with
+      // CLKHF_TRIM_EN).
+      .TRIM0  (),
+      .TRIM1  (),
+      .TRIM2  (),
+      .TRIM3  (),
+      .TRIM4  (),
+      .TRIM5  (),
+      .TRIM6  (),
+      .TRIM7  (),
+      .TRIM8  (),
+      .TRIM9  ()
   );
 `else
   // Simulation only: the simulator has no model of the oscillator, so this

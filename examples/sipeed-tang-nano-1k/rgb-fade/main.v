@@ -74,9 +74,19 @@ module main #(
   );
 
   // The duty: the gamma function's output scaled to the color's top,
-  // gamma_out * color_max / 65536.
+  // gamma_out * color_max / 65536. This board's FPGA (GW1NZ-1) has no
+  // multipliers, so the product is a sum of shifted copies of gamma_out,
+  // one for each 1 bit of color_max.
   wire [7:0] color_max = (color == 2'd0) ? RED_MAX : (color == 2'd1) ? GREEN_MAX : BLUE_MAX;
-  wire [23:0] scaled = gamma_out * color_max;
+  wire [23:0] scaled =
+      (color_max[0] ? {8'd0, gamma_out}       : 24'd0) +
+      (color_max[1] ? {7'd0, gamma_out, 1'b0} : 24'd0) +
+      (color_max[2] ? {6'd0, gamma_out, 2'b0} : 24'd0) +
+      (color_max[3] ? {5'd0, gamma_out, 3'b0} : 24'd0) +
+      (color_max[4] ? {4'd0, gamma_out, 4'b0} : 24'd0) +
+      (color_max[5] ? {3'd0, gamma_out, 5'b0} : 24'd0) +
+      (color_max[6] ? {2'd0, gamma_out, 6'b0} : 24'd0) +
+      (color_max[7] ? {1'd0, gamma_out, 7'b0} : 24'd0);
   wire [11:0] duty = {4'd0, scaled[23:16]};
 
   // The LED: the current color is on while the PWM counter is below the
