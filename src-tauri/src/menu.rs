@@ -235,11 +235,16 @@ const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
 
 /// The About box's text. It names the Logix Engine release in use, so it
-/// changes once setup has chosen one (`refresh`).
+/// changes once setup has chosen one (`refresh`). Its icon and the version
+/// in parentheses are given too: without them, Linux's About showed a
+/// broken image, and macOS took them from the app bundle, which a local
+/// build (`scripts/run.sh`) hasn't (a folder and "(0.0.0)").
 fn about_metadata() -> AboutMetadata<'static> {
     AboutMetadata {
         name: Some("Logix IDE".into()),
         version: Some(crate::version::APP_VERSION.to_string()),
+        short_version: Some(crate::version::APP_VERSION.to_string()),
+        icon: Some(tauri::include_image!("icons/128x128.png")),
         comments: Some(format!(
             "The Arduino experience, for FPGAs.\n{}\n\nLogix IDE is not affiliated with or endorsed by Arduino. Arduino is a trademark of Arduino SA.",
             match crate::engine::in_use().map(|u| u.engine) {
