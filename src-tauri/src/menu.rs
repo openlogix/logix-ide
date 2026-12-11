@@ -245,17 +245,16 @@ fn about_metadata() -> AboutMetadata<'static> {
         version: Some(crate::version::APP_VERSION.to_string()),
         short_version: Some(crate::version::APP_VERSION.to_string()),
         icon: Some(tauri::include_image!("icons/128x128.png")),
-        comments: Some(format!(
-            "The Arduino experience, for FPGAs.\n{}\n\nLogix IDE is not affiliated with or endorsed by Arduino. Arduino is a trademark of Arduino SA.",
-            match crate::engine::in_use().map(|u| u.engine) {
-                Some(crate::engine::EngineInUse::Release(release)) => format!(
-                    "Powered by Logix Engine (release {}).",
-                    crate::version::shown(&release)
-                ),
-                Some(crate::engine::EngineInUse::Local(_)) => "Powered by a local Logix Engine.".into(),
-                None => "Powered by Logix Engine.".into(),
-            }
-        )),
+        // No motto and no Arduino notice: macOS's About shows none, so the
+        // others don't either (the user's decision, 2026-12-10).
+        comments: Some(match crate::engine::in_use().map(|u| u.engine) {
+            Some(crate::engine::EngineInUse::Release(release)) => format!(
+                "Powered by Logix Engine (release {}).",
+                crate::version::shown(&release)
+            ),
+            Some(crate::engine::EngineInUse::Local(_)) => "Powered by a local Logix Engine.".into(),
+            None => "Powered by Logix Engine.".into(),
+        }),
         copyright: Some("Licensed under MIT or the Apache License 2.0.".into()),
         website: Some("https://www.openlogix.org/ide/".into()),
         ..Default::default()
