@@ -88,7 +88,10 @@ pub async fn system_info(
     Ok(info::build(
         crate::version::APP_VERSION,
         crate::version::APP_COMMIT,
-        &info::os_line(platform::current(), &engine_part),
+        info::Host {
+            os: &info::os_line(platform::current(), &engine_part),
+            package: platform::linux_package().as_deref(),
+        },
         crate::logging::current_file().as_deref(),
         engine::in_use().as_ref(),
         engine_part,

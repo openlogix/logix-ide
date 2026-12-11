@@ -104,24 +104,38 @@ pub fn ide_developer_settings() -> Vec<DeveloperSetting> {
     .collect()
 }
 
+/// The computer's lines: the operating system and, on Linux, how Logix IDE
+/// was installed (`platform::linux_package`).
+pub struct Host<'a> {
+    pub os: &'a str,
+    pub package: Option<&'a str>,
+}
+
+impl<'a> From<&'a str> for Host<'a> {
+    fn from(os: &'a str) -> Self {
+        Host { os, package: None }
+    }
+}
+
 /// The whole report: Logix IDE's entry, with the engine's tree and the
 /// examples under it.
 pub fn build(
     version: &str,
     commit: &str,
-    os: &str,
+    host: Host<'_>,
     log_file: Option<&Path>,
     in_use: Option<&InUse>,
     engine: EnginePart,
     mut developer_settings: Vec<DeveloperSetting>,
 ) -> SystemInfo {
-    let facts = vec![
-        detail("Operating system", os),
-        detail(
-            "Log file",
-            log_file.map_or("(none)".to_string(), |p| p.display().to_string()),
-        ),
-    ];
+    let mut facts = vec![detail("Operating system", host.os)];
+    if let Some(package) = host.package {
+        facts.push(detail("Installed as", package));
+    }
+    facts.extend([detail(
+        "Log file",
+        log_file.map_or("(none)".to_string(), |p| p.display().to_string()),
+    )]);
     let mut ide = VersionEntry {
         name: "Logix IDE".into(),
         version: version.into(),
@@ -485,7 +499,7 @@ mod tests {
         let info = build(
             "2026.11.15",
             "973dd78",
-            "macOS 26.5 (darwin-arm64)",
+            "macOS 26.5 (darwin-arm64)".into(),
             Some(Path::new(
                 "/Users/you/.logix/ide/logs/20261115-171205-4412/ide.log",
             )),
@@ -538,7 +552,7 @@ Logix IDE 2026.11.15
         let info = build(
             "2026.11.15",
             "",
-            "macOS 26.5 (darwin-arm64)",
+            "macOS 26.5 (darwin-arm64)".into(),
             None,
             Some(&u),
             EnginePart::Info(engine),
@@ -580,7 +594,7 @@ Logix IDE 2026.11.15
         let info = build(
             "2026.11.15",
             "",
-            "darwin-arm64",
+            "darwin-arm64".into(),
             None,
             Some(&u),
             EnginePart::Missing("not running (setup hasn't finished)".into()),
@@ -596,7 +610,7 @@ Logix IDE 2026.11.15
         let none = build(
             "2026.11.15",
             "",
-            "darwin-arm64",
+            "darwin-arm64".into(),
             None,
             None,
             EnginePart::Missing("x".into()),
@@ -622,7 +636,7 @@ Logix IDE 2026.11.15
         let info = build(
             "2026.12.01",
             "973dd78",
-            "macOS 26.5 (darwin-arm64)",
+            "macOS 26.5 (darwin-arm64)".into(),
             None,
             Some(&u),
             EnginePart::Info(engine_info()),
@@ -672,7 +686,7 @@ Logix IDE 2026.11.15
         let offline_info = build(
             "2026.12.01",
             "973dd78",
-            "macOS 26.5 (darwin-arm64)",
+            "macOS 26.5 (darwin-arm64)".into(),
             None,
             Some(&offline),
             EnginePart::Info(engine_info()),

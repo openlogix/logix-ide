@@ -294,6 +294,36 @@ pub fn appimage_env_changes() -> &'static [EnvChange] {
     })
 }
 
+/// On Linux, how Logix IDE was installed, for System Info (the user's
+/// request, 2026-12-11: the AppImage and the `.deb` looked the same there):
+/// "AppImage" and the AppImage file (`APPIMAGE`) when it runs from one,
+/// "`.deb` package" when its program is the `.deb`'s `/usr/bin/logix-ide`,
+/// otherwise nothing (a local build).
+pub fn linux_package() -> Option<String> {
+    if !cfg!(target_os = "linux") {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    linux_package_from(
+        !appimage_env_changes().is_empty(),
+        std::env::var_os("APPIMAGE").as_deref().map(Path::new),
+        &exe,
+    )
+}
+
+fn linux_package_from(in_appimage: bool, appimage: Option<&Path>, exe: &Path) -> Option<String> {
+    if in_appimage {
+        Some(match appimage {
+            Some(file) => format!("AppImage ({})", file.display()),
+            None => "AppImage".to_string(),
+        })
+    } else if exe == Path::new("/usr/bin/logix-ide") {
+        Some(".deb package".to_string())
+    } else {
+        None
+    }
+}
+
 /// Variables the AppImage's launcher sets whose values don't point into it.
 const APPIMAGE_OWN_VARIABLES: [&str; 6] = [
     "APPDIR",
@@ -620,6 +650,30 @@ pub fn write_logix_readme(data_dir: &Path, home_variable_set: bool) -> Result<()
 
 #[cfg(test)]
 mod tests {
+    use super::linux_package_from;
+
+    #[test]
+    fn the_linux_package_is_told_apart() {
+        let exe = Path::new("/tmp/.mount_logixA1/usr/bin/logix-ide");
+        assert_eq!(
+            linux_package_from(true, Some(Path::new("/home/you/logix-ide.AppImage")), exe)
+                .as_deref(),
+            Some("AppImage (/home/you/logix-ide.AppImage)")
+        );
+        assert_eq!(
+            linux_package_from(false, None, Path::new("/usr/bin/logix-ide")).as_deref(),
+            Some(".deb package")
+        );
+        assert_eq!(
+            linux_package_from(
+                false,
+                None,
+                Path::new("/home/you/repo/target/debug/logix-ide")
+            ),
+            None
+        );
+    }
+
     use super::*;
 
     // Unix paths: the cleanup runs only on Linux.
