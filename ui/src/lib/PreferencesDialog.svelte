@@ -291,10 +291,6 @@
   .sub {
     padding-left: 24px;
   }
-  .check input {
-    padding: 0;
-    accent-color: var(--accent);
-  }
   .muted {
     color: var(--muted);
   }
