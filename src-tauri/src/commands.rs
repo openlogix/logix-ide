@@ -279,8 +279,6 @@ pub async fn setup(
                 let engine = ready.clone();
                 tauri::async_runtime::spawn(async move { clean_logs(&engine).await });
                 *engine_slot = Some(ready);
-                // About names the engine release, chosen now.
-                crate::menu::refresh(&app);
             }
             Err(e) => {
                 crate::log!("Engine setup failed: {e:#}");

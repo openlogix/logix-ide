@@ -234,12 +234,14 @@ const TOOLS_MENU: &str = "tools-menu";
 const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
 
-/// The About box's text. It names the Logix Engine release in use, so it
-/// changes once setup has chosen one (`refresh`). Its icon and the version
-/// in parentheses (macOS only) are given too: without them, Linux's About
-/// showed a broken image, and macOS took them from the app bundle, which a
-/// local build (`scripts/run.sh`) hasn't (a folder and "(0.0.0)"). Windows's
-/// About is a plain message box, with Windows's information icon.
+/// The About box's content, the same on every OS as far as each allows
+/// (the user's decision, 2026-12-10): what macOS's About shows, the icon,
+/// the name, the version and the license line, and nothing else (no motto,
+/// Arduino notice, engine release or website). Windows's About is a plain
+/// message box, with Windows's information icon. The icon and, on macOS,
+/// `short_version` are given: without them, Linux's About showed a broken
+/// image, and macOS took them from the app bundle, which a local build
+/// (`scripts/run.sh`) hasn't (a folder and "(0.0.0)").
 fn about_metadata() -> AboutMetadata<'static> {
     AboutMetadata {
         name: Some("Logix IDE".into()),
@@ -250,18 +252,7 @@ fn about_metadata() -> AboutMetadata<'static> {
         // out, or they'd show the version twice.
         short_version: cfg!(target_os = "macos").then(|| crate::version::APP_VERSION.to_string()),
         icon: Some(tauri::include_image!("icons/128x128.png")),
-        // No motto and no Arduino notice: macOS's About shows none, so the
-        // others don't either (the user's decision, 2026-12-10).
-        comments: Some(match crate::engine::in_use().map(|u| u.engine) {
-            Some(crate::engine::EngineInUse::Release(release)) => format!(
-                "Powered by Logix Engine (release {}).",
-                crate::version::shown(&release)
-            ),
-            Some(crate::engine::EngineInUse::Local(_)) => "Powered by a local Logix Engine.".into(),
-            None => "Powered by Logix Engine.".into(),
-        }),
         copyright: Some("Licensed under MIT or the Apache License 2.0.".into()),
-        website: Some("https://www.openlogix.org/ide/".into()),
         ..Default::default()
     }
 }
@@ -828,7 +819,7 @@ pub fn update<R: Runtime>(app: &AppHandle<R>, state: &MenuState) -> bool {
 }
 
 /// Brings the menu bar up to date after its contents changed: the recent
-/// projects, the board options, or the About text (the engine release).
+/// projects or the board options.
 /// Those parts are replaced in place (`replace_parts`): replacing the whole
 /// menu bar made GTK warn about every shortcut of the old one ("no
 /// accelerator installed", from the menu library tearing it down; the
@@ -857,8 +848,8 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Replaces the parts of the menu bar that change, none of which has a
-/// shortcut: File > Open Recent's items, Tools' board options (between
-/// Auto Format's separator and Board Explorer), and the About item.
+/// shortcut: File > Open Recent's items and Tools' board options (between
+/// Auto Format's separator and Board Explorer).
 fn replace_parts<R: Runtime>(
     app: &AppHandle<R>,
     menu: &Menu<R>,
@@ -876,21 +867,6 @@ fn replace_parts<R: Runtime>(
     // Auto Format and its separator stay.
     let first = 2;
     anyhow::ensure!(explorer >= first, "Tools isn't laid out as expected");
-    // The About item: a predefined one, in the app menu (macOS) or Help.
-    let about = top
-        .iter()
-        .filter_map(|i| match i {
-            MenuItemKind::Submenu(s) => Some(s.clone()),
-            _ => None,
-        })
-        .find_map(|sub| {
-            let items = sub.items().ok()?;
-            let at = items.iter().position(|i| match i {
-                MenuItemKind::Predefined(p) => p.text().is_ok_and(|t| t.starts_with("About")),
-                _ => false,
-            })?;
-            Some((sub, at))
-        });
 
     for _ in 0..recent.items()?.len() {
         recent.remove_at(0)?;
@@ -900,13 +876,6 @@ fn replace_parts<R: Runtime>(
         tools.remove_at(first)?;
     }
     tools.insert_items(&refs(&variant_entries(app, state)?), first)?;
-    if let Some((sub, at)) = about {
-        sub.remove_at(at)?;
-        sub.insert(
-            &PredefinedMenuItem::about(app, None::<&str>, Some(about_metadata()))?,
-            at,
-        )?;
-    }
     Ok(())
 }
 

@@ -117,7 +117,7 @@ impl Layout {
     }
 }
 
-/// What this run uses, for System Info and About: the engine, the examples
+/// What this run uses, for System Info: the engine, the examples
 /// and the remote config that named them (if one was read).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InUse {
