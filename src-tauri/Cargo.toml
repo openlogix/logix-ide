@@ -45,6 +45,11 @@ notify = { version = "8", default-features = false, features = ["macos_fsevent"]
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 arboard = { version = "3", default-features = false }
 
+# Linux only (menu.rs): our own GTK About dialog. The same gtk that Tauri
+# and muda use.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
 # Windows only (platform.rs): the clipboard.
 # macOS only (web_view.rs): web view settings Tauri has no option for
 # (Writing Tools off), through WebKit's Objective-C API.

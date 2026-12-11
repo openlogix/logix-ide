@@ -105,6 +105,9 @@ const HELP_LINKS: &[Option<(&str, &str)>] = &[
     )),
 ];
 pub const STOP: &str = "stop";
+/// Help > About on Linux, which shows its own GTK dialog (`show_about`).
+#[cfg(target_os = "linux")]
+pub const ABOUT: &str = "about";
 /// Menu items that act on the open project: greyed out (their shortcuts
 /// too) on the start screen, when no project is open.
 pub const NEEDS_PROJECT: &[&str] = &[
@@ -255,6 +258,66 @@ fn about_metadata() -> AboutMetadata<'static> {
         copyright: Some("Licensed under MIT or the Apache License 2.0.".into()),
         ..Default::default()
     }
+}
+
+/// Help > About on Linux: GTK's About dialog with `about_metadata`'s
+/// content, as muda's would show it, but with the content vertically
+/// centered (the user's request, 2026-12-11). GTK's dialog gives its text
+/// at least 100 pixels of height, which our two short lines don't fill, so
+/// muda's left an empty band under the license line; here that minimum is
+/// dropped and the space above and below the content is the same.
+#[cfg(target_os = "linux")]
+fn show_about<R: Runtime>(app: &AppHandle<R>) {
+    use gtk::{gdk_pixbuf, glib, prelude::*};
+
+    /// The first `GtkStack` in `widget`'s tree: the dialog's text pages.
+    fn find_stack(widget: &gtk::Widget) -> Option<gtk::Stack> {
+        if let Some(stack) = widget.downcast_ref::<gtk::Stack>() {
+            return Some(stack.clone());
+        }
+        let container = widget.downcast_ref::<gtk::Container>()?;
+        container.children().iter().find_map(find_stack)
+    }
+
+    let meta = about_metadata();
+    let mut builder = gtk::AboutDialog::builder().modal(true).resizable(false);
+    if let Some(name) = &meta.name {
+        builder = builder.program_name(name.as_str());
+    }
+    if let Some(version) = &meta.version {
+        builder = builder.version(version.as_str());
+    }
+    if let Some(copyright) = &meta.copyright {
+        builder = builder.copyright(copyright.as_str());
+    }
+    if let Some(icon) = &meta.icon {
+        let (w, h) = (icon.width() as i32, icon.height() as i32);
+        builder = builder.logo(&gdk_pixbuf::Pixbuf::from_bytes(
+            &glib::Bytes::from(icon.rgba()),
+            gdk_pixbuf::Colorspace::Rgb,
+            true,
+            8,
+            w,
+            h,
+            w * 4,
+        ));
+    }
+    if let Some(window) = app
+        .get_webview_window("main")
+        .and_then(|w| w.gtk_window().ok())
+    {
+        builder = builder.transient_for(&window);
+    }
+    let dialog = builder.build();
+    let content = dialog.content_area();
+    if let Some(stack) = find_stack(content.upcast_ref()) {
+        stack.set_height_request(-1);
+    }
+    content.set_margin_top(12);
+    content.set_margin_bottom(12);
+    dialog.run();
+    // SAFETY: the dialog is ours, and nothing uses it after this.
+    unsafe { dialog.destroy() };
 }
 
 /// File > Open Recent's items: the recent projects (or "No Recent
@@ -494,7 +557,17 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&MenuItemBuilder::with_id(SYSTEM_INFO, "System Info…").build(app)?)
         .item(&MenuItemBuilder::with_id(SHOW_LOGS, "Show Log Folder").build(app)?);
     if !mac {
-        help = help.separator().about(Some(about));
+        help = help.separator();
+        // Linux: our own GTK About (`show_about`), with its text centered.
+        #[cfg(target_os = "linux")]
+        {
+            let _ = about;
+            help = help.item(&MenuItemBuilder::with_id(ABOUT, "About Logix IDE").build(app)?);
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            help = help.about(Some(about));
+        }
     }
     let help = help.build()?;
 
@@ -623,6 +696,8 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             }
             let _ = app.emit("menu", id);
         }
+        #[cfg(target_os = "linux")]
+        ABOUT => show_about(app),
         SHOW_DEBUGGER_WINDOW | SHOW_WAVEFORMS_WINDOW | SHOW_DIAGRAM_WINDOW => {
             for window in kind_windows(app, id, None) {
                 let _ = window.unminimize();
