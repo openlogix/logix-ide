@@ -236,14 +236,19 @@ const QUIT: &str = "quit";
 
 /// The About box's text. It names the Logix Engine release in use, so it
 /// changes once setup has chosen one (`refresh`). Its icon and the version
-/// in parentheses are given too: without them, Linux's About showed a
-/// broken image, and macOS took them from the app bundle, which a local
-/// build (`scripts/run.sh`) hasn't (a folder and "(0.0.0)").
+/// in parentheses (macOS only) are given too: without them, Linux's About
+/// showed a broken image, and macOS took them from the app bundle, which a
+/// local build (`scripts/run.sh`) hasn't (a folder and "(0.0.0)"). Windows's
+/// About is a plain message box, with Windows's information icon.
 fn about_metadata() -> AboutMetadata<'static> {
     AboutMetadata {
         name: Some("Logix IDE".into()),
         version: Some(crate::version::APP_VERSION.to_string()),
-        short_version: Some(crate::version::APP_VERSION.to_string()),
+        // macOS shows it as the main version, with `version` in parentheses
+        // (the bundle's otherwise, "(0.0.0)" in a local build); Linux and
+        // Windows add it in parentheses after `version`, so there it's left
+        // out, or they'd show the version twice.
+        short_version: cfg!(target_os = "macos").then(|| crate::version::APP_VERSION.to_string()),
         icon: Some(tauri::include_image!("icons/128x128.png")),
         // No motto and no Arduino notice: macOS's About shows none, so the
         // others don't either (the user's decision, 2026-12-10).
