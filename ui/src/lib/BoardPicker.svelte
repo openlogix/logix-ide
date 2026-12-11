@@ -75,10 +75,16 @@
     [customNote(b), b.fpga ? `FPGA: ${b.fpga.label}` : null]
       .filter(Boolean)
       .join("\n") || undefined;
+  /** The button's text. Before the boards are loaded (an empty list, such
+   *  as at a first start while the FPGA tools download), the saved board's
+   *  id alone: whether it's found can't be told yet (the user's request,
+   *  2026-12-11; "(not found)" there was confusing). */
   const label = $derived(
     boards.find((b) => b.id === value)?.description ??
       (value
-        ? problemNote
+        ? boards.length === 0
+          ? value
+          : problemNote
           ? `${value} (left out: the boards folder has problems)`
           : `${value} (not found)`
         : placeholder),
