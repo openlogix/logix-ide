@@ -23,7 +23,9 @@ every one of the [supported boards](https://www.openlogix.org/logix-catalog/boar
     === "Linux"
 
         A 64-bit (x64) PC with Linux: Ubuntu 22.04 or newer, Debian, or a
-        system based on them.
+        system based on them. For other Linux systems, the release also has
+        an AppImage: the least preferred option, which may need some manual
+        setup.
 
 - **An FPGA board:** one of the [supported boards](https://www.openlogix.org/logix-catalog/boards/), and the USB
   cable that connects it to your computer. You can follow most of this page
@@ -62,6 +64,9 @@ says more.
     On Ubuntu, click **Show Applications** (the grid of dots at the bottom
     of the dock, on the left of the screen), type `Logix IDE` and click its
     icon. The Windows key on your keyboard opens the same search.
+
+    If you installed the AppImage, start it from a terminal, as the
+    release's steps say: it adds no icon to your applications.
 
 The first time, Logix IDE downloads its FPGA tools, which takes a few minutes. The status bar at the
 bottom of the window shows the progress, and the output area above it shows
