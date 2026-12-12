@@ -48,7 +48,8 @@ and learn how to use it in its [docs](https://www.openlogix.org/logix-ide/).
 
 Logix IDE runs on **Macs with Apple Silicon** (M1 or newer), on **Windows
 PCs (x64)** and on **Linux PCs (x64)**: Ubuntu 22.04 or newer, Debian, or a
-system based on them. Always install the [**Latest** release](https://github.com/openlogix/logix-ide/releases/latest): newer
+system based on them. For other Linux systems, the release also has an
+AppImage: the least preferred option, which may need some manual setup. Always install the [**Latest** release](https://github.com/openlogix/logix-ide/releases/latest): newer
 pre-releases are development builds.
 
 1. Open the [**Latest** release](https://github.com/openlogix/logix-ide/releases/latest).

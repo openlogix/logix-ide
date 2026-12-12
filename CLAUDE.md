@@ -83,7 +83,7 @@ Development started on **macOS ARM**; Windows x86-64 came next, with Logix Engin
 
 | Layer | Choice |
 |---|---|
-| App shell / packaging | **Tauri 2** (installers: `.msi` on Windows (the user's choice, 2026-11-13), `.dmg` on macOS, `.deb` on Linux (the user's choice, 2026-11-16)) |
+| App shell / packaging | **Tauri 2** (installers: `.msi` on Windows (the user's choice, 2026-11-13), `.dmg` on macOS, `.deb` on Linux (the user's choice, 2026-11-16), and an AppImage, a Linux fallback (the user's decision, 2026-12-10)) |
 | UI | **TypeScript + Svelte** |
 | Editor | **CodeMirror 6**, with the Verilog legacy mode (`@codemirror/legacy-modes`), a minimal mode for pin files (`ui/src/lib/pinFiles.ts`: comments, quoted names, numbers) and `one-dark` in dark mode; the engine's diagnostics and live errors from Verible's language server |
 | Backend | **Rust** (Tauri side), kept thin: download and start Logix Engine, prepare build folders, call the engine's tools, stream output, map results to the UI's types |
