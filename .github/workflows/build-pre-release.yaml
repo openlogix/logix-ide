@@ -130,26 +130,42 @@ jobs:
       - name: Write the release content
         run: |
           url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}"
-          # A line before, between and after the platforms' sections, so
-          # each is easy to find (the user's request, 2026-11-17).
+          # A table of the install methods, each linking to its section, then
+          # one section per method, each with a line above it; the anchor goes
+          # before the line so a jump from the table shows it (the user's
+          # request, 2026-12-12). GitHub renames the anchors user-content-*,
+          # and links to #install-N still jump to them.
           cat > CONTENT.md <<EOF
+          ## Install
+
+          | Platform | Install method | Comments |
+          | :--- | :--- | --- |
+          | macOS (Apple Silicon) | [Disk image (.dmg)](#install-1) | For Macs with Apple Silicon (M1 and newer). |
+          | Windows (x64) | [Installer (.msi)](#install-2) | For 64-bit Windows. |
+          | Linux (x64) | [Debian package (.deb)](#install-3) | Recommended for Linux systems that support Debian packages, such as Ubuntu and Debian. |
+          | Linux (x64) | [AppImage](#install-4) | Only on Linux systems that don't support Debian packages. |
+
+          <a id="install-1"></a>
+
           ---
 
-          ### macOS (Apple Silicon)
+          ### macOS (Apple Silicon) - Disk image
 
           1. Download [logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg](${url}/logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg) to your **Downloads** folder.
           2. Open **Terminal** and run this command. Logix IDE isn't signed with an Apple Developer ID yet, and this tells macOS to allow it:
              \`\`\`
              xattr -c ~/Downloads/logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg
              \`\`\`
-          3. Double-click the \`.dmg\` file and drag **Logix IDE** into the **Applications** folder. Dragging only copies it: nothing opens, and that's expected.
-          4. Start Logix IDE: open **Finder**, click **Applications** in the sidebar and double-click **Logix IDE** (or press Command-Space, type \`Logix IDE\` and press Return). On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
+          3. In **Finder**, open your **Downloads** folder and double-click \`logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg\`. In the window that opens, drag **Logix IDE** onto the **Applications** folder next to it. Dragging only copies it: nothing opens, and that's expected.
+          4. Start Logix IDE from your **Applications** folder. The first start may take a few minutes; later starts are quick.
 
           To uninstall, drag Logix IDE from Applications to the Trash. You can also delete the \`~/.logix/ide\` folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
+          <a id="install-2"></a>
+
           ---
 
-          ### Windows (x64)
+          ### Windows (x64) - Installer
 
           1. Download [logix-ide-windows-x86-64-${PACKAGE_TAG}.msi](${url}/logix-ide-windows-x86-64-${PACKAGE_TAG}.msi).
           2. Double-click it and follow the installer. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**: Logix IDE isn't signed yet.
@@ -157,40 +173,45 @@ jobs:
 
           To uninstall, open **Settings**, then **Apps** > **Installed apps**, and uninstall **Logix IDE**. You can also delete the \`.logix\\ide\` folder in your user folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
-          EOF
-          deb="logix-ide-linux-x86-64-${PACKAGE_TAG}.deb"
-          image="logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage"
-          cat >> CONTENT.md <<EOF
+          <a id="install-3"></a>
+
           ---
 
-          ### Linux (x64)
+          ### Linux (x64) - Debian package
 
           Logix IDE comes as a \`.deb\`, for Ubuntu, Debian and the systems based on them.
 
-          1. Download [$deb](${url}/$deb) to your **Downloads** folder.
+          1. Download [logix-ide-linux-x86-64-${PACKAGE_TAG}.deb](${url}/logix-ide-linux-x86-64-${PACKAGE_TAG}.deb) to your **Downloads** folder.
           2. In a terminal, install it. apt also installs what Logix IDE needs, and asks for your password:
              \`\`\`
-             mv ~/Downloads/$deb /tmp/logix-ide.deb
+             mv ~/Downloads/logix-ide-linux-x86-64-${PACKAGE_TAG}.deb /tmp/logix-ide.deb
              sudo apt install /tmp/logix-ide.deb
              \`\`\`
              Moving it to \`/tmp\` keeps apt from warning that it can't read your Downloads folder. Ubuntu empties \`/tmp\` when it restarts.
-          3. Start Logix IDE. On Ubuntu, click **Show Applications** (the grid of dots at the bottom of the dock, on the left of the screen), type \`Logix IDE\` and click its icon. The Windows key on your keyboard opens the same search. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
+          3. Start Logix IDE. On Ubuntu, click **Show Applications** (the grid of dots at the bottom of the dock, on the left of the screen), type \`Logix IDE\` and click its icon. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
 
           To uninstall, run \`sudo apt remove logix-ide\`. You can also delete the \`~/.logix/ide\` folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
-          #### AppImage (if the \`.deb\` doesn't suit your system)
+          <a id="install-4"></a>
 
-          The \`.deb\` above is the way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, below. It needs a Linux at least as new as Ubuntu 22.04 (glibc 2.35 or newer) and FUSE, which most desktop systems have.
+          ---
 
-          1. Download [$image](${url}/$image) to your **Downloads** folder.
-          2. In a terminal, make it executable and start it:
+          ### Linux (x64) - AppImage
+
+          The \`.deb\` above is the recommended way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, below. It needs a Linux at least as new as Ubuntu 22.04 (glibc 2.35 or newer) and FUSE, which most desktop systems have.
+
+          1. Download [logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage](${url}/logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage) to your **Downloads** folder.
+          2. In a terminal, make it executable:
              \`\`\`
-             chmod +x ~/Downloads/$image
-             ~/Downloads/$image
+             chmod +x ~/Downloads/logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage
+             \`\`\`
+          3. Start it:
+             \`\`\`
+             ~/Downloads/logix-ide-linux-x86-64-${PACKAGE_TAG}.AppImage
              \`\`\`
              Start it from a terminal the first time: if something it needs is missing, it says so there, before Logix IDE opens. If it says \`No suitable fusermount binary found\` or \`Cannot mount AppImage\`, install FUSE (\`sudo apt install fuse3\`), or start it with \`--appimage-extract-and-run\` after its name. If it says \`GLIBC_2.35' not found\`, your system is too old for it. On its first start, Logix IDE downloads the FPGA tools it needs. This may take a few minutes; later starts are quick.
 
-          The AppImage adds no icon to your applications: start it from the terminal or your file manager. To uninstall, delete the file. You can also delete the \`~/.logix/ide\` folder, as for the \`.deb\`.
+          The AppImage adds no icon to your applications or the dock: start it from the terminal or your file manager. You can add an icon yourself, if you want one. To uninstall, delete the file. You can also delete the \`~/.logix/ide\` folder, as for the \`.deb\`.
 
           EOF
           cat >> CONTENT.md <<EOF
@@ -204,7 +225,7 @@ jobs:
         uses: openlogix/.github/actions/publish-pre-release@main
         with:
           title: "Logix IDE: The Arduino experience, for FPGAs."
-          links: "[Main page](https://www.openlogix.org/ide/) · [Docs](https://www.openlogix.org/logix-ide/) · [Install guide](https://www.openlogix.org/logix-ide/installing/)"
+          links: "[Main page](https://www.openlogix.org/ide/) · [Docs](https://www.openlogix.org/logix-ide/) · [Install guide](https://www.openlogix.org/logix-ide/installing/) · [Tutorial](https://www.openlogix.org/logix-ide/tutorial/)"
           content-file: CONTENT.md
           files: |
             _artifacts/logix-ide-darwin-arm64-${{ env.PACKAGE_TAG }}.dmg
