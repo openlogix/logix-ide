@@ -132,7 +132,8 @@ jobs:
           url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}"
           # A table of the install methods, then one section per method in the
           # table's order, each with a line above it and its title led by
-          # "Install:" (the user's requests, 2026-12-12). No links from the
+          # "Install:", naming the method only for a platform with more than
+          # one (the user's requests, 2026-12-12). No links from the
           # table to the sections: GitHub's release page doesn't follow them
           # for people who aren't signed in.
           cat > CONTENT.md <<EOF
@@ -147,7 +148,7 @@ jobs:
 
           ---
 
-          ### Install: macOS (Apple Silicon) - Disk image
+          ### Install: macOS (Apple Silicon)
 
           1. Download [logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg](${url}/logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg) to your **Downloads** folder.
           2. Open **Terminal** and run this command. Logix IDE isn't signed with an Apple Developer ID yet, and this tells macOS to allow it:
@@ -161,7 +162,7 @@ jobs:
 
           ---
 
-          ### Install: Windows (x64) - Installer
+          ### Install: Windows (x64)
 
           1. Download [logix-ide-windows-x86-64-${PACKAGE_TAG}.msi](${url}/logix-ide-windows-x86-64-${PACKAGE_TAG}.msi).
           2. Double-click it and follow the installer. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**: Logix IDE isn't signed yet.
