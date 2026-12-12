@@ -1,0 +1,41 @@
+// What Logix IDE on config 002 uses on the dev channel: Logix IDE releases
+// assign.jsonc doesn't list (the daily pre-releases, and local builds).
+// prod-channel.jsonc comes with 002's first promotion. Change it only by pull
+// request, saying why in a comment.
+//
+// 2026-12-12: config 002 (the user's decision): the debugger needs a new
+// Logix IDE, which users install themselves, so the new Logix Engine goes
+// only with it. Logix IDEs on 001 keep what 001's prod-channel.jsonc names,
+// and their banner tells them of the newer Logix IDE once 002 has a
+// prod-channel.jsonc.
+{
+  "$schema": "https://www.openlogix.org/schemas/logix-remote-config-v1.json",
+  // The newest Logix IDE pre-release on dev. No file: the installers differ
+  // by platform, and nothing downloads it.
+  "latest": {
+    "repo": "openlogix/logix-ide",
+    "release": "2026-12-11"
+  },
+  "dependencies": {
+    // Logix Engine, which builds, tests, debugs and programs the board, and
+    // downloads its own FPGA tools and board catalog (its own remote config).
+    // 2026-12-12, frozen for the promotion (Freeze before testing): the
+    // candidate, Logix Engine 2026-12-11 (config 002, with the debugger).
+    // Back to newest after the promotion.
+    "logix-engine": {
+      "repo": "openlogix/logix-engine",
+      "release": "2026-12-11",
+      "file": "logix-engine-${PLATFORM}-${YYYYMMDD}.tgz"
+    },
+
+    // Logix IDE's examples (File > Examples, and each board's Bare Minimum),
+    // packed by this repo's pre-release workflow (scripts/pack-examples.py).
+    // newest until this change's pre-release exists; then pinned to it with
+    // latest, the Logix IDE candidate.
+    "logix-ide-examples": {
+      "repo": "openlogix/logix-ide",
+      "release": "newest",
+      "file": "logix-ide-examples-${YYYYMMDD}.tgz"
+    }
+  }
+}
