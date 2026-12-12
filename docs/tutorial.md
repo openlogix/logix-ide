@@ -63,7 +63,7 @@ says more.
 
     On Ubuntu, click **Show Applications** (the grid of dots at the bottom
     of the dock, on the left of the screen), type `Logix IDE` and click its
-    icon. The Windows key on your keyboard opens the same search.
+    icon.
 
     If you installed the AppImage, start it from a terminal, as the
     release's steps say: it adds no icon to your applications.
