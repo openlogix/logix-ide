@@ -18,9 +18,13 @@
     // signals, menus that act on a whole selection (R60), dragging any row;
     // the diagram page's new look; MCP instructions pointing agents to
     // www.openlogix.org/llms.txt; list_devices' USB release.
+    // 2026-12-12, the freeze before the next promotion: pinned to the
+    // candidate the promotion will put in prod-channel.jsonc, so the
+    // candidates are tested exactly as they'll ship. Back to newest (or this
+    // file deleted) after the promotion.
     "logix-engine": {
       "repo": "openlogix/logix-engine",
-      "release": "newest",
+      "release": "2026-12-11",
       "file": "logix-engine-${PLATFORM}-${YYYYMMDD}.tgz"
     },
 
@@ -30,9 +34,10 @@
     // 2026-11-22: waveform views for every serial and serial-debug testbench;
     // registers that start at 0 and no x in a simulation (the org's rule for
     // generated HDL code), with uart.v's receiver waiting for an idle line.
+    // 2026-12-12, the freeze: pinned to the candidate, as the engine above.
     "logix-ide-examples": {
       "repo": "openlogix/logix-ide",
-      "release": "newest",
+      "release": "2026-12-11",
       "file": "logix-ide-examples-${YYYYMMDD}.tgz"
     }
   }
