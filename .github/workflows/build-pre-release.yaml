@@ -130,26 +130,25 @@ jobs:
       - name: Write the release content
         run: |
           url="https://github.com/${REPO}/releases/download/${RELEASE_TAG}"
-          # A table of the install methods, each linking to its section, then
-          # one section per method, each with a line above it; the anchor goes
-          # before the line so a jump from the table shows it (the user's
-          # request, 2026-12-12). GitHub renames the anchors user-content-*,
-          # and links to #install-N still jump to them.
+          # A table of the install methods, then one section per method in the
+          # table's order, each with a line above it and its title led by
+          # "Install:", naming the method only for a platform with more than
+          # one (the user's requests, 2026-12-12). No links from the
+          # table to the sections: GitHub's release page doesn't follow them
+          # for people who aren't signed in.
           cat > CONTENT.md <<EOF
-          ## Install
+          ## Install methods
 
           | Platform | Install method | Comments |
           | :--- | :--- | --- |
-          | macOS (Apple Silicon) | [Disk image (.dmg)](#install-1) | For Macs with Apple Silicon (M1 and newer). |
-          | Windows (x64) | [Installer (.msi)](#install-2) | For 64-bit Windows. |
-          | Linux (x64) | [Debian package (.deb)](#install-3) | Recommended for Linux systems that support Debian packages, such as Ubuntu and Debian. |
-          | Linux (x64) | [AppImage](#install-4) | Only on Linux systems that don't support Debian packages. |
-
-          <a id="install-1"></a>
+          | macOS (Apple Silicon) | Disk image (.dmg) | For Macs with Apple Silicon (M1 and newer). |
+          | Windows (x64) | Installer (.msi) | For 64-bit Windows. |
+          | Linux (x64) | Debian package (.deb) | Recommended for Linux systems that support Debian packages, such as Ubuntu and Debian. |
+          | Linux (x64) | AppImage | Only on Linux systems that don't support Debian packages. |
 
           ---
 
-          ### macOS (Apple Silicon) - Disk image
+          ### Install: macOS (Apple Silicon)
 
           1. Download [logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg](${url}/logix-ide-darwin-arm64-${PACKAGE_TAG}.dmg) to your **Downloads** folder.
           2. Open **Terminal** and run this command. Logix IDE isn't signed with an Apple Developer ID yet, and this tells macOS to allow it:
@@ -161,11 +160,9 @@ jobs:
 
           To uninstall, drag Logix IDE from Applications to the Trash. You can also delete the \`~/.logix/ide\` folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
-          <a id="install-2"></a>
-
           ---
 
-          ### Windows (x64) - Installer
+          ### Install: Windows (x64)
 
           1. Download [logix-ide-windows-x86-64-${PACKAGE_TAG}.msi](${url}/logix-ide-windows-x86-64-${PACKAGE_TAG}.msi).
           2. Double-click it and follow the installer. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**: Logix IDE isn't signed yet.
@@ -173,11 +170,9 @@ jobs:
 
           To uninstall, open **Settings**, then **Apps** > **Installed apps**, and uninstall **Logix IDE**. You can also delete the \`.logix\\ide\` folder in your user folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
-          <a id="install-3"></a>
-
           ---
 
-          ### Linux (x64) - Debian package
+          ### Install: Linux (x64) - Debian package
 
           Logix IDE comes as a \`.deb\`, for Ubuntu, Debian and the systems based on them.
 
@@ -192,11 +187,9 @@ jobs:
 
           To uninstall, run \`sudo apt remove logix-ide\`. You can also delete the \`~/.logix/ide\` folder, which holds the FPGA tools Logix IDE downloaded and its settings. Your projects aren't in it.
 
-          <a id="install-4"></a>
-
           ---
 
-          ### Linux (x64) - AppImage
+          ### Install: Linux (x64) - AppImage
 
           The \`.deb\` above is the recommended way to install Logix IDE on Linux. The AppImage is the least preferred option, for systems where the \`.deb\` can't be installed. It's tested less, and it may need some manual setup on your system, below. It needs a Linux at least as new as Ubuntu 22.04 (glibc 2.35 or newer) and FUSE, which most desktop systems have.
 
