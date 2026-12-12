@@ -35,7 +35,7 @@ pub const CONFIG_REPO: &str = "openlogix/logix-ide";
 /// `remote-config/logix-ide/<NNN>/` it reads. Raise it
 /// only when a new Logix IDE can't share the current file (a dependency
 /// added or dropped, or a release older Logix IDEs can't use).
-pub const CONFIG_VERSION: &str = "001";
+pub const CONFIG_VERSION: &str = "002";
 /// The product folder in `remote-config/` (the package name).
 const PRODUCT: &str = "logix-ide";
 /// Where raw repo files are read from.
@@ -859,7 +859,7 @@ mod tests {
 
     use super::*;
 
-    const CONFIG: &str = r#"// What Logix IDE on config 001 uses.
+    const CONFIG: &str = r#"// What Logix IDE on config 002 uses.
 {
   "$schema": "https://www.openlogix.org/schemas/logix-remote-config-v1.json",
   "latest": { "repo": "openlogix/logix-ide", "release": "2026-11-17" },
@@ -984,7 +984,7 @@ mod tests {
         assert!(files > 0, "no config file in {}", folder.display());
         assert_eq!(
             default_url(),
-            "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/001/"
+            "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/002/"
         );
     }
 
@@ -1036,11 +1036,11 @@ mod tests {
                 .is_override
         );
         let url =
-            "https://raw.githubusercontent.com/you/logix-ide/test/remote-config/logix-ide/001/";
+            "https://raw.githubusercontent.com/you/logix-ide/test/remote-config/logix-ide/002/";
         let s = ConfigSource::from_variable(Some(url.into())).unwrap();
         assert!(s.is_override && s.location == url);
         let tmp = tempfile::tempdir().unwrap();
-        let folder = tmp.path().join("001");
+        let folder = tmp.path().join("002");
         assert!(ConfigSource::from_variable(Some(folder.clone().into())).is_err());
         std::fs::create_dir(&folder).unwrap();
         assert!(
@@ -1177,14 +1177,37 @@ mod tests {
             std::fs::write(f, text).unwrap();
         };
         let config = |release: &str| CONFIG.replace("2026-11-17", release);
+        // Folders around this Logix IDE's own (CONFIG_VERSION): one below it,
+        // never read, and two above it.
+        let n: u32 = CONFIG_VERSION.parse().unwrap();
+        let v = |d: i32| format!("{:03}", n as i32 + d);
         write(
             INDEX_FILE,
-            r#"{"$schema": "https://www.openlogix.org/schemas/logix-config-index-v1.json", "versions": ["001", "002", "003"]}"#,
+            &format!(
+                r#"{{"$schema": "https://www.openlogix.org/schemas/logix-config-index-v1.json", "versions": ["{}", "{}", "{}", "{}"]}}"#,
+                v(-1),
+                v(0),
+                v(1),
+                v(2)
+            ),
         );
-        write("001/prod-channel.jsonc", &config("2026-11-17"));
-        write("002/prod-channel.jsonc", &config("2026-12-01"));
-        // 003 has no prod file yet: 002 is the newest with prod.
-        write("003/dev-channel.jsonc", &config("2026-12-05"));
+        write(
+            &format!("{}/prod-channel.jsonc", v(-1)),
+            &config("2026-11-10"),
+        );
+        write(
+            &format!("{}/prod-channel.jsonc", v(0)),
+            &config("2026-11-17"),
+        );
+        write(
+            &format!("{}/prod-channel.jsonc", v(1)),
+            &config("2026-12-01"),
+        );
+        // The newest has no prod file yet: the one before it is the newest with prod.
+        write(
+            &format!("{}/dev-channel.jsonc", v(2)),
+            &config("2026-12-05"),
+        );
         let own = ConfigSource::from_variable(Some(product.join(CONFIG_VERSION).into())).unwrap();
         let latest = |channel: &'static str| {
             let own = own.clone();

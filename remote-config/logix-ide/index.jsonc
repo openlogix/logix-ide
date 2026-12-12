@@ -4,5 +4,5 @@
 // adding it.
 {
   "$schema": "https://www.openlogix.org/schemas/logix-config-index-v1.json",
-  "versions": ["001"]
+  "versions": ["001", "002"]
 }

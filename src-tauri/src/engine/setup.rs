@@ -605,26 +605,11 @@ where
     F: Fn(SetupEvent) + Send + Sync + Clone + 'static,
 {
     let sink = || Some(progress_sink(emit.clone()));
-    let out = match engine
+    let out = engine
         .call("check_updates", json!({"cached_config_ok": true}), sink())
         .await
         .map_err(|e| failed(e, MSG_PACKAGES))?
-    {
-        Ok(out) => out,
-        // An engine from before 2026-11-27 (such as the prod channel's
-        // 2026-11-25) refuses the input: it switches releases by itself, and
-        // `download_packages` does what this call did there. Remove with
-        // config 002, which names a newer engine.
-        Err(e) if e["category"] == "request" => {
-            crate::log!("This engine has no cached_config_ok; using download_packages");
-            engine
-                .call("download_packages", json!({}), sink())
-                .await
-                .map_err(|e| failed(e, MSG_PACKAGES))?
-                .map_err(|e| engine_failed("download_packages", &e, MSG_PACKAGES))?
-        }
-        Err(e) => return Err(engine_failed("check_updates", &e, MSG_PACKAGES)),
-    };
+        .map_err(|e| engine_failed("check_updates", &e, MSG_PACKAGES))?;
     // What it downloaded, in the engine's words ("Downloaded logix-core
     // 2026.11.10."); nothing when everything was there.
     for line in strings(&out["summary"]) {

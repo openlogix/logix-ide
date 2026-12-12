@@ -144,7 +144,7 @@ jobs:
         run: cargo test real_setup_from_the_remote_config -- --ignored --nocapture
 
       # The engine release the current config names on the matrix's
-      # channel (its own file, else prod-channel.jsonc; newest resolved as
+      # channel, in the version folder the old release reads (its own file, else prod-channel.jsonc; newest resolved as
       # Logix IDE does), downloaded and unpacked, with an empty engine
       # folder: the engine downloads its packages at its first operation.
       - name: Download the engine the current config names
@@ -176,8 +176,11 @@ jobs:
                       out.append(c); i += 1
               return "".join(out)
 
-          product = pathlib.Path("remote-config/logix-ide")
-          folder = max((p for p in product.iterdir() if re.fullmatch(r"[0-9]{3,}", p.name)), key=lambda p: int(p.name))
+          # The version folder the old release reads: its own CONFIG_VERSION
+          # (a newer folder serves only newer releases).
+          source = pathlib.Path("src-tauri/src/remote_config.rs").read_text(encoding="utf-8")
+          version = re.search(r'^pub const CONFIG_VERSION: &str = "([0-9]{3,})";$', source, re.M).group(1)
+          folder = pathlib.Path("remote-config/logix-ide") / version
           path = folder / f"{sys.argv[1]}-channel.jsonc"
           if not path.exists():
               path = folder / "prod-channel.jsonc"
