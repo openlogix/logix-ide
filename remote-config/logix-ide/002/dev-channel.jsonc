@@ -11,10 +11,11 @@
 {
   "$schema": "https://www.openlogix.org/schemas/logix-remote-config-v1.json",
   // The newest Logix IDE pre-release on dev. No file: the installers differ
-  // by platform, and nothing downloads it.
+  // by platform, and nothing downloads it. 2026-12-12, frozen for the
+  // promotion: the candidate, Logix IDE 2026-12-12 (config 002).
   "latest": {
     "repo": "openlogix/logix-ide",
-    "release": "2026-12-11"
+    "release": "2026-12-12"
   },
   "dependencies": {
     // Logix Engine, which builds, tests, debugs and programs the board, and
@@ -30,11 +31,11 @@
 
     // Logix IDE's examples (File > Examples, and each board's Bare Minimum),
     // packed by this repo's pre-release workflow (scripts/pack-examples.py).
-    // newest until this change's pre-release exists; then pinned to it with
-    // latest, the Logix IDE candidate.
+    // 2026-12-12, frozen for the promotion: the candidate's, from the Logix
+    // IDE 2026-12-12 release. Back to newest after the promotion.
     "logix-ide-examples": {
       "repo": "openlogix/logix-ide",
-      "release": "newest",
+      "release": "2026-12-12",
       "file": "logix-ide-examples-${YYYYMMDD}.tgz"
     }
   }
