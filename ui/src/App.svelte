@@ -41,7 +41,6 @@
     type NetList,
     type TestPoint,
     type UartPort,
-    type WindowKind,
   } from "./lib/backend";
   import Editor from "./lib/Editor.svelte";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
@@ -128,8 +127,7 @@
   } from "./lib/workingProject";
   import { Redraws } from "./lib/redraw";
   import { addLink, parseAnsi, type Segment } from "./lib/ansi";
-  import { BARE_MINIMUM, examplesSummary, groupExamples, type ExampleEntry } from "./lib/examples";
-  import SideBar from "./lib/SideBar.svelte";
+  import { BARE_MINIMUM, examplesSummary, type ExampleEntry } from "./lib/examples";
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
@@ -1619,23 +1617,6 @@
     runTask("diagram", module === "main" ? null : module);
   }
 
-  /** The side bar's window icons: brings the project's window of that kind
-   * forward, or, with none open, runs what makes it (Debug, Simulate, Show
-   * Diagram of main), as their tooltips say. */
-  async function openWindow(kind: WindowKind) {
-    if (!project) return;
-    let found = false;
-    try {
-      found = await backend.focusWindow(kind, buildKey(project));
-    } catch {
-      found = false;
-    }
-    if (found) return;
-    if (kind === "debugger") startDebug();
-    else if (kind === "waveforms") runTask("simulate");
-    else showDiagram(null);
-  }
-
   /** Module Diagram's module: in the open tab, a design file, the one at
    * `offset` (the cursor's when null). Right-click moves the cursor to the
    * click first, so the menu bar and the editor's menu agree. */
@@ -1959,22 +1940,6 @@
   const currentBoardInfo = $derived(boards.find((b) => b.id === currentBoard) ?? null);
   /** The toolbar board's variant, as stored ({} for its default). */
   const currentVariant = $derived<Variant>(project ? project.variant : homeVariant);
-
-  // ---- The side bar ----
-
-  /** The selected board's examples, Bare Minimum first, for the side bar. */
-  const sideExamples = $derived(
-    currentBoard
-      ? (groupExamples(boards, examples, "").find((g) => g.board.id === currentBoard)?.examples ?? [])
-      : [],
-  );
-  const sideExamplesNote = $derived(
-    !examplesLoaded
-      ? LOADING_EXAMPLES
-      : examples.length === 0
-        ? "The examples are available once the FPGA tools are ready."
-        : null,
-  );
   /** The current board's pin file extension, e.g. "pcf" (null if unknown). */
   const pinExtension = $derived(
     boards.find((b) => b.id === currentBoard)?.pinExtension ?? null,
@@ -3212,22 +3177,6 @@
     </div>
   {/if}
 
-  <div class="body-row">
-  <SideBar
-    board={currentBoardInfo}
-    variantLabel={currentBoardInfo ? variantSummary(currentBoardInfo, currentVariant) : ""}
-    examples={sideExamples}
-    examplesNote={sideExamplesNote}
-    testbenches={project ? testbenches(project) : []}
-    hasProject={project !== null}
-    {canRun}
-    onOpenExample={openExample}
-    onAllExamples={showExamples}
-    onOpenExplorer={openExplorer}
-    onRunTest={(tb) => runTask("test", tb)}
-    onSimulate={(tb) => runTask("simulate", tb)}
-    onWindow={openWindow}
-  />
   <div class="split" class:dragging bind:this={splitEl}>
     <main class="editor">
       {#if welcome}
@@ -3537,7 +3486,6 @@
       </div>
     </section>
   </div>
-  </div>
 </div>
 
 <style>
@@ -3546,15 +3494,8 @@
     flex-direction: column;
     height: 100%;
   }
-  /* The side bar beside the editor and console. */
-  .body-row {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-  }
   .split {
     flex: 1;
-    min-width: 0;
     min-height: 0;
     display: flex;
     flex-direction: column;

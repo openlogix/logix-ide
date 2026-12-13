@@ -523,9 +523,6 @@ const fake = {
   debugStops: 0,
   /** The projects' keys whose Debugger window was brought to the front (`focusDebugWindow`). */
   debugFocused: [] as string[],
-  /** The side bar's window icons: the kinds asked to come forward, and those open (`focusWindow` finds them). */
-  windowsFocused: [] as string[],
-  openWindows: [] as string[],
   /** The folder whose boards folder the last task run used (`runTask`). */
   taskBoardsFolder: null as string | null,
   /** The folder whose boards folder the last connected-devices scan used. */
@@ -1390,10 +1387,6 @@ export const backend: typeof Real.backend = {
   },
   focusDebugWindow: async (key) => {
     fake.debugFocused.push(key);
-  },
-  focusWindow: async (kind) => {
-    fake.windowsFocused.push(kind);
-    return fake.openWindows.includes(kind);
   },
   updateDebugLayout: async (text, layout) => {
     fake.debugLayouts.push(layout);

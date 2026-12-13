@@ -234,7 +234,6 @@ pub fn run() {
             commands::list_debug_nets,
             commands::stop_debug,
             commands::focus_debug_window,
-            commands::focus_window,
             commands::watch_project,
             commands::read_project_changes,
             commands::lsp_start,

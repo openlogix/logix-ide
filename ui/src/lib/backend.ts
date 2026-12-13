@@ -311,9 +311,6 @@ export interface Example {
   notes: string[];
 }
 
-/** The project windows the side bar's icons bring forward (`focus_window`). */
-export type WindowKind = "debugger" | "waveforms" | "diagram";
-
 /** "report" is Board Utilization: a build without lint, then the report. */
 /** "debug" is Debug: a debug build (the project's debug.toml), Upload, then the debug panel. */
 export type Task = "build" | "upload" | "test" | "simulate" | "diagram" | "report" | "debug";
@@ -1327,13 +1324,6 @@ export const backend = {
 
   /** Brings the project's Debugger window (`key`: the project's) to the front, if open. */
   focusDebugWindow: (key: string): Promise<void> => invoke<void>("focus_debug_window", { key }),
-
-  /**
-   * Brings the project's window of a kind to the front, unminimized (the side bar's window icons).
-   * True if one was open; otherwise the UI runs the command that makes it (Debug, Simulate, Show Diagram).
-   */
-  focusWindow: (kind: WindowKind, key: string): Promise<boolean> =>
-    invoke<boolean>("focus_window", { kind, key }),
 
   /** The Debugger window was closed, which ended its session. */
   onDebugEnded: (handler: () => void): Promise<UnlistenFn> => listen("debug-ended", () => handler()),
