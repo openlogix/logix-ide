@@ -1593,6 +1593,32 @@ pub async fn focus_debug_window(app: AppHandle, key: String) {
     on_main_thread(&app, move || debug_window::focus(&app2, &key)).await;
 }
 
+/// Brings the project's window of a kind (`debugger`, `waveforms` or
+/// `diagram`) to the front, unminimized, for the side bar's window icons.
+/// Returns whether one was open (the UI runs the command that makes it
+/// otherwise: Debug, Simulate or Show Diagram).
+#[tauri::command]
+pub async fn focus_window(app: AppHandle, kind: String, key: String) -> Result<bool, UserError> {
+    let label = match kind.as_str() {
+        "debugger" => debug_window::label(&key),
+        "waveforms" => wave_window::label(&key),
+        "diagram" => diagram_window::label(&key),
+        _ => return Err(anyhow!("Unknown window kind: {kind}").into()),
+    };
+    let app2 = app.clone();
+    let found = on_main_thread(&app, move || match app2.get_webview_window(&label) {
+        Some(window) => {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+            true
+        }
+        None => false,
+    })
+    .await;
+    Ok(found.unwrap_or(false))
+}
+
 /// Ends the open debug session, if any, and with `close_window` closes its
 /// window. Returns whether one was open.
 async fn end_debug(app: &AppHandle, state: &AppState, close_window: bool) -> bool {

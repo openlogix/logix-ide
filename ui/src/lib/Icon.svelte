@@ -14,7 +14,10 @@
     | "chip"
     | "board"
     | "error"
-    | "warning";
+    | "warning"
+    | "wizard"
+    | "search"
+    | "diagram";
 
   let { name, size = 18 }: { name: IconName; size?: number } = $props();
 </script>
@@ -109,6 +112,19 @@
     <path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
     <line x1="12" y1="9" x2="12" y2="13.5" />
     <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+  {:else if name === "wizard"}
+    <!-- A magic wand with sparkles (the side bar's Wizards) -->
+    <line x1="4" y1="20" x2="15" y2="9" />
+    <path d="M17 3v4M15 5h4M20 10v3M18.5 11.5h3M10 3.5v2M9 4.5h2" />
+  {:else if name === "search"}
+    <!-- Magnifying glass -->
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <line x1="15.5" y1="15.5" x2="21" y2="21" />
+  {:else if name === "diagram"}
+    <!-- Two blocks joined by wires (a module diagram) -->
+    <rect x="2.5" y="4" width="7" height="6" rx="1" />
+    <rect x="14.5" y="14" width="7" height="6" rx="1" />
+    <path d="M9.5 7H12v10h2.5" />
   {:else if name === "folder"}
     <!-- Closed folder -->
     <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
