@@ -176,7 +176,7 @@
           <span class="label">Results:</span>
           <div class="results" aria-label="Results">
             {#each output.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result" class:emphasize={r.emphasize}
-                >{r.label}: {formatValue(r.value)}{r.unit ? ` ${r.unit}` : ""}</span
+                >{r.label}: <strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
               >{/each}
           </div>
         {/if}
@@ -272,10 +272,14 @@
   .label,
   .results {
     font-size: 13px;
+    /* Space between what you ask for and what you get. */
+    margin-top: 14px;
+  }
+  .result strong {
+    font-weight: 600;
   }
   .result.emphasize {
     color: var(--warning-mark);
-    font-weight: 600;
   }
   .control {
     display: flex;
