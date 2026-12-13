@@ -5,16 +5,6 @@
 - **Toolbar**: **Verify** ![](images/icon-verify.png){ .toolbar-icon }, **Upload** ![](images/icon-upload.png){ .toolbar-icon },
   **Run Tests** ![](images/icon-test.png){ .toolbar-icon }, **Simulate** ![](images/icon-simulate.png){ .toolbar-icon },
   **Stop** ![](images/icon-stop.png){ .toolbar-icon }, and the board list.
-- **Side bar** (the strip of icons on the left): click an icon to open
-  its panel, click it again to close it, and drag the panel's edge to make
-  it wider. **Examples** lists the board's examples (click one to open it),
-  **Boards** shows what's on the board and opens the **Board Explorer**,
-  and **Tests** lists the project's testbenches, each with **Run** and
-  **Simulate**. **Wizards** and **Search** are coming soon. The icons below
-  them bring the project's **Debugger**, **Waveforms** and **Diagram**
-  windows to the front, or open them (by starting Debug, Simulate or Show
-  Diagram) when they aren't open yet. Everything in the side bar is also in
-  the menus.
 - **Tabs**: one per file of the project. A dot marks unsaved changes
   (with auto save, only when saving failed). A
   flask marks testbenches, a chip marks the board's pin file (a pin file
