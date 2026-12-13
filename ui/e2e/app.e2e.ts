@@ -3148,7 +3148,7 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   expect((await fake()).copiedText).toContain("wire clk_pll;");
 
   // A module: its file can be added to the project, and its instantiation copied.
-  await dialog.getByLabel("Code:").selectOption("module");
+  await dialog.getByLabel("Code style:").selectOption("module");
   await dialog.getByRole("button", { name: "Copy instantiation" }).click();
   expect((await fake()).copiedText).toBe("pll pll(.clock_in(clk), .clock_out(clk_pll));");
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();

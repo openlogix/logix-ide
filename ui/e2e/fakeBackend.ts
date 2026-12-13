@@ -1615,12 +1615,12 @@ function fakeWizards(board: string) {
           { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
           {
             id: "code",
-            label: "Code",
+            label: "Code style",
             type: "choice" as const,
             default: "snippet",
             choices: [
-              { value: "snippet", label: "A snippet to paste" },
-              { value: "module", label: "A module in its own file" },
+              { value: "snippet", label: "Simple instantiation" },
+              { value: "module", label: "Wrapper module" },
             ],
           },
         ],

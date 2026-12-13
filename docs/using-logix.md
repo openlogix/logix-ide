@@ -164,10 +164,11 @@ from the one you asked for, and any warnings. A Wizard the selected board
 can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
-The code follows your values as you type. Choose **Code** to get it as a
-few lines to paste into your own module (**Copy**), or as a module of its
-own: **Add pll.v to project** adds it as a new file, and **Copy
-instantiation** copies the lines that use it in your design. **In
+The code follows your values as you type. **Code style** says how you get
+it: **Simple instantiation** gives a few lines to paste into your own module
+(**Copy**), and **Wrapper module** gives a module of its own: **Add pll.v to
+project** adds it as a new file, and **Copy instantiation** copies the lines
+that use it in your design. **In
 simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
 
