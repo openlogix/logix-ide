@@ -230,4 +230,11 @@ jobs:
         working-directory: src-tauri
         env:
           BROKEN: ${{ matrix.release == '2026-11-24' && '--skip real_engine_build' || '' }}
-        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip capture_fixtures --skip real_old_projects_build $BROKEN
+        # Two passes: the engine folder starts empty and the engine downloads
+        # its packages at its first operation (a build), but
+        # real_examples_language_server (since 2026-12-12) asks for the
+        # language server first, so it runs after the others have downloaded
+        # them. For older releases the second pass matches no test.
+        run: |
+          cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip real_examples_language_server --skip capture_fixtures --skip real_old_projects_build $BROKEN
+          cargo test real_examples_language_server -- --ignored --nocapture
