@@ -1614,18 +1614,18 @@ function fakeWizards(board: string) {
         parameters: [
           { id: "input_mhz", label: "Input clock", type: "number" as const, default: 12, unit: "MHz" },
           { id: "output_mhz", label: "Output clock", type: "number" as const, default: 48, unit: "MHz" },
-          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
-          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
           {
             id: "code",
             label: "Code style",
             type: "choice" as const,
             default: "snippet",
             choices: [
-              { value: "snippet", label: "Simple instantiation" },
+              { value: "snippet", label: "Direct instantiation" },
               { value: "module", label: "Wrapper module" },
             ],
           },
+          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
+          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
         ],
       },
     ],
