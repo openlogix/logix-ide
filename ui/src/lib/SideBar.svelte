@@ -146,7 +146,7 @@
         aria-label={item.title}
         aria-pressed={panel === item.name}
         data-panel={item.name}
-        onclick={() => toggle(item.name)}><Icon name={item.icon} size={20} /></button
+        onclick={() => toggle(item.name)}><Icon name={item.icon} size={24} /></button
       >
     {/each}
     <div class="sep"></div>
@@ -157,7 +157,7 @@
         aria-label={item.title}
         data-window={item.name}
         disabled={!hasProject}
-        onclick={() => onWindow(item.name)}><Icon name={item.icon} size={20} /></button
+        onclick={() => onWindow(item.name)}><Icon name={item.icon} size={24} /></button
       >
     {/each}
   </nav>
@@ -279,19 +279,19 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 6px 0;
-    width: 40px;
+    gap: 0;
+    padding: 4px 0;
+    width: 48px;
     background: var(--tabs-bg);
     border-right: 1px solid var(--border);
   }
   .strip-button {
-    width: 32px;
-    height: 32px;
+    width: 48px;
+    height: 48px;
     display: grid;
     place-items: center;
     border: none;
-    border-radius: 6px;
+    border-radius: 0;
     background: transparent;
     color: var(--muted);
     cursor: pointer;
@@ -314,7 +314,7 @@
     cursor: default;
   }
   .sep {
-    width: 22px;
+    width: 28px;
     height: 1px;
     margin: 6px 0;
     background: var(--border);
