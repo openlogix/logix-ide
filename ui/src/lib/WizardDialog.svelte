@@ -176,12 +176,16 @@
       </div>
 
       {#if output && output.results.length > 0}
-        <div class="results" aria-label="Results">
-          {#each output.results as r (r.id)}
-            <span class="label">{r.label}:</span>
-            <span class="value">{formatValue(r.value)}{r.unit ? ` ${r.unit}` : ""}</span>
+        <!-- One line; a result the Wizard emphasizes (such as a frequency
+             other than the one asked for) stands out. -->
+        <p class="results" aria-label="Results">
+          {#each output.results as r, i (r.id)}
+            {#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
+            <span class="result" class:emphasize={r.emphasize}
+              >{r.label}: <span class="value">{formatValue(r.value)}{r.unit ? ` ${r.unit}` : ""}</span></span
+            >
           {/each}
-        </div>
+        </p>
       {/if}
       {#if error}
         <p class="error" role="alert">{error}</p>
@@ -261,21 +265,28 @@
     min-height: 0;
     overflow: auto;
   }
-  .rows,
-  .results {
+  .rows {
     display: grid;
     grid-template-columns: max-content 1fr;
     align-items: center;
     gap: 10px 16px;
     padding: 14px 20px;
   }
-  .rows > label,
-  .label {
+  .rows > label {
     font-size: 13px;
   }
   .results {
-    gap: 4px 16px;
-    padding-top: 0;
+    margin: 0;
+    padding: 0 20px 14px;
+    font-size: 13px;
+  }
+  .sep {
+    margin: 0 8px;
+    color: var(--muted);
+  }
+  .result.emphasize {
+    color: var(--warning-mark);
+    font-weight: 600;
   }
   .value {
     font-size: 13px;
@@ -334,8 +345,8 @@
   }
   .text {
     margin: 0 20px;
-    max-height: 260px;
-    overflow: auto;
+    /* Its full height: the dialog's body is the one thing that scrolls. */
+    overflow-x: auto;
     padding: 10px 12px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;

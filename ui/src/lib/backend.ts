@@ -863,7 +863,7 @@ export interface WizardOutput {
   text: string;
   file?: string;
   instantiation?: string;
-  results: { id: string; label: string; value: unknown; unit?: string }[];
+  results: { id: string; label: string; value: unknown; unit?: string; emphasize?: boolean }[];
   warnings: string[];
 }
 

@@ -1553,6 +1553,9 @@ export const backend: typeof Real.backend = {
       (o, q) => ({ ...o, [q.id]: q.default }), {} as Record<string, unknown>), ...parameters };
     const output = Number(p.output_mhz);
     if (!(output > 0)) throw { message: "The output frequency must be more than 0 MHz." };
+    // 100 MHz, as on an iCE40, isn't exact: the result is emphasized.
+    const got = output === 100 ? 100.5 : output;
+    const exact = got === output;
     const module = p.code === "module";
     const text = module
       ? `module pll(input clock_in, output clock_out);\n  // ${p.input_mhz} MHz to ${output} MHz\nendmodule\n`
@@ -1562,8 +1565,8 @@ export const backend: typeof Real.backend = {
       file: module ? "pll.v" : undefined,
       instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
       results: [
-        { id: "output_mhz", label: "You get", value: output, unit: "MHz" },
-        { id: "error", label: "Error", value: 0, unit: "%" },
+        { id: "output_mhz", label: "You get", value: got, unit: "MHz", emphasize: !exact },
+        { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
       ],
       warnings: [],
     };
