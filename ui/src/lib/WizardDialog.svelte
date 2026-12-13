@@ -167,26 +167,20 @@
               {/if}
               {#if p.unit}<span class="muted">{p.unit}</span>{/if}
             </div>
-            {#if p.type === "choice" && choiceHelp(p)}
-              <span></span>
-              <div class="hint">{choiceHelp(p)}</div>
-            {/if}
           {/if}
         {/each}
+        {#if output && output.results.length > 0}
+          <!-- One line, aligned with the parameters; a result the Wizard
+               emphasizes (such as a frequency other than the one asked
+               for) stands out. -->
+          <span class="label">Results:</span>
+          <div class="results" aria-label="Results">
+            {#each output.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result" class:emphasize={r.emphasize}
+                >{r.label}: {formatValue(r.value)}{r.unit ? ` ${r.unit}` : ""}</span
+              >{/each}
+          </div>
+        {/if}
       </div>
-
-      {#if output && output.results.length > 0}
-        <!-- One line; a result the Wizard emphasizes (such as a frequency
-             other than the one asked for) stands out. -->
-        <p class="results" aria-label="Results">
-          {#each output.results as r, i (r.id)}
-            {#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
-            <span class="result" class:emphasize={r.emphasize}
-              >{r.label}: <span class="value">{formatValue(r.value)}{r.unit ? ` ${r.unit}` : ""}</span></span
-            >
-          {/each}
-        </p>
-      {/if}
       {#if error}
         <p class="error" role="alert">{error}</p>
       {/if}
@@ -275,34 +269,19 @@
   .rows > label {
     font-size: 13px;
   }
+  .label,
   .results {
-    margin: 0;
-    padding: 0 20px 14px;
     font-size: 13px;
-  }
-  .sep {
-    margin: 0 8px;
-    color: var(--muted);
   }
   .result.emphasize {
     color: var(--warning-mark);
     font-weight: 600;
-  }
-  .value {
-    font-size: 13px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
   .control {
     display: flex;
     align-items: center;
     gap: 8px;
     font-size: 13px;
-  }
-  .hint {
-    margin-top: -6px;
-    font-size: 12px;
-    color: var(--muted);
   }
   input,
   select {

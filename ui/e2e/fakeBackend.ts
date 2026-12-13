@@ -1565,7 +1565,7 @@ export const backend: typeof Real.backend = {
       file: module ? "pll.v" : undefined,
       instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
       results: [
-        { id: "output_mhz", label: "You get", value: got, unit: "MHz", emphasize: !exact },
+        { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
       ],
       warnings: [],
