@@ -205,15 +205,20 @@ jobs:
           (cd "$dir" && tar -xzf logix-engine-*.tgz)
           binary=$(find "$dir" -name "$exe" -type f | head -n 1)
           test -n "$binary"
+          # Releases before 2026-12-02 read LOGIX_DEV_ENGINE_BINARY (the
+          # executable); later ones LOGIX_DEV_ENGINE_FOLDER (its folder).
           echo "LOGIX_DEV_ENGINE_BINARY=$binary" >> "$GITHUB_ENV"
+          echo "LOGIX_DEV_ENGINE_FOLDER=$(dirname "$binary")" >> "$GITHUB_ENV"
           echo "LOGIX_IDE_TEST_ENGINE_FOLDER=$RUNNER_TEMP/engine-data" >> "$GITHUB_ENV"
 
       # The old release's other real-engine tests on that engine: Verify,
       # Run Tests, Simulate and Show Diagram, and every one of its examples
       # built and tested. Skipped: the setup (above), real_engine_starts
       # (asserts darwin-arm64; the setup covers it on macOS),
-      # real_language_server (needs a language server path of its own) and
-      # capture_fixtures (a tool, not a test).
+      # real_language_server (needs a language server path of its own),
+      # capture_fixtures (a tool, not a test) and real_old_projects_build
+      # (needs every stable release's examples, which test-slow's
+      # old-projects job builds on the current engine).
       #
       # Skipped for 2026-11-24 only (the user's decision, 2026-12-07):
       # real_engine_build, broken in that release itself. Its examples'
@@ -225,4 +230,4 @@ jobs:
         working-directory: src-tauri
         env:
           BROKEN: ${{ matrix.release == '2026-11-24' && '--skip real_engine_build' || '' }}
-        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip capture_fixtures $BROKEN
+        run: cargo test -- --ignored --nocapture --skip real_setup_from_the_remote_config --skip real_engine_starts --skip real_language_server --skip capture_fixtures --skip real_old_projects_build $BROKEN
