@@ -812,6 +812,59 @@ export interface MenuState {
   moduleOpen: boolean;
   /** One Tools submenu per dimension of the board's variants. */
   variantMenus: VariantMenu[];
+  /** Tools > Wizards: one submenu per group of the board's Wizards. */
+  wizardMenus: WizardMenu[];
+}
+
+/** A Tools > Wizards submenu; its items send "wizard:<id>". */
+export interface WizardMenu {
+  label: string;
+  items: { id: string; label: string; enabled: boolean }[];
+}
+
+/** A group of Wizards (Logix Engine's get_wizards), such as Clocks. */
+export interface WizardGroup {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** One of a Wizard's parameters: a field of its dialog. */
+export interface WizardParameter {
+  id: string;
+  label: string;
+  type: "number" | "net" | "choice" | "text" | "boolean";
+  default: unknown;
+  unit?: string;
+  help?: string;
+  min?: number;
+  max?: number;
+  choices?: { value: string; label: string; help?: string }[];
+}
+
+/** One Wizard for the board, available or not (with the reason). */
+export interface WizardInfo {
+  id: string;
+  name: string;
+  description: string;
+  group: string;
+  available: boolean;
+  reason?: string;
+  parameters: WizardParameter[];
+}
+
+export interface WizardList {
+  groups: WizardGroup[];
+  wizards: WizardInfo[];
+}
+
+/** run_wizard's answer: the text, and for a module its file and instantiation. */
+export interface WizardOutput {
+  text: string;
+  file?: string;
+  instantiation?: string;
+  results: { id: string; label: string; value: unknown; unit?: string }[];
+  warnings: string[];
 }
 
 /** A Tools submenu for one dimension; its items send "variant:<dim>:<value>". */
@@ -860,7 +913,9 @@ export type MenuId =
   // Not a menu item: the recent projects list changed (Clear Menu).
   | "recents-changed"
   // Tools > <dimension> > <value>: the board's variant.
-  | `variant:${string}`;
+  | `variant:${string}`
+  // Tools > Wizards > <group> > <Wizard>: its dialog.
+  | `wizard:${string}`;
 
 export const backend = {
   appInfo: (): Promise<AppInfo> => invoke<AppInfo>("app_info"),
@@ -1275,6 +1330,25 @@ export const backend = {
     saved: boolean,
   ): Promise<BoardComparison> =>
     invoke<BoardComparison>("compare_boards", { from, to, folder, saved }),
+
+  /** The Wizards for the board and variant (Tools > Wizards). */
+  getWizards: (
+    board: string,
+    variant: Variant,
+    folder: string | null,
+    saved: boolean,
+  ): Promise<WizardList> => invoke<WizardList>("get_wizards", { board, variant, folder, saved }),
+
+  /** Runs a Wizard with its dialog's values; a refused value rejects with the engine's message. */
+  runWizard: (
+    wizard: string,
+    board: string,
+    variant: Variant,
+    folder: string | null,
+    saved: boolean,
+    parameters: Record<string, unknown>,
+  ): Promise<WizardOutput> =>
+    invoke<WizardOutput>("run_wizard", { wizard, board, variant, folder, saved, parameters }),
 
   projectBoards: (folder: string | null, saved: boolean): Promise<ProjectBoards> =>
     invoke<ProjectBoards>("project_boards", { folder, saved }),

@@ -154,6 +154,23 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ![The Board Explorer showing the iCESugar v1.5](images/board-explorer.png)
 
+### Wizards
+
+**Tools > Wizards** makes design code for you from a few values, grouped by
+what it's for. Today there's one, **Clocks > PLL Wizard…**: give it your
+board's clock and the frequency you want, and it gives the PLL code for the
+selected board's FPGA, with the frequency you actually get, how far it is
+from the one you asked for, and any warnings. A Wizard the selected board
+can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
+greyed out.
+
+The code follows your values as you type. Choose **Code** to get it as a
+few lines to paste into your own module (**Copy**), or as a module of its
+own: **Add pll.v to project** adds it as a new file, and **Copy
+instantiation** copies the lines that use it in your design. **In
+simulation** says what the code does when it's simulated, where the FPGA's
+PLL isn't there: by default it passes the input clock through.
+
 ### Board options
 
 Next to the board, Logix IDE shows how it's programmed: the connection (such

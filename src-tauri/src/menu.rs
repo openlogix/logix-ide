@@ -167,6 +167,33 @@ pub struct MenuState {
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
     pub variant_menus: Vec<VariantMenu>,
+    /// Tools > Wizards: one submenu per group of the board's Wizards
+    /// (Logix Engine's `get_wizards`), e.g. Clocks ▸ PLL Wizard…. Empty
+    /// without a project or a board: Wizards is then greyed out.
+    #[serde(default)]
+    pub wizard_menus: Vec<WizardMenu>,
+}
+
+/// A Tools > Wizards submenu: one group of Wizards.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WizardMenu {
+    /// The group's name, e.g. "Clocks".
+    pub label: String,
+    pub items: Vec<WizardMenuItem>,
+}
+
+/// One Wizard in its group's submenu; it sends "wizard:<id>".
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WizardMenuItem {
+    /// The Wizard's ID, e.g. "pll".
+    pub id: String,
+    /// Its name, e.g. "PLL Wizard".
+    pub label: String,
+    /// False when the board can't use it (greyed out; native menus have no
+    /// hover text, so the reason isn't shown there).
+    pub enabled: bool,
 }
 
 /// A Tools submenu for one dimension of the board's variants.
@@ -196,6 +223,9 @@ pub struct VariantMenuValue {
 /// Variant submenu items are "variant:<dimension>:<value>"; the UI applies
 /// them.
 pub const VARIANT_PREFIX: &str = "variant:";
+
+/// Wizard items are "wizard:<id>"; the UI opens the Wizard's dialog.
+pub const WIZARD_PREFIX: &str = "wizard:";
 
 /// Whether the item `id` can be used in `state`.
 pub fn is_enabled(id: &str, state: &MenuState) -> bool {
@@ -388,6 +418,42 @@ fn variant_entries<R: Runtime>(
     Ok(out)
 }
 
+/// Tools > Wizards: a submenu per group, each Wizard's item ending in "…"
+/// since it opens a dialog. Greyed out when there are none (no project).
+fn wizards_entry<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &MenuState,
+) -> tauri::Result<MenuItemKind<R>> {
+    let mut wizards = SubmenuBuilder::new(app, "Wizards").enabled(!state.wizard_menus.is_empty());
+    for group in &state.wizard_menus {
+        let mut sub = SubmenuBuilder::new(app, &group.label);
+        for w in &group.items {
+            sub = sub.item(
+                &MenuItemBuilder::with_id(
+                    format!("{WIZARD_PREFIX}{}", w.id),
+                    format!("{}…", w.label),
+                )
+                .enabled(w.enabled)
+                .build(app)?,
+            );
+        }
+        wizards = wizards.item(&sub.build()?);
+    }
+    Ok(wizards.build()?.kind())
+}
+
+/// The parts of Tools that follow the board, between Auto Format's
+/// separator and Board Explorer: its options, then Wizards and a separator.
+fn board_entries<R: Runtime>(
+    app: &AppHandle<R>,
+    state: &MenuState,
+) -> tauri::Result<Vec<MenuItemKind<R>>> {
+    let mut out = variant_entries(app, state)?;
+    out.push(wizards_entry(app, state)?);
+    out.push(PredefinedMenuItem::separator(app)?.kind());
+    Ok(out)
+}
+
 /// Borrows items for the builders' `items`.
 fn refs<R: Runtime>(items: &[MenuItemKind<R>]) -> Vec<&dyn IsMenuItem<R>> {
     items.iter().map(|i| i as &dyn IsMenuItem<R>).collect()
@@ -515,7 +581,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let tools = SubmenuBuilder::with_id(app, TOOLS_MENU, "Tools")
         .item(&item(AUTO_FORMAT, "Auto Format", "CmdOrCtrl+T")?)
         .separator()
-        .items(&refs(&variant_entries(app, &state)?));
+        .items(&refs(&board_entries(app, &state)?));
     let tools = tools
         .item(&MenuItemBuilder::with_id(BOARD_EXPLORER, "Board Explorer…").build(app)?)
         .item(&MenuItemBuilder::with_id(DEVICES, "Connected Devices…").build(app)?)
@@ -722,7 +788,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             refresh(app);
             let _ = app.emit("menu", RECENTS_CHANGED);
         }
-        _ if id.starts_with(VARIANT_PREFIX) => {
+        _ if id.starts_with(VARIANT_PREFIX) || id.starts_with(WIZARD_PREFIX) => {
             bring_main_forward(app);
             let _ = app.emit("menu", id);
         }
@@ -825,7 +891,18 @@ pub fn same_items(a: &MenuState, b: &MenuState) -> bool {
             })
             .collect()
     }
-    shape(a) == shape(b)
+    /// Each Wizard group's label, and each Wizard's ID and label.
+    type Wizards<'a> = Vec<(&'a str, Vec<(&'a str, &'a str)>)>;
+    fn wizards(s: &MenuState) -> Wizards<'_> {
+        s.wizard_menus
+            .iter()
+            .map(|g| {
+                let items = g.items.iter().map(|w| (w.id.as_str(), w.label.as_str()));
+                (g.label.as_str(), items.collect())
+            })
+            .collect()
+    }
+    shape(a) == shape(b) && wizards(a) == wizards(b)
 }
 
 /// Whether an item's enabled state follows the menu state.
@@ -862,6 +939,15 @@ pub fn update<R: Runtime>(app: &AppHandle<R>, state: &MenuState) -> bool {
                     let id = i.id().0.as_str();
                     if follows_state(id) {
                         let _ = i.set_enabled(is_enabled(id, state));
+                    } else if let Some(wizard) = id.strip_prefix(WIZARD_PREFIX) {
+                        let item = state
+                            .wizard_menus
+                            .iter()
+                            .flat_map(|g| &g.items)
+                            .find(|w| w.id == wizard);
+                        if let Some(w) = item {
+                            let _ = i.set_enabled(w.enabled);
+                        }
                     }
                 }
                 MenuItemKind::Check(c) => {
@@ -924,7 +1010,7 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 
 /// Replaces the parts of the menu bar that change, none of which has a
 /// shortcut: File > Open Recent's items and Tools' board options (between
-/// Auto Format's separator and Board Explorer).
+/// Auto Format's separator and Board Explorer: `board_entries`).
 fn replace_parts<R: Runtime>(
     app: &AppHandle<R>,
     menu: &Menu<R>,
@@ -950,7 +1036,7 @@ fn replace_parts<R: Runtime>(
     for _ in first..explorer {
         tools.remove_at(first)?;
     }
-    tools.insert_items(&refs(&variant_entries(app, state)?), first)?;
+    tools.insert_items(&refs(&board_entries(app, state)?), first)?;
     Ok(())
 }
 
@@ -1053,6 +1139,31 @@ mod tests {
                 ..Default::default()
             }
         ));
+        // A Wizard greyed out for another board: updated in place; a
+        // board with other Wizards: rebuilt.
+        let wizards = |enabled: bool, label: &str| MenuState {
+            wizard_menus: vec![WizardMenu {
+                label: "Clocks".into(),
+                items: vec![WizardMenuItem {
+                    id: "pll".into(),
+                    label: label.into(),
+                    enabled,
+                }],
+            }],
+            ..Default::default()
+        };
+        assert!(same_items(
+            &wizards(true, "PLL Wizard"),
+            &wizards(false, "PLL Wizard")
+        ));
+        assert!(!same_items(
+            &wizards(true, "PLL Wizard"),
+            &wizards(true, "Other")
+        ));
+        assert!(!same_items(
+            &wizards(true, "PLL Wizard"),
+            &MenuState::default()
+        ));
         // Only items that follow the state are touched.
         assert!(follows_state(SIMULATE) && follows_state(SAVE));
         assert!(!follows_state(OPEN) && !follows_state(CLEAR_RECENT));
@@ -1132,6 +1243,7 @@ mod tests {
             testbench_open: true,
             module_open: true,
             variant_menus: Vec::new(),
+            wizard_menus: Vec::new(),
         };
         for id in [
             AUTO_FORMAT,

@@ -28,6 +28,8 @@
     type SetupEvent,
     type SetupStage,
     type Variant,
+    type WizardInfo,
+    type WizardList,
     type BuildReport,
     type ProjectFile,
     type NewerIde,
@@ -82,6 +84,7 @@
     type SimulateChoice,
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
+  import WizardDialog from "./lib/WizardDialog.svelte";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1957,6 +1960,14 @@
    * (each with its line comment), Run Tests with testbenches, Simulate
    * with one to run.
    */
+  /**
+   * The Wizards for the project's board and variant (Tools > Wizards),
+   * asked again when they change or the project's own boards do. Empty
+   * until Logix Engine answers, and without a project.
+   */
+  let wizards = $state<WizardList>({ groups: [], wizards: [] });
+  /** The Wizard whose dialog is open. */
+  let wizardOpen = $state<WizardInfo | null>(null);
   /** Simulate's choice now (null without a project). */
   const simulation = $derived(project ? simulationChoice(project) : null);
   const menuState = $derived<MenuState>({
@@ -1970,7 +1981,61 @@
     testbenchOpen: project !== null && isTestbench(activeFile),
     moduleOpen: cursorModule(0) !== null,
     variantMenus: variantMenus(currentBoardInfo, currentVariant),
+    wizardMenus: project ? wizardMenus(wizards) : [],
   });
+
+  // Asks for the Wizards again for another board, variant or boards file.
+  $effect(() => {
+    const board = currentBoard;
+    const variant = currentVariant;
+    const folder = boardsFolder;
+    const saved = boardsSaved;
+    void boardsSeen?.stamp; // The project's own boards changed.
+    if (!ready || !project || !board) {
+      wizards = { groups: [], wizards: [] };
+      return;
+    }
+    let current = true;
+    backend
+      .getWizards(board, variant, folder, saved)
+      .then((found) => {
+        if (current) wizards = found;
+      })
+      .catch((e) => {
+        if (!current) return;
+        wizards = { groups: [], wizards: [] };
+        notice(`Couldn't list the Wizards: ${toUserError(e).message}`);
+      });
+    return () => {
+      current = false;
+    };
+  });
+
+  /** Tools > Wizards' submenus: one per group, in the engine's order. */
+  function wizardMenus(list: WizardList) {
+    return list.groups
+      .map((g) => ({
+        label: g.name,
+        items: list.wizards
+          .filter((w) => w.group === g.id)
+          .map((w) => ({ id: w.id, label: w.name, enabled: w.available })),
+      }))
+      .filter((g) => g.items.length > 0);
+  }
+
+  /** Adds a Wizard's file to the project, as File > New File would. */
+  async function addWizardFile(name: string, text: string): Promise<string | null> {
+    if (!project) return "No project is open.";
+    const problem = await backend.checkFileName(
+      name,
+      project.files.map((f) => f.name),
+    );
+    if (problem) return problem;
+    addFile(project, name, text);
+    editor?.add(name, text);
+    selectFile(name);
+    return null;
+  }
 
   $effect(() => {
     backend.setMenuState(menuState);
@@ -2592,6 +2657,11 @@
       setVariant(variantChoice.dim, variantChoice.value);
       return;
     }
+    if (id.startsWith("wizard:")) {
+      const wizard = wizards.wizards.find((w) => `wizard:${w.id}` === id);
+      if (wizard && project) wizardOpen = wizard;
+      return;
+    }
     // Builds run alongside file operations (e.g. saving while building).
     const tasks: Partial<Record<MenuId, Task>> = {
       verify: "build",
@@ -2886,6 +2956,20 @@
     onSave={savePrefs}
     onBrowse={(current) => backend.chooseFolderDialog(current)}
     onClose={() => (settingsOpen = false)}
+  />
+{/if}
+
+{#if wizardOpen && currentBoard}
+  {@const board = currentBoard}
+  {@const variant = currentVariant}
+  <WizardDialog
+    wizard={wizardOpen}
+    boardName={boardName(board)}
+    onRun={(parameters) =>
+      backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
+    onCopy={(text) => backend.copyText(text)}
+    onAddFile={addWizardFile}
+    onClose={() => (wizardOpen = null)}
   />
 {/if}
 

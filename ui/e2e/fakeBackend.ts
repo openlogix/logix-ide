@@ -392,6 +392,8 @@ const fake = {
   documentState: null as { name: string; dirty: boolean } | null,
   /** The last task's project (its build key), as the Waveforms window's events name it. */
   lastRun: null as { key: string; task?: string; target?: string | null } | null,
+  /** The Wizards' runs (`runWizard`): which Wizard, board and parameters. */
+  wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
   /** The path Copy Project Folder Path copied last (`copyProjectPath`). */
@@ -1542,6 +1544,30 @@ export const backend: typeof Real.backend = {
     const find = (id: string) => own.find((b) => b.id === id) ?? BOARDS.find((b) => b.id === id);
     return fakeCompare(find(from), find(to));
   },
+  // One PLL Wizard, as Logix Engine's: unavailable on boards without a PLL
+  // (here the Alhambra II, as a stand-in).
+  getWizards: async (board) => fakeWizards(board),
+  runWizard: async (wizard, board, _variant, _folder, _saved, parameters) => {
+    fake.wizardRuns.push({ wizard, board, parameters });
+    const p = { ...fakeWizards(board).wizards[0].parameters.reduce(
+      (o, q) => ({ ...o, [q.id]: q.default }), {} as Record<string, unknown>), ...parameters };
+    const output = Number(p.output_mhz);
+    if (!(output > 0)) throw { message: "The output frequency must be more than 0 MHz." };
+    const module = p.code === "module";
+    const text = module
+      ? `module pll(input clock_in, output clock_out);\n  // ${p.input_mhz} MHz to ${output} MHz\nendmodule\n`
+      : `// ${p.input_mhz} MHz to ${output} MHz\nwire ${p.output_net};\n`;
+    return {
+      text,
+      file: module ? "pll.v" : undefined,
+      instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
+      results: [
+        { id: "output_mhz", label: "You get", value: output, unit: "MHz" },
+        { id: "error", label: "Error", value: 0, unit: "%" },
+      ],
+      warnings: [],
+    };
+  },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {
     const files = boardsOnDisk(folder);
@@ -1568,3 +1594,37 @@ export const backend: typeof Real.backend = {
   },
   onCloseRequested: unlisten,
 };
+
+/** The fake engine's Wizards for a board: one PLL Wizard in Clocks. */
+function fakeWizards(board: string) {
+  const available = board !== "alhambra-ii";
+  return {
+    groups: [{ id: "clocks", name: "Clocks", description: "Clocks and PLLs." }],
+    wizards: [
+      {
+        id: "pll",
+        name: "PLL Wizard",
+        description: "Makes a clock of the frequency you want with the FPGA's PLL.",
+        group: "clocks",
+        available,
+        reason: available ? undefined : "This board's FPGA has no PLL.",
+        parameters: [
+          { id: "input_mhz", label: "Input clock", type: "number" as const, default: 12, unit: "MHz" },
+          { id: "output_mhz", label: "Output clock", type: "number" as const, default: 48, unit: "MHz" },
+          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
+          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
+          {
+            id: "code",
+            label: "Code",
+            type: "choice" as const,
+            default: "snippet",
+            choices: [
+              { value: "snippet", label: "A snippet to paste" },
+              { value: "module", label: "A module in its own file" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
