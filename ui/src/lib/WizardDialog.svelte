@@ -264,7 +264,8 @@
     grid-template-columns: max-content 1fr;
     align-items: center;
     gap: 10px 16px;
-    padding: 14px 20px;
+    /* Space between the description and the first field. */
+    padding: 28px 20px 14px;
   }
   .rows > label {
     font-size: 13px;
