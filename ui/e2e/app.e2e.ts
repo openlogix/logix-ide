@@ -3105,3 +3105,62 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await picker.getByRole("button", { name: "Debug", exact: true }).click();
   await expect(picker).toBeHidden();
 });
+
+test("the side bar's panels: examples, the board's facts, tests and placeholders", async ({ page }) => {
+  await start(page);
+  await chooseBoard(page);
+  const bar = page.locator(".side-bar");
+  const panel = bar.locator(".panel");
+  // Closed at first; a click opens a panel, a second click closes it.
+  await expect(panel).toHaveCount(0);
+  await bar.locator('[data-panel="examples"]').click();
+  await expect(panel).toContainText("iCESugar v1.5");
+  await expect(panel.locator("button.item").first()).toContainText("bare-minimum");
+  await bar.locator('[data-panel="examples"]').click();
+  await expect(panel).toHaveCount(0);
+
+  // Boards: the board's facts and the Board Explorer.
+  await bar.locator('[data-panel="boards"]').click();
+  await expect(panel).toContainText("icesugar-1-5");
+  await expect(panel).toContainText("Resources");
+  await panel.getByRole("button", { name: "Open the Board Explorer…" }).click();
+  await expect(page.getByRole("dialog", { name: /Board Explorer/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Tests: blinky's testbench, run from the panel.
+  await bar.locator('[data-panel="tests"]').click();
+  await expect(panel.locator(".test")).toContainText("main_tb.v");
+  await panel.locator(".test").getByRole("button", { name: "Run" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { __fake: { lastRun: { task: string; target: string | null } } }).__fake.lastRun),
+    )
+    .toMatchObject({ task: "test", target: "main_tb.v" });
+
+  // Wizards: a placeholder until Milestone 8 builds it.
+  await bar.locator('[data-panel="wizards"]').click();
+  await expect(panel).toContainText("coming in Milestone 8");
+
+  // The open panel is remembered.
+  await page.reload();
+  await expect(page.locator(".side-bar .panel")).toContainText("coming in Milestone 8");
+});
+
+test("the side bar's window icons bring a window forward, or make it", async ({ page }) => {
+  await start(page);
+  type Fake = { windowsFocused: string[]; openWindows: string[]; lastRun: { task: string } | null };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  const bar = page.locator(".side-bar");
+  // No Waveforms window open: Simulate runs.
+  await bar.locator('[data-window="waveforms"]').click();
+  await expect.poll(async () => (await fake()).lastRun?.task).toBe("simulate");
+  // A Diagram window open: it's brought forward, nothing runs.
+  await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    f.openWindows.push("diagram");
+    f.lastRun = null;
+  });
+  await bar.locator('[data-window="diagram"]').click();
+  await expect.poll(async () => (await fake()).windowsFocused).toEqual(["waveforms", "diagram"]);
+  expect((await fake()).lastRun).toBeNull();
+});
