@@ -273,7 +273,7 @@
   .results {
     font-size: 13px;
     /* Space between what you ask for and what you get. */
-    margin-top: 14px;
+    margin-top: 28px;
   }
   .result strong {
     font-weight: 600;
