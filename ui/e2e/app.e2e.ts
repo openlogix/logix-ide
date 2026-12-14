@@ -3190,8 +3190,7 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
 
 test("Edit Wizard Code opens the Wizard with the code's values and replaces it", async ({ page }) => {
   type Fake = {
-    menuState: { wizardCode: boolean; wizardModule: boolean } | null;
-    copiedText: string | null;
+    menuState: { wizardCode: boolean } | null;
     confirms: { title: string }[];
     confirmAnswer: boolean;
   };
@@ -3210,11 +3209,6 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
   await page.keyboard.press("Escape");
   await expect(tab(page, "pll.v")).toBeVisible();
   await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(true);
-  // A wrapper module: Copy Wizard Instantiation copies the lines that use it.
-  expect((await fake()).menuState?.wizardModule).toBe(true);
-  await menu(page, "copy-wizard-instantiation");
-  await expect(page.getByText("Copied the instantiation of the PLL Wizard's module.")).toBeVisible();
-  expect((await fake()).copiedText).toBe("pll pll(.clock_in(clk), .clock_out(clk_pll));");
 
   // The code is tinted, and its begin line has a label that opens its Wizard.
   const label = page.locator(".cm-wizard-label");

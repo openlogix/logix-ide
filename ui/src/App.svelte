@@ -86,7 +86,7 @@
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
-  import { WIZARD_BEGIN, WIZARD_END, wizardModuleLines } from "./lib/wizardCode";
+  import { WIZARD_BEGIN, WIZARD_END } from "./lib/wizardCode";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1985,7 +1985,6 @@
     testbenchOpen: project !== null && isTestbench(activeFile),
     moduleOpen: cursorModule(0) !== null,
     wizardCode: project !== null && hasWizardCode(activeFile),
-    wizardModule: project !== null && hasWizardModule(activeFile),
     variantMenus: variantMenus(currentBoardInfo, currentVariant),
     wizardMenus: project ? wizardMenus(wizards) : [],
   });
@@ -2035,15 +2034,6 @@
     return file !== null && file !== undefined && WIZARD_BEGIN.test(file.text);
   }
 
-  /**
-   * Whether a file of the project holds a Wizard's wrapper module: a module
-   * declared between a Wizard's begin and end lines (its code isn't lines
-   * inside another module). Copy Wizard Instantiation.
-   */
-  function hasWizardModule(name: string): boolean {
-    const file = project ? findFile(project, name) : null;
-    return file !== null && file !== undefined && wizardModuleLines(file.text);
-  }
 
   /**
    * The Wizard code at the cursor (or the file's only one), with its Wizard
@@ -2105,38 +2095,6 @@
     wizardOpen = found.wizard;
   }
 
-  /**
-   * The editor's Copy Wizard Instantiation: runs the Wizard of the wrapper
-   * module at the cursor again with its values and copies the lines that
-   * use the module (run_wizard's instantiation), to paste where it's used.
-   */
-  async function copyWizardInstantiation() {
-    const found = await wizardCodeAtCursor("whose instantiation to copy");
-    if (!found || !currentBoard) return;
-    const { code, wizard } = found;
-    // Only the values the Wizard still has (another version may differ).
-    const parameters = Object.fromEntries(
-      Object.entries(code.parameters).filter(([id]) => wizard.parameters.some((p) => p.id === id)),
-    );
-    try {
-      const out = await backend.runWizard(
-        wizard.id,
-        currentBoard,
-        currentVariant,
-        boardsFolder,
-        boardsSaved,
-        parameters,
-      );
-      if (!out.instantiation) {
-        status = { text: `The ${wizard.name}'s code here isn't a module.`, kind: "error" };
-        return;
-      }
-      await backend.copyText(out.instantiation);
-      status = { text: `Copied the instantiation of the ${wizard.name}'s module.`, kind: "ok" };
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-    }
-  }
 
   /**
    * Edit Wizard Code's Replace: the Wizard's new code in place of its old
@@ -2819,10 +2777,6 @@
       }
       return;
     }
-    if (id === "copy-wizard-instantiation") {
-      void copyWizardInstantiation();
-      return;
-    }
     if (id === "edit-wizard-code") {
       void editWizardCode();
       return;
@@ -2941,7 +2895,6 @@
         | "debug"
         | "run-tests"
         | "edit-wizard-code"
-        | "copy-wizard-instantiation"
         | "simulate"
         | "auto-format"
         | "toggle-output"

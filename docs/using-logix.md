@@ -164,11 +164,10 @@ from the one you asked for, and any warnings. A Wizard the selected board
 can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
-The code follows your values as you type. **Code style** says how you get
-it: **Direct instantiation** gives a few lines to paste into your own module
-(**Copy**), and **Wrapper module** gives a module of its own: **Add pll.v to
-project** adds it as a new file; then right-click in it and choose **Copy
-Wizard Instantiation** to copy the lines that use it in your design. **In
+The code follows your values as you type. It's a module of its own:
+**Add pll.v to project** adds it as a new file, and you use the module in
+your design by its ports. **Module name** names it and its file, so a
+project can have several PLLs, such as `pll.v` and `pll_video.v`. **In
 simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
 

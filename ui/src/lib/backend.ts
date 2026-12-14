@@ -812,8 +812,6 @@ export interface MenuState {
   moduleOpen: boolean;
   /** The open tab holds a Wizard's code (Edit Wizard Code). */
   wizardCode: boolean;
-  /** That Wizard code is a wrapper module: Copy Wizard Instantiation. */
-  wizardModule: boolean;
   /** One Tools submenu per dimension of the board's variants. */
   variantMenus: VariantMenu[];
   /** Tools > Wizards: one submenu per group of the board's Wizards. */
@@ -940,7 +938,6 @@ export type MenuId =
   | "run-this-test"
   | "show-module-diagram"
   | "edit-wizard-code"
-  | "copy-wizard-instantiation"
   | "simulate-this-test"
   | "system-info"
   | "check-for-updates"

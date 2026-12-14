@@ -74,7 +74,6 @@ pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
 pub const EDIT_WIZARD_CODE: &str = "edit-wizard-code";
 /// The editor's right-click menu, in a Wizard's wrapper module: copies the
 /// lines that instantiate it (`run_wizard`'s `instantiation`).
-pub const COPY_WIZARD_INSTANTIATION: &str = "copy-wizard-instantiation";
 /// Sent to the UI (as a `menu` event) when File > Open Recent > Clear Menu
 /// emptied the list, so the start screen reloads its recent projects.
 pub const RECENTS_CHANGED: &str = "recents-changed";
@@ -174,9 +173,6 @@ pub struct MenuState {
     /// Wizard Code.
     #[serde(default)]
     pub wizard_code: bool,
-    /// That Wizard code is a wrapper module: Copy Wizard Instantiation.
-    #[serde(default)]
-    pub wizard_module: bool,
     /// One Tools submenu per dimension of the current board's variants,
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
@@ -775,42 +771,12 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 let _ = window.close();
             }
         }
-        NEW
-        | CLOSE_PROJECT
-        | OPEN
-        | SAVE
-        | SAVE_AS
-        | NEW_FILE
-        | EXAMPLES
-        | VERIFY
-        | UPLOAD
-        | DEBUG
-        | RUN_TESTS
-        | AUTO_FORMAT
-        | TOGGLE_OUTPUT
-        | SIMULATE
-        | SHOW_FOLDER
-        | COPY_PATH
-        | STOP
-        | SHOW_DIAGRAM
-        | DEVICES
-        | SERIAL_MONITOR
-        | SETTINGS
-        | GO_TO_DEFINITION
-        | GO_TO_FILE
-        | TOGGLE_COMMENT
-        | SELECT_ALL
-        | OUTPUT_SELECT_ALL
-        | CLEAR_OUTPUT
-        | RUN_THIS_TEST
-        | SIMULATE_THIS_TEST
-        | SHOW_MODULE_DIAGRAM
-        | EDIT_WIZARD_CODE
-        | COPY_WIZARD_INSTANTIATION
-        | BOARD_EXPLORER
-        | SYSTEM_INFO
-        | CHECK_UPDATES
-        | BUILD_REPORT => {
+        NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
+        | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
+        | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
+        | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
+        | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | EDIT_WIZARD_CODE
+        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -907,14 +873,6 @@ pub fn show_editor_menu<R: Runtime>(
     let menu = if state.project && state.wizard_code {
         menu.separator()
             .item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
-    } else {
-        menu
-    };
-    let menu = if state.project && state.wizard_code && state.wizard_module {
-        menu.item(
-            &MenuItemBuilder::with_id(COPY_WIZARD_INSTANTIATION, "Copy Wizard Instantiation")
-                .build(window)?,
-        )
     } else {
         menu
     };
@@ -1313,7 +1271,6 @@ mod tests {
             testbench_open: true,
             module_open: true,
             wizard_code: true,
-            wizard_module: true,
             variant_menus: Vec::new(),
             wizard_menus: Vec::new(),
         };
