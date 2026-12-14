@@ -60,7 +60,8 @@ async function changeTheBoard(page: Page) {
 /** Types at the start of the open file. */
 async function typeAtStart(page: Page, text: string) {
   await page.locator(".cm-content").click();
-  await page.keyboard.press("Meta+ArrowUp");
+  // The document's start on every OS (Meta+ArrowUp is macOS only).
+  await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.type(text);
 }
 

@@ -1670,13 +1670,13 @@ function fakeWizards(board: string) {
           { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
           {
             id: "pll_cell",
-            label: "PLL type",
+            label: "PLL cell",
             type: "choice" as const,
-            default: "pad",
+            default: "SB_PLL40_PAD",
             help: "The iCE40's PLL cell. Each builds only for its kind of pin.",
             choices: [
-              { value: "core", label: "SB_PLL40_CORE" },
-              { value: "pad", label: "SB_PLL40_PAD" },
+              { value: "SB_PLL40_CORE", label: "SB_PLL40_CORE" },
+              { value: "SB_PLL40_PAD", label: "SB_PLL40_PAD" },
             ],
           },
         ],
