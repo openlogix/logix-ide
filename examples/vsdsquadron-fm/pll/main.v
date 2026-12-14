@@ -7,12 +7,12 @@
 // so a steady one-second blink shows the PLL makes the frequency it was
 // asked for.
 //
-// The PLL is in pll.v, made by the PLL Wizard. To try the Wizard, put the
-// cursor in pll.v and choose Tools > Wizards > Edit Wizard Code, change
-// the frequency from 24 MHz to 48 MHz and upload again: the LED blinks
-// twice a second, since CLOCKS_PER_BLINK below still counts 24 million
-// clocks. Set it to 48_000_000 and the LED blinks once a second again. A
-// design's timing constants must always match the clock it runs on.
+// The PLL is in wizards.v, made by the PLL Wizard. To try the Wizard, open
+// wizards.v, click Edit on the pll module, change the frequency from 24 MHz
+// to 48 MHz and upload again: the LED blinks twice a second, since
+// CLOCKS_PER_BLINK below still counts 24 million clocks. Set it to
+// 48_000_000 and the LED blinks once a second again. A design's timing
+// constants must always match the clock it runs on.
 //
 // The RGB LED is on the FPGA's RGB LED driver pads, so it's driven through
 // the driver (SB_RGBA_DRV).
@@ -28,7 +28,7 @@ module main #(
   output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
 );
 
-  // The PLL, made by the PLL Wizard (pll.v): clk_pll is a 24 MHz clock made
+  // The PLL, made by the PLL Wizard (wizards.v): clk_pll is a 24 MHz clock made
   // from hw_clk, and pll_locked goes high once that clock is stable. Until then
   // the PLL's output may run at the wrong speed.
   wire clk_pll;
