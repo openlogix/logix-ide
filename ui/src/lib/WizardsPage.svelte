@@ -1,0 +1,608 @@
+<!--
+  The Wizards page: what the tab of the project's Wizards file, wizards.v,
+  shows in place of its text. The file holds every Wizard module of the
+  project as a marked block, and it's valid Verilog that builds as it is;
+  this page lists its modules (Logix Engine's edit_wizards_file, which
+  also makes every change: this page never edits the text itself), in
+  groups as Tools > Wizards has them, each with a switch to turn it on or
+  off (an off module stays in the file and isn't built: only one module of
+  a name is on), its values in plain words and its ports. Show text shows
+  the file itself, read only.
+-->
+<script lang="ts">
+  import {
+    backend,
+    toUserError,
+    type WizardInfo,
+    type WizardList,
+    type WizardModule,
+  } from "./backend";
+
+  let {
+    text,
+    wizards,
+    boardName,
+    onEdit,
+    onOpen,
+    onAdd,
+    onCopyInstantiation,
+    onShowText,
+  }: {
+    /** The Wizards file's text, as the editor has it now. */
+    text: string;
+    /** The Wizards for the board (Tools > Wizards'), for the groups and Add module. */
+    wizards: WizardList;
+    /** The board, as the toolbar names it. */
+    boardName: string;
+    /** Edits the file (edit_wizards_file) and puts its new text in the editor. */
+    onEdit: (
+      operation: "set_on" | "duplicate" | "delete",
+      module: WizardModule,
+      on?: boolean,
+    ) => Promise<void>;
+    /** Opens the module's Wizard with its values (Edit). */
+    onOpen: (module: WizardModule) => void;
+    /** Opens a Wizard's dialog for a new module (Add module). */
+    onAdd: (wizard: WizardInfo) => void;
+    onCopyInstantiation: (module: WizardModule) => void;
+    onShowText: () => void;
+  } = $props();
+
+  let modules = $state<WizardModule[]>([]);
+  let error = $state<string | null>(null);
+  /** The rows open to show their values and ports, by module name and place. */
+  let expanded = $state<Set<string>>(new Set());
+  /** The module whose code View code shows. */
+  let viewing = $state<WizardModule | null>(null);
+  let adding = $state(false);
+
+  // Lists the modules again whenever the text changes; an older answer
+  // never replaces a newer one.
+  let lists = 0;
+  $effect(() => {
+    const current = text;
+    const run = ++lists;
+    backend
+      .editWizardsFile(current, "list")
+      .then((file) => {
+        if (run !== lists) return;
+        modules = file.modules;
+        error = null;
+      })
+      .catch((e) => {
+        if (run !== lists) return;
+        error = toUserError(e).message;
+      });
+  });
+
+  const onCount = $derived(modules.filter((m) => m.on).length);
+
+  /** The modules by group, in Tools > Wizards' order; unknown Wizards last, under Other. */
+  const groups = $derived.by(() => {
+    const out: { id: string; name: string; modules: WizardModule[] }[] = [];
+    for (const g of wizards.groups) {
+      const ms = modules.filter((m) => m.group === g.id);
+      if (ms.length) out.push({ id: g.id, name: g.name, modules: ms });
+    }
+    const known = new Set(out.map((g) => g.id));
+    const other = modules.filter((m) => !known.has(m.group));
+    if (other.length) out.push({ id: "", name: "Other", modules: other });
+    return out;
+  });
+
+  function key(m: WizardModule): string {
+    return `${m.index}:${m.module_name}`;
+  }
+
+  function toggle(m: WizardModule) {
+    const k = key(m);
+    const next = new Set(expanded);
+    if (next.has(k)) next.delete(k);
+    else next.add(k);
+    expanded = next;
+  }
+
+  /** The module's Wizard now, if Logix Engine has it. */
+  function wizardOf(m: WizardModule): WizardInfo | undefined {
+    return wizards.wizards.find((w) => w.id === m.code.wizard);
+  }
+
+  /** The row's pill: what's wrong, or OK. */
+  function pill(m: WizardModule): { text: string; kind: "ok" | "warning" | "error"; title?: string } {
+    if (m.code.problem) return { text: "Problem", kind: "error", title: m.code.problem };
+    const w = wizardOf(m);
+    if (!w) {
+      return {
+        text: "Unknown Wizard",
+        kind: "warning",
+        title: `Logix Engine has no ${m.code.wizard} Wizard now: Help > Check for Updates may bring it.`,
+      };
+    }
+    if (!w.available) {
+      return {
+        text: "Not available",
+        kind: "warning",
+        title: `The ${w.name} can't be used with this board${w.reason ? `: ${w.reason}` : "."}`,
+      };
+    }
+    if (m.code.edited) {
+      return {
+        text: "Edited by hand",
+        kind: "warning",
+        title: "Its code was changed since its Wizard made it: Edit replaces those changes.",
+      };
+    }
+    return { text: "OK", kind: "ok" };
+  }
+
+  /** Whether Edit can open the module's Wizard. */
+  function editable(m: WizardModule): boolean {
+    const w = wizardOf(m);
+    return !m.code.problem && !!w && w.available;
+  }
+
+  /** The module's code without its marks: the lines between its begin and end lines, less its values. */
+  function codeOf(m: WizardModule): string {
+    const lines = text.split("\n").slice(m.code.first_line, m.code.last_line - 1);
+    let i = 0;
+    // The hint and the values' comment lines come first.
+    while (i < lines.length && /^\s*\/\//.test(lines[i])) i++;
+    return lines.slice(i).join("\n");
+  }
+
+  async function remove(m: WizardModule) {
+    const ok = await backend.askConfirm(
+      `Delete ${m.module_name}?`,
+      `Delete the module ${m.module_name} from wizards.v? Edit > Undo brings it back.`,
+      "Delete",
+    );
+    if (ok) await onEdit("delete", m);
+  }
+
+  function portText(p: WizardModule["ports"][number]): string {
+    return p.range ? `${p.range} ${p.name}` : p.width > 1 ? `[${p.width - 1}:0] ${p.name}` : p.name;
+  }
+</script>
+
+<div class="page" aria-label="Wizards">
+  <header>
+    <div class="title">
+      <h2>Wizards</h2>
+      <span class="muted"
+        >wizards.v · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
+      >
+    </div>
+    <div class="actions">
+      <div class="add-wrap">
+        <button
+          class="primary"
+          aria-expanded={adding}
+          onclick={() => (adding = !adding)}>Add module</button
+        >
+        {#if adding}
+          <div class="add-menu" role="menu">
+            {#each wizards.groups as g (g.id)}
+              {@const ws = wizards.wizards.filter((w) => w.group === g.id)}
+              {#if ws.length}
+                <div class="add-group">{g.name}</div>
+                {#each ws as w (w.id)}
+                  <button
+                    role="menuitem"
+                    disabled={!w.available}
+                    title={w.available ? w.description : w.reason}
+                    onclick={() => {
+                      adding = false;
+                      onAdd(w);
+                    }}>{w.name.replace(/ Wizard$/, "")}</button
+                  >
+                {/each}
+              {/if}
+            {/each}
+          </div>
+        {/if}
+      </div>
+      <button class="secondary" title="Show wizards.v's text, read only" onclick={onShowText}
+        >Show text</button
+      >
+    </div>
+  </header>
+
+  {#if error}
+    <p class="error-text" role="alert">{error}</p>
+  {:else if modules.length === 0}
+    <p class="empty muted">
+      No modules yet. Add one with Add module, or with Tools &gt; Wizards.
+    </p>
+  {/if}
+
+  {#each groups as g (g.id)}
+    <section>
+      <h3 class="group">{g.name} <span class="count">{g.modules.length}</span></h3>
+      {#each g.modules as m (key(m))}
+        {@const p = pill(m)}
+        {@const open = expanded.has(key(m))}
+        <div class="row" class:off={!m.on}>
+          <div class="line">
+            <button
+              class="chevron"
+              aria-label={open ? "Hide details" : "Show details"}
+              aria-expanded={open}
+              onclick={() => toggle(m)}>{open ? "▾" : "▸"}</button
+            >
+            <label class="switch" title={m.on ? "On: built. Turn it off to keep it without building it." : "Off: not built. Turning it on turns off the other modules of its name."}>
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={`${m.module_name} on`}
+                checked={m.on}
+                onchange={(e) => onEdit("set_on", m, (e.currentTarget as HTMLInputElement).checked)}
+              />
+              <span class="slider"></span>
+            </label>
+            <span class="name">{m.module_name}</span>
+            <span class="summary muted">{m.summary || m.code.name}</span>
+            <span class="pill {p.kind}" title={p.title}>{p.text}</span>
+            <span class="row-actions">
+              <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
+              <button onclick={() => (viewing = m)}>View code</button>
+              <button disabled={!editable(m)} onclick={() => onCopyInstantiation(m)}
+                >Copy instantiation</button
+              >
+              <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
+              <button onclick={() => remove(m)}>Delete</button>
+            </span>
+          </div>
+          {#if open}
+            <div class="details">
+              <dl>
+                <dt>Wizard</dt>
+                <dd>{m.code.name}</dd>
+                {#each m.values as v (v.id)}
+                  <dt>{v.label}</dt>
+                  <dd>{v.text}</dd>
+                {/each}
+              </dl>
+              {#if m.ports.length}
+                <table class="ports" aria-label={`${m.module_name} ports`}>
+                  <tbody>
+                    {#each m.ports as port (port.name)}
+                      <tr>
+                        <td class="dir">{port.direction}</td>
+                        <td class="mono">{portText(port)}</td>
+                        <td class="muted">{port.comment ?? ""}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </section>
+  {/each}
+</div>
+
+{#if viewing}
+  {@const v = viewing}
+  <!-- svelte-ignore a11y_click_events_have_key_events -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="overlay" onclick={() => (viewing = null)}>
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${v.module_name}'s code`}
+      tabindex="-1"
+      onclick={(e) => e.stopPropagation()}
+      onkeydown={(e) => e.key === "Escape" && (viewing = null)}
+    >
+      <header>
+        <h2>{v.module_name}</h2>
+        <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
+      </header>
+      <pre class="code" aria-label="Code">{codeOf(v)}</pre>
+      <footer>
+        <button class="secondary" onclick={() => backend.copyText(codeOf(v))}>Copy</button>
+        <button class="primary" onclick={() => (viewing = null)}>Close</button>
+      </footer>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .page {
+    height: 100%;
+    overflow: auto;
+    padding: 16px 20px;
+    box-sizing: border-box;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .empty {
+    margin: 24px 0;
+  }
+  .error-text {
+    color: var(--error-mark);
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+  .primary,
+  .secondary {
+    padding: 4px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .secondary {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .add-wrap {
+    position: relative;
+  }
+  .add-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 10;
+    min-width: 200px;
+    max-height: 60vh;
+    overflow: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    padding: 4px 0;
+  }
+  .add-group {
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .add-menu button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    color: var(--fg);
+    padding: 4px 20px;
+  }
+  .add-menu button:hover:not(:disabled) {
+    background: var(--tabs-bg);
+  }
+  .add-menu button:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  section {
+    margin-bottom: 12px;
+  }
+  .group {
+    margin: 0;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--group-bg);
+    color: var(--group-fg);
+    border-radius: 4px;
+  }
+  .count {
+    margin-left: 6px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .row {
+    border-bottom: 1px solid var(--border);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+  }
+  .row.off .name,
+  .row.off .summary {
+    opacity: 0.55;
+  }
+  .chevron {
+    border: none;
+    background: none;
+    color: var(--muted);
+    width: 16px;
+    padding: 0;
+  }
+  .name {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-weight: 600;
+  }
+  .summary {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pill {
+    font-size: 11px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .pill.ok {
+    background: var(--status-ok-bg);
+    color: var(--status-ok-fg);
+  }
+  .pill.warning {
+    background: color-mix(in srgb, var(--warning-mark) 20%, transparent);
+  }
+  .pill.error {
+    background: var(--error-mark);
+    color: #fff;
+  }
+  .row-actions {
+    display: flex;
+    gap: 4px;
+  }
+  .row-actions button {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+  .row-actions button:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 30px;
+    height: 16px;
+    flex: none;
+  }
+  /* The invisible input covers the switch, so clicks reach it, not the slider. */
+  .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch input:checked + .slider {
+    background: var(--accent);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(14px);
+  }
+  .switch input:focus-visible + .slider {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .details {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    padding: 4px 0 10px 66px;
+    font-size: 13px;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 12px;
+    margin: 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+  .ports td {
+    padding: 1px 10px 1px 0;
+  }
+  .dir {
+    color: var(--muted);
+  }
+  .mono {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  .dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(720px, 100%);
+    max-height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    box-sizing: border-box;
+  }
+  .close {
+    border: none;
+    background: none;
+    color: var(--muted);
+  }
+  .code {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    margin: 0 0 12px;
+    padding: 8px;
+    background: var(--tabs-bg);
+    border-radius: 4px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: var(--editor-font-size, 13px);
+  }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+</style>

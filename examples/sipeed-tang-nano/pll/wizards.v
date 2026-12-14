@@ -1,0 +1,82 @@
+// This project's Wizard modules, each made by its Wizard (Open Logix Wizards).
+// To change a module, open it in its Wizard; a module that is off isn't built.
+
+// ---- Begin Open Logix Wizard ----
+// To change this code, open it in its Wizard again, with the values below.
+// {
+//   "wizard": "pll",
+//   "version": 4,
+//   "parameters": {
+//     "input_mhz": 24,
+//     "output_mhz": 48,
+//     "module_name": "pll",
+//     "simulation": "exact"
+//   }
+// }
+`timescale 1ns / 1ps
+
+// 24 MHz in, 48 MHz wanted, 48 MHz out.
+// FPGA: GW1N-LV1QN48C6/I5 (GW1N), board: Sipeed Tang Nano.
+// Output = input × (FBDIV_SEL + 1) / (IDIV_SEL + 1), VCO = output × ODIV_SEL
+// PFD = 24 MHz (3 to 400), VCO = 768 MHz (400 to 900)
+module pll (
+    input  wire clk_in,   // 24 MHz
+    output wire clk_out,  // 48 MHz
+    output wire locked
+);
+  wire pll_lock;
+`ifdef SYNTHESIZE
+  rPLL #(
+      .FCLKIN   ("24.0"),
+      .IDIV_SEL (0),
+      .FBDIV_SEL(1),
+      .ODIV_SEL (16),
+      .DEVICE   ("GW1N-1")
+  ) pll_i (
+      .CLKIN   (clk_in),
+      .CLKOUT  (clk_out),
+      .LOCK    (pll_lock),
+      .RESET   (1'b0),
+      .RESET_P (1'b0),
+      .CLKFB   (),
+      .FBDSEL  (),
+      .IDSEL   (),
+      .ODSEL   (),
+      .PSDA    (),
+      .DUTYDA  (),
+      .FDLY    (),
+      .CLKOUTP (),
+      .CLKOUTD (),
+      .CLKOUTD3()
+  );
+`else
+  // In simulation the output is an ideal 48 MHz clock,
+  // locked after 8 input clocks.
+  reg pll_sim_clk = 1'b0;
+  reg pll_sim_locked = 1'b0;
+  reg [2:0] pll_sim_count = 3'd0;
+  always @(posedge clk_in) begin
+    if (!pll_sim_locked) begin
+      pll_sim_count <= pll_sim_count + 3'd1;
+      if (pll_sim_count == 3'd7) pll_sim_locked <= 1'b1;
+    end
+  end
+  always begin
+    #10.417ns;
+    pll_sim_clk = pll_sim_locked ? !pll_sim_clk : 1'b0;
+  end
+  assign clk_out  = pll_sim_clk;
+  assign pll_lock = pll_sim_locked;
+`endif
+
+  // locked follows the PLL's lock, in step with clk_out, so logic on clk_out
+  // can use it as a reset: it goes low at once when the PLL loses lock, and
+  // high 2 cycles of clk_out after it locks.
+  reg [1:0] lock_sync = 2'b00;
+  always @(posedge clk_out or negedge pll_lock) begin
+    if (!pll_lock) lock_sync <= 2'b00;
+    else lock_sync <= {lock_sync[0], 1'b1};
+  end
+  assign locked = lock_sync[1];
+endmodule
+// ---- End Open Logix Wizard (#4d68) ----

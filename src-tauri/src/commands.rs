@@ -685,6 +685,27 @@ pub async fn find_wizard_code(
         .context("Couldn't read the Wizard's code.")?)
 }
 
+/// Lists or edits the modules of the project's Wizards file, `wizards.v`
+/// (Logix Engine's `edit_wizards_file`), for the Wizards page. The engine
+/// takes the file's text and gives the new text back; the page puts it in
+/// the editor, so Undo works and the build sees it.
+#[tauri::command]
+pub async fn edit_wizards_file(
+    state: State<'_, AppState>,
+    text: String,
+    operation: String,
+    index: Option<usize>,
+    on: Option<bool>,
+    block: Option<String>,
+) -> Result<engine::WizardsFile, UserError> {
+    let engine = ready_engine(&state).await?;
+    Ok(
+        engine::edit_wizards_file(&engine, &text, &operation, index, on, block.as_deref())
+            .await
+            .context("Couldn't edit the Wizards file.")?,
+    )
+}
+
 /// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
 /// `get_fpga_pins`), for the debugger's TX and RX pin menus (Debug's net
 /// picker). An engine without the tool fails here, and the picker's pin

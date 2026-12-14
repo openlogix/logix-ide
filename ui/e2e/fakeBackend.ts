@@ -393,6 +393,8 @@ const fake = {
   /** The last task's project (its build key), as the Waveforms window's events name it. */
   lastRun: null as { key: string; task?: string; target?: string | null } | null,
   /** The Wizards' runs (`runWizard`): which Wizard, board and parameters. */
+  /** The Wizards file's edits (`editWizardsFile`, not its lists), in order. */
+  wizardsEdits: [] as { operation: string; index?: number; on?: boolean; block?: string }[],
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
@@ -1563,21 +1565,27 @@ export const backend: typeof Real.backend = {
     // 100 MHz, as on an iCE40, isn't exact: the result is emphasized.
     const got = output === 100 ? 100.5 : output;
     const exact = got === output;
-    const module = p.code === "module";
-    const code = module
-      ? `module pll(input clock_in, output clock_out);\n  // ${p.input_mhz} MHz to ${output} MHz\nendmodule\n`
-      : `// ${p.input_mhz} MHz to ${output} MHz\nwire ${p.output_net};\n`;
+    const name = String(p.module_name);
+    const code = [
+      `module ${name} (`,
+      "    input clock_in,  // The board's clock.",
+      "    output clock_out,",
+      "    output locked",
+      ");",
+      `  // ${p.input_mhz} MHz to ${output} MHz`,
+      "endmodule",
+    ];
     // Between marker lines, as Logix Engine's (the checksum isn't real).
     const text = [
       "// ---- Begin Open Logix Wizard ----",
       `// { "wizard": "pll", "version": 1, "parameters": ${JSON.stringify(p)} }`,
-      ...code.replace(/\n$/, "").split("\n"),
+      ...code,
       "// ---- End Open Logix Wizard (#0000) ----",
     ].join("\n") + "\n";
     return {
       text,
-      file: module ? "pll.v" : undefined,
-      instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
+      file: `${name}.v`,
+      instantiation: `${name} ${name}(.clock_in(clk), .clock_out(), .locked());`,
       results: [
         { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
@@ -1610,6 +1618,12 @@ export const backend: typeof Real.backend = {
       i = end;
     }
     return blocks;
+  },
+  // The Wizards file, as Logix Engine's edit_wizards_file does it, on the
+  // fake's marks (findWizardCode's).
+  editWizardsFile: async (text, operation, options = {}) => {
+    if (operation !== "list") fake.wizardsEdits.push({ operation, ...options });
+    return fakeEditWizardsFile(text, operation, options);
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {
@@ -1656,18 +1670,12 @@ function fakeWizards(board: string) {
           { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
           { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
           {
-            id: "code",
-            label: "Code style",
-            type: "choice" as const,
-            default: "snippet",
-            help: "How you get the code.",
-            choices: [
-              { value: "snippet", label: "Direct instantiation", help: "Lines to paste." },
-              { value: "module", label: "Wrapper module" },
-            ],
+            id: "module_name",
+            label: "Module name",
+            type: "net" as const,
+            default: "pll",
+            help: "Give each PLL of a project its own name.",
           },
-          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
-          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
           {
             id: "pll_cell",
             label: "PLL cell",
@@ -1682,5 +1690,113 @@ function fakeWizards(board: string) {
         ],
       },
     ],
+  };
+}
+
+const OFF_BEGIN = "`ifdef OPEN_LOGIX_WIZARD_OFF  // Off: this module isn't built.";
+const OFF_END = "`endif  // OPEN_LOGIX_WIZARD_OFF";
+
+/** The fake Wizards file's modules: each block's lines, with its `ifdef when off. */
+function fakeSpans(lines: string[]) {
+  const spans: { start: number; end: number; begin: number; last: number; on: boolean }[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^\s*\/\/ ---- Begin Open Logix Wizard ----$/.test(lines[i])) continue;
+    const last = lines.findIndex((l, j) => j > i && /\/\/ ---- End Open Logix Wizard\b/.test(l));
+    if (last < 0) break;
+    const off =
+      i > 0 &&
+      /^\s*`ifdef\s+OPEN_LOGIX_WIZARD_OFF\b/.test(lines[i - 1]) &&
+      /^\s*`endif\b/.test(lines[last + 1] ?? "");
+    spans.push({ start: off ? i - 1 : i, end: off ? last + 1 : last, begin: i, last, on: !off });
+    i = last;
+  }
+  return spans;
+}
+
+/** Logix Engine's edit_wizards_file, on the fake's marks. */
+function fakeEditWizardsFile(
+  text: string,
+  operation: string,
+  options: { index?: number; on?: boolean; block?: string },
+): Real.WizardsFile {
+  let lines = text === "" ? [] : text.replace(/\n$/, "").split("\n");
+  const current = fakeSpans(lines);
+  const blockLines = (sp: { begin: number; last: number }) => lines.slice(sp.begin, sp.last + 1);
+  const placed = (block: string[], on: boolean) => (on ? block : [OFF_BEGIN, ...block, OFF_END]);
+  const splice = (start: number, end: number, add: string[]) => {
+    lines = [...lines.slice(0, start), ...add, ...lines.slice(end + 1)];
+  };
+  const newBlock = () => (options.block ?? "").replace(/\n$/, "").split("\n");
+  const i = options.index ?? 0;
+  if (operation !== "list" && operation !== "add" && !current[i]) {
+    throw { message: `The Wizards file has no module ${i}.` };
+  }
+  let keepOn: number | null = null;
+  if (operation === "add") {
+    if (lines.length === 0) lines.push("// This project's Wizard modules.");
+    if (lines[lines.length - 1].trim() !== "") lines.push("");
+    lines.push(...newBlock());
+    keepOn = current.length;
+  } else if (operation === "replace") {
+    splice(current[i].start, current[i].end, placed(newBlock(), current[i].on));
+    if (current[i].on) keepOn = i;
+  } else if (operation === "set_on") {
+    if (current[i].on !== options.on) {
+      splice(current[i].start, current[i].end, placed(blockLines(current[i]), !!options.on));
+    }
+    if (options.on) keepOn = i;
+  } else if (operation === "duplicate") {
+    splice(current[i].end + 1, current[i].end, ["", ...placed(blockLines(current[i]), false)]);
+  } else if (operation === "delete") {
+    const s = current[i].start;
+    splice(s > 0 && lines[s - 1].trim() === "" ? s - 1 : s, current[i].end, []);
+  }
+  const nameOf = (sp: { begin: number; last: number }) =>
+    blockLines(sp)
+      .map((l) => /^\s*module\s+(\w+)/.exec(l)?.[1])
+      .find(Boolean) ?? "";
+  const turnedOff: number[] = [];
+  if (keepOn !== null) {
+    const now = fakeSpans(lines);
+    const name = nameOf(now[keepOn]);
+    for (let j = now.length - 1; j >= 0; j--) {
+      if (j !== keepOn && now[j].on && nameOf(now[j]) === name) {
+        splice(now[j].start, now[j].end, placed(blockLines(now[j]), false));
+        turnedOff.unshift(j);
+      }
+    }
+  }
+  const modules = fakeSpans(lines).map((sp, index) => {
+    const json = JSON.parse(lines[sp.begin + 1].trim().slice(2)) as {
+      wizard: string;
+      version: number;
+      parameters: Record<string, unknown>;
+    };
+    const known = json.wizard === "pll";
+    return {
+      index,
+      on: sp.on,
+      module_name: nameOf(sp),
+      code: {
+        ...json,
+        name: known ? "PLL Wizard" : "Wizard",
+        first_line: sp.begin + 1,
+        last_line: sp.last + 1,
+        indent: "",
+        edited: blockLines(sp).some((l) => l.includes("edited by hand")),
+      },
+      group: known ? "clocks" : "",
+      values: Object.entries(json.parameters).map(([id, v]) => ({ id, label: id, text: String(v) })),
+      summary: known ? `${json.parameters.input_mhz} MHz to ${json.parameters.output_mhz} MHz` : "",
+      ports: blockLines(sp).flatMap((l) => {
+        const m = /^\s*(input|output|inout)\s+(\w+)/.exec(l);
+        return m ? [{ name: m[2], direction: m[1], width: 1 }] : [];
+      }),
+    };
+  });
+  return {
+    text: lines.length ? lines.join("\n") + "\n" : "",
+    modules,
+    turned_off: turnedOff.length ? turnedOff : undefined,
   };
 }

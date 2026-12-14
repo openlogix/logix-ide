@@ -2,8 +2,9 @@
   Tools > Wizards > <group> > <Wizard>: a form from the Wizard's
   parameters (Logix Engine's get_wizards), its results and the text it
   makes (run_wizard), run again as the values change. Logix Engine only
-  returns text: this dialog copies it, or adds the module's file to the
-  project. Laid out like Settings (PreferencesDialog.svelte).
+  returns text: this dialog adds the module to the project's Wizards file,
+  wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
+  edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
   made with, and Replace puts the new code in its place.
 -->
@@ -20,9 +21,7 @@
     wizard,
     boardName,
     onRun,
-    onAddFile,
-    projectFiles,
-    onOverwriteFile,
+    onAdd,
     fileWithModule,
     editing = null,
     onReplace,
@@ -33,15 +32,11 @@
     boardName: string;
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
-    /** Adds the file to the project; resolves with an error message, or null. */
-    onAddFile: (name: string, text: string) => Promise<string | null>;
-    /** The project's file names: Add is greyed out for one already there. */
-    projectFiles: string[];
     /**
-     * Replaces a file already in the project with the Wizard's code, after
-     * asking; resolves with the status line to show.
+     * Adds the module to the Wizards file, wizards.v; resolves with the
+     * status line to show, or null when it's done and the dialog closes.
      */
-    onOverwriteFile: (name: string, text: string) => Promise<Status>;
+    onAdd: (text: string) => Promise<Status | null>;
     /**
      * The project file that already has a module of this name (other than
      * the one being added or edited), or null: a warning, since two
@@ -86,11 +81,6 @@
   /** The status line: what the last action did, red for a problem (cleared by the next change). */
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
-  /** The Wizard's file is in the project already (names compared without case). */
-  const fileExists = $derived(
-    !!output?.file && projectFiles.some((f) => f.toLowerCase() === output!.file!.toLowerCase()),
-  );
-
   /**
    * The Wizard's module, when it makes a file (named after its module), and
    * another project file with a module of that name.
@@ -180,17 +170,9 @@
     status = await onReplace(output.text);
   }
 
-  async function overwriteFile() {
+  async function add() {
     if (!output?.file) return;
-    status = await onOverwriteFile(output.file, output.text);
-  }
-
-  async function addFile() {
-    if (!output?.file) return;
-    const problem = await onAddFile(output.file, output.text);
-    status = problem
-      ? { text: problem, error: true }
-      : { text: `Added ${output.file} to the project.` };
+    status = await onAdd(output.text);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -321,15 +303,11 @@
       >
       <button class="secondary" onclick={onClose}>Close</button>
       {#if output?.file && !editing}
-        {#if fileExists}
-          <button
-            class="primary"
-            title={`Replace ${output.file} in the project with this code. Edit > Undo brings the old back.`}
-            onclick={overwriteFile}>Replace {output.file}</button
-          >
-        {:else}
-          <button class="primary" onclick={addFile}>Add {output.file} to project</button>
-        {/if}
+        <button
+          class="primary"
+          title="Add this module to the project's Wizards file, wizards.v."
+          onclick={add}>Add to wizards.v</button
+        >
       {/if}
       {#if editing}
         <button class="primary" disabled={!output} onclick={replace}>Replace</button>

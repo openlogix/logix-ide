@@ -165,21 +165,41 @@ can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
 The code follows your values as you type. It's a module of its own:
-**Add pll.v to project** adds it as a new file, and you use the module in
-your design by its ports. **Module name** names it and its file, so a
-project can have several PLLs, such as `pll.v` and `pll_video.v`. **In
-simulation** says what the code does when it's simulated, where the FPGA's
-PLL isn't there: by default it passes the input clock through.
+**Add to wizards.v** puts it in the project's `wizards.v`, the one file
+that holds all its Wizard modules, and you use the module in your design
+by its ports. **Module name** names it, so a project can have several
+PLLs, such as `pll` and `pll_video`. **In simulation** says what the code
+does when it's simulated, where the FPGA's PLL isn't there: by default it
+passes the input clock through.
+
+`wizards.v`'s tab shows the **Wizards page**: each module with what it
+makes (such as **12 MHz to 48 MHz**), grouped as in the menu. Click a
+module's arrow to see its values and ports. Its buttons:
+
+- **Edit** opens its Wizard with its values; **Replace** puts the new
+  code in place of the old.
+- **View code** shows the module's code.
+- **Copy instantiation** copies the lines that use the module, ready to
+  paste into your design.
+- **Duplicate** adds a copy, turned off, to try other values.
+- **Delete** removes it.
+
+Each module has a switch: a module that's off stays in the file but isn't
+built. Only one module of a name is on, so turning one on turns off the
+others of its name: an easy way to try two versions of a PLL. **Show
+text** shows the file itself, read only. **Edit > Undo** undoes any
+change.
 
 The code a Wizard makes starts and ends with comment lines naming the
-Wizard, and keeps the values it was made with. The editor marks it with
-a colored bar on its left and a light tint, with a label such as **PLL Wizard · Edit** on its first line. To
-change it later, click that label, or right-click in it and choose
-**Edit Wizard Code…**: the Wizard opens with those values, and
-**Replace** puts the new code in place of the old (**Edit > Undo** brings
-the old back). If you changed the code by hand, its label says so (**edited by
-hand**, in amber), the Wizard does too, and Replace asks before dropping
-your changes.
+Wizard, and keeps the values it was made with. Wizard code in another
+file, such as one an AI agent wrote, is marked in the editor with a
+colored bar on its left and a light tint, with a label such as **PLL
+Wizard · Edit** on its first line. To change it, click that label, or
+right-click in it and choose **Edit Wizard Code…**: the Wizard opens with
+those values, and **Replace** puts the new code in place of the old. If
+you changed the code by hand, its label says so (**edited by hand**, in
+amber), the Wizard does too, and Replace asks before dropping your
+changes.
 
 ### Board options
 

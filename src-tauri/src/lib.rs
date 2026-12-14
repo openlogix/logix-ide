@@ -272,6 +272,7 @@ pub fn run() {
             commands::get_wizards,
             commands::run_wizard,
             commands::find_wizard_code,
+            commands::edit_wizards_file,
             commands::fpga_pins,
             commands::save_project_as_dialog,
             commands::check_file_name,
