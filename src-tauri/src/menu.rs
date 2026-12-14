@@ -851,8 +851,15 @@ pub fn show_editor_menu<R: Runtime>(
             .enabled(is_enabled(id, state))
             .build(window)
     };
-    let menu = MenuBuilder::new(window)
-        .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+    let menu = MenuBuilder::new(window).item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?);
+    // In a file with a Wizard's code: open its Wizard again, right under
+    // Go to Definition (the user's request).
+    let menu = if state.project && state.wizard_code {
+        menu.item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
+    } else {
+        menu
+    };
+    let menu = menu
         .separator()
         .cut()
         .copy()
@@ -866,13 +873,6 @@ pub fn show_editor_menu<R: Runtime>(
         menu.separator()
             .item(&MenuItemBuilder::with_id(RUN_THIS_TEST, "Run Test").build(window)?)
             .item(&MenuItemBuilder::with_id(SIMULATE_THIS_TEST, "Simulate Test").build(window)?)
-    } else {
-        menu
-    };
-    // In a file with a Wizard's code: open its Wizard again.
-    let menu = if state.project && state.wizard_code {
-        menu.separator()
-            .item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
     } else {
         menu
     };
