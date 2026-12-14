@@ -23,6 +23,7 @@
     onCopy,
     onAddFile,
     projectFiles,
+    onOverwriteFile,
     editing = null,
     onReplace,
     onClose,
@@ -37,6 +38,11 @@
     onAddFile: (name: string, text: string) => Promise<string | null>;
     /** The project's file names: Add is greyed out for one already there. */
     projectFiles: string[];
+    /**
+     * Replaces a file already in the project with the Wizard's code, after
+     * asking; resolves with the status line to show.
+     */
+    onOverwriteFile: (name: string, text: string) => Promise<Status>;
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
@@ -158,6 +164,11 @@
   async function replace() {
     if (!output || !onReplace) return;
     status = await onReplace(output.text);
+  }
+
+  async function overwriteFile() {
+    if (!output?.file) return;
+    status = await onOverwriteFile(output.file, output.text);
   }
 
   async function addFile() {
@@ -294,14 +305,15 @@
         >Copy</button
       >
       {#if output?.file && !editing}
-        <button
-          class="primary"
-          disabled={fileExists}
-          title={fileExists
-            ? `${output.file} is already in the project. Change the module name for another file, or Copy the code.`
-            : undefined}
-          onclick={addFile}>Add {output.file} to project</button
-        >
+        {#if fileExists}
+          <button
+            class="primary"
+            title={`Replace ${output.file} in the project with this code. Edit > Undo brings the old back.`}
+            onclick={overwriteFile}>Replace {output.file}</button
+          >
+        {:else}
+          <button class="primary" onclick={addFile}>Add {output.file} to project</button>
+        {/if}
       {/if}
       {#if editing}
         <button class="primary" disabled={!output} onclick={replace}>Replace</button>

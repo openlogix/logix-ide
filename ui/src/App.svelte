@@ -2142,6 +2142,29 @@
     };
   }
 
+  /**
+   * The Wizard dialog's "Replace <file>": the Wizard's code in place of a
+   * project file of that name, after asking, as one edit (Undo brings the
+   * old text back).
+   */
+  async function overwriteWizardFile(
+    name: string,
+    text: string,
+  ): Promise<{ text: string; error?: boolean }> {
+    const file = project ? findFile(project, name) : null;
+    if (!file) return { text: `${name} is no longer in the project.`, error: true };
+    const ok = await backend.askConfirm(
+      `Replace ${file.name}?`,
+      `${file.name} is already in the project. Replace all of its text with the Wizard's code? Edit > Undo brings the old text back.`,
+      "Replace",
+    );
+    if (!ok) return { text: "Not replaced." };
+    selectFile(file.name);
+    editor?.replaceText(file.name, text);
+    editor?.reveal(file.name, 1);
+    return { text: `Replaced ${file.name}.` };
+  }
+
   /** Adds a Wizard's file to the project, as File > New File would. */
   async function addWizardFile(name: string, text: string): Promise<string | null> {
     if (!project) return "No project is open.";
@@ -3097,6 +3120,7 @@
     onCopy={(text) => backend.copyText(text)}
     onAddFile={addWizardFile}
     projectFiles={project?.files.map((f) => f.name) ?? []}
+    onOverwriteFile={overwriteWizardFile}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
     onClose={() => {

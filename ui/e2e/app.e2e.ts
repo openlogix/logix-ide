@@ -3175,8 +3175,13 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Added pll.v to the project.");
   await expect(tab(page, "pll.v")).toBeVisible();
-  // The file is there now: Add is greyed out.
-  await expect(dialog.getByRole("button", { name: "Add pll.v to project" })).toBeDisabled();
+  // The file is there now: Replace pll.v, after asking, in place of Add.
+  await expect(dialog.getByRole("button", { name: "Add pll.v to project" })).toHaveCount(0);
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
+  await dialog.getByRole("button", { name: "Replace pll.v" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Replaced pll.v.");
+  await expect(page.locator(".cm-content")).toContainText("12 MHz to 36 MHz");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
