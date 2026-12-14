@@ -3156,6 +3156,13 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(dialog.getByRole("status")).toHaveText("Code copied.");
   expect((await fake()).copiedText).toContain("wire clk_pll;");
 
+  // Hover text on every field, its box too; a choice's adds the chosen option's.
+  await expect(dialog.getByLabel("Output clock:")).toHaveAttribute("title", "The frequency you want.");
+  await expect(dialog.getByLabel("Code style:")).toHaveAttribute(
+    "title",
+    "How you get the code.\n\nDirect instantiation: Lines to paste.",
+  );
+
   // A module: its file can be added to the project (its instantiation is
   // copied from the editor's right-click menu, not here).
   await expect(dialog.getByLabel("Input net:")).toBeVisible();

@@ -1654,14 +1654,15 @@ function fakeWizards(board: string) {
         reason: available ? undefined : "This board's FPGA has no PLL.",
         parameters: [
           { id: "input_mhz", label: "Input clock", type: "number" as const, default: 12, unit: "MHz" },
-          { id: "output_mhz", label: "Output clock", type: "number" as const, default: 48, unit: "MHz" },
+          { id: "output_mhz", label: "Output clock", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
           {
             id: "code",
             label: "Code style",
             type: "choice" as const,
             default: "snippet",
+            help: "How you get the code.",
             choices: [
-              { value: "snippet", label: "Direct instantiation" },
+              { value: "snippet", label: "Direct instantiation", help: "Lines to paste." },
               { value: "module", label: "Wrapper module" },
             ],
           },

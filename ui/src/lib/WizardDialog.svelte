@@ -122,8 +122,15 @@
     return () => clearTimeout(timer);
   });
 
-  function choiceHelp(p: WizardParameter): string | undefined {
-    return p.choices?.find((c) => c.value === values[p.id])?.help;
+  /**
+   * A field's hover text, on its name and its box: the field's help and,
+   * for a choice, the chosen option's ("label: help"), so every part of
+   * the field says what it is.
+   */
+  function hoverText(p: WizardParameter): string | undefined {
+    const c = p.choices?.find((c) => c.value === values[p.id]);
+    const parts = [p.help, c?.help && `${c.label}: ${c.help}`].filter(Boolean);
+    return parts.length ? parts.join("\n\n") : undefined;
   }
 
   function formatValue(v: unknown): string {
@@ -196,16 +203,16 @@
           {#if p.type === "boolean"}
             <span></span>
             <div class="control">
-              <label class="check" title={p.help}>
+              <label class="check" title={hoverText(p)}>
                 <input type="checkbox" bind:checked={values[p.id] as boolean} />
                 {p.label}
               </label>
             </div>
           {:else}
-            <label for="wizard-{p.id}" title={p.help}>{p.label}:</label>
+            <label for="wizard-{p.id}" title={hoverText(p)}>{p.label}:</label>
             <div class="control">
               {#if p.type === "choice"}
-                <select id="wizard-{p.id}" bind:value={values[p.id]} title={choiceHelp(p)}>
+                <select id="wizard-{p.id}" bind:value={values[p.id]} title={hoverText(p)}>
                   {#each p.choices ?? [] as c (c.value)}
                     <option value={c.value}>{c.label}</option>
                   {/each}
@@ -219,6 +226,7 @@
                   min={p.min}
                   max={p.max}
                   bind:value={values[p.id]}
+                  title={hoverText(p)}
                 />
               {:else}
                 <input
@@ -227,6 +235,7 @@
                   bind:value={values[p.id]}
                   spellcheck="false"
                   autocomplete="off"
+                  title={hoverText(p)}
                 />
               {/if}
               {#if p.unit}<span class="muted">{p.unit}</span>{/if}
