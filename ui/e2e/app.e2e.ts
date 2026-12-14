@@ -3133,10 +3133,10 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(dialog.getByLabel("Results")).toHaveText(/^Frequency: 48 MHz,\s+Error: 0 %$/);
   await expect(dialog.locator(".result.emphasize")).toHaveCount(0);
   // A frequency other than the one asked for stands out.
-  await dialog.getByLabel("Output clock:").fill("100");
+  await dialog.getByLabel("Output:", { exact: true }).fill("100");
   await expect(dialog.getByLabel("Results")).toHaveText(/^Frequency: 100\.5 MHz,\s+Error: 0\.5 %$/);
   await expect(dialog.locator(".result.emphasize")).toHaveCount(2);
-  await dialog.getByLabel("Output clock:").fill("36");
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   expect((await fake()).wizardRuns.at(-1)).toMatchObject({
     wizard: "pll",
@@ -3144,12 +3144,12 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
     parameters: { output_mhz: 36, code: "snippet" },
   });
   // A refused value shows the engine's message.
-  await dialog.getByLabel("Output clock:").fill("0");
+  await dialog.getByLabel("Output:", { exact: true }).fill("0");
   await expect(dialog.getByRole("alert")).toHaveText("The output frequency must be more than 0 MHz.");
   // The layout stays: the code pane is there, empty.
   await expect(dialog.getByLabel("Generated code")).toBeVisible();
   expect(await dialog.getByLabel("Generated code").innerText()).toBe("");
-  await dialog.getByLabel("Output clock:").fill("36");
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
   // A snippet: Copy only.
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Copy", exact: true }).click();
@@ -3157,7 +3157,7 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   expect((await fake()).copiedText).toContain("wire clk_pll;");
 
   // Hover text on every field, its box too; a choice's adds the chosen option's.
-  await expect(dialog.getByLabel("Output clock:")).toHaveAttribute("title", "The frequency you want.");
+  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveAttribute("title", "The frequency you want.");
   await expect(dialog.getByLabel("Code style:")).toHaveAttribute(
     "title",
     "How you get the code.\n\nDirect instantiation: Lines to paste.",
@@ -3204,7 +3204,7 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
   await menu(page, "wizard:pll");
   let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await dialog.getByLabel("Code style:").selectOption("module");
-  await dialog.getByLabel("Output clock:").fill("36");
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
   await page.keyboard.press("Escape");
@@ -3231,10 +3231,10 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
   await menu(page, "edit-wizard-code");
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog).toContainText("Editing the code at line 1.");
-  await expect(dialog.getByLabel("Output clock:")).toHaveValue("36");
+  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await expect(dialog.getByLabel("Code style:")).toHaveValue("module");
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
-  await dialog.getByLabel("Output clock:").fill("60");
+  await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
   await dialog.getByRole("button", { name: "Replace" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Replaced.");

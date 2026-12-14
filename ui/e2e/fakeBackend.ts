@@ -1653,8 +1653,8 @@ function fakeWizards(board: string) {
         available,
         reason: available ? undefined : "This board's FPGA has no PLL.",
         parameters: [
-          { id: "input_mhz", label: "Input clock", type: "number" as const, default: 12, unit: "MHz" },
-          { id: "output_mhz", label: "Output clock", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
+          { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
+          { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
           {
             id: "code",
             label: "Code style",
