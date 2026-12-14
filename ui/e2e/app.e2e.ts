@@ -3175,9 +3175,8 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Added pll.v to the project.");
   await expect(tab(page, "pll.v")).toBeVisible();
-  // Twice: the file is there already.
-  await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
-  await expect(dialog.getByRole("status")).not.toHaveText("Added pll.v to the project.");
+  // The file is there now: Add is greyed out.
+  await expect(dialog.getByRole("button", { name: "Add pll.v to project" })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 

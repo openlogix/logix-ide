@@ -22,6 +22,7 @@
     onRun,
     onCopy,
     onAddFile,
+    projectFiles,
     editing = null,
     onReplace,
     onClose,
@@ -34,13 +35,16 @@
     onCopy: (text: string) => Promise<void>;
     /** Adds the file to the project; resolves with an error message, or null. */
     onAddFile: (name: string, text: string) => Promise<string | null>;
+    /** The project's file names: Add is greyed out for one already there. */
+    projectFiles: string[];
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
      * Replaces that code; resolves with the status line to show: what it
-     * replaced (the file and lines), or why it didn't.
+     * replaced (the file and lines), or why it didn't (`error` for a
+     * problem, shown in red).
      */
-    onReplace?: (text: string) => Promise<string>;
+    onReplace?: (text: string) => Promise<Status>;
     onClose: () => void;
   } = $props();
 
@@ -69,7 +73,13 @@
    */
   let shown = $state<WizardOutput | null>(null);
   /** What the last button did, e.g. "Copied." (cleared by the next change). */
-  let status = $state<string | null>(null);
+  /** The status line: what the last action did, red for a problem. */
+  type Status = { text: string; error?: boolean };
+  let status = $state<Status | null>(null);
+  /** The Wizard's file is in the project already (names compared without case). */
+  const fileExists = $derived(
+    !!output?.file && projectFiles.some((f) => f.toLowerCase() === output!.file!.toLowerCase()),
+  );
 
   /**
    * Whether a field is in the form now (its shown_when). A hidden field
@@ -142,7 +152,7 @@
 
   async function copy(text: string, what: string) {
     await onCopy(text);
-    status = `${what} copied.`;
+    status = { text: `${what} copied.` };
   }
 
   async function replace() {
@@ -153,7 +163,9 @@
   async function addFile() {
     if (!output?.file) return;
     const problem = await onAddFile(output.file, output.text);
-    status = problem ?? `Added ${output.file} to the project.`;
+    status = problem
+      ? { text: problem, error: true }
+      : { text: `Added ${output.file} to the project.` };
   }
 
   function onKey(e: KeyboardEvent) {
@@ -274,13 +286,22 @@
     </div>
 
     <footer>
-      <span class="status" role="status">{status ?? ""}</span>
+      <span class="status" class:status-error={status?.error} role="status"
+        >{status?.text ?? ""}</span
+      >
       <button class="secondary" onclick={onClose}>Close</button>
       <button class="secondary" disabled={!output} onclick={() => output && copy(output.text, "Code")}
         >Copy</button
       >
       {#if output?.file && !editing}
-        <button class="primary" onclick={addFile}>Add {output.file} to project</button>
+        <button
+          class="primary"
+          disabled={fileExists}
+          title={fileExists
+            ? `${output.file} is already in the project. Change the module name for another file, or Copy the code.`
+            : undefined}
+          onclick={addFile}>Add {output.file} to project</button
+        >
       {/if}
       {#if editing}
         <button class="primary" disabled={!output} onclick={replace}>Replace</button>
@@ -440,6 +461,9 @@
     flex: 1;
     font-size: 13px;
     color: var(--muted);
+  }
+  .status-error {
+    color: var(--error-mark);
   }
   /* Arduino-style buttons: outlined secondary, teal primary. */
   button.secondary,

@@ -2102,10 +2102,10 @@
    * first when the old code was changed by hand. Resolves with the Wizard
    * dialog's status line: the file and lines it replaced, or why it didn't.
    */
-  async function replaceWizardCode(text: string): Promise<string> {
+  async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean }> {
     const editing = wizardEditing;
     const file = editing && project ? findFile(project, editing.file) : null;
-    if (!editing || !file) return "The file is no longer in the project.";
+    if (!editing || !file) return { text: "The file is no longer in the project.", error: true };
     const { code } = editing;
     if (code.edited) {
       const ok = await backend.askConfirm(
@@ -2113,12 +2113,15 @@
         `The ${code.name}'s code in ${file.name} was changed since the Wizard made it. Replace drops those changes.`,
         "Replace",
       );
-      if (!ok) return "Not replaced.";
+      if (!ok) return { text: "Not replaced." };
     }
     const lines = file.text.split("\n");
     const begin = lines[code.first_line - 1] ?? "";
     if (!WIZARD_BEGIN.test(begin) || !WIZARD_END.test(lines[code.last_line - 1] ?? "")) {
-      return `${file.name} changed. Close the Wizard and choose Edit Wizard Code again.`;
+      return {
+        text: `${file.name} changed. Close the Wizard and choose Edit Wizard Code again.`,
+        error: true,
+      };
     }
     const added = text
       .replace(/\n$/, "")
@@ -2131,9 +2134,12 @@
     const last = code.first_line + added.length - 1;
     wizardEditing = { file: file.name, code: { ...code, last_line: last, edited: false } };
     const old = `lines ${code.first_line}–${code.last_line}`;
-    return last === code.last_line
-      ? `Replaced ${old} of ${file.name}.`
-      : `Replaced ${old} of ${file.name} (now lines ${code.first_line}–${last}).`;
+    return {
+      text:
+        last === code.last_line
+          ? `Replaced ${old} of ${file.name}.`
+          : `Replaced ${old} of ${file.name} (now lines ${code.first_line}–${last}).`,
+    };
   }
 
   /** Adds a Wizard's file to the project, as File > New File would. */
@@ -3090,6 +3096,7 @@
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onCopy={(text) => backend.copyText(text)}
     onAddFile={addWizardFile}
+    projectFiles={project?.files.map((f) => f.name) ?? []}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
     onClose={() => {
