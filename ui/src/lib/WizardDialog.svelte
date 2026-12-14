@@ -24,6 +24,7 @@
     onAddFile,
     projectFiles,
     onOverwriteFile,
+    fileWithModule,
     editing = null,
     onReplace,
     onClose,
@@ -43,6 +44,12 @@
      * asking; resolves with the status line to show.
      */
     onOverwriteFile: (name: string, text: string) => Promise<Status>;
+    /**
+     * The project file that already has a module of this name (other than
+     * the one being added or edited), or null: a warning, since two
+     * modules of one name don't build.
+     */
+    fileWithModule: (name: string) => string | null;
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
@@ -78,14 +85,26 @@
    * the code pane's size (hidden), so the dialog's layout doesn't move.
    */
   let shown = $state<WizardOutput | null>(null);
-  /** What the last button did, e.g. "Copied." (cleared by the next change). */
-  /** The status line: what the last action did, red for a problem. */
+  /** The status line: what the last action did, red for a problem (cleared by the next change). */
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
   /** The Wizard's file is in the project already (names compared without case). */
   const fileExists = $derived(
     !!output?.file && projectFiles.some((f) => f.toLowerCase() === output!.file!.toLowerCase()),
   );
+
+  /**
+   * The Wizard's module, when it makes a file (named after its module), and
+   * another project file with a module of that name.
+   */
+  const moduleName = $derived(output?.file?.replace(/\.[^.]*$/, "") ?? null);
+  const moduleClash = $derived(
+    moduleName && output?.file ? fileWithModuleExcept(moduleName, output.file) : null,
+  );
+  function fileWithModuleExcept(name: string, file: string): string | null {
+    const found = fileWithModule(name);
+    return found && found.toLowerCase() !== file.toLowerCase() ? found : null;
+  }
 
   /**
    * Whether a field is in the form now (its shown_when). A hidden field
@@ -119,12 +138,14 @@
   // Runs the Wizard a moment after the last change, so typing a frequency
   // doesn't run it for every digit; an older answer never replaces a newer.
   let runs = 0;
+  // A board or variant changed while open gives another onRun: run again.
   $effect(() => {
     const sent = parameters();
+    const runWizard = onRun;
     const run = ++runs;
     status = null;
     const timer = setTimeout(() => {
-      onRun(sent).then(
+      runWizard(sent).then(
         (o) => {
           if (run !== runs) return;
           output = o;
@@ -286,6 +307,11 @@
           </div>
         {/if}
       </div>
+      {#if moduleClash}
+        <p class="warning">
+          {moduleClash} already has a module named {moduleName}: change the name here, or the build fails with two of them.
+        </p>
+      {/if}
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}

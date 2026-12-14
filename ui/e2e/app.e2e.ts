@@ -3116,6 +3116,7 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
     copiedText: string | null;
     wizardRuns: { wizard: string; board: string; parameters: Record<string, unknown> }[];
+    confirms: { title: string }[];
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await start(page);
@@ -3184,6 +3185,15 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(page.locator(".cm-content")).toContainText("12 MHz to 36 MHz");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  expect((await fake()).confirms.at(-1)?.title).toBe("Replace pll.v?");
+
+  // Another file with a module of the same name: a warning before the build fails.
+  await tab(page, "main.v").click();
+  await typeAtStart(page, "module pll;\nendmodule\n");
+  await menu(page, "wizard:pll");
+  await dialog.getByLabel("Code style:").selectOption("module");
+  await expect(dialog.getByText("main.v already has a module named pll")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
   await chooseBoard(page, "Alhambra II");
