@@ -3147,7 +3147,6 @@
     boardName={boardName(board)}
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
-    onCopy={(text) => backend.copyText(text)}
     onAddFile={addWizardFile}
     projectFiles={project?.files.map((f) => f.name) ?? []}
     onOverwriteFile={overwriteWizardFile}
