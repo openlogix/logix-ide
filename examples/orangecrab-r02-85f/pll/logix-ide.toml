@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "orangecrab-r02-85f"
+summary = "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes."
+notes = [
+  "Not yet tried on the board.",
+]

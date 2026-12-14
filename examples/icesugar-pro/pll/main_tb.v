@@ -1,61 +1,59 @@
-// Testbench for main.v.
-// Run it in batch mode with Run Tests, or view the signals
-// over time with Simulate.
-
-// Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
-// an error with both values. Run Tests stops at the first error; Simulate
-// runs to the end so the signals can be viewed.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected 'h%h, actual 'h%h", (expected_val), (actual_val));
+// Testbench for pll: with CLOCKS_PER_BLINK set to 16, the LED flips every 8
+// cycles of the PLL's clock. It stays off until the PLL is locked, turns on
+// after 8 cycles of the PLL's clock and off again after 16.
+//
+// The PLL's clock comes from pll.v, which in simulation makes an ideal clock
+// of the frequency set in the PLL Wizard. So the checks count the PLL's clock
+// cycles, never time: change the frequency in the Wizard and they still pass,
+// while the waveform shows the new clock.
 
 `timescale 1ns / 1ps
 
+// Reports a failed check with the actual and expected values. Not fatal.
+`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("%s is %0h, expected %0h", `"actual_val`", (actual_val), (expected_val));
+
 module main_tb;
 
-  // The external clock. In simulation the PLL passes it through
-  // unchanged, so it is also the design's clk_25mhz.
-  reg ext_clk = 0;
-  always #5 ext_clk = ~ext_clk;
+  // The design's ports.
+  reg clk_25mhz = 1'b0;
+  wire led;
 
-  // Number of clk_25mhz rising edges so far.
-  integer clk_num = 0;
-  always @(posedge ext_clk) clk_num <= clk_num + 1;
-
-  // Clocks between LED toggles, reduced to run quickly.
-  localparam integer DIV = 4;
-
-  // The LED driven by the design.
-  wire led_n;
-
-  // The design under test.
-  main #(
-      .DIV(DIV)
-  ) dut (
-      .ext_clk(ext_clk),
-      .led_n  (led_n)
+  // A tiny CLOCKS_PER_BLINK, so the LED changes every 8 cycles of the PLL's clock.
+  main #(.CLOCKS_PER_BLINK(16)) dut (
+    .clk_25mhz(clk_25mhz),
+    .led(led)
   );
 
-  // Loop index for the checks.
-  integer i = 0;
+  // The board's 25 MHz clock: a period of 40 ns.
+  always #20 clk_25mhz = !clk_25mhz;
 
-  // The test sequence.
   initial begin
     $dumpvars(0, main_tb);
 
-    // Check after every clock. The reset is high for the first 3
-    // clocks, so after clock i >= 3 the counter has counted i - 3
-    // clocks and the LED, on after reset, toggled every DIV of them.
-    for (i = 1; i <= 24; i = i + 1) begin
-      @(posedge ext_clk);
-      #1;
-      `EXPECT_EQ(dut.sys_rst, i < 3)
-      if (i < 3) begin
-        `EXPECT_EQ(dut.counter, 32'd0)
-        `EXPECT_EQ(led_n, 1'b0)
-      end else begin
-        `EXPECT_EQ(dut.counter, (i - 3) % DIV)
-        `EXPECT_EQ(led_n, ((i - 3) /DIV) % 2 != 0)
-      end
-    end
+    // The LED is off at first, and the PLL isn't locked.
+    #1;
+    `EXPECT_EQ(led, 1'b1)
+    `EXPECT_EQ(dut.pll_locked, 1'b0)
+
+    // Wait for the PLL to lock. The LED is still off.
+    wait (dut.pll_locked);
+    #1;
+    `EXPECT_EQ(led, 1'b1)
+
+    // The LED is on after 8 cycles of the PLL's clock.
+    repeat (8) @(posedge dut.clk_pll);
+    #1;
+    `EXPECT_EQ(led, 1'b0)
+
+    // Off again after 16.
+    repeat (8) @(posedge dut.clk_pll);
+    #1;
+    `EXPECT_EQ(led, 1'b1)
+
+    // Add your own checks here.
+
+    // Run on for 16 more cycles of the PLL's clock.
+    repeat (16) @(posedge dut.clk_pll);
 
     $display("End of simulation");
     $finish;

@@ -1,55 +1,75 @@
-// Blinks an LED using a 120MHz clock that the PLL generates from
-// the board's 25MHz clock.
+// PLL for the ColorLight-5A-75B-V8: blinks its LED once a second, from a
+// 50 MHz clock that the FPGA's PLL (phase-locked loop) makes from the
+// board's 25 MHz clock.
+//
+// Upload it to the board and the LED blinks once a second: half a second
+// on, half a second off. The blink is timed by counting the PLL's clock,
+// so a steady one-second blink shows the PLL makes the frequency it was
+// asked for.
+//
+// The PLL is in pll.v, made by the PLL Wizard. To try the Wizard, put the
+// cursor in pll.v and choose Tools > Wizards > Edit Wizard Code, change
+// the frequency from 50 MHz to 100 MHz and upload again: the LED blinks
+// twice a second, since CLOCKS_PER_BLINK below still counts 50 million
+// clocks. Set it to 100_000_000 and the LED blinks once a second again. A
+// design's timing constants must always match the clock it runs on.
 
 module main #(
-    // Clocks between LED toggles. 20_000_000 toggles the LED 6 times
-    // per second with the 120MHz clock. The testbench uses a small
-    // value to run quickly.
-    parameter integer DIV = 20_000_000
+  // How many cycles of the PLL's clock one blink (on, then off) takes.
+  // With the PLL at 50 MHz, 50 million make a blink of one second.
+  // Change it with the frequency set in the PLL Wizard, to keep the same
+  // blink.
+  parameter CLOCKS_PER_BLINK = 50_000_000
 ) (
-    input  ext_clk,  // 25MHz clock
-    output led_n     // The blinking LED, active low.
+  input clk,     // 25 MHz clock.
+  output led     // LED, lit when 0.
 );
 
-  // The 120MHz main clock, and a flag that is high once the PLL
-  // output is stable.
-  wire clk;
+  // The PLL, made by the PLL Wizard (pll.v): clk_pll is a 50 MHz clock made
+  // from clk, and pll_locked goes high once that clock is stable. Until then
+  // the PLL's output may run at the wrong speed.
+  wire clk_pll;
   wire pll_locked;
-
-  // PLL 25MHz -> 120MHz, in pll.v.
-  pll pll (
-      .clock_in(ext_clk),
-      .clock_out(clk),
-      .locked(pll_locked)
+  pll pll_i (
+      .clk_in (clk),
+      .clk_out(clk_pll),
+      .locked (pll_locked)
   );
 
-  // Power-on reset: sys_rst is high until the PLL is locked and
-  // for 3 more clocks.
-  reg [1:0] rst_cnt = 0;
-  wire sys_rst = ~&rst_cnt;
-  always @(posedge clk)
-    if (!pll_locked) rst_cnt <= 2'd0;
-    else if (sys_rst) rst_cnt <= rst_cnt + 1;
+  // Half a blink: how long the LED stays on, then off.
+  localparam HALF_BLINK = CLOCKS_PER_BLINK / 2;
 
-  // The LED, before inverting it for the active-low pin.
-  reg led = 1'b0;
+  // The counter's width: just enough bits to count to HALF_BLINK - 1. A
+  // narrower counter is smaller and faster.
+  localparam WIDTH = $clog2(HALF_BLINK);
 
-  // Counts clocks from 0 to DIV-1.
-  reg [31:0] counter = 32'd0;
+  // The counter's last value.
+  localparam [31:0] LAST = HALF_BLINK - 1;
 
-  // Toggle the LED every DIV clocks. The LED is on after reset.
-  always @(posedge clk)
-    if (sys_rst) begin
-      counter <= 32'd0;
-      led <= 1'b1;
-    end else if (counter == DIV - 1) begin
-      counter <= 32'd0;
-      led <= ~led;
+  // Counts the PLL's clock cycles, and flips blink every half blink, so
+  // blink goes on and off once every CLOCKS_PER_BLINK cycles.
+  reg [WIDTH-1:0] count = 0;
+  reg blink = 1'b0;
+
+  always @(posedge clk_pll) begin
+    if (!pll_locked) begin
+      // Until the PLL is locked its clock may be too fast or have glitches,
+      // which can upset the counter, so hold it at 0. The blink starts
+      // cleanly once the clock is stable.
+      count <= 0;
+      blink <= 1'b0;
+    end else if (count >= LAST[WIDTH-1:0]) begin
+      // >= rather than ==: if count ever gets past the end (say, from a
+      // glitch), it starts over at the next clock instead of counting on
+      // until it wraps around.
+      count <= 0;
+      blink <= !blink;
     end else begin
-      counter <= counter + 1;
+      count <= count + 1'b1;
     end
+  end
 
-  // The LED is active low, so invert it.
-  assign led_n = ~led;
+  // The LED is lit while blink is 1 (it lights at 0, so inverted).
+  assign led = ~blink;
 
 endmodule

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "group": "Clocks"
+    },
+    {
+      "signal": "main_tb.clk",
+      "show_as": "bin",
+      "color": 1
+    },
+    {
+      "signal": "main_tb.dut.clk_pll",
+      "show_as": "bin",
+      "color": 2
+    },
+    {
+      "signal": "main_tb.dut.pll_locked",
+      "show_as": "bin",
+      "color": 3
+    },
+    {
+      "group": "Blink"
+    },
+    {
+      "signal": "main_tb.dut.count",
+      "show_as": "dec",
+      "color": 4
+    },
+    {
+      "signal": "main_tb.dut.blink",
+      "show_as": "bin",
+      "color": 5
+    },
+    {
+      "group": "LED"
+    },
+    {
+      "signal": "main_tb.led",
+      "show_as": "bin",
+      "color": 6
+    }
+  ]
+}

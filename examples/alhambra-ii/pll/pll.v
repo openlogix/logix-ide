@@ -1,55 +1,79 @@
-/**
- * PLL configuration
- *
- * This Verilog module was generated automatically
- * using the icepll tool from the IceStorm project.
- * Use at your own risk.
- *
- * Given input frequency:        12.000 MHz
- * Requested output frequency:   48.000 MHz
- * Achieved output frequency:    48.000 MHz
- */
+// ---- Begin Open Logix Wizard ----
+// To change this code, edit it with its Wizard (Logix IDE: right-click it, Edit Wizard Code).
+// {
+//   "wizard": "pll",
+//   "version": 3,
+//   "parameters": {
+//     "input_mhz": 12,
+//     "output_mhz": 24,
+//     "module_name": "pll",
+//     "input_net": "clk",
+//     "output_net": "clk_pll",
+//     "pll_cell": "SB_PLL40_PAD",
+//     "simulation": "exact"
+//   }
+// }
+`timescale 1ns / 1ps
 
+// 12 MHz in, 24 MHz wanted, 24 MHz out.
+// FPGA: ICE40HX4K-TQ144 (iCE40), board: Alhambra II.
+// The input clock comes in on the PLL's own pin.
+// Output = input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ)
+// PFD = 12 MHz (10 to 133), VCO = 768 MHz (533 to 1066)
 module pll (
-    input  clock_in,
-    output clock_out,
-    output locked
+    input  wire clk_in,   // 12 MHz
+    output wire clk_out,  // 24 MHz
+    output wire locked
 );
-
-`ifdef SYNTHESIS
-
-  // Real implementation using a primitive cell for synthesis.
-
-  SB_PLL40_CORE #(
-      .FEEDBACK_PATH("SIMPLE"),
-      .DIVR(4'b0000),  // DIVR =  0
-      .DIVF(7'b011_1111),  // DIVF = 63
-      .DIVQ(3'b100),  // DIVQ =  4
-      .FILTER_RANGE(3'b001)  // FILTER_RANGE = 1
-  ) uut (
-      .LOCK(locked),
-      .RESETB(1'b1),
-      .BYPASS(1'b0),
-      .REFERENCECLK(clock_in),
-      .PLLOUTCORE(clock_out),
-
-      // Unused. These statements were added manually
-      .PLLOUTGLOBAL(),
-      .EXTFEEDBACK(),
+  wire pll_lock;
+`ifdef SYNTHESIZE
+  SB_PLL40_PAD #(
+      .DIVR        (4'd0),
+      .DIVF        (7'd63),
+      .DIVQ        (3'd5),
+      .FILTER_RANGE(3'd1)
+  ) pll_i (
+      .PACKAGEPIN     (clk_in),
+      .PLLOUTCORE     (clk_out),
+      .LOCK           (pll_lock),
+      .RESETB         (1'b1),
+      .BYPASS         (1'b0),
+      .PLLOUTGLOBAL   (),
+      .EXTFEEDBACK    (),
+      .DYNAMICDELAY   (),
       .LATCHINPUTVALUE(),
-      .SDO(),
-      .SDI(),
-      .SCLK(),
-      .DYNAMICDELAY()
+      .SDI            (),
+      .SCLK           (),
+      .SDO            ()
   );
-
 `else
-
-  // Fake implementation for simulation
-
-  assign clock_out = clock_in;
-  assign locked = 1'b1;
-
+  // In simulation the output is an ideal 24 MHz clock,
+  // locked after 8 input clocks.
+  reg pll_sim_clk = 1'b0;
+  reg pll_sim_locked = 1'b0;
+  reg [2:0] pll_sim_count = 3'd0;
+  always @(posedge clk_in) begin
+    if (!pll_sim_locked) begin
+      pll_sim_count <= pll_sim_count + 3'd1;
+      if (pll_sim_count == 3'd7) pll_sim_locked <= 1'b1;
+    end
+  end
+  always begin
+    #20.833ns;
+    pll_sim_clk = pll_sim_locked ? !pll_sim_clk : 1'b0;
+  end
+  assign clk_out  = pll_sim_clk;
+  assign pll_lock = pll_sim_locked;
 `endif
 
+  // locked follows the PLL's lock, in step with clk_out, so logic on clk_out
+  // can use it as a reset: it goes low at once when the PLL loses lock, and
+  // high 2 cycles of clk_out after it locks.
+  reg [1:0] lock_sync = 2'b00;
+  always @(posedge clk_out or negedge pll_lock) begin
+    if (!pll_lock) lock_sync <= 2'b00;
+    else lock_sync <= {lock_sync[0], 1'b1};
+  end
+  assign locked = lock_sync[1];
 endmodule
+// ---- End Open Logix Wizard (#939c) ----

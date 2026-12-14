@@ -1,11 +1,10 @@
-# Constraint file of the pll example for the ColorLight 5A-75B V8.0 board.
-# It assigns the design's signals to FPGA pins, and lists only
-# the pins that this example uses.
+# Pins of ColorLight-5A-75B-V8 used by main.v.
 
-# Clock (25MHz).
-LOCATE COMP "ext_clk" SITE "P6";
-IOBUF  PORT "ext_clk" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4;
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P6";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
 
-# LED, active low.
-LOCATE COMP "led_n" SITE "T6";
-IOBUF  PORT "led_n" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4;
+# led: LED (active low).
+LOCATE COMP "led" SITE "T6";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;

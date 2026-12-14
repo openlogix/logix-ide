@@ -1,0 +1,7 @@
+# Pins of iCEBreaker bitsy v0 used by main.v.
+
+# clk: 12 MHz clock.
+set_io clk 35
+
+# led: LED (active low).
+set_io led 11

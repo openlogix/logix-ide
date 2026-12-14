@@ -1,51 +1,78 @@
-// Blinks an LED using a 48MHz clock that the PLL generates from
-// the board's 12MHz clock.
+// PLL for the Alhambra II: blinks LED 0 once a second, from a 24 MHz clock
+// that the FPGA's PLL (phase-locked loop) makes from the board's 12 MHz
+// clock.
+//
+// Upload it to the board and the LED blinks once a second: half a second
+// on, half a second off. The blink is timed by counting the PLL's clock,
+// so a steady one-second blink shows the PLL makes the frequency it was
+// asked for.
+//
+// The PLL is in pll.v, made by the PLL Wizard. To try the Wizard, put the
+// cursor in pll.v and choose Tools > Wizards > Edit Wizard Code, change
+// the frequency from 24 MHz to 48 MHz and upload again: the LED blinks
+// twice a second, since CLOCKS_PER_BLINK below still counts 24 million
+// clocks. Set it to 48_000_000 and the LED blinks once a second again. A
+// design's timing constants must always match the clock it runs on.
 
 module main #(
-    // Clocks between LED toggles. 8_000_000 toggles the LED 6 times
-    // per second with the 48MHz clock. The testbench uses a small
-    // value to run quickly.
-    parameter integer DIV = 8_000_000
+  // How many cycles of the PLL's clock one blink (on, then off) takes.
+  // With the PLL at 24 MHz, 24 million make a blink of one second.
+  // Change it with the frequency set in the PLL Wizard, to keep the same
+  // blink.
+  parameter CLOCKS_PER_BLINK = 24_000_000
 ) (
-    input      ext_clk,  // 12MHz clock
-    output reg led       // The blinking LED, active high.
+  input clk,          // 12 MHz clock
+  output [7:0] led    // LEDs 0 to 7, lit when 1
 );
 
-  // The 48MHz main clock, and a flag that is high once the PLL
-  // output is stable.
-  wire clk;
+  // The PLL, made by the PLL Wizard (pll.v): clk_pll is a 24 MHz clock made
+  // from clk, and pll_locked goes high once that clock is stable. Until then
+  // the PLL's output may run at the wrong speed.
+  wire clk_pll;
   wire pll_locked;
-
-  // PLL 12MHz -> 48MHz. pll.v was generated with
-  //   icepll -i 12 -o 48 -q -m -f pll.v
-  // and then edited by hand (see pll.v).
-  pll pll (
-      .clock_in(ext_clk),
-      .clock_out(clk),
-      .locked(pll_locked)
+  pll pll_i (
+      .clk_in (clk),
+      .clk_out(clk_pll),
+      .locked (pll_locked)
   );
 
-  // Power-on reset: sys_rst is high until the PLL is locked and
-  // for 3 more clocks.
-  reg [1:0] rst_cnt = 0;
-  wire sys_rst = ~&rst_cnt;
-  always @(posedge clk)
-    if (!pll_locked) rst_cnt <= 2'd0;
-    else if (sys_rst) rst_cnt <= rst_cnt + 1;
+  // Half a blink: how long the LED stays on, then off.
+  localparam HALF_BLINK = CLOCKS_PER_BLINK / 2;
 
-  // Counts clocks from 0 to DIV-1.
-  reg [31:0] counter = 32'd0;
+  // The counter's width: just enough bits to count to HALF_BLINK - 1. A
+  // narrower counter is smaller and faster.
+  localparam WIDTH = $clog2(HALF_BLINK);
 
-  // Toggle the LED every DIV clocks. The LED is on after reset.
-  always @(posedge clk)
-    if (sys_rst) begin
-      counter <= 32'd0;
-      led <= 1'b1;
-    end else if (counter == DIV - 1) begin
-      counter <= 32'd0;
-      led <= ~led;
+  // The counter's last value.
+  localparam [31:0] LAST = HALF_BLINK - 1;
+
+  // Counts the PLL's clock cycles, and flips blink every half blink, so
+  // blink goes on and off once every CLOCKS_PER_BLINK cycles.
+  reg [WIDTH-1:0] count = 0;
+  reg blink = 1'b0;
+
+  always @(posedge clk_pll) begin
+    if (!pll_locked) begin
+      // Until the PLL is locked its clock may be too fast or have glitches,
+      // which can upset the counter, so hold it at 0. The blink starts
+      // cleanly once the clock is stable.
+      count <= 0;
+      blink <= 1'b0;
+    end else if (count >= LAST[WIDTH-1:0]) begin
+      // >= rather than ==: if count ever gets past the end (say, from a
+      // glitch), it starts over at the next clock instead of counting on
+      // until it wraps around.
+      count <= 0;
+      blink <= !blink;
     end else begin
-      counter <= counter + 1;
+      count <= count + 1'b1;
     end
+  end
+
+  // Blink lights LED 0.
+  assign led[0] = blink;
+
+  // The other LEDs are held off.
+  assign led[7:1] = 7'b0000000;
 
 endmodule

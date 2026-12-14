@@ -1,9 +1,14 @@
-# Constraint file of the pll example for the Alhambra II board.
-# It assigns the design's signals to FPGA pins, and lists only
-# the pins that this example uses.
+# Pins of Alhambra II used by main.v.
 
-# ------------ External clock (12MHz) -----------------------------------------
-set_io ext_clk 49  # input
+# clk: 12 MHz clock.
+set_io clk 49
 
-# ------------ User Led (active high) -----------------------------------------
-set_io led 45  # output, led[0] on the board
+# led: LEDs 0 to 7 (active high).
+set_io led[0] 45
+set_io led[1] 44
+set_io led[2] 43
+set_io led[3] 42
+set_io led[4] 41
+set_io led[5] 39
+set_io led[6] 38
+set_io led[7] 37

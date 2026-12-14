@@ -1,73 +1,93 @@
-// PLL 25MHz -> 120MHz. EHXPLLL can't be simulated, so simulations use a
-// simple model instead.
-//
-// diamond 3.7 accepts this PLL
-// diamond 3.8-3.9 is untested
-// diamond 3.10 or higher is likely to abort with error about unable to use feedback signal
-// cause of this could be from wrong CPHASE/FPHASE parameters
+// ---- Begin Open Logix Wizard ----
+// To change this code, edit it with its Wizard (Logix IDE: right-click it, Edit Wizard Code).
+// {
+//   "wizard": "pll",
+//   "version": 3,
+//   "parameters": {
+//     "input_mhz": 25,
+//     "output_mhz": 50,
+//     "module_name": "pll",
+//     "input_net": "clk",
+//     "output_net": "clk_pll",
+//     "simulation": "exact"
+//   }
+// }
+`timescale 1ns / 1ps
+
+// 25 MHz in, 50 MHz wanted, 50 MHz out.
+// FPGA: LFE5U-25F-6BG256C (ECP5), board: ColorLight-5A-75B-V8.
+// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
+// PFD = 25 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
 module pll (
-    input  clock_in,   // 25 MHz, 0 deg
-    output clock_out,  // 120 MHz, 0 deg
-    output locked
+    input  wire clk_in,   // 25 MHz
+    output wire clk_out,  // 50 MHz
+    output wire locked
 );
-
-`ifdef SYNTHESIS
-
-  // The real PLL.
+  wire pll_lock;
+`ifdef SYNTHESIZE
   (* FREQUENCY_PIN_CLKI="25" *)
-  (* FREQUENCY_PIN_CLKOP="120" *)
+  (* FREQUENCY_PIN_CLKOP="50" *)
   (* ICP_CURRENT="12" *)
   (* LPF_RESISTOR="8" *)
   (* MFG_ENABLE_FILTEROPAMP="1" *)
   (* MFG_GMCREF_SEL="2" *)
   EHXPLLL #(
-      .PLLRST_ENA("DISABLED"),
-      .INTFB_WAKE("DISABLED"),
-      .STDBY_ENABLE("DISABLED"),
-      .DPHASE_SOURCE("DISABLED"),
-      .OUTDIVIDER_MUXA("DIVA"),
-      .OUTDIVIDER_MUXB("DIVB"),
-      .OUTDIVIDER_MUXC("DIVC"),
-      .OUTDIVIDER_MUXD("DIVD"),
-      .CLKI_DIV(5),
-      .CLKOP_ENABLE("ENABLED"),
-      .CLKOP_DIV(5),
-      .CLKOP_CPHASE(2),
-      .CLKOP_FPHASE(0),
-      .FEEDBK_PATH("CLKOP"),
-      .CLKFB_DIV(24)
+      .CLKI_DIV    (1),
+      .CLKFB_DIV   (2),
+      .CLKOP_DIV   (12),
+      .CLKOP_CPHASE(5)
   ) pll_i (
-      .RST(1'b0),
-      .STDBY(1'b0),
-      .CLKI(clock_in),
-      .CLKOP(clock_out),
-      .CLKFB(clock_out),
-      .CLKINTFB(),
-      .PHASESEL0(1'b0),
-      .PHASESEL1(1'b0),
-      .PHASEDIR(1'b1),
-      .PHASESTEP(1'b1),
-      .PHASELOADREG(1'b1),
-      .PLLWAKESYNC(1'b0),
-      .ENCLKOP(1'b0),
-      .LOCK(locked),
-
-      /* Unused */
-      .ENCLKOS(),
-      .ENCLKOS2(),
-      .ENCLKOS3(),
-      .CLKOS(),
-      .CLKOS2(),
-      .CLKOS3(),
-      .INTLOCK(),
-      .REFCLK()
+      .CLKI        (clk_in),
+      .CLKOP       (clk_out),
+      .CLKFB       (clk_out),
+      .LOCK        (pll_lock),
+      .RST         (1'b0),
+      .STDBY       (1'b0),
+      .PHASESEL0   (),
+      .PHASESEL1   (),
+      .PHASEDIR    (),
+      .PHASESTEP   (),
+      .PHASELOADREG(),
+      .PLLWAKESYNC (),
+      .ENCLKOP     (),
+      .ENCLKOS     (),
+      .ENCLKOS2    (),
+      .ENCLKOS3    (),
+      .CLKOS       (),
+      .CLKOS2      (),
+      .CLKOS3      (),
+      .CLKINTFB    (),
+      .INTLOCK     (),
+      .REFCLK      ()
   );
-
 `else
-
-  // Simulation model: pass the input clock through, and report locked.
-  assign clock_out = clock_in;
-  assign locked = 1'b1;
-
+  // In simulation the output is an ideal 50 MHz clock,
+  // locked after 8 input clocks.
+  reg pll_sim_clk = 1'b0;
+  reg pll_sim_locked = 1'b0;
+  reg [2:0] pll_sim_count = 3'd0;
+  always @(posedge clk_in) begin
+    if (!pll_sim_locked) begin
+      pll_sim_count <= pll_sim_count + 3'd1;
+      if (pll_sim_count == 3'd7) pll_sim_locked <= 1'b1;
+    end
+  end
+  always begin
+    #10ns;
+    pll_sim_clk = pll_sim_locked ? !pll_sim_clk : 1'b0;
+  end
+  assign clk_out  = pll_sim_clk;
+  assign pll_lock = pll_sim_locked;
 `endif
+
+  // locked follows the PLL's lock, in step with clk_out, so logic on clk_out
+  // can use it as a reset: it goes low at once when the PLL loses lock, and
+  // high 2 cycles of clk_out after it locks.
+  reg [1:0] lock_sync = 2'b00;
+  always @(posedge clk_out or negedge pll_lock) begin
+    if (!pll_lock) lock_sync <= 2'b00;
+    else lock_sync <= {lock_sync[0], 1'b1};
+  end
+  assign locked = lock_sync[1];
 endmodule
+// ---- End Open Logix Wizard (#d4de) ----

@@ -1,54 +1,81 @@
-/**
- * PLL configuration
- *
- * This Verilog module was generated automatically
- * using the gowin-pll tool.
- * Use at your own risk.
- *
- * Target-Device:                GW2A-18 C8/I7
- * Given input frequency:        27.000 MHz
- * Requested output frequency:   180.000 MHz
- * Achieved output frequency:    180.000 MHz
- */
+// ---- Begin Open Logix Wizard ----
+// To change this code, edit it with its Wizard (Logix IDE: right-click it, Edit Wizard Code).
+// {
+//   "wizard": "pll",
+//   "version": 3,
+//   "parameters": {
+//     "input_mhz": 27,
+//     "output_mhz": 24,
+//     "module_name": "pll",
+//     "input_net": "clk",
+//     "output_net": "clk_pll",
+//     "simulation": "exact"
+//   }
+// }
+`timescale 1ns / 1ps
 
+// 27 MHz in, 24 MHz wanted, 24 MHz out.
+// FPGA: GW2AR-LV18QN88C8/I7 (GW2A), board: Sipeed Tang Nano 20k.
+// Output = input × (FBDIV_SEL + 1) / (IDIV_SEL + 1), VCO = output × ODIV_SEL
+// PFD = 3 MHz (3 to 500), VCO = 768 MHz (500 to 1250)
 module pll (
-    input  clock_in,
-    output clock_out,
-    output locked
+    input  wire clk_in,   // 27 MHz
+    output wire clk_out,  // 24 MHz
+    output wire locked
 );
-`ifdef SYNTHESIS
-
-  // The real PLL.
-
+  wire pll_lock;
+`ifdef SYNTHESIZE
   rPLL #(
-      .FCLKIN("27.0"),
-      .IDIV_SEL(2),  // -> PFD = 9.0 MHz (range: 3-500 MHz)
-      .FBDIV_SEL(19),  // -> CLKOUT = 180.0 MHz (range: 3.90625-625 MHz)
-      .ODIV_SEL(4)  // -> VCO = 720.0 MHz (range: 500-1250 MHz)
-  ) pll (
-      .CLKOUTP(),
-      .CLKOUTD(),
-      .CLKOUTD3(),
-      .RESET(1'b0),
-      .RESET_P(1'b0),
-      .CLKFB(1'b0),
-      .FBDSEL(6'b0),
-      .IDSEL(6'b0),
-      .ODSEL(6'b0),
-      .PSDA(4'b0),
-      .DUTYDA(4'b0),
-      .FDLY(4'b0),
-      .CLKIN(clock_in),  // 27.0 MHz
-      .CLKOUT(clock_out),  // 180.0 MHz
-      .LOCK(locked)
+      .FCLKIN   ("27.0"),
+      .IDIV_SEL (8),
+      .FBDIV_SEL(7),
+      .ODIV_SEL (32),
+      .DEVICE   ("GW2A-18C")
+  ) pll_i (
+      .CLKIN   (clk_in),
+      .CLKOUT  (clk_out),
+      .LOCK    (pll_lock),
+      .RESET   (1'b0),
+      .RESET_P (1'b0),
+      .CLKFB   (),
+      .FBDSEL  (),
+      .IDSEL   (),
+      .ODSEL   (),
+      .PSDA    (),
+      .DUTYDA  (),
+      .FDLY    (),
+      .CLKOUTP (),
+      .CLKOUTD (),
+      .CLKOUTD3()
   );
-
 `else
-
-  // Simulation model: pass the input clock through, and report locked.
-  assign clock_out = clock_in;
-  assign locked = 1'b1;
-
+  // In simulation the output is an ideal 24 MHz clock,
+  // locked after 8 input clocks.
+  reg pll_sim_clk = 1'b0;
+  reg pll_sim_locked = 1'b0;
+  reg [2:0] pll_sim_count = 3'd0;
+  always @(posedge clk_in) begin
+    if (!pll_sim_locked) begin
+      pll_sim_count <= pll_sim_count + 3'd1;
+      if (pll_sim_count == 3'd7) pll_sim_locked <= 1'b1;
+    end
+  end
+  always begin
+    #20.833ns;
+    pll_sim_clk = pll_sim_locked ? !pll_sim_clk : 1'b0;
+  end
+  assign clk_out  = pll_sim_clk;
+  assign pll_lock = pll_sim_locked;
 `endif
 
+  // locked follows the PLL's lock, in step with clk_out, so logic on clk_out
+  // can use it as a reset: it goes low at once when the PLL loses lock, and
+  // high 2 cycles of clk_out after it locks.
+  reg [1:0] lock_sync = 2'b00;
+  always @(posedge clk_out or negedge pll_lock) begin
+    if (!pll_lock) lock_sync <= 2'b00;
+    else lock_sync <= {lock_sync[0], 1'b1};
+  end
+  assign locked = lock_sync[1];
 endmodule
+// ---- End Open Logix Wizard (#2bd9) ----

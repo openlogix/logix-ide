@@ -1,11 +1,10 @@
-# Constraint file of the pll example for the iCESugar-Pro board.
-# It assigns the design's signals to FPGA pins, and lists only
-# the pins that this example uses.
+# Pins of Icesugar Pro used by main.v.
 
-# Clock (25MHz).
-LOCATE COMP "ext_clk" SITE "P6";
-IOBUF  PORT "ext_clk" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4;
+# clk_25mhz: 25 MHz clock.
+LOCATE COMP "clk_25mhz" SITE "P6";
+IOBUF PORT "clk_25mhz" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_25mhz" 25 MHZ;
 
-# LED (the green part of the RGB LED), active low.
-LOCATE COMP "led_n" SITE "A11";
-IOBUF  PORT "led_n" PULLMODE=NONE IO_TYPE=LVCMOS33 DRIVE=4;
+# led: LED (active low).
+LOCATE COMP "led" SITE "A11";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;
