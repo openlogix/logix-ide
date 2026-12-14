@@ -14,6 +14,7 @@ mod info;
 pub mod serial;
 mod setup;
 mod task;
+mod wizards;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -36,6 +37,9 @@ pub use setup::{
 pub use task::{
     boards_problem_outcome, live_options, run as run_task, TaskInput, DEBUG_BUILD_DIR, DEBUG_FILE,
     TOP_MODULE,
+};
+pub use wizards::{
+    find_wizard_code, get_wizards, run_wizard, WizardCode, WizardList, WizardOutput,
 };
 
 use client::{Progress, ProgressSink};

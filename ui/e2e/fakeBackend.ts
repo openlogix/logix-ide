@@ -392,6 +392,8 @@ const fake = {
   documentState: null as { name: string; dirty: boolean } | null,
   /** The last task's project (its build key), as the Waveforms window's events name it. */
   lastRun: null as { key: string; task?: string; target?: string | null } | null,
+  /** The Wizards' runs (`runWizard`): which Wizard, board and parameters. */
+  wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
   /** The path Copy Project Folder Path copied last (`copyProjectPath`). */
@@ -1542,6 +1544,73 @@ export const backend: typeof Real.backend = {
     const find = (id: string) => own.find((b) => b.id === id) ?? BOARDS.find((b) => b.id === id);
     return fakeCompare(find(from), find(to));
   },
+  // One PLL Wizard, as Logix Engine's: unavailable on boards without a PLL
+  // (here the Alhambra II, as a stand-in).
+  getWizards: async (board) => fakeWizards(board),
+  runWizard: async (wizard, board, _variant, _folder, _saved, parameters) => {
+    fake.wizardRuns.push({ wizard, board, parameters });
+    // As Logix Engine: defaults for the rest, and a field its shown_when
+    // hides left out of the values (and so of the marks).
+    const all = fakeWizards(board).wizards[0].parameters;
+    const given = { ...all.reduce((o, q) => ({ ...o, [q.id]: q.default }), {} as Record<string, unknown>), ...parameters };
+    const p: Record<string, unknown> = {};
+    for (const q of all) {
+      const when = (q as { shown_when?: Record<string, string[]> }).shown_when ?? {};
+      if (Object.entries(when).every(([id, vs]) => vs.includes(p[id] as string))) p[q.id] = given[q.id];
+    }
+    const output = Number(p.output_mhz);
+    if (!(output > 0)) throw { message: "The output frequency must be more than 0 MHz." };
+    // 100 MHz, as on an iCE40, isn't exact: the result is emphasized.
+    const got = output === 100 ? 100.5 : output;
+    const exact = got === output;
+    const module = p.code === "module";
+    const code = module
+      ? `module pll(input clock_in, output clock_out);\n  // ${p.input_mhz} MHz to ${output} MHz\nendmodule\n`
+      : `// ${p.input_mhz} MHz to ${output} MHz\nwire ${p.output_net};\n`;
+    // Between marker lines, as Logix Engine's (the checksum isn't real).
+    const text = [
+      "// ---- Open Logix PLL Wizard: begin ----",
+      `// { "wizard": "pll", "version": 1, "parameters": ${JSON.stringify(p)} }`,
+      ...code.replace(/\n$/, "").split("\n"),
+      "// ---- Open Logix PLL Wizard: end (#0000) ----",
+    ].join("\n") + "\n";
+    return {
+      text,
+      file: module ? "pll.v" : undefined,
+      instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
+      results: [
+        { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
+        { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
+      ],
+      warnings: [],
+    };
+  },
+  // The fake's Wizard code: its JSON on one line, edited when a line
+  // between the markers says "edited by hand".
+  findWizardCode: async (text) => {
+    const lines = text.split("\n");
+    const blocks = [];
+    for (let i = 0; i < lines.length; i++) {
+      const begin = /^(\s*)\/\/ ---- Open Logix (.+?): begin ----$/.exec(lines[i]);
+      if (!begin) continue;
+      const end = lines.findIndex((l, j) => j > i && /: end \(#[0-9a-f]{4}\) ----$/.test(l));
+      const json = JSON.parse(lines[i + 1].trim().slice(2)) as {
+        wizard: string;
+        version: number;
+        parameters: Record<string, unknown>;
+      };
+      blocks.push({
+        ...json,
+        name: begin[2],
+        first_line: i + 1,
+        last_line: end + 1,
+        indent: begin[1],
+        edited: lines.slice(i, end).some((l) => l.includes("edited by hand")),
+      });
+      i = end;
+    }
+    return blocks;
+  },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {
     const files = boardsOnDisk(folder);
@@ -1568,3 +1637,50 @@ export const backend: typeof Real.backend = {
   },
   onCloseRequested: unlisten,
 };
+
+/** The fake engine's Wizards for a board: one PLL Wizard in Clocks. */
+function fakeWizards(board: string) {
+  const available = board !== "alhambra-ii";
+  return {
+    groups: [{ id: "clocks", name: "Clocks", description: "Clocks and PLLs." }],
+    wizards: [
+      {
+        id: "pll",
+        name: "PLL Wizard",
+        description: "Makes a clock of the frequency you want with the FPGA's PLL.",
+        group: "clocks",
+        version: 1,
+        available,
+        reason: available ? undefined : "This board's FPGA has no PLL.",
+        parameters: [
+          { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
+          { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
+          {
+            id: "code",
+            label: "Code style",
+            type: "choice" as const,
+            default: "snippet",
+            help: "How you get the code.",
+            choices: [
+              { value: "snippet", label: "Direct instantiation", help: "Lines to paste." },
+              { value: "module", label: "Wrapper module" },
+            ],
+          },
+          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
+          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
+          {
+            id: "pll_cell",
+            label: "PLL type",
+            type: "choice" as const,
+            default: "pad",
+            help: "The iCE40's PLL cell. Each builds only for its kind of pin.",
+            choices: [
+              { value: "core", label: "SB_PLL40_CORE" },
+              { value: "pad", label: "SB_PLL40_PAD" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}

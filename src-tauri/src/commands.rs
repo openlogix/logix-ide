@@ -625,6 +625,66 @@ pub async fn compare_boards(
         .context("Couldn't compare the boards.")?)
 }
 
+/// The Wizards for the project's board and variant (Logix Engine's
+/// `get_wizards`), the project's own boards included, for Tools > Wizards.
+#[tauri::command]
+pub async fn get_wizards(
+    state: State<'_, AppState>,
+    board: String,
+    variant: engine::Variant,
+    folder: Option<String>,
+    saved: bool,
+) -> Result<engine::WizardList, UserError> {
+    let engine = ready_engine(&state).await?;
+    let file = boards_file(folder.as_deref(), saved);
+    Ok(
+        engine::get_wizards(&engine, &board, &variant, file.as_ref())
+            .await
+            .context("Couldn't list the Wizards.")?,
+    )
+}
+
+/// Runs a Wizard (Logix Engine's `run_wizard`) with the values of its
+/// dialog. Its text is only shown: the dialog copies it or adds its file
+/// to the project. A value the engine refuses comes back as its message.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn run_wizard(
+    state: State<'_, AppState>,
+    wizard: String,
+    board: String,
+    variant: engine::Variant,
+    folder: Option<String>,
+    saved: bool,
+    parameters: std::collections::BTreeMap<String, serde_json::Value>,
+) -> Result<engine::WizardOutput, UserError> {
+    let engine = ready_engine(&state).await?;
+    let file = boards_file(folder.as_deref(), saved);
+    Ok(engine::run_wizard(
+        &engine,
+        &wizard,
+        &board,
+        &variant,
+        file.as_ref(),
+        &parameters,
+    )
+    .await?)
+}
+
+/// The Wizards' code in a file's text (Logix Engine's `find_wizard_code`),
+/// for Edit Wizard Code: where each block is and the values it was made
+/// with.
+#[tauri::command]
+pub async fn find_wizard_code(
+    state: State<'_, AppState>,
+    text: String,
+) -> Result<Vec<engine::WizardCode>, UserError> {
+    let engine = ready_engine(&state).await?;
+    Ok(engine::find_wizard_code(&engine, &text)
+        .await
+        .context("Couldn't read the Wizard's code.")?)
+}
+
 /// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
 /// `get_fpga_pins`), for the debugger's TX and RX pin menus (Debug's net
 /// picker). An engine without the tool fails here, and the picker's pin
