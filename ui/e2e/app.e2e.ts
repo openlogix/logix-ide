@@ -3165,6 +3165,29 @@ test("Tools > Wizards: the PLL Wizard adds its module to wizards.v", async ({ pa
   await expect(rows.first()).toContainText("12 MHz to 36 MHz");
   await expect(rows.first()).toContainText("OK");
 
+  // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
+  await chooseBoard(page, "Alhambra II");
+  await expect
+    .poll(async () => (await fake()).menuState?.wizardMenus[0].items[0].enabled)
+    .toBe(false);
+});
+
+// Split from the test above, which ran past the 30 s limit on GitHub's Ubuntu
+// runners in WebKit (2026-12-14).
+test("Wizards page: switches, Show text, Duplicate and Delete", async ({ page }) => {
+  type Fake = { wizardsEdits: { operation: string; index?: number; on?: boolean }[] };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  await start(page);
+  await chooseBoard(page);
+  const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const rows = wizardsPage.locator(".row");
+  await menu(page, "wizard:pll");
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
+  await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+  await expect(wizardsPage).toContainText("1 module, 1 on");
+
   // Another module of the same name: added on, the first one turned off.
   await menu(page, "wizard:pll");
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
@@ -3191,12 +3214,6 @@ test("Tools > Wizards: the PLL Wizard adds its module to wizards.v", async ({ pa
   await expect(wizardsPage).toContainText("3 modules, 1 on");
   await rows.nth(1).getByRole("button", { name: "Delete" }).click();
   await expect(wizardsPage).toContainText("2 modules, 1 on");
-
-  // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
-  await chooseBoard(page, "Alhambra II");
-  await expect
-    .poll(async () => (await fake()).menuState?.wizardMenus[0].items[0].enabled)
-    .toBe(false);
 });
 
 test("The Wizards page's Edit opens the Wizard with the module's values and replaces it", async ({ page }) => {
