@@ -69,7 +69,7 @@ pub const RUN_THIS_TEST: &str = "run-this-test";
 /// The editor's right-click menu: the diagram of the module at the cursor.
 pub const SHOW_MODULE_DIAGRAM: &str = "show-module-diagram";
 pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
-/// Tools > Wizards > Edit Wizard Code, and the editor's right-click menu:
+/// Edit Wizard Code, in the editor's right-click menu:
 /// the Wizard that made the code at the cursor, filled with its values.
 pub const EDIT_WIZARD_CODE: &str = "edit-wizard-code";
 /// The editor's right-click menu, in a Wizard's wrapper module: copies the
@@ -132,7 +132,6 @@ pub const NEEDS_PROJECT: &[&str] = &[
     RUN_THIS_TEST,
     SIMULATE_THIS_TEST,
     SHOW_MODULE_DIAGRAM,
-    EDIT_WIZARD_CODE,
     BUILD_REPORT,
     STOP,
     SHOW_FOLDER,
@@ -250,7 +249,6 @@ pub fn is_enabled(id: &str, state: &MenuState) -> bool {
         SIMULATE => state.simulate,
         RUN_THIS_TEST | SIMULATE_THIS_TEST => state.testbench_open,
         SHOW_MODULE_DIAGRAM => state.module_open,
-        EDIT_WIZARD_CODE => state.wizard_code,
         _ => true,
     }
 }
@@ -436,15 +434,6 @@ fn wizards_entry<R: Runtime>(
     state: &MenuState,
 ) -> tauri::Result<MenuItemKind<R>> {
     let mut wizards = SubmenuBuilder::new(app, "Wizards").enabled(!state.wizard_menus.is_empty());
-    if !state.wizard_menus.is_empty() {
-        wizards = wizards
-            .item(
-                &MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…")
-                    .enabled(is_enabled(EDIT_WIZARD_CODE, state))
-                    .build(app)?,
-            )
-            .separator();
-    }
     for group in &state.wizard_menus {
         let mut sub = SubmenuBuilder::new(app, &group.label);
         for w in &group.items {
@@ -945,7 +934,6 @@ fn follows_state(id: &str) -> bool {
                 | RUN_THIS_TEST
                 | SIMULATE_THIS_TEST
                 | SHOW_MODULE_DIAGRAM
-                | EDIT_WIZARD_CODE
         )
 }
 
@@ -1284,7 +1272,6 @@ mod tests {
             RUN_THIS_TEST,
             SIMULATE_THIS_TEST,
             SHOW_MODULE_DIAGRAM,
-            EDIT_WIZARD_CODE,
         ] {
             assert!(is_enabled(id, &all), "{id}");
         }

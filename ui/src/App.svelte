@@ -2084,7 +2084,7 @@
   }
 
   /**
-   * Tools > Wizards > Edit Wizard Code: opens the Wizard that made the code
+   * Edit Wizard Code (the editor's right-click menu): opens the Wizard that made the code
    * at the cursor (or the file's only Wizard code) with the values it was
    * made with; Replace puts the new code in its place.
    */

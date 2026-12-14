@@ -174,9 +174,8 @@ PLL isn't there: by default it passes the input clock through.
 The code a Wizard makes starts and ends with comment lines naming the
 Wizard, and keeps the values it was made with. The editor marks it with
 a colored bar on its left and a light tint, with a label such as **PLL Wizard · Edit** on its first line. To
-change it later, click that label, or put the cursor in it and choose
-**Tools > Wizards > Edit Wizard Code…** (also in the editor's right-click
-menu): the Wizard opens with those values, and
+change it later, click that label, or right-click in it and choose
+**Edit Wizard Code…**: the Wizard opens with those values, and
 **Replace** puts the new code in place of the old (**Edit > Undo** brings
 the old back). If you changed the code by hand, its label says so (**edited by
 hand**, in amber), the Wizard does too, and Replace asks before dropping

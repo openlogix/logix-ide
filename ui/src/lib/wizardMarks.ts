@@ -2,7 +2,7 @@
  * Shows a Wizard's code in the editor (the user's choice, 2026-12-13): its
  * lines, from its begin line to its end line, get a light tint, and its
  * begin line a small label, "PLL Wizard · Edit", that opens it in its
- * Wizard (as Tools > Wizards > Edit Wizard Code). Code changed by hand
+ * Wizard (as the right-click menu's Edit Wizard Code). Code changed by hand
  * since the Wizard wrote it gets its label in a warning color.
  *
  * The blocks come from Logix Engine (find_wizard_code), which reads the
