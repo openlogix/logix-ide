@@ -3227,7 +3227,7 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
 
   // It starts from the code's values; Replace puts the new code in place.
   await page.locator(".cm-content").click();
-  await page.keyboard.press("Meta+ArrowUp");
+  await page.keyboard.press("ControlOrMeta+Home");
   await menu(page, "edit-wizard-code");
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog).toContainText("Editing the code at line 1.");
@@ -3244,7 +3244,7 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
 
   // Code changed by hand: the dialog says so, and Replace asks first.
   await page.locator(".cm-content").click();
-  await page.keyboard.press("Meta+ArrowUp");
+  await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("End");
