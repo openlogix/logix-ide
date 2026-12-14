@@ -264,7 +264,7 @@ IDE project, follow these.
   save `text` as that file at the top level and put its `instantiation`
   in the module that uses it; without one, paste `text` into the module
   that uses it. Keep the comment
-  lines around the code: Logix IDE's Tools > Wizards > Edit Wizard Code
+  lines around the code: Logix IDE's Edit Wizard Code
   reads them to open the code again in its Wizard.
 - **Waveform views** are named `<testbench>.view`, next to the testbench,
   such as `main_tb.view`. Logix IDE's Waveforms window writes them; leave

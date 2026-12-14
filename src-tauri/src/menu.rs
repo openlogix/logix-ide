@@ -69,12 +69,11 @@ pub const RUN_THIS_TEST: &str = "run-this-test";
 /// The editor's right-click menu: the diagram of the module at the cursor.
 pub const SHOW_MODULE_DIAGRAM: &str = "show-module-diagram";
 pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
-/// Tools > Wizards > Edit Wizard Code, and the editor's right-click menu:
+/// Edit Wizard Code, in the editor's right-click menu:
 /// the Wizard that made the code at the cursor, filled with its values.
 pub const EDIT_WIZARD_CODE: &str = "edit-wizard-code";
 /// The editor's right-click menu, in a Wizard's wrapper module: copies the
 /// lines that instantiate it (`run_wizard`'s `instantiation`).
-pub const COPY_WIZARD_INSTANTIATION: &str = "copy-wizard-instantiation";
 /// Sent to the UI (as a `menu` event) when File > Open Recent > Clear Menu
 /// emptied the list, so the start screen reloads its recent projects.
 pub const RECENTS_CHANGED: &str = "recents-changed";
@@ -133,7 +132,6 @@ pub const NEEDS_PROJECT: &[&str] = &[
     RUN_THIS_TEST,
     SIMULATE_THIS_TEST,
     SHOW_MODULE_DIAGRAM,
-    EDIT_WIZARD_CODE,
     BUILD_REPORT,
     STOP,
     SHOW_FOLDER,
@@ -174,9 +172,6 @@ pub struct MenuState {
     /// Wizard Code.
     #[serde(default)]
     pub wizard_code: bool,
-    /// That Wizard code is a wrapper module: Copy Wizard Instantiation.
-    #[serde(default)]
-    pub wizard_module: bool,
     /// One Tools submenu per dimension of the current board's variants,
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
@@ -254,7 +249,6 @@ pub fn is_enabled(id: &str, state: &MenuState) -> bool {
         SIMULATE => state.simulate,
         RUN_THIS_TEST | SIMULATE_THIS_TEST => state.testbench_open,
         SHOW_MODULE_DIAGRAM => state.module_open,
-        EDIT_WIZARD_CODE => state.wizard_code,
         _ => true,
     }
 }
@@ -440,15 +434,6 @@ fn wizards_entry<R: Runtime>(
     state: &MenuState,
 ) -> tauri::Result<MenuItemKind<R>> {
     let mut wizards = SubmenuBuilder::new(app, "Wizards").enabled(!state.wizard_menus.is_empty());
-    if !state.wizard_menus.is_empty() {
-        wizards = wizards
-            .item(
-                &MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…")
-                    .enabled(is_enabled(EDIT_WIZARD_CODE, state))
-                    .build(app)?,
-            )
-            .separator();
-    }
     for group in &state.wizard_menus {
         let mut sub = SubmenuBuilder::new(app, &group.label);
         for w in &group.items {
@@ -775,42 +760,12 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 let _ = window.close();
             }
         }
-        NEW
-        | CLOSE_PROJECT
-        | OPEN
-        | SAVE
-        | SAVE_AS
-        | NEW_FILE
-        | EXAMPLES
-        | VERIFY
-        | UPLOAD
-        | DEBUG
-        | RUN_TESTS
-        | AUTO_FORMAT
-        | TOGGLE_OUTPUT
-        | SIMULATE
-        | SHOW_FOLDER
-        | COPY_PATH
-        | STOP
-        | SHOW_DIAGRAM
-        | DEVICES
-        | SERIAL_MONITOR
-        | SETTINGS
-        | GO_TO_DEFINITION
-        | GO_TO_FILE
-        | TOGGLE_COMMENT
-        | SELECT_ALL
-        | OUTPUT_SELECT_ALL
-        | CLEAR_OUTPUT
-        | RUN_THIS_TEST
-        | SIMULATE_THIS_TEST
-        | SHOW_MODULE_DIAGRAM
-        | EDIT_WIZARD_CODE
-        | COPY_WIZARD_INSTANTIATION
-        | BOARD_EXPLORER
-        | SYSTEM_INFO
-        | CHECK_UPDATES
-        | BUILD_REPORT => {
+        NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
+        | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
+        | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
+        | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
+        | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | EDIT_WIZARD_CODE
+        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -885,8 +840,15 @@ pub fn show_editor_menu<R: Runtime>(
             .enabled(is_enabled(id, state))
             .build(window)
     };
-    let menu = MenuBuilder::new(window)
-        .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+    let menu = MenuBuilder::new(window).item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?);
+    // In a file with a Wizard's code: open its Wizard again, right under
+    // Go to Definition (the user's request).
+    let menu = if state.project && state.wizard_code {
+        menu.item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
+    } else {
+        menu
+    };
+    let menu = menu
         .separator()
         .cut()
         .copy()
@@ -900,21 +862,6 @@ pub fn show_editor_menu<R: Runtime>(
         menu.separator()
             .item(&MenuItemBuilder::with_id(RUN_THIS_TEST, "Run Test").build(window)?)
             .item(&MenuItemBuilder::with_id(SIMULATE_THIS_TEST, "Simulate Test").build(window)?)
-    } else {
-        menu
-    };
-    // In a file with a Wizard's code: open its Wizard again.
-    let menu = if state.project && state.wizard_code {
-        menu.separator()
-            .item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
-    } else {
-        menu
-    };
-    let menu = if state.project && state.wizard_code && state.wizard_module {
-        menu.item(
-            &MenuItemBuilder::with_id(COPY_WIZARD_INSTANTIATION, "Copy Wizard Instantiation")
-                .build(window)?,
-        )
     } else {
         menu
     };
@@ -987,7 +934,6 @@ fn follows_state(id: &str) -> bool {
                 | RUN_THIS_TEST
                 | SIMULATE_THIS_TEST
                 | SHOW_MODULE_DIAGRAM
-                | EDIT_WIZARD_CODE
         )
 }
 
@@ -1313,7 +1259,6 @@ mod tests {
             testbench_open: true,
             module_open: true,
             wizard_code: true,
-            wizard_module: true,
             variant_menus: Vec::new(),
             wizard_menus: Vec::new(),
         };
@@ -1327,7 +1272,6 @@ mod tests {
             RUN_THIS_TEST,
             SIMULATE_THIS_TEST,
             SHOW_MODULE_DIAGRAM,
-            EDIT_WIZARD_CODE,
         ] {
             assert!(is_enabled(id, &all), "{id}");
         }

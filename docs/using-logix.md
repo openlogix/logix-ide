@@ -164,20 +164,18 @@ from the one you asked for, and any warnings. A Wizard the selected board
 can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
-The code follows your values as you type. **Code style** says how you get
-it: **Direct instantiation** gives a few lines to paste into your own module
-(**Copy**), and **Wrapper module** gives a module of its own: **Add pll.v to
-project** adds it as a new file; then right-click in it and choose **Copy
-Wizard Instantiation** to copy the lines that use it in your design. **In
+The code follows your values as you type. It's a module of its own:
+**Add pll.v to project** adds it as a new file, and you use the module in
+your design by its ports. **Module name** names it and its file, so a
+project can have several PLLs, such as `pll.v` and `pll_video.v`. **In
 simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
 
 The code a Wizard makes starts and ends with comment lines naming the
 Wizard, and keeps the values it was made with. The editor marks it with
 a colored bar on its left and a light tint, with a label such as **PLL Wizard · Edit** on its first line. To
-change it later, click that label, or put the cursor in it and choose
-**Tools > Wizards > Edit Wizard Code…** (also in the editor's right-click
-menu): the Wizard opens with those values, and
+change it later, click that label, or right-click in it and choose
+**Edit Wizard Code…**: the Wizard opens with those values, and
 **Replace** puts the new code in place of the old (**Edit > Undo** brings
 the old back). If you changed the code by hand, its label says so (**edited by
 hand**, in amber), the Wizard does too, and Replace asks before dropping

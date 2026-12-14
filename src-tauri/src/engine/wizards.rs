@@ -112,6 +112,10 @@ pub struct WizardResult {
     pub value: Value,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+    /// True when people should notice it, such as a frequency other than
+    /// the one asked for: the Wizard dialog shows it in the warning color.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub emphasize: bool,
 }
 
 /// `run_wizard`'s answer: the text, and for a module its file name and how
@@ -223,10 +227,18 @@ mod tests {
         );
         let out: WizardOutput = serde_json::from_value(json!({
             "text": "module pll;\nendmodule\n", "file": "pll.v",
-            "results": [{"id": "output_mhz", "label": "You get", "value": 48.0, "unit": "MHz"}]
+            "results": [
+                {"id": "output_mhz", "label": "You get", "value": 48.5, "unit": "MHz", "emphasize": true},
+                {"id": "vco_mhz", "label": "VCO", "value": 776.0, "unit": "MHz"}
+            ]
         }))
         .unwrap();
         assert_eq!(out.file.as_deref(), Some("pll.v"));
+        // The dialog shows an emphasized result in the warning color, so the
+        // flag must reach the UI.
+        assert!(out.results[0].emphasize && !out.results[1].emphasize);
+        let to_ui = serde_json::to_value(&out).unwrap();
+        assert_eq!(to_ui["results"][0]["emphasize"], true);
         assert!(out.warnings.is_empty());
         // An engine without versions: the first.
         assert_eq!(list.wizards[0].version, 1);

@@ -86,7 +86,7 @@
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
-  import { WIZARD_BEGIN, WIZARD_END, wizardModuleLines } from "./lib/wizardCode";
+  import { WIZARD_BEGIN, WIZARD_END } from "./lib/wizardCode";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1972,6 +1972,32 @@
   let wizardOpen = $state<WizardInfo | null>(null);
   /** With Edit Wizard Code: the Wizard's code it replaces, and its file. */
   let wizardEditing = $state<{ file: string; code: WizardCode } | null>(null);
+  /** Counts the Wizard dialog's openings, so choosing one again starts it afresh. */
+  let wizardOpened = $state(0);
+  /** Opens a Wizard's dialog, afresh, with the code it edits (or none). */
+  function openWizard(wizard: WizardInfo, editing: { file: string; code: WizardCode } | null) {
+    wizardEditing = editing;
+    wizardOpen = wizard;
+    wizardOpened++;
+  }
+  /** Closes the Wizard dialog (also when another project opens or this one closes). */
+  function closeWizard() {
+    wizardOpen = null;
+    wizardEditing = null;
+  }
+  /**
+   * The project file, other than `except`, that has a module named `name`,
+   * so the Wizard dialog warns before it adds a second one.
+   */
+  function fileWithModule(name: string, except: string | null): string | null {
+    if (!project) return null;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`^\\s*module\\s+${escaped}\\b`, "m");
+    const found = project.files.find(
+      (f) => f.name.toLowerCase() !== except?.toLowerCase() && isHdlSource(f.name) && re.test(f.text),
+    );
+    return found?.name ?? null;
+  }
   /** Simulate's choice now (null without a project). */
   const simulation = $derived(project ? simulationChoice(project) : null);
   const menuState = $derived<MenuState>({
@@ -1985,7 +2011,6 @@
     testbenchOpen: project !== null && isTestbench(activeFile),
     moduleOpen: cursorModule(0) !== null,
     wizardCode: project !== null && hasWizardCode(activeFile),
-    wizardModule: project !== null && hasWizardModule(activeFile),
     variantMenus: variantMenus(currentBoardInfo, currentVariant),
     wizardMenus: project ? wizardMenus(wizards) : [],
   });
@@ -2035,15 +2060,6 @@
     return file !== null && file !== undefined && WIZARD_BEGIN.test(file.text);
   }
 
-  /**
-   * Whether a file of the project holds a Wizard's wrapper module: a module
-   * declared between a Wizard's begin and end lines (its code isn't lines
-   * inside another module). Copy Wizard Instantiation.
-   */
-  function hasWizardModule(name: string): boolean {
-    const file = project ? findFile(project, name) : null;
-    return file !== null && file !== undefined && wizardModuleLines(file.text);
-  }
 
   /**
    * The Wizard code at the cursor (or the file's only one), with its Wizard
@@ -2083,7 +2099,9 @@
     }
     const wizard = wizards.wizards.find((w) => w.id === code.wizard);
     if (!wizard) {
-      fail(`The ${code.name} isn't available in this version of Logix IDE.`);
+      fail(
+        `The ${code.name} isn't among the Wizards Logix Engine has now: Help > Check for Updates may bring it.`,
+      );
       return null;
     }
     if (!wizard.available) {
@@ -2094,60 +2112,27 @@
   }
 
   /**
-   * Tools > Wizards > Edit Wizard Code: opens the Wizard that made the code
+   * Edit Wizard Code (the editor's right-click menu): opens the Wizard that made the code
    * at the cursor (or the file's only Wizard code) with the values it was
    * made with; Replace puts the new code in its place.
    */
   async function editWizardCode() {
     const found = await wizardCodeAtCursor("to edit");
     if (!found) return;
-    wizardEditing = { file: found.file, code: found.code };
-    wizardOpen = found.wizard;
+    openWizard(found.wizard, { file: found.file, code: found.code });
   }
 
-  /**
-   * The editor's Copy Wizard Instantiation: runs the Wizard of the wrapper
-   * module at the cursor again with its values and copies the lines that
-   * use the module (run_wizard's instantiation), to paste where it's used.
-   */
-  async function copyWizardInstantiation() {
-    const found = await wizardCodeAtCursor("whose instantiation to copy");
-    if (!found || !currentBoard) return;
-    const { code, wizard } = found;
-    // Only the values the Wizard still has (another version may differ).
-    const parameters = Object.fromEntries(
-      Object.entries(code.parameters).filter(([id]) => wizard.parameters.some((p) => p.id === id)),
-    );
-    try {
-      const out = await backend.runWizard(
-        wizard.id,
-        currentBoard,
-        currentVariant,
-        boardsFolder,
-        boardsSaved,
-        parameters,
-      );
-      if (!out.instantiation) {
-        status = { text: `The ${wizard.name}'s code here isn't a module.`, kind: "error" };
-        return;
-      }
-      await backend.copyText(out.instantiation);
-      status = { text: `Copied the instantiation of the ${wizard.name}'s module.`, kind: "ok" };
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-    }
-  }
 
   /**
    * Edit Wizard Code's Replace: the Wizard's new code in place of its old
    * lines, indented as they were, as one edit (Undo restores them). Asks
-   * first when the old code was changed by hand. Resolves with an error
-   * message, or null.
+   * first when the old code was changed by hand. Resolves with the Wizard
+   * dialog's status line: the file and lines it replaced, or why it didn't.
    */
-  async function replaceWizardCode(text: string): Promise<string | null> {
+  async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean }> {
     const editing = wizardEditing;
     const file = editing && project ? findFile(project, editing.file) : null;
-    if (!editing || !file) return "The file is no longer in the project.";
+    if (!editing || !file) return { text: "The file is no longer in the project.", error: true };
     const { code } = editing;
     if (code.edited) {
       const ok = await backend.askConfirm(
@@ -2155,12 +2140,15 @@
         `The ${code.name}'s code in ${file.name} was changed since the Wizard made it. Replace drops those changes.`,
         "Replace",
       );
-      if (!ok) return "Not replaced.";
+      if (!ok) return { text: "Not replaced." };
     }
     const lines = file.text.split("\n");
     const begin = lines[code.first_line - 1] ?? "";
     if (!WIZARD_BEGIN.test(begin) || !WIZARD_END.test(lines[code.last_line - 1] ?? "")) {
-      return `${file.name} changed. Close the Wizard and choose Edit Wizard Code again.`;
+      return {
+        text: `${file.name} changed. Close the Wizard and choose Edit Wizard Code again.`,
+        error: true,
+      };
     }
     const added = text
       .replace(/\n$/, "")
@@ -2170,11 +2158,41 @@
     editor?.replaceText(file.name, lines.join("\n"));
     editor?.reveal(file.name, code.first_line);
     // The new code's lines, for another Replace.
-    wizardEditing = {
-      file: file.name,
-      code: { ...code, last_line: code.first_line + added.length - 1, edited: false },
+    const last = code.first_line + added.length - 1;
+    wizardEditing = { file: file.name, code: { ...code, last_line: last, edited: false } };
+    const old = `lines ${code.first_line}–${code.last_line}`;
+    return {
+      text:
+        last === code.last_line
+          ? `Replaced ${old} of ${file.name}.`
+          : `Replaced ${old} of ${file.name} (now lines ${code.first_line}–${last}).`,
     };
-    return null;
+  }
+
+  /**
+   * The Wizard dialog's "Replace <file>": the Wizard's code in place of a
+   * project file of that name, after asking, as one edit (Undo brings the
+   * old text back).
+   */
+  async function overwriteWizardFile(
+    name: string,
+    text: string,
+  ): Promise<{ text: string; error?: boolean }> {
+    // Names compared without case, as the dialog does.
+    const file = project?.files.find((f) => f.name.toLowerCase() === name.toLowerCase());
+    if (!file) return { text: `${name} is no longer in the project.`, error: true };
+    const ok = await backend.askConfirm(
+      `Replace ${file.name}?`,
+      WIZARD_BEGIN.test(file.text)
+        ? `${file.name} is already in the project. Replace all of its text with the Wizard's new code? Edit > Undo brings the old text back.`
+        : `${file.name} is already in the project, and it isn't a Wizard's code: replacing it drops everything in it. Replace all of its text with the Wizard's code? Edit > Undo brings the old text back.`,
+      "Replace",
+    );
+    if (!ok) return { text: "Not replaced." };
+    selectFile(file.name);
+    editor?.replaceText(file.name, text);
+    editor?.reveal(file.name, 1);
+    return { text: `Replaced ${file.name}.` };
   }
 
   /** Adds a Wizard's file to the project, as File > New File would. */
@@ -2228,6 +2246,7 @@
   function loadDoc(doc: ProjectDoc, keepOutput = false) {
     if (!keepOutput) clearConsole();
     project = fromDoc(doc);
+    closeWizard();
     buildReport = null;
     buildReportOpen = false;
     const main = mainFile(project);
@@ -2536,6 +2555,7 @@
       homeVariant = project.variant;
     }
     project = null;
+    closeWizard();
     buildReport = null;
     buildReportOpen = false;
     clearConsole();
@@ -2813,14 +2833,7 @@
     }
     if (id.startsWith("wizard:")) {
       const wizard = wizards.wizards.find((w) => `wizard:${w.id}` === id);
-      if (wizard && project) {
-        wizardEditing = null;
-        wizardOpen = wizard;
-      }
-      return;
-    }
-    if (id === "copy-wizard-instantiation") {
-      void copyWizardInstantiation();
+      if (wizard && project) openWizard(wizard, null);
       return;
     }
     if (id === "edit-wizard-code") {
@@ -2941,7 +2954,6 @@
         | "debug"
         | "run-tests"
         | "edit-wizard-code"
-        | "copy-wizard-instantiation"
         | "simulate"
         | "auto-format"
         | "toggle-output"
@@ -3129,20 +3141,22 @@
 {#if wizardOpen && currentBoard}
   {@const board = currentBoard}
   {@const variant = currentVariant}
+  {#key wizardOpened}
   <WizardDialog
-    wizard={wizardOpen}
+    wizard={wizards.wizards.find((w) => w.id === wizardOpen!.id) ?? wizardOpen}
     boardName={boardName(board)}
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onCopy={(text) => backend.copyText(text)}
     onAddFile={addWizardFile}
+    projectFiles={project?.files.map((f) => f.name) ?? []}
+    onOverwriteFile={overwriteWizardFile}
+    fileWithModule={(name) => fileWithModule(name, wizardEditing?.file ?? null)}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
-    onClose={() => {
-      wizardOpen = null;
-      wizardEditing = null;
-    }}
+    onClose={closeWizard}
   />
+  {/key}
 {/if}
 
 {#if devicesOpen}

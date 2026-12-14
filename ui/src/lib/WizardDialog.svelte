@@ -22,6 +22,9 @@
     onRun,
     onCopy,
     onAddFile,
+    projectFiles,
+    onOverwriteFile,
+    fileWithModule,
     editing = null,
     onReplace,
     onClose,
@@ -34,10 +37,27 @@
     onCopy: (text: string) => Promise<void>;
     /** Adds the file to the project; resolves with an error message, or null. */
     onAddFile: (name: string, text: string) => Promise<string | null>;
+    /** The project's file names: Add is greyed out for one already there. */
+    projectFiles: string[];
+    /**
+     * Replaces a file already in the project with the Wizard's code, after
+     * asking; resolves with the status line to show.
+     */
+    onOverwriteFile: (name: string, text: string) => Promise<Status>;
+    /**
+     * The project file that already has a module of this name (other than
+     * the one being added or edited), or null: a warning, since two
+     * modules of one name don't build.
+     */
+    fileWithModule: (name: string) => string | null;
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
-    /** Replaces that code; resolves with an error message, or null. */
-    onReplace?: (text: string) => Promise<string | null>;
+    /**
+     * Replaces that code; resolves with the status line to show: what it
+     * replaced (the file and lines), or why it didn't (`error` for a
+     * problem, shown in red).
+     */
+    onReplace?: (text: string) => Promise<Status>;
     onClose: () => void;
   } = $props();
 
@@ -65,8 +85,26 @@
    * the code pane's size (hidden), so the dialog's layout doesn't move.
    */
   let shown = $state<WizardOutput | null>(null);
-  /** What the last button did, e.g. "Copied." (cleared by the next change). */
-  let status = $state<string | null>(null);
+  /** The status line: what the last action did, red for a problem (cleared by the next change). */
+  type Status = { text: string; error?: boolean };
+  let status = $state<Status | null>(null);
+  /** The Wizard's file is in the project already (names compared without case). */
+  const fileExists = $derived(
+    !!output?.file && projectFiles.some((f) => f.toLowerCase() === output!.file!.toLowerCase()),
+  );
+
+  /**
+   * The Wizard's module, when it makes a file (named after its module), and
+   * another project file with a module of that name.
+   */
+  const moduleName = $derived(output?.file?.replace(/\.[^.]*$/, "") ?? null);
+  const moduleClash = $derived(
+    moduleName && output?.file ? fileWithModuleExcept(moduleName, output.file) : null,
+  );
+  function fileWithModuleExcept(name: string, file: string): string | null {
+    const found = fileWithModule(name);
+    return found && found.toLowerCase() !== file.toLowerCase() ? found : null;
+  }
 
   /**
    * Whether a field is in the form now (its shown_when). A hidden field
@@ -100,12 +138,14 @@
   // Runs the Wizard a moment after the last change, so typing a frequency
   // doesn't run it for every digit; an older answer never replaces a newer.
   let runs = 0;
+  // A board or variant changed while open gives another onRun: run again.
   $effect(() => {
     const sent = parameters();
+    const runWizard = onRun;
     const run = ++runs;
     status = null;
     const timer = setTimeout(() => {
-      onRun(sent).then(
+      runWizard(sent).then(
         (o) => {
           if (run !== runs) return;
           output = o;
@@ -139,19 +179,25 @@
 
   async function copy(text: string, what: string) {
     await onCopy(text);
-    status = `${what} copied.`;
+    status = { text: `${what} copied.` };
   }
 
   async function replace() {
     if (!output || !onReplace) return;
-    const problem = await onReplace(output.text);
-    status = problem ?? "Replaced.";
+    status = await onReplace(output.text);
+  }
+
+  async function overwriteFile() {
+    if (!output?.file) return;
+    status = await onOverwriteFile(output.file, output.text);
   }
 
   async function addFile() {
     if (!output?.file) return;
     const problem = await onAddFile(output.file, output.text);
-    status = problem ?? `Added ${output.file} to the project.`;
+    status = problem
+      ? { text: problem, error: true }
+      : { text: `Added ${output.file} to the project.` };
   }
 
   function onKey(e: KeyboardEvent) {
@@ -250,17 +296,22 @@
         {:else if (output ?? shown)?.results.length}
           <!-- One line, aligned with the parameters; a result the Wizard
                emphasizes (such as a frequency other than the one asked
-               for) stands out. -->
+               for) stands out: its number and unit, not its label. -->
           <span class="label">Results:</span>
           <div class="results" aria-label="Results">
-            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span
-                class="result"
-                class:emphasize={r.emphasize}
-                >{r.label}: <strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
+            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result"
+                >{r.label}: <span class="value" class:emphasize={r.emphasize}
+                  ><strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
+                ></span
               >{/each}
           </div>
         {/if}
       </div>
+      {#if moduleClash}
+        <p class="warning">
+          {moduleClash} already has a module named {moduleName}: change the name here, or the build fails with two of them.
+        </p>
+      {/if}
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}
@@ -272,13 +323,23 @@
     </div>
 
     <footer>
-      <span class="status" role="status">{status ?? ""}</span>
+      <span class="status" class:status-error={status?.error} role="status"
+        >{status?.text ?? ""}</span
+      >
       <button class="secondary" onclick={onClose}>Close</button>
       <button class="secondary" disabled={!output} onclick={() => output && copy(output.text, "Code")}
         >Copy</button
       >
       {#if output?.file && !editing}
-        <button class="primary" onclick={addFile}>Add {output.file} to project</button>
+        {#if fileExists}
+          <button
+            class="primary"
+            title={`Replace ${output.file} in the project with this code. Edit > Undo brings the old back.`}
+            onclick={overwriteFile}>Replace {output.file}</button
+          >
+        {:else}
+          <button class="primary" onclick={addFile}>Add {output.file} to project</button>
+        {/if}
       {/if}
       {#if editing}
         <button class="primary" disabled={!output} onclick={replace}>Replace</button>
@@ -356,7 +417,7 @@
   .result strong {
     font-weight: 600;
   }
-  .result.emphasize {
+  .value.emphasize {
     color: var(--warning-mark);
   }
   .control {
@@ -438,6 +499,9 @@
     flex: 1;
     font-size: 13px;
     color: var(--muted);
+  }
+  .status-error {
+    color: var(--error-mark);
   }
   /* Arduino-style buttons: outlined secondary, teal primary. */
   button.secondary,
