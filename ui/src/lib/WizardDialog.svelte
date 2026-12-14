@@ -409,6 +409,8 @@
   }
   .error-text {
     color: var(--error-mark);
+    /* A Wizard's message may have line breaks. */
+    white-space: pre-line;
   }
   .hidden {
     visibility: hidden;
