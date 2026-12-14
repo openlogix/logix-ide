@@ -1569,10 +1569,10 @@ export const backend: typeof Real.backend = {
       : `// ${p.input_mhz} MHz to ${output} MHz\nwire ${p.output_net};\n`;
     // Between marker lines, as Logix Engine's (the checksum isn't real).
     const text = [
-      "// ---- Open Logix PLL Wizard: begin ----",
+      "// ---- Begin Open Logix Wizard ----",
       `// { "wizard": "pll", "version": 1, "parameters": ${JSON.stringify(p)} }`,
       ...code.replace(/\n$/, "").split("\n"),
-      "// ---- Open Logix PLL Wizard: end (#0000) ----",
+      "// ---- End Open Logix Wizard (#0000) ----",
     ].join("\n") + "\n";
     return {
       text,
@@ -1591,9 +1591,9 @@ export const backend: typeof Real.backend = {
     const lines = text.split("\n");
     const blocks = [];
     for (let i = 0; i < lines.length; i++) {
-      const begin = /^(\s*)\/\/ ---- Open Logix (.+?): begin ----$/.exec(lines[i]);
+      const begin = /^(\s*)\/\/ ---- Begin Open Logix Wizard ----$/.exec(lines[i]);
       if (!begin) continue;
-      const end = lines.findIndex((l, j) => j > i && /: end \(#[0-9a-f]{4}\) ----$/.test(l));
+      const end = lines.findIndex((l, j) => j > i && /\/\/ ---- End Open Logix Wizard\b/.test(l));
       const json = JSON.parse(lines[i + 1].trim().slice(2)) as {
         wizard: string;
         version: number;
@@ -1601,7 +1601,7 @@ export const backend: typeof Real.backend = {
       };
       blocks.push({
         ...json,
-        name: begin[2],
+        name: json.wizard === "pll" ? "PLL Wizard" : "Wizard",
         first_line: i + 1,
         last_line: end + 1,
         indent: begin[1],
