@@ -20,7 +20,6 @@
     wizard,
     boardName,
     onRun,
-    onCopy,
     onAddFile,
     projectFiles,
     onOverwriteFile,
@@ -34,7 +33,6 @@
     boardName: string;
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
-    onCopy: (text: string) => Promise<void>;
     /** Adds the file to the project; resolves with an error message, or null. */
     onAddFile: (name: string, text: string) => Promise<string | null>;
     /** The project's file names: Add is greyed out for one already there. */
@@ -175,11 +173,6 @@
 
   function formatValue(v: unknown): string {
     return typeof v === "number" ? String(Number(v.toFixed(6))) : String(v);
-  }
-
-  async function copy(text: string, what: string) {
-    await onCopy(text);
-    status = { text: `${what} copied.` };
   }
 
   async function replace() {
@@ -327,9 +320,6 @@
         >{status?.text ?? ""}</span
       >
       <button class="secondary" onclick={onClose}>Close</button>
-      <button class="secondary" disabled={!output} onclick={() => output && copy(output.text, "Code")}
-        >Copy</button
-      >
       {#if output?.file && !editing}
         {#if fileExists}
           <button

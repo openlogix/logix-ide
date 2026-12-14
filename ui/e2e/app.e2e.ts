@@ -3152,11 +3152,10 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(dialog.getByLabel("Generated code")).toBeVisible();
   expect(await dialog.getByLabel("Generated code").innerText()).toBe("");
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
-  // A snippet: Copy only.
+  // A snippet: no Add, and no Copy (the code can be selected and copied).
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Code copied.");
-  expect((await fake()).copiedText).toContain("wire clk_pll;");
+  await expect(dialog.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
+  await expect(dialog.getByLabel("Generated code")).toContainText("wire clk_pll;");
 
   // Hover text on every field, its box too; a choice's adds the chosen option's.
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveAttribute("title", "The frequency you want.");
