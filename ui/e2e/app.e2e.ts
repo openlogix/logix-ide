@@ -3131,11 +3131,11 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(dialog.getByLabel("Results")).toContainText("Frequency: 48 MHz");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 48 MHz");
   await expect(dialog.getByLabel("Results")).toHaveText(/^Frequency: 48 MHz,\s+Error: 0 %$/);
-  await expect(dialog.locator(".result.emphasize")).toHaveCount(0);
+  await expect(dialog.locator(".result .value.emphasize")).toHaveCount(0);
   // A frequency other than the one asked for stands out.
   await dialog.getByLabel("Output:", { exact: true }).fill("100");
   await expect(dialog.getByLabel("Results")).toHaveText(/^Frequency: 100\.5 MHz,\s+Error: 0\.5 %$/);
-  await expect(dialog.locator(".result.emphasize")).toHaveCount(2);
+  await expect(dialog.locator(".result .value.emphasize")).toHaveCount(2);
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   expect((await fake()).wizardRuns.at(-1)).toMatchObject({

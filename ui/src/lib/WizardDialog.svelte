@@ -250,13 +250,13 @@
         {:else if (output ?? shown)?.results.length}
           <!-- One line, aligned with the parameters; a result the Wizard
                emphasizes (such as a frequency other than the one asked
-               for) stands out. -->
+               for) stands out: its number and unit, not its label. -->
           <span class="label">Results:</span>
           <div class="results" aria-label="Results">
-            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span
-                class="result"
-                class:emphasize={r.emphasize}
-                >{r.label}: <strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
+            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result"
+                >{r.label}: <span class="value" class:emphasize={r.emphasize}
+                  ><strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
+                ></span
               >{/each}
           </div>
         {/if}
@@ -356,7 +356,7 @@
   .result strong {
     font-weight: 600;
   }
-  .result.emphasize {
+  .value.emphasize {
     color: var(--warning-mark);
   }
   .control {
