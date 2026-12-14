@@ -36,8 +36,11 @@
     onAddFile: (name: string, text: string) => Promise<string | null>;
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
-    /** Replaces that code; resolves with an error message, or null. */
-    onReplace?: (text: string) => Promise<string | null>;
+    /**
+     * Replaces that code; resolves with the status line to show: what it
+     * replaced (the file and lines), or why it didn't.
+     */
+    onReplace?: (text: string) => Promise<string>;
     onClose: () => void;
   } = $props();
 
@@ -144,8 +147,7 @@
 
   async function replace() {
     if (!output || !onReplace) return;
-    const problem = await onReplace(output.text);
-    status = problem ?? "Replaced.";
+    status = await onReplace(output.text);
   }
 
   async function addFile() {

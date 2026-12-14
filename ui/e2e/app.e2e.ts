@@ -3231,7 +3231,10 @@ test("Edit Wizard Code opens the Wizard with the code's values and replaces it",
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
   await dialog.getByRole("button", { name: "Replace" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Replaced.");
+  // The status line says which file and lines it replaced.
+  await expect(dialog.getByRole("status")).toHaveText(
+    /^Replaced lines 1–\d+ of pll\.v( \(now lines 1–\d+\))?\.$/,
+  );
   await expect(page.locator(".cm-content")).toContainText("12 MHz to 60 MHz");
   await expect(page.locator(".cm-content")).not.toContainText("12 MHz to 36 MHz");
   await page.keyboard.press("Escape");

@@ -2099,10 +2099,10 @@
   /**
    * Edit Wizard Code's Replace: the Wizard's new code in place of its old
    * lines, indented as they were, as one edit (Undo restores them). Asks
-   * first when the old code was changed by hand. Resolves with an error
-   * message, or null.
+   * first when the old code was changed by hand. Resolves with the Wizard
+   * dialog's status line: the file and lines it replaced, or why it didn't.
    */
-  async function replaceWizardCode(text: string): Promise<string | null> {
+  async function replaceWizardCode(text: string): Promise<string> {
     const editing = wizardEditing;
     const file = editing && project ? findFile(project, editing.file) : null;
     if (!editing || !file) return "The file is no longer in the project.";
@@ -2128,11 +2128,12 @@
     editor?.replaceText(file.name, lines.join("\n"));
     editor?.reveal(file.name, code.first_line);
     // The new code's lines, for another Replace.
-    wizardEditing = {
-      file: file.name,
-      code: { ...code, last_line: code.first_line + added.length - 1, edited: false },
-    };
-    return null;
+    const last = code.first_line + added.length - 1;
+    wizardEditing = { file: file.name, code: { ...code, last_line: last, edited: false } };
+    const old = `lines ${code.first_line}–${code.last_line}`;
+    return last === code.last_line
+      ? `Replaced ${old} of ${file.name}.`
+      : `Replaced ${old} of ${file.name} (now lines ${code.first_line}–${last}).`;
   }
 
   /** Adds a Wizard's file to the project, as File > New File would. */
