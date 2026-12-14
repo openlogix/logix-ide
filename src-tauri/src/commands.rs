@@ -671,6 +671,20 @@ pub async fn run_wizard(
     .await?)
 }
 
+/// The Wizards' code in a file's text (Logix Engine's `find_wizard_code`),
+/// for Edit Wizard Code: where each block is and the values it was made
+/// with.
+#[tauri::command]
+pub async fn find_wizard_code(
+    state: State<'_, AppState>,
+    text: String,
+) -> Result<Vec<engine::WizardCode>, UserError> {
+    let engine = ready_engine(&state).await?;
+    Ok(engine::find_wizard_code(&engine, &text)
+        .await
+        .context("Couldn't read the Wizard's code.")?)
+}
+
 /// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
 /// `get_fpga_pins`), for the debugger's TX and RX pin menus (Debug's net
 /// picker). An engine without the tool fails here, and the picker's pin

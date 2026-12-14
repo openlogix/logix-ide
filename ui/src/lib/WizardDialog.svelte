@@ -4,9 +4,17 @@
   makes (run_wizard), run again as the values change. Logix Engine only
   returns text: this dialog copies it, or adds the module's file to the
   project. Laid out like Settings (PreferencesDialog.svelte).
+  With Edit Wizard Code it starts from the values the code in a file was
+  made with, and Replace puts the new code in its place.
 -->
 <script lang="ts">
-  import { toUserError, type WizardInfo, type WizardOutput, type WizardParameter } from "./backend";
+  import {
+    toUserError,
+    type WizardCode,
+    type WizardInfo,
+    type WizardOutput,
+    type WizardParameter,
+  } from "./backend";
 
   let {
     wizard,
@@ -14,6 +22,8 @@
     onRun,
     onCopy,
     onAddFile,
+    editing = null,
+    onReplace,
     onClose,
   }: {
     wizard: WizardInfo;
@@ -24,24 +34,58 @@
     onCopy: (text: string) => Promise<void>;
     /** Adds the file to the project; resolves with an error message, or null. */
     onAddFile: (name: string, text: string) => Promise<string | null>;
+    /** Edit Wizard Code: the code it replaces, with the values it was made with. */
+    editing?: WizardCode | null;
+    /** Replaces that code; resolves with an error message, or null. */
+    onReplace?: (text: string) => Promise<string | null>;
     onClose: () => void;
   } = $props();
 
-  /** Each parameter's value, as its field holds it. */
+  /**
+   * Each parameter's value, as its field holds it: the code's values when
+   * editing (those the Wizard still has), its defaults for the rest.
+   */
   // svelte-ignore state_referenced_locally
   let values = $state<Record<string, unknown>>(
-    Object.fromEntries(wizard.parameters.map((p) => [p.id, p.default])),
+    Object.fromEntries(
+      wizard.parameters.map((p) => [
+        p.id,
+        editing && p.id in editing.parameters ? editing.parameters[p.id] : p.default,
+      ]),
+    ),
   );
+  /** The code was made by another version of the Wizard: its values may not fit. */
+  // svelte-ignore state_referenced_locally
+  const otherVersion = editing !== null && editing.version !== wizard.version;
 
   let output = $state<WizardOutput | null>(null);
   let error = $state<string | null>(null);
+  /**
+   * The last answer that worked: while a value is refused, its code keeps
+   * the code pane's size (hidden), so the dialog's layout doesn't move.
+   */
+  let shown = $state<WizardOutput | null>(null);
   /** What the last button did, e.g. "Copied." (cleared by the next change). */
   let status = $state<string | null>(null);
 
-  /** The values to send: numbers as numbers, an empty number left out. */
+  /**
+   * Whether a field is in the form now (its shown_when). A hidden field
+   * keeps its value, so it's back as it was when it shows again.
+   */
+  function isShown(p: WizardParameter): boolean {
+    return Object.entries(p.shown_when ?? {}).every(([id, allowed]) =>
+      allowed.includes(values[id] as string),
+    );
+  }
+
+  /**
+   * The values to send: numbers as numbers, an empty number and a hidden
+   * field left out.
+   */
   function parameters(): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const p of wizard.parameters) {
+      if (!isShown(p)) continue;
       const v = values[p.id];
       if (p.type === "number") {
         if (v === "" || v === null || v === undefined) continue;
@@ -65,6 +109,7 @@
         (o) => {
           if (run !== runs) return;
           output = o;
+          shown = o;
           error = null;
         },
         (e) => {
@@ -88,6 +133,12 @@
   async function copy(text: string, what: string) {
     await onCopy(text);
     status = `${what} copied.`;
+  }
+
+  async function replace() {
+    if (!output || !onReplace) return;
+    const problem = await onReplace(output.text);
+    status = problem ?? "Replaced.";
   }
 
   async function addFile() {
@@ -122,13 +173,26 @@
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description} For the {boardName}.</p>
+    {#if editing}
+      <p class="about editing">
+        Editing the code at line {editing.first_line}. Replace puts the new code in its place.
+      </p>
+      {#if otherVersion}
+        <p class="warning">
+          This code was made by another version of the {wizard.name}: check the values before replacing it.
+        </p>
+      {/if}
+      {#if editing.edited}
+        <p class="warning">This code was changed by hand. Replace drops those changes.</p>
+      {/if}
+    {/if}
     {#if !wizard.available && wizard.reason}
       <p class="error" role="alert">{wizard.reason}</p>
     {/if}
 
     <div class="body">
       <div class="rows">
-        {#each wizard.parameters as p (p.id)}
+        {#each wizard.parameters.filter(isShown) as p (p.id)}
           {#if p.type === "boolean"}
             <span></span>
             <div class="control">
@@ -169,27 +233,33 @@
             </div>
           {/if}
         {/each}
-        {#if output && output.results.length > 0}
+        {#if error}
+          <!-- A refused value: its reason in the results' place, so the
+               layout stays as it was. -->
+          <span class="label">Results:</span>
+          <div class="results error-text" role="alert">{error}</div>
+        {:else if (output ?? shown)?.results.length}
           <!-- One line, aligned with the parameters; a result the Wizard
                emphasizes (such as a frequency other than the one asked
                for) stands out. -->
           <span class="label">Results:</span>
           <div class="results" aria-label="Results">
-            {#each output.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result" class:emphasize={r.emphasize}
+            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span
+                class="result"
+                class:emphasize={r.emphasize}
                 >{r.label}: <strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
               >{/each}
           </div>
         {/if}
       </div>
-      {#if error}
-        <p class="error" role="alert">{error}</p>
-      {/if}
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}
-      {#if output}
-        <pre class="text" aria-label="Generated code">{output.text}</pre>
-      {/if}
+      <!-- Empty while a value is refused, at the last code's size. -->
+      <pre class="text" aria-label="Generated code">{#if output}{output.text}{:else if shown}<span
+            class="hidden"
+            aria-hidden="true">{shown.text}</span
+          >{/if}</pre>
     </div>
 
     <footer>
@@ -198,13 +268,11 @@
       <button class="secondary" disabled={!output} onclick={() => output && copy(output.text, "Code")}
         >Copy</button
       >
-      {#if output?.file}
-        <button class="secondary" onclick={addFile}>Add {output.file} to project</button>
+      {#if output?.file && !editing}
+        <button class="primary" onclick={addFile}>Add {output.file} to project</button>
       {/if}
-      {#if output?.instantiation}
-        <button class="primary" onclick={() => output?.instantiation && copy(output.instantiation, "Instantiation")}
-          >Copy instantiation</button
-        >
+      {#if editing}
+        <button class="primary" disabled={!output} onclick={replace}>Replace</button>
       {/if}
     </footer>
   </div>
@@ -318,6 +386,9 @@
   .muted {
     color: var(--muted);
   }
+  .about.editing {
+    margin-top: 6px;
+  }
   .error,
   .warning {
     margin: 0 20px 8px;
@@ -327,8 +398,15 @@
   .warning {
     color: var(--warning-mark);
   }
+  .error-text {
+    color: var(--error-mark);
+  }
+  .hidden {
+    visibility: hidden;
+  }
   .text {
     margin: 0 20px;
+    min-height: 8em;
     /* Its full height: the dialog's body is the one thing that scrolls. */
     overflow-x: auto;
     padding: 10px 12px;

@@ -3146,6 +3146,9 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   // A refused value shows the engine's message.
   await dialog.getByLabel("Output clock:").fill("0");
   await expect(dialog.getByRole("alert")).toHaveText("The output frequency must be more than 0 MHz.");
+  // The layout stays: the code pane is there, empty.
+  await expect(dialog.getByLabel("Generated code")).toBeVisible();
+  expect(await dialog.getByLabel("Generated code").innerText()).toBe("");
   await dialog.getByLabel("Output clock:").fill("36");
   // A snippet: Copy only.
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
@@ -3153,10 +3156,16 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect(dialog.getByRole("status")).toHaveText("Code copied.");
   expect((await fake()).copiedText).toContain("wire clk_pll;");
 
-  // A module: its file can be added to the project, and its instantiation copied.
+  // A module: its file can be added to the project (its instantiation is
+  // copied from the editor's right-click menu, not here).
+  await expect(dialog.getByLabel("Input net:")).toBeVisible();
   await dialog.getByLabel("Code style:").selectOption("module");
-  await dialog.getByRole("button", { name: "Copy instantiation" }).click();
-  expect((await fake()).copiedText).toBe("pll pll(.clock_in(clk), .clock_out(clk_pll));");
+  // A module's ports have their own names: no net fields, none sent.
+  await expect(dialog.getByLabel("Input net:")).toHaveCount(0);
+  await expect(dialog.getByLabel("Output net:")).toHaveCount(0);
+  await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
+  expect(Object.keys((await fake()).wizardRuns.at(-1)!.parameters)).not.toContain("input_net");
+  await expect(dialog.getByRole("button", { name: /instantiation/i })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Added pll.v to the project.");
   await expect(tab(page, "pll.v")).toBeVisible();
@@ -3171,4 +3180,76 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await expect
     .poll(async () => (await fake()).menuState?.wizardMenus[0].items[0].enabled)
     .toBe(false);
+});
+
+test("Edit Wizard Code opens the Wizard with the code's values and replaces it", async ({ page }) => {
+  type Fake = {
+    menuState: { wizardCode: boolean; wizardModule: boolean } | null;
+    copiedText: string | null;
+    confirms: { title: string }[];
+    confirmAnswer: boolean;
+  };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  await start(page);
+  await chooseBoard(page);
+  // A file without Wizard code: the item is grayed out.
+  await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(false);
+
+  await menu(page, "wizard:pll");
+  let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await dialog.getByLabel("Code style:").selectOption("module");
+  await dialog.getByLabel("Output clock:").fill("36");
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
+  await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
+  await page.keyboard.press("Escape");
+  await expect(tab(page, "pll.v")).toBeVisible();
+  await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(true);
+  // A wrapper module: Copy Wizard Instantiation copies the lines that use it.
+  expect((await fake()).menuState?.wizardModule).toBe(true);
+  await menu(page, "copy-wizard-instantiation");
+  await expect(page.getByText("Copied the instantiation of the PLL Wizard's module.")).toBeVisible();
+  expect((await fake()).copiedText).toBe("pll pll(.clock_in(clk), .clock_out(clk_pll));");
+
+  // The code is tinted, and its begin line has a label that opens its Wizard.
+  const label = page.locator(".cm-wizard-label");
+  await expect(label).toHaveText("PLL Wizard · Edit");
+  await expect(page.locator(".cm-wizard-line").first()).toBeVisible();
+  await label.click();
+  dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await expect(dialog).toContainText("Editing the code at line 1.");
+  await page.keyboard.press("Escape");
+
+  // It starts from the code's values; Replace puts the new code in place.
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Meta+ArrowUp");
+  await menu(page, "edit-wizard-code");
+  dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await expect(dialog).toContainText("Editing the code at line 1.");
+  await expect(dialog.getByLabel("Output clock:")).toHaveValue("36");
+  await expect(dialog.getByLabel("Code style:")).toHaveValue("module");
+  await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
+  await dialog.getByLabel("Output clock:").fill("60");
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
+  await dialog.getByRole("button", { name: "Replace" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Replaced.");
+  await expect(page.locator(".cm-content")).toContainText("12 MHz to 60 MHz");
+  await expect(page.locator(".cm-content")).not.toContainText("12 MHz to 36 MHz");
+  await page.keyboard.press("Escape");
+
+  // Code changed by hand: the dialog says so, and Replace asks first.
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("Meta+ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("// edited by hand");
+  await expect(label).toHaveText("PLL Wizard · edited by hand · Edit");
+  await page.evaluate(() => ((window as unknown as { __fake: Fake }).__fake.confirmAnswer = false));
+  await menu(page, "edit-wizard-code");
+  await expect(dialog).toContainText("This code was changed by hand.");
+  await dialog.getByRole("button", { name: "Replace" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Not replaced.");
+  expect((await fake()).confirms.at(-1)?.title).toBe("Replace code changed by hand?");
+  await expect(page.locator(".cm-content")).toContainText("// edited by hand");
 });

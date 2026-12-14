@@ -38,7 +38,9 @@ pub use task::{
     boards_problem_outcome, live_options, run as run_task, TaskInput, DEBUG_BUILD_DIR, DEBUG_FILE,
     TOP_MODULE,
 };
-pub use wizards::{get_wizards, run_wizard, WizardList, WizardOutput};
+pub use wizards::{
+    find_wizard_code, get_wizards, run_wizard, WizardCode, WizardList, WizardOutput,
+};
 
 use client::{Progress, ProgressSink};
 

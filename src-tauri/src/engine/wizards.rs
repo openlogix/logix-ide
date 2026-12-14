@@ -60,11 +60,41 @@ pub struct WizardInfo {
     pub name: String,
     pub description: String,
     pub group: String,
+    /// Goes up when a parameter is renamed or changes meaning, so a block
+    /// of an older version opens with defaults for what changed.
+    #[serde(default = "first_version")]
+    pub version: u32,
     pub available: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     #[serde(default)]
     pub parameters: Vec<WizardParameter>,
+}
+
+fn first_version() -> u32 {
+    1
+}
+
+/// A Wizard's code found in a file (Logix Engine's `find_wizard_code`):
+/// the lines between its marker lines, and the values it was made with,
+/// for Edit Wizard Code.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardCode {
+    pub wizard: String,
+    pub name: String,
+    pub version: u32,
+    #[serde(default)]
+    pub parameters: serde_json::Map<String, Value>,
+    /// Its begin and end lines, counted from 1.
+    pub first_line: usize,
+    pub last_line: usize,
+    /// The begin line's indentation, for the lines that replace it.
+    pub indent: String,
+    /// Whether its code was changed by hand since the Wizard wrote it.
+    pub edited: bool,
+    /// Why the block can't be opened (broken markers or values).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
 }
 
 /// `get_wizards`' answer.
@@ -152,6 +182,22 @@ pub async fn run_wizard(
     serde_json::from_value(answer).context("Logix Engine's run_wizard answer isn't readable")
 }
 
+/// The Wizards' code in `text`, a file's text (Logix Engine's
+/// `find_wizard_code`), in file order.
+pub async fn find_wizard_code(engine: &Engine, text: &str) -> Result<Vec<WizardCode>> {
+    #[derive(Deserialize)]
+    struct Found {
+        blocks: Vec<WizardCode>,
+    }
+    let answer = engine
+        .call("find_wizard_code", json!({ "text": text }), None)
+        .await?
+        .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
+    let found: Found = serde_json::from_value(answer)
+        .context("Logix Engine's find_wizard_code answer isn't readable")?;
+    Ok(found.blocks)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,5 +228,15 @@ mod tests {
         .unwrap();
         assert_eq!(out.file.as_deref(), Some("pll.v"));
         assert!(out.warnings.is_empty());
+        // An engine without versions: the first.
+        assert_eq!(list.wizards[0].version, 1);
+        let code: WizardCode = serde_json::from_value(json!({
+            "wizard": "pll", "name": "PLL Wizard", "version": 1,
+            "parameters": {"input_mhz": 12, "output_mhz": 48},
+            "first_line": 3, "last_line": 30, "indent": "  ", "edited": true
+        }))
+        .unwrap();
+        assert_eq!(code.parameters["output_mhz"], 48);
+        assert!(code.edited && code.problem.is_none());
     }
 }
