@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "fleafpga-ohm"
+summary = "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes."
+notes = [
+  "Not yet tried on the board.",
+]

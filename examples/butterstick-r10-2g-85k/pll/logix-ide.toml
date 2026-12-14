@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "butterstick-r10-2g-85k"
+summary = "Blinks LED 0 in green once a second, from a 24 MHz clock the FPGA's PLL makes."
+notes = [
+  "Not yet tried on the board.",
+]

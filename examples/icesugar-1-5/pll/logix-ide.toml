@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes."
+notes = [
+  "On boards from older batches, green and blue are swapped, so the LED blinks blue.",
+]

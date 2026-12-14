@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "ulx3s-25f"
+summary = "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes."
+notes = [
+  "Not yet tried on the board.",
+]

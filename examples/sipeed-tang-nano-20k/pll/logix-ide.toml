@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "sipeed-tang-nano-20k"
-summary = "Blinks an LED with a 180MHz PLL clock"
+summary = "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes."
+notes = [
+  "Not yet tried on the board.",
+]
