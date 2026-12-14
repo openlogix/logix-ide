@@ -494,10 +494,16 @@
     height: 16px;
     flex: none;
   }
+  /* The invisible input covers the switch, so clicks reach it, not the slider. */
   .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
     opacity: 0;
-    width: 0;
-    height: 0;
+    cursor: pointer;
+    z-index: 1;
   }
   .slider {
     position: absolute;
