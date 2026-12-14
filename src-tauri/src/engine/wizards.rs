@@ -202,6 +202,87 @@ pub async fn find_wizard_code(engine: &Engine, text: &str) -> Result<Vec<WizardC
     Ok(found.blocks)
 }
 
+/// One of a module's values, for people (the Wizards page).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModuleValue {
+    pub id: String,
+    pub label: String,
+    pub text: String,
+}
+
+/// One port of a module, read from its code.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModulePort {
+    pub name: String,
+    /// input, output or inout.
+    pub direction: String,
+    pub width: u32,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub range: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub comment: String,
+}
+
+/// One module of the project's Wizards file, `wizards.v`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardModule {
+    /// Its place in the file, from 0; every edit can change it.
+    pub index: usize,
+    /// False when it's off: in the file but not built.
+    pub on: bool,
+    pub module_name: String,
+    pub code: WizardCode,
+    /// The Wizard's group, such as clocks; empty when unknown.
+    #[serde(default)]
+    pub group: String,
+    #[serde(default)]
+    pub values: Vec<ModuleValue>,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub ports: Vec<ModulePort>,
+}
+
+/// The Wizards file after an edit (Logix Engine's `edit_wizards_file`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardsFile {
+    /// The file's new text.
+    pub text: String,
+    pub modules: Vec<WizardModule>,
+    /// Modules turned off because another of their name was turned on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub turned_off: Vec<usize>,
+}
+
+/// Lists or edits the modules of a Wizards file's text (Logix Engine's
+/// `edit_wizards_file`): `list`, `add` (`block`), `replace` (`index`,
+/// `block`), `set_on` (`index`, `on`), `duplicate` or `delete` (`index`).
+/// The engine writes nothing: the caller puts the text in the file.
+pub async fn edit_wizards_file(
+    engine: &Engine,
+    text: &str,
+    operation: &str,
+    index: Option<usize>,
+    on: Option<bool>,
+    block: Option<&str>,
+) -> Result<WizardsFile> {
+    let mut args = json!({ "text": text, "operation": operation });
+    if let Some(index) = index {
+        args["index"] = json!(index);
+    }
+    if let Some(on) = on {
+        args["on"] = json!(on);
+    }
+    if let Some(block) = block {
+        args["block"] = json!(block);
+    }
+    let answer = engine
+        .call("edit_wizards_file", args, None)
+        .await?
+        .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
+    serde_json::from_value(answer).context("Logix Engine's edit_wizards_file answer isn't readable")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,5 +331,24 @@ mod tests {
         .unwrap();
         assert_eq!(code.parameters["output_mhz"], 48);
         assert!(code.edited && code.problem.is_none());
+        let file: WizardsFile = serde_json::from_value(json!({
+            "text": "// wizards\n",
+            "modules": [{
+                "index": 0, "on": false, "module_name": "pll",
+                "code": {"wizard": "pll", "name": "PLL", "version": 1,
+                    "parameters": {"output_mhz": 48},
+                    "first_line": 4, "last_line": 30, "indent": "", "edited": false},
+                "group": "clocks",
+                "values": [{"id": "output_mhz", "label": "Output frequency", "text": "48 MHz"}],
+                "summary": "Output frequency: 48 MHz",
+                "ports": [{"name": "clock_in", "direction": "input", "width": 1},
+                          {"name": "count", "direction": "output", "width": 8, "range": "[7:0]"}]
+            }],
+            "turned_off": [0]
+        }))
+        .unwrap();
+        assert!(!file.modules[0].on);
+        assert_eq!(file.modules[0].ports[1].range, "[7:0]");
+        assert_eq!(file.turned_off, vec![0]);
     }
 }

@@ -42,6 +42,7 @@
     type Diagnostic as LintDiagnostic,
   } from "@codemirror/lint";
   import type { Diagnostic, WizardCode } from "./backend";
+  import { WIZARDS_FILE } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
     selectAll as cmSelectAll,
@@ -165,6 +166,9 @@
         lintGutter(),
         isVerilog(file) ? verilogLanguage : (pinLanguage(file) ?? []),
         indentUnit.of("  "),
+        // The Wizards file is changed on its Wizards page, through Logix
+        // Engine; its text (Show text) is read only.
+        EditorState.readOnly.of(file === WIZARDS_FILE),
         // Tab indents the line (or the selected lines) and Shift+Tab
         // un-indents, as in most code editors (the user's choice,
         // 2026-11-18). Escape, then Tab, still leaves the editor.

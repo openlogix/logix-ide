@@ -897,6 +897,33 @@ export interface WizardOutput {
   warnings: string[];
 }
 
+/** The name of a project's Wizards file: every Wizard module, as marked blocks. */
+export const WIZARDS_FILE = "wizards.v";
+
+/** One module of the Wizards file (Logix Engine's edit_wizards_file). */
+export interface WizardModule {
+  /** Its place in the file, from 0; every edit can change it. */
+  index: number;
+  /** False when it's off: kept in the file, not built. */
+  on: boolean;
+  module_name: string;
+  code: WizardCode;
+  /** Its Wizard's group; empty when the Wizard isn't known. */
+  group: string;
+  /** Its values, for people. */
+  values: { id: string; label: string; text: string }[];
+  summary: string;
+  ports: { name: string; direction: string; width: number; range?: string; comment?: string }[];
+}
+
+/** The Wizards file after an edit: its new text and modules. */
+export interface WizardsFile {
+  text: string;
+  modules: WizardModule[];
+  /** Modules turned off because another of their name was turned on. */
+  turned_off?: number[];
+}
+
 /** A Tools submenu for one dimension; its items send "variant:<dim>:<value>". */
 export interface VariantMenu {
   id: string;
@@ -1384,6 +1411,25 @@ export const backend = {
   /** The Wizards' code in a file's text (Edit Wizard Code). */
   findWizardCode: (text: string): Promise<WizardCode[]> =>
     invoke<WizardCode[]>("find_wizard_code", { text }),
+
+  /**
+   * Lists or edits the Wizards file's modules (Logix Engine's
+   * edit_wizards_file): list, add (block), replace (index, block), set_on
+   * (index, on), duplicate or delete (index). Returns the new text; nothing
+   * is written.
+   */
+  editWizardsFile: (
+    text: string,
+    operation: "list" | "add" | "replace" | "set_on" | "duplicate" | "delete",
+    options: { index?: number; on?: boolean; block?: string } = {},
+  ): Promise<WizardsFile> =>
+    invoke<WizardsFile>("edit_wizards_file", {
+      text,
+      operation,
+      index: options.index ?? null,
+      on: options.on ?? null,
+      block: options.block ?? null,
+    }),
 
   projectBoards: (folder: string | null, saved: boolean): Promise<ProjectBoards> =>
     invoke<ProjectBoards>("project_boards", { folder, saved }),

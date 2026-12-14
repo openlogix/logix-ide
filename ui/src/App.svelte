@@ -31,6 +31,8 @@
     type WizardInfo,
     type WizardList,
     type WizardCode,
+    type WizardModule,
+    WIZARDS_FILE,
     type BuildReport,
     type ProjectFile,
     type NewerIde,
@@ -86,6 +88,7 @@
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
+  import WizardsPage from "./lib/WizardsPage.svelte";
   import { WIZARD_BEGIN, WIZARD_END } from "./lib/wizardCode";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
@@ -1986,15 +1989,21 @@
     wizardEditing = null;
   }
   /**
-   * The project file, other than `except`, that has a module named `name`,
-   * so the Wizard dialog warns before it adds a second one.
+   * The project file, other than `except` and the Wizards file, that has a
+   * module named `name`, so the Wizard dialog warns before it adds a second
+   * one. The Wizards file doesn't count: Logix Engine keeps only one module
+   * of a name on there, turning the others off.
    */
   function fileWithModule(name: string, except: string | null): string | null {
     if (!project) return null;
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const re = new RegExp(`^\\s*module\\s+${escaped}\\b`, "m");
     const found = project.files.find(
-      (f) => f.name.toLowerCase() !== except?.toLowerCase() && isHdlSource(f.name) && re.test(f.text),
+      (f) =>
+        f.name !== WIZARDS_FILE &&
+        f.name.toLowerCase() !== except?.toLowerCase() &&
+        isHdlSource(f.name) &&
+        re.test(f.text),
     );
     return found?.name ?? null;
   }
@@ -2144,6 +2153,7 @@
       );
       if (!ok) return { text: "Not replaced." };
     }
+    if (file.name === WIZARDS_FILE) return replaceInWizardsFile(file.text, code, text);
     const lines = file.text.split("\n");
     const begin = lines[code.first_line - 1] ?? "";
     if (!WIZARD_BEGIN.test(begin) || !WIZARD_END.test(lines[code.last_line - 1] ?? "")) {
@@ -2171,44 +2181,155 @@
     };
   }
 
-  /**
-   * The Wizard dialog's "Replace <file>": the Wizard's code in place of a
-   * project file of that name, after asking, as one edit (Undo brings the
-   * old text back).
-   */
-  async function overwriteWizardFile(
-    name: string,
-    text: string,
-  ): Promise<{ text: string; error?: boolean }> {
-    // Names compared without case, as the dialog does.
-    const file = project?.files.find((f) => f.name.toLowerCase() === name.toLowerCase());
-    if (!file) return { text: `${name} is no longer in the project.`, error: true };
-    const ok = await backend.askConfirm(
-      `Replace ${file.name}?`,
-      WIZARD_BEGIN.test(file.text)
-        ? `${file.name} is already in the project. Replace all of its text with the Wizard's new code? Edit > Undo brings the old text back.`
-        : `${file.name} is already in the project, and it isn't a Wizard's code: replacing it drops everything in it. Replace all of its text with the Wizard's code? Edit > Undo brings the old text back.`,
-      "Replace",
-    );
-    if (!ok) return { text: "Not replaced." };
-    selectFile(file.name);
-    editor?.replaceText(file.name, text);
-    editor?.reveal(file.name, 1);
-    return { text: `Replaced ${file.name}.` };
+  // ---- The Wizards file, wizards.v: every Wizard module of the project, as
+  // marked blocks, in one Verilog file that builds as it is. Its tab shows
+  // the Wizards page (lib/WizardsPage.svelte), or its text, read only, with
+  // Show text. Logix Engine's edit_wizards_file makes every change; Logix
+  // IDE only writes the text it gives back, as one edit.
+
+  /** The Wizards file's tab shows its text, not the Wizards page. */
+  let wizardsShowText = $state(false);
+  /** The Wizards file's text, or null without one. */
+  const wizardsText = $derived(project ? (findFile(project, WIZARDS_FILE)?.text ?? null) : null);
+
+  /** Puts Logix Engine's new text in the Wizards file, as one edit. */
+  function setWizardsText(text: string) {
+    editor?.replaceText(WIZARDS_FILE, text);
+    onEdit(WIZARDS_FILE, text);
   }
 
-  /** Adds a Wizard's file to the project, as File > New File would. */
-  async function addWizardFile(name: string, text: string): Promise<string | null> {
-    if (!project) return "No project is open.";
-    const problem = await backend.checkFileName(
-      name,
-      project.files.map((f) => f.name),
-    );
-    if (problem) return problem;
-    addFile(project, name, text);
-    editor?.add(name, text);
-    selectFile(name);
+  /** The status line's end for modules an edit turned off: the others of a name. */
+  function turnedOffNote(file: { modules: WizardModule[]; turned_off?: number[] }): string {
+    const off = (file.turned_off ?? []).map((i) => file.modules[i]).filter(Boolean);
+    if (off.length === 0) return "";
+    const name = off[0].module_name;
+    return off.length === 1
+      ? ` The other module named ${name} is off now.`
+      : ` The ${off.length} other modules named ${name} are off now.`;
+  }
+
+  /**
+   * The Wizard dialog's "Add to wizards.v": the module at the end of the
+   * Wizards file (made when the project has none), on, and the other
+   * modules of its name off; then the Wizards page, and the dialog closes.
+   * Resolves with the dialog's status line when it fails, null when done.
+   */
+  async function addToWizardsFile(block: string): Promise<{ text: string; error?: boolean } | null> {
+    if (!project) return { text: "No project is open.", error: true };
+    const file = findFile(project, WIZARDS_FILE);
+    let result;
+    try {
+      result = await backend.editWizardsFile(file?.text ?? "", "add", { block });
+    } catch (e) {
+      return { text: toUserError(e).message, error: true };
+    }
+    if (file) {
+      setWizardsText(result.text);
+    } else {
+      addFile(project, WIZARDS_FILE, result.text);
+      editor?.add(WIZARDS_FILE, result.text);
+    }
+    const added = result.modules[result.modules.length - 1];
+    wizardsShowText = false;
+    selectFile(WIZARDS_FILE);
+    closeWizard();
+    status = {
+      text: `Added ${added?.module_name ?? "the module"} to ${WIZARDS_FILE}.${turnedOffNote(result)}`,
+      kind: "ok",
+    };
     return null;
+  }
+
+  /**
+   * Replace in the Wizards file: the module whose code the dialog edits
+   * (found again by its begin line) by the Wizard's new code, on or off as
+   * it was.
+   */
+  async function replaceInWizardsFile(
+    text: string,
+    code: WizardCode,
+    block: string,
+  ): Promise<{ text: string; error?: boolean }> {
+    try {
+      const list = await backend.editWizardsFile(text, "list");
+      const module = list.modules.find((m) => m.code.first_line === code.first_line);
+      if (!module) {
+        return {
+          text: `${WIZARDS_FILE} changed. Close the Wizard and choose Edit again.`,
+          error: true,
+        };
+      }
+      const result = await backend.editWizardsFile(text, "replace", {
+        index: module.index,
+        block,
+      });
+      setWizardsText(result.text);
+      const after = result.modules[module.index];
+      if (after) wizardEditing = { file: WIZARDS_FILE, code: after.code };
+      return {
+        text: `Replaced ${after?.module_name ?? module.module_name} in ${WIZARDS_FILE}.${turnedOffNote(result)}`,
+      };
+    } catch (e) {
+      return { text: toUserError(e).message, error: true };
+    }
+  }
+
+  /** The Wizards page's switch, Duplicate and Delete. */
+  async function editWizardsModule(
+    operation: "set_on" | "duplicate" | "delete",
+    module: WizardModule,
+    on?: boolean,
+  ) {
+    const text = wizardsText;
+    if (text === null) return;
+    try {
+      const result = await backend.editWizardsFile(text, operation, { index: module.index, on });
+      setWizardsText(result.text);
+      const name = module.module_name;
+      status = {
+        text:
+          operation === "delete"
+            ? `Deleted ${name} from ${WIZARDS_FILE}.`
+            : operation === "duplicate"
+              ? `Added a copy of ${name}, off: change it with Edit, then turn it on to try it.`
+              : on
+                ? `${name} is on.${turnedOffNote(result)}`
+                : `${name} is off: it stays in ${WIZARDS_FILE} and isn't built.`,
+        kind: "ok",
+      };
+    } catch (e) {
+      status = { text: toUserError(e).message, kind: "error" };
+    }
+  }
+
+  /** The Wizards page's Edit: the module's Wizard, with its values. */
+  function openWizardsModule(module: WizardModule) {
+    const wizard = wizards.wizards.find((w) => w.id === module.code.wizard);
+    if (wizard) openWizard(wizard, { file: WIZARDS_FILE, code: module.code });
+  }
+
+  /** The Wizards page's Copy instantiation: the module's Wizard run again for it. */
+  async function copyWizardsInstantiation(module: WizardModule) {
+    const board = currentBoard;
+    if (!board) return;
+    try {
+      const output = await backend.runWizard(
+        module.code.wizard,
+        board,
+        currentVariant,
+        boardsFolder,
+        boardsSaved,
+        module.code.parameters,
+      );
+      if (!output.instantiation) {
+        status = { text: `The ${module.code.name} gives no instantiation.`, kind: "error" };
+        return;
+      }
+      await backend.copyText(output.instantiation);
+      status = { text: `Copied ${module.module_name}'s instantiation.`, kind: "ok" };
+    } catch (e) {
+      status = { text: toUserError(e).message, kind: "error" };
+    }
   }
 
   $effect(() => {
@@ -3149,9 +3270,7 @@
     boardName={boardName(board)}
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
-    onAddFile={addWizardFile}
-    projectFiles={project?.files.map((f) => f.name) ?? []}
-    onOverwriteFile={overwriteWizardFile}
+    onAdd={addToWizardsFile}
     fileWithModule={(name) => fileWithModule(name, wizardEditing?.file ?? null)}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
@@ -3605,7 +3724,19 @@
           {nameError}
         </div>
       {/if}
-      <div class="code" style:display={welcome ? "none" : null}>
+      {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null && wizardsShowText}
+        <div class="wizards-text-bar">
+          <span>{WIZARDS_FILE} is read only here: change its modules on the Wizards page.</span>
+          <button class="secondary" onclick={() => (wizardsShowText = false)}>Show Wizards</button>
+        </div>
+      {/if}
+      <div
+        class="code"
+        style:display={welcome ||
+        (activeFile === WIZARDS_FILE && wizardsText !== null && !wizardsShowText)
+          ? "none"
+          : null}
+      >
         <Editor
           bind:this={editor}
           onChange={onEdit}
@@ -3617,6 +3748,20 @@
           onEditWizard={editWizardCode}
         />
       </div>
+      {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null && !wizardsShowText}
+        <div class="wizards-page">
+            <WizardsPage
+              text={wizardsText}
+              {wizards}
+              boardName={currentBoard ? boardName(currentBoard) : ""}
+              onEdit={editWizardsModule}
+              onOpen={openWizardsModule}
+              onAdd={(w) => openWizard(w, null)}
+              onCopyInstantiation={copyWizardsInstantiation}
+              onShowText={() => (wizardsShowText = true)}
+            />
+          </div>
+      {/if}
     </main>
 
     <!-- Shown with the output hidden too, so it can be dragged back up. -->
@@ -4063,6 +4208,19 @@
   .code {
     flex: 1;
     min-height: 0;
+  }
+  .wizards-page {
+    flex: 1;
+    min-height: 0;
+  }
+  .wizards-text-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 12px;
+    background: var(--banner-bg);
+    font-size: 12px;
   }
   .welcome {
     flex: 1;

@@ -260,12 +260,14 @@ IDE project, follow these.
   (the Serial Monitor's speed). Change only what you need, and keep its
   other lines. Don't add a `logix.json`.
 - **Wizards** make blocks such as a PLL: use Logix Engine's `get_wizards`
-  and `run_wizard` rather than writing the cell by hand. With a `file`,
-  save `text` as that file at the top level and put its `instantiation`
-  in the module that uses it; without one, paste `text` into the module
-  that uses it. Keep the comment
-  lines around the code: Logix IDE's Edit Wizard Code
-  reads them to open the code again in its Wizard.
+  and `run_wizard` rather than writing the cell by hand. Keep every
+  Wizard module in the project's `wizards.v`, and change it only through
+  Logix Engine's `edit_wizards_file`: give it the file's text (empty when
+  there's none), `add` with `run_wizard`'s `text` as `block`, and save
+  the `text` it returns as `wizards.v`; then put `run_wizard`'s
+  `instantiation` in the module that uses it. To change a module's
+  values, run its Wizard again and `replace` it. Keep the comment lines
+  around the code: Logix IDE's Wizards page reads them.
 - **Waveform views** are named `<testbench>.view`, next to the testbench,
   such as `main_tb.view`. Logix IDE's Waveforms window writes them; leave
   them as they are.
