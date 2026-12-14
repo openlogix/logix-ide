@@ -3160,11 +3160,10 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   // copied from the editor's right-click menu, not here).
   await expect(dialog.getByLabel("Input net:")).toBeVisible();
   await dialog.getByLabel("Code style:").selectOption("module");
-  // A module's ports have their own names: no net fields, none sent.
-  await expect(dialog.getByLabel("Input net:")).toHaveCount(0);
-  await expect(dialog.getByLabel("Output net:")).toHaveCount(0);
+  // The nets stay: the lines that use the module name them.
+  await expect(dialog.getByLabel("Input net:")).toBeVisible();
+  await expect(dialog.getByLabel("Output net:")).toBeVisible();
   await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
-  expect(Object.keys((await fake()).wizardRuns.at(-1)!.parameters)).not.toContain("input_net");
   await expect(dialog.getByRole("button", { name: /instantiation/i })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Add pll.v to project" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Added pll.v to the project.");

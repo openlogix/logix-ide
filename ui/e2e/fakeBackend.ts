@@ -1555,7 +1555,7 @@ export const backend: typeof Real.backend = {
     const given = { ...all.reduce((o, q) => ({ ...o, [q.id]: q.default }), {} as Record<string, unknown>), ...parameters };
     const p: Record<string, unknown> = {};
     for (const q of all) {
-      const when: Record<string, string[]> = ("shown_when" in q && q.shown_when) || {};
+      const when = (q as { shown_when?: Record<string, string[]> }).shown_when ?? {};
       if (Object.entries(when).every(([id, vs]) => vs.includes(p[id] as string))) p[q.id] = given[q.id];
     }
     const output = Number(p.output_mhz);
@@ -1577,7 +1577,7 @@ export const backend: typeof Real.backend = {
     return {
       text,
       file: module ? "pll.v" : undefined,
-      instantiation: module ? "pll pll(.clock_in(clk), .clock_out(clk_pll));" : undefined,
+      instantiation: module ? `pll pll(.clock_in(${p.input_net}), .clock_out(${p.output_net}));` : undefined,
       results: [
         { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
@@ -1665,25 +1665,18 @@ function fakeWizards(board: string) {
               { value: "module", label: "Wrapper module" },
             ],
           },
-          { id: "input_net", label: "Input net", type: "net" as const, default: "clk", shown_when: { code: ["snippet"] } },
+          { id: "input_net", label: "Input net", type: "net" as const, default: "clk" },
+          { id: "output_net", label: "Output net", type: "net" as const, default: "clk_pll" },
           {
-            id: "pll_input",
-            label: "PLL input",
+            id: "pll_cell",
+            label: "PLL type",
             type: "choice" as const,
-            default: "auto",
-            help: "Where the PLL takes its input clock from. Each way builds only for its kind of pin.",
+            default: "pad",
+            help: "The iCE40's PLL cell. Each builds only for its kind of pin.",
             choices: [
-              { value: "auto", label: "Automatic" },
-              { value: "pin", label: "PLL's own pin" },
-              { value: "network", label: "Clock network" },
+              { value: "core", label: "SB_PLL40_CORE" },
+              { value: "pad", label: "SB_PLL40_PAD" },
             ],
-          },
-          {
-            id: "output_net",
-            label: "Output net",
-            type: "net" as const,
-            default: "clk_pll",
-            shown_when: { code: ["snippet"] },
           },
         ],
       },
