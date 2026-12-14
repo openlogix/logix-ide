@@ -3124,7 +3124,7 @@ test("Tools > Wizards: the PLL Wizard makes a snippet or a module", async ({ pag
   await chooseBoard(page);
   await expect
     .poll(async () => (await fake()).menuState?.wizardMenus)
-    .toEqual([{ label: "Clocks", items: [{ id: "pll", label: "PLL Wizard", enabled: true }] }]);
+    .toEqual([{ label: "Clocks", items: [{ id: "pll", label: "PLL", enabled: true }] }]);
 
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
