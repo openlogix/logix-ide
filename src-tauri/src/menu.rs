@@ -177,7 +177,7 @@ pub struct MenuState {
     #[serde(default)]
     pub variant_menus: Vec<VariantMenu>,
     /// Tools > Wizards: one submenu per group of the board's Wizards
-    /// (Logix Engine's `get_wizards`), e.g. Clocks ▸ PLL Wizard…. Empty
+    /// (Logix Engine's `get_wizards`), e.g. Clocks ▸ PLL…. Empty
     /// without a project or a board: Wizards is then greyed out.
     #[serde(default)]
     pub wizard_menus: Vec<WizardMenu>,
@@ -198,7 +198,7 @@ pub struct WizardMenu {
 pub struct WizardMenuItem {
     /// The Wizard's ID, e.g. "pll".
     pub id: String,
-    /// Its name, e.g. "PLL Wizard".
+    /// Its name without " Wizard", e.g. "PLL".
     pub label: String,
     /// False when the board can't use it (greyed out; native menus have no
     /// hover text, so the reason isn't shown there).

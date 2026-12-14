@@ -2042,14 +2042,16 @@
     };
   });
 
-  /** Tools > Wizards' submenus: one per group, in the engine's order. */
+  /** Tools > Wizards' submenus: one per group, in the engine's order. Items
+   * drop a trailing " Wizard" from the name ("PLL", not "PLL Wizard"): the
+   * menu above them already says Wizards. */
   function wizardMenus(list: WizardList) {
     return list.groups
       .map((g) => ({
         label: g.name,
         items: list.wizards
           .filter((w) => w.group === g.id)
-          .map((w) => ({ id: w.id, label: w.name, enabled: w.available })),
+          .map((w) => ({ id: w.id, label: w.name.replace(/ Wizard$/, ""), enabled: w.available })),
       }))
       .filter((g) => g.items.length > 0);
   }
