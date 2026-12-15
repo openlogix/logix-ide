@@ -2050,7 +2050,7 @@
    * new code in place of its old block in the Wizards file. Asks first when the old code was changed by hand.
    * Resolves with the Wizard dialog's status line.
    */
-  async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean }> {
+  async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean } | null> {
     const editing = wizardEditing;
     const file = editing && project ? findFile(project, editing.file) : null;
     if (!editing || !file || file.name !== WIZARDS_FILE) {
@@ -2134,7 +2134,7 @@
     text: string,
     code: WizardCode,
     block: string,
-  ): Promise<{ text: string; error?: boolean }> {
+  ): Promise<{ text: string; error?: boolean } | null> {
     try {
       const list = await backend.editWizardsFile(text, "list");
       const module = list.modules.find((m) => m.code.first_line === code.first_line);
@@ -2150,10 +2150,14 @@
       });
       setWizardsText(result.text);
       const after = result.modules[module.index];
-      if (after) wizardEditing = { file: WIZARDS_FILE, code: after.code };
-      return {
+      // Done: the dialog closes, as after Add (the user's request,
+      // 2026-12-15), and the status line says what was updated.
+      closeWizard();
+      status = {
         text: `Updated ${after?.module_name ?? module.module_name} in ${WIZARDS_FILE}.${turnedOffNote(result)}`,
+        kind: "ok",
       };
+      return null;
     } catch (e) {
       return { text: toUserError(e).message, error: true };
     }

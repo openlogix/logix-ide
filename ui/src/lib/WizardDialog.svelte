@@ -38,11 +38,11 @@
     /** The Wizards page's Edit: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
-     * Replaces that code; resolves with the status line to show: what it
-     * replaced (the file and lines), or why it didn't (`error` for a
+     * Replaces that code; resolves with null when it's done and the dialog
+     * closes, or with the status line to show: why it didn't (`error` for a
      * problem, shown in red).
      */
-    onReplace?: (text: string) => Promise<Status>;
+    onReplace?: (text: string) => Promise<Status | null>;
     onClose: () => void;
   } = $props();
 
@@ -116,9 +116,9 @@
    * Update is off while neither holds, so it never does nothing.
    */
   // svelte-ignore state_referenced_locally
-  let savedValues = $state(editing ? JSON.stringify(parameters()) : "");
+  const savedValues = editing ? JSON.stringify(parameters()) : "";
   // svelte-ignore state_referenced_locally
-  let replaceAnyway = $state(editing !== null && (editing.edited || otherVersion));
+  const replaceAnyway = editing !== null && (editing.edited || otherVersion);
   const unchanged = $derived(!replaceAnyway && JSON.stringify(parameters()) === savedValues);
 
   // Runs the Wizard a moment after the last change, so typing a frequency
@@ -179,12 +179,7 @@
 
   async function replace() {
     if (!output || !onReplace) return;
-    const sent = JSON.stringify(parameters());
     status = await onReplace(output.text);
-    if (!status.error) {
-      savedValues = sent;
-      replaceAnyway = false;
-    }
   }
 
   async function add() {
