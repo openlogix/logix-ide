@@ -3112,7 +3112,7 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await expect(picker).toBeHidden();
 });
 
-test("Project > Wizards: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
+test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
   type Fake = {
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
     wizardRuns: { wizard: string; board: string; parameters: Record<string, unknown> }[];
