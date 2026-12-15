@@ -3274,20 +3274,20 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
   await code.getByRole("button", { name: "Close", exact: true }).click();
 
-  // Edit starts from the module's values; Update puts the new code in place.
+  // Edit starts from the module's values; Update puts the new code in place
+  // and closes the dialog.
   await row.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
-  // Update is off until a value changes, and again once it's done.
+  // Update is off until a value changes.
   await expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
   await dialog.getByRole("button", { name: "Update" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Updated pll in wizards.sv.");
-  await expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".status-text")).toHaveText("Updated pll in wizards.sv.");
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
-  await page.keyboard.press("Escape");
   await expect(row).toContainText("12 MHz → 60 MHz");
 });
 
