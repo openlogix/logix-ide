@@ -240,47 +240,45 @@
     <div class="body">
       <div class="rows">
         {#each wizard.parameters.filter(isShown) as p (p.id)}
-          {#if p.type === "boolean"}
-            <span></span>
-            <div class="control">
-              <label class="check" title={hoverText(p)}>
-                <input type="checkbox" bind:checked={values[p.id] as boolean} />
-                {p.label}
-              </label>
-            </div>
-          {:else}
-            <label for="wizard-{p.id}" title={hoverText(p)}>{p.label}:</label>
-            <div class="control">
-              {#if p.type === "choice"}
-                <select id="wizard-{p.id}" bind:value={values[p.id]} title={hoverText(p)}>
-                  {#each p.choices ?? [] as c (c.value)}
-                    <option value={c.value}>{c.label}</option>
-                  {/each}
-                </select>
-              {:else if p.type === "number"}
-                <input
-                  id="wizard-{p.id}"
-                  class="number"
-                  type="number"
-                  step="any"
-                  min={p.min}
-                  max={p.max}
-                  bind:value={values[p.id]}
-                  title={hoverText(p)}
-                />
-              {:else}
-                <input
-                  id="wizard-{p.id}"
-                  class:net={p.type === "net"}
-                  bind:value={values[p.id]}
-                  spellcheck="false"
-                  autocomplete="off"
-                  title={hoverText(p)}
-                />
-              {/if}
-              {#if p.unit}<span class="muted">{p.unit}</span>{/if}
-            </div>
-          {/if}
+          <!-- Every field's name on the left, a checkbox's too. -->
+          <label for="wizard-{p.id}" title={hoverText(p)}>{p.label}:</label>
+          <div class="control">
+            {#if p.type === "boolean"}
+              <input
+                id="wizard-{p.id}"
+                type="checkbox"
+                bind:checked={values[p.id] as boolean}
+                title={hoverText(p)}
+              />
+            {:else if p.type === "choice"}
+              <select id="wizard-{p.id}" bind:value={values[p.id]} title={hoverText(p)}>
+                {#each p.choices ?? [] as c (c.value)}
+                  <option value={c.value}>{c.label}</option>
+                {/each}
+              </select>
+            {:else if p.type === "number"}
+              <input
+                id="wizard-{p.id}"
+                class="number"
+                type="number"
+                step="any"
+                min={p.min}
+                max={p.max}
+                bind:value={values[p.id]}
+                title={hoverText(p)}
+              />
+            {:else}
+              <input
+                id="wizard-{p.id}"
+                class:net={p.type === "net"}
+                bind:value={values[p.id]}
+                spellcheck="false"
+                autocomplete="off"
+                title={hoverText(p)}
+              />
+            {/if}
+            {#if p.unit}<span class="muted">{p.unit}</span>{/if}
+          </div>
         {/each}
         {#if error}
           <!-- A refused value: its reason in the results' place, so the
@@ -418,9 +416,14 @@
     gap: 8px;
     font-size: 13px;
   }
-  input,
+  /* A checkbox keeps the system's square: not a text field's look. */
+  /* Every box the same height, whatever the browser gives each kind. */
+  input:not([type="checkbox"]),
   select {
-    padding: 5px 8px;
+    box-sizing: border-box;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px;
     font: inherit;
     font-size: 13px;
     border: 1px solid var(--border);
@@ -428,10 +431,14 @@
     background: var(--bg);
     color: var(--fg);
   }
-  input:focus,
+  input:not([type="checkbox"]):focus,
   select:focus {
     outline: 2px solid var(--accent);
     outline-offset: -1px;
+  }
+  input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--accent);
   }
   .number {
     width: 96px;
@@ -439,11 +446,6 @@
   .net {
     width: 160px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
-  }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
   .muted {
     color: var(--muted);

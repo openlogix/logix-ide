@@ -51,6 +51,11 @@ pub struct WizardParameter {
     pub max: Option<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<WizardChoice>,
+    /// The field shows only while each choice named has one of the values
+    /// listed (such as the Clock Divider's Frequency, only when dividing
+    /// by a frequency); the dialog leaves a hidden field out of the run.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shown_when: BTreeMap<String, Vec<String>>,
 }
 
 /// One Wizard for the board, available or not (with the reason).
@@ -361,11 +366,22 @@ mod tests {
                 "reason": "The iCE40 LP384 has no PLL.",
                 "parameters": [{"id": "simulation", "label": "Simulation",
                     "type": "choice", "default": "bypass",
-                    "choices": [{"value": "bypass", "label": "Bypass"}]}]
+                    "choices": [{"value": "bypass", "label": "Bypass"}]},
+                    {"id": "divisor", "label": "Number", "type": "number",
+                    "default": 1000, "shown_when": {"divide_by": ["number"]}}]
             }]
         }))
         .unwrap();
         assert_eq!(list.wizards[0].parameters[0].kind, "choice");
+        // The dialog hides a field by its shown_when, so it must reach the UI.
+        let to_ui = serde_json::to_value(&list).unwrap();
+        assert_eq!(
+            to_ui["wizards"][0]["parameters"][1]["shown_when"],
+            json!({"divide_by": ["number"]})
+        );
+        assert!(to_ui["wizards"][0]["parameters"][0]
+            .get("shown_when")
+            .is_none());
         assert_eq!(
             list.wizards[0].reason.as_deref(),
             Some("The iCE40 LP384 has no PLL.")
