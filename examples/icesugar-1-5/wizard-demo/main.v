@@ -25,9 +25,10 @@
 // once every two seconds. Upload it to the board to see it, or simulate
 // main_tb.v to see the counter turn around and the LED lit longer and longer.
 //
-// To try the Wizards, open wizards.sv and click Edit on a module. For example,
-// give the RGB LED module 8 mA in place of 2 mA: the LED breathes brighter,
-// with nothing to change here.
+// To try the Wizards, open wizards.sv and click Edit on a module: change its
+// values and click Update, with nothing to change here. On this board the RGB
+// LED module's current changes little: a 470 ohm resistor in series with each
+// color keeps its current to a few mA at most, whatever the setting.
 
 module main #(
   // How many cycles of the 12 MHz clock the brightness stays at each value.
