@@ -1,0 +1,89 @@
+// Wizard demo for the iCESugar v1.5: a design built from Wizard modules, to
+// show what Wizards do. Its three modules are in wizards.sv, each made by its
+// Wizard (Project > Add Wizard Module), and main.v only connects them:
+//
+//   clock_divider        Clock Divider Wizard: a tick every STEP_CLOCKS cycles.
+//   counter_256_up_down  Counter Wizard: a value, 0 to 255, counting up or down.
+//   rgb_led_driver       RGB LED Wizard: lights the board's RGB LED, each
+//                        color at a brightness from 0 to 255.
+//
+// It shows both kinds of Wizard modules:
+//
+//   - clock_divider is a generic module: its value (DIVISOR) is set below,
+//     where it's used, so one module serves every use and main.v decides the
+//     timing.
+//   - counter_256_up_down and rgb_led_driver are specific modules: their
+//     values (256 values, up or down; the board's LED driver, 2 mA) are in
+//     the modules themselves.
+//
+// rgb_led_driver also shows a Wizard that knows the board: it drives the LED
+// through the iCE40 UltraPlus's RGB LED driver, the only way to reach its
+// pads, with its PWM for each color, and with lines that stand in for the
+// driver in simulation.
+//
+// Together they breathe the RGB LED's green: it brightens and dims about
+// once every two seconds. Upload it to the board to see it, or simulate
+// main_tb.v to see the counter turn around and the LED lit longer and longer.
+//
+// To try the Wizards, open wizards.sv and click Edit on a module. For example,
+// give the RGB LED module 8 mA in place of 2 mA: the LED breathes brighter,
+// with nothing to change here.
+
+module main #(
+  // How many cycles of the 12 MHz clock the brightness stays at each value.
+  // The brightness goes up 255 steps and down 255 steps in a breath, so
+  // 47_000 cycles a step make a breath of 510 * 47_000 / 12 MHz, about 2 s.
+  parameter STEP_CLOCKS = 47_000
+) (
+  input clk,             // 12 MHz clock
+  output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
+);
+
+  // The tick: step is 1 for one cycle of clk every STEP_CLOCKS cycles. The
+  // rest of the design stays on clk and moves the brightness only when step
+  // is 1 (a clock enable), rather than running on a slower clock.
+  wire step;
+  // A Wizard module, defined in wizards.sv by the Clock Divider Wizard.
+  clock_divider #(
+      .DIVISOR(STEP_CLOCKS)
+  ) step_divider (
+      .clk   (clk),
+      .enable(step)
+  );
+
+  // The brightness, 0 (off) to 255 (full), one step up or down at each tick.
+  // down says which way it goes; the counter's wrap output isn't needed here,
+  // since the brightness turns around before it would wrap.
+  wire [7:0] brightness;
+  reg down = 1'b0;
+  // A Wizard module, defined in wizards.sv by the Counter Wizard.
+  counter_256_up_down brightness_counter (
+      .clk   (clk),
+      .enable(step),
+      .down  (down),
+      .count (brightness),
+      .wrap  ()
+  );
+
+  // Turns the brightness around at its ends: down at 255, up again at 0. It
+  // changes down between ticks (step is 1 only one cycle in STEP_CLOCKS), so
+  // the next tick already goes the new way, and the brightness never wraps
+  // from 255 to 0.
+  always @(posedge clk) begin
+    if (brightness == 8'd255) down <= 1'b1;
+    else if (brightness == 8'd0) down <= 1'b0;
+  end
+
+  // The LED: green at the brightness, red and blue off. The driver's PWM, at
+  // about 47 kHz, is too fast for the eye to see the LED blink, so it sees a
+  // steady light as bright as the share of the time it's lit.
+  // A Wizard module, defined in wizards.sv by the RGB LED Wizard.
+  rgb_led_driver led_driver (
+      .clk  (clk),
+      .red  (8'd0),
+      .green(brightness),
+      .blue (8'd0),
+      .led  (rgb_led)
+  );
+
+endmodule

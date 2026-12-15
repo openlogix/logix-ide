@@ -1,0 +1,7 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "Shows Wizard modules: a design built from three of them, generic and specific, in wizards.sv, to open, edit and try."
+notes = [
+  "The design breathes the RGB LED in green. On boards from older batches, green and blue are swapped, so it breathes blue.",
+  "Not yet tried on the board.",
+]

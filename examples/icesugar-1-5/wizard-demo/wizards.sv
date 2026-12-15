@@ -102,45 +102,61 @@ endmodule
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
 // {
-//   "wizard": "pwm",
-//   "version": 4,
+//   "wizard": "rgb_led",
+//   "version": 2,
 //   "parameters": {
-//     "module_name": "pwm",
-//     "frequency_by": "parameter",
+//     "module_name": "rgb_led_driver",
+//     "clock_mhz": 12,
 //     "bits": 8,
-//     "channels": 1
+//     "current": "ma2",
+//     "active": "low"
 //   }
 // }
-// PWM: a channel, each 1 for its duty out of 256 steps of a period (8-bit
-// resolution): 0 is always off, 255 is on for 255 steps of 256.
-// Each step is DIVIDE cycles of clk, so the frequency is clk's / DIVIDE / 256.
-// DIVIDE, 1 or more, must be set where the module is instantiated: it has no
-// default.
-// duty can change at any time and acts from the next cycle of clk, so the
-// period it changes in can have a pulse of neither the old length nor the new.
-module pwm #(
-    parameter integer DIVIDE,  // required, 1 to 2147483647
-    // W is divide's width in bits, enough for 0 to DIVIDE - 1, and 1 at least.
-    localparam W = DIVIDE > 1 ? $clog2(DIVIDE) : 1
-) (
-    input  wire       clk,        // The clock
-    input  wire [7:0] duty,       // 0 to 255
-    output reg        pwm = 1'd0  // 1 for duty steps of each period
+// RGB LED: lights each color of an RGB LED at a brightness from 0 (off) to 255
+// (full), by PWM at 46.875 kHz.
+// The LED is on the FPGA's RGB LED driver, which sinks 2 mA through each color
+// while it's lit.
+// FPGA: ICE40UP5K-SG48 (iCE40).
+module rgb_led_driver (
+    input  wire       clk,    // 12 MHz
+    input  wire [7:0] red,    // Red's brightness
+    input  wire [7:0] green,  // Green's brightness
+    input  wire [7:0] blue,   // Blue's brightness
+    output wire [2:0] led     // The LED: [0] red, [1] green, [2] blue
 );
-  // divide counts the clock cycles of a step, 0 to LAST, DIVIDE - 1, then
-  // starts again; step is 1 in a step's last cycle, and always with DIVIDE 1.
-  // [W-1:0] takes LAST's low W bits, divide's width.
-  localparam integer LAST = DIVIDE - 1;
-  reg [W-1:0] divide = '0;
-  wire step = divide == LAST[W-1:0];
-  always @(posedge clk) divide <= step ? '0 : divide + 1'b1;
-  // count is the step in the period, 0 to 255: it takes a step when step is 1,
-  // and goes from 255 back to 0 by itself, since 256 doesn't fit in 8 bits.
+  // Counts clock cycles from 0 to 255, then overflows back to 0: one PWM
+  // period. A color is lit while its brightness is more than count.
   reg [7:0] count = 8'd0;
-  always @(posedge clk) begin
-    if (step) count <= count + 8'd1;
-  end
-  // pwm is 1 for the steps before duty: duty steps of each period.
-  always @(posedge clk) pwm <= count < duty;
+  always @(posedge clk) count <= count + 8'd1;
+  // Each color is lit while its bit here is 1: [0] red, [1] green, [2] blue.
+  // It's set on every clock cycle, from comparing each brightness with count;
+  // {a, b, c} joins bits, c lowest.
+  reg [2:0] lit = 3'd0;
+  always @(posedge clk) lit <= {blue > count, green > count, red > count};
+`ifdef SYNTHESIZE
+  // The LED's pads can only be driven through the FPGA's RGB LED driver,
+  // which pulls a pad to 0 (lighting its color) while its PWM input is 1.
+  // 2 mA through each color.
+  SB_RGBA_DRV #(
+      .CURRENT_MODE("0b1"),
+      .RGB0_CURRENT("0b000001"),
+      .RGB1_CURRENT("0b000001"),
+      .RGB2_CURRENT("0b000001")
+  ) driver (
+      .CURREN  (1'b1),
+      .RGBLEDEN(1'b1),
+      // Pad RGBn lights while RGBnPWM is 1: RGB0 green, RGB1 red, RGB2 blue.
+      .RGB0PWM (lit[1]),
+      .RGB1PWM (lit[0]),
+      .RGB2PWM (lit[2]),
+      .RGB0    (led[1]),
+      .RGB1    (led[0]),
+      .RGB2    (led[2])
+  );
+`else
+  // Simulation only: the simulator has no model of the driver, so this
+  // gives the pads the levels it gives them.
+  assign led = ~lit;
+`endif
 endmodule
-// ---- End Open Logix Wizard (#0368) ----
+// ---- End Open Logix Wizard (#921c) ----
