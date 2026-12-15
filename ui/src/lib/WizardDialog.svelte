@@ -6,7 +6,8 @@
   wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
-  made with, and Replace puts the new code in its place.
+  made with, and Replace puts the new code in its place. The code pane
+  shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
   import {
@@ -16,6 +17,7 @@
     type WizardOutput,
     type WizardParameter,
   } from "./backend";
+  import { moduleCode } from "./wizardCode";
 
   let {
     wizard,
@@ -291,9 +293,9 @@
         <p class="warning">{w}</p>
       {/each}
       <!-- Empty while a value is refused, at the last code's size. -->
-      <pre class="text" aria-label="Generated code">{#if output}{output.text}{:else if shown}<span
+      <pre class="text" aria-label="Generated code">{#if output}{moduleCode(output.text)}{:else if shown}<span
             class="hidden"
-            aria-hidden="true">{shown.text}</span
+            aria-hidden="true">{moduleCode(shown.text)}</span
           >{/if}</pre>
     </div>
 

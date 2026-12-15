@@ -173,14 +173,13 @@ does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
 
 `wizards.v`'s tab shows the **Wizards page**: each module with what it
-makes (such as **12 MHz to 48 MHz**), grouped as in the menu. Click a
+makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
 module's arrow to see its values and ports. Its buttons:
 
 - **Edit** opens its Wizard with its values; **Replace** puts the new
   code in place of the old.
-- **View code** shows the module's code.
-- **Copy instantiation** copies the lines that use the module, ready to
-  paste into your design.
+- **View** shows the lines that use the module (its instantiation), ready
+  to paste into your design, and the module's code, each with **Copy**.
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 

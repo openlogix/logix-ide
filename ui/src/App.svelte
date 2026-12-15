@@ -2308,28 +2308,20 @@
     if (wizard) openWizard(wizard, { file: WIZARDS_FILE, code: module.code });
   }
 
-  /** The Wizards page's Copy instantiation: the module's Wizard run again for it. */
-  async function copyWizardsInstantiation(module: WizardModule) {
+  /** A Wizards file module's instantiation, from its Wizard (the Wizards page's View). */
+  async function wizardsInstantiation(module: WizardModule): Promise<string> {
     const board = currentBoard;
-    if (!board) return;
-    try {
-      const output = await backend.runWizard(
-        module.code.wizard,
-        board,
-        currentVariant,
-        boardsFolder,
-        boardsSaved,
-        module.code.parameters,
-      );
-      if (!output.instantiation) {
-        status = { text: `The ${module.code.name} gives no instantiation.`, kind: "error" };
-        return;
-      }
-      await backend.copyText(output.instantiation);
-      status = { text: `Copied ${module.module_name}'s instantiation.`, kind: "ok" };
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-    }
+    if (!board) throw new Error("Choose a board to see the instantiation.");
+    const output = await backend.runWizard(
+      module.code.wizard,
+      board,
+      currentVariant,
+      boardsFolder,
+      boardsSaved,
+      module.code.parameters,
+    );
+    if (!output.instantiation) throw new Error(`The ${module.code.name} gives no instantiation.`);
+    return output.instantiation;
   }
 
   $effect(() => {
@@ -3757,7 +3749,7 @@
               onEdit={editWizardsModule}
               onOpen={openWizardsModule}
               onAdd={(w) => openWizard(w, null)}
-              onCopyInstantiation={copyWizardsInstantiation}
+              instantiationOf={wizardsInstantiation}
               onShowText={() => (wizardsShowText = true)}
             />
           </div>

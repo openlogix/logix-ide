@@ -3162,7 +3162,7 @@ test("Tools > Wizards: the PLL Wizard adds its module to wizards.v", async ({ pa
   const rows = wizardsPage.locator(".row");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("pll");
-  await expect(rows.first()).toContainText("12 MHz to 36 MHz");
+  await expect(rows.first()).toContainText("12 MHz → 36 MHz");
   await expect(rows.first()).toContainText("OK");
 
   // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
@@ -3226,24 +3226,30 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await chooseBoard(page);
   await menu(page, "wizard:pll");
   let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  // The module's name comes first, and the code pane shows the module alone.
+  await expect(dialog.locator("input").first()).toHaveValue("pll");
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
+  await expect(dialog.getByLabel("Generated code")).not.toContainText("Open Logix Wizard");
   await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
   const row = page.getByLabel("Wizards", { exact: true }).locator(".row").first();
+  await expect(row.locator(".summary")).toHaveText("12 MHz → 36 MHz");
+  await expect(row.getByRole("button", { name: "Copy instantiation" })).toHaveCount(0);
 
   // Details: the values and the ports.
   await row.getByRole("button", { name: "Show details" }).click();
   await expect(row.locator(".details")).toContainText("clock_out");
 
-  // Copy instantiation runs the Wizard again for the module's instantiation.
-  await row.getByRole("button", { name: "Copy instantiation" }).click();
-  await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
-
-  // View code: the module without its marks.
-  await row.getByRole("button", { name: "View code" }).click();
+  // View: the instantiation (the Wizard run again) and the module without its marks, each with Copy.
+  await row.getByRole("button", { name: "View", exact: true }).click();
   const code = page.getByRole("dialog", { name: "pll's code" });
-  await expect(code.getByLabel("Code")).toContainText("module pll (");
-  await expect(code.getByLabel("Code")).not.toContainText("Begin Open Logix Wizard");
+  await expect(code.getByLabel("Instantiation")).toHaveText("pll pll(.clock_in(clk), .clock_out(), .locked());");
+  await expect(code.getByLabel("Module")).toContainText("module pll (");
+  await expect(code.getByLabel("Module")).not.toContainText("Begin Open Logix Wizard");
+  await code.getByRole("button", { name: "Copy" }).first().click();
+  await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
+  await code.getByRole("button", { name: "Copy" }).nth(1).click();
+  await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
   await code.getByRole("button", { name: "Close", exact: true }).click();
 
   // Edit starts from the module's values; Replace puts the new code in place.
@@ -3257,7 +3263,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(dialog.getByRole("status")).toHaveText("Replaced pll in wizards.v.");
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
   await page.keyboard.press("Escape");
-  await expect(row).toContainText("12 MHz to 60 MHz");
+  await expect(row).toContainText("12 MHz → 60 MHz");
 });
 
 test("Edit Wizard Code replaces a marked block in another file", async ({ page }) => {
