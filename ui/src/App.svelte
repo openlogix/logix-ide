@@ -1989,25 +1989,6 @@
     wizardOpen = null;
     wizardEditing = null;
   }
-  /**
-   * The project file, other than `except` and the Wizards file, that has a
-   * module named `name`, so the Wizard dialog warns before it adds a second
-   * one. The Wizards file doesn't count: Logix Engine keeps only one module
-   * of a name on there, turning the others off.
-   */
-  function fileWithModule(name: string, except: string | null): string | null {
-    if (!project) return null;
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const re = new RegExp(`^\\s*module\\s+${escaped}\\b`, "m");
-    const found = project.files.find(
-      (f) =>
-        f.name !== WIZARDS_FILE &&
-        f.name.toLowerCase() !== except?.toLowerCase() &&
-        isHdlSource(f.name) &&
-        re.test(f.text),
-    );
-    return found?.name ?? null;
-  }
   /** Simulate's choice now (null without a project). */
   const simulation = $derived(project ? simulationChoice(project) : null);
   const menuState = $derived<MenuState>({
@@ -3287,7 +3268,6 @@
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onAdd={addToWizardsFile}
-    fileWithModule={(name) => fileWithModule(name, wizardEditing?.file ?? null)}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
     onClose={closeWizard}
