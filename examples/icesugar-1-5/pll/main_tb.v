@@ -2,7 +2,7 @@
 // every 8 cycles of the PLL's clock. It stays off until the PLL is locked,
 // turns on after 8 cycles of the PLL's clock and off again after 16.
 //
-// The PLL's clock comes from wizards.v, which in simulation makes an ideal
+// The PLL's clock comes from wizards.sv, which in simulation makes an ideal
 // clock of the frequency set in the PLL Wizard. So the checks count the PLL's
 // clock cycles, never time: change the frequency in the Wizard and they still
 // pass, while the waveform shows the new clock.

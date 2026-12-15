@@ -2182,10 +2182,10 @@
     };
   }
 
-  // ---- The Wizards file, wizards.v: every Wizard module of the project, as
-  // marked blocks, in one Verilog file that builds as it is. Its tab shows
-  // the Wizards page (lib/WizardsPage.svelte), or its text, read only, with
-  // Show text. Logix Engine's edit_wizards_file makes every change; Logix
+  // ---- The Wizards file, wizards.sv: every Wizard module of the project,
+  // as marked blocks, in one SystemVerilog file that builds as it is. Its
+  // tab shows the Wizards page (lib/WizardsPage.svelte), or its text, read
+  // only, with Show text. Logix Engine's edit_wizards_file makes every change; Logix
   // IDE only writes the text it gives back, as one edit.
 
   /** The Wizards file's tab shows its text, not the Wizards page. */
@@ -2210,7 +2210,7 @@
   }
 
   /**
-   * The Wizard dialog's "Add to wizards.v": the module at the end of the
+   * The Wizard dialog's "Add to wizards.sv": the module at the end of the
    * Wizards file (made when the project has none), on, and the other
    * modules of its name off; then the Wizards page, and the dialog closes.
    * Resolves with the dialog's status line when it fails, null when done.

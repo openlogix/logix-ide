@@ -165,14 +165,14 @@ can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
 The code follows your values as you type. It's a module of its own:
-**Add to wizards.v** puts it in the project's `wizards.v`, the one file
+**Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
 that holds all its Wizard modules, and you use the module in your design
 by its ports. **Module name** names it, so a project can have several
 PLLs, such as `pll` and `pll_video`. **In simulation** says what the code
 does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
 
-`wizards.v`'s tab shows the **Wizards page**: each module with what it
+`wizards.sv`'s tab shows the **Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
 module's arrow to see its values. Its buttons:
 

@@ -3112,7 +3112,7 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await expect(picker).toBeHidden();
 });
 
-test("Project > Wizards: the PLL Wizard adds its module to wizards.v", async ({ page }) => {
+test("Project > Wizards: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
   type Fake = {
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
     wizardRuns: { wizard: string; board: string; parameters: Record<string, unknown> }[];
@@ -3151,13 +3151,13 @@ test("Project > Wizards: the PLL Wizard adds its module to wizards.v", async ({ 
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveAttribute("title", "The frequency you want.");
 
-  // Add: the module goes into wizards.v (made now), whose tab shows the
+  // Add: the module goes into wizards.sv (made now), whose tab shows the
   // Wizards page, and the dialog closes.
-  await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   await expect(dialog).toBeHidden();
-  await expect(tab(page, "wizards.v")).toBeVisible();
+  await expect(tab(page, "wizards.sv")).toBeVisible();
   const wizardsPage = page.getByLabel("Wizards", { exact: true });
-  await expect(wizardsPage).toContainText("wizards.v · 1 module, 1 on · iCESugar v1.5");
+  await expect(wizardsPage).toContainText("wizards.sv · 1 module, 1 on · iCESugar v1.5");
   await expect(wizardsPage.locator(".group")).toHaveText("Clocks 1");
   const rows = wizardsPage.locator(".row");
   await expect(rows).toHaveCount(1);
@@ -3185,14 +3185,14 @@ test("Wizards page: switches, Show text, Duplicate and Delete", async ({ page })
   await menu(page, "wizard:pll");
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
-  await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   await expect(wizardsPage).toContainText("1 module, 1 on");
 
   // Another module of the same name: added on, the first one turned off.
   await menu(page, "wizard:pll");
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
-  await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   await expect(page.locator(".status-text")).toContainText("off now");
   await expect(wizardsPage).toContainText("2 modules, 1 on");
   await expect(page.getByRole("switch", { name: "pll on" }).first()).not.toBeChecked();
@@ -3231,7 +3231,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   await expect(dialog.getByLabel("Generated code")).not.toContainText("Open Logix Wizard");
-  await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   const row = page.getByLabel("Wizards", { exact: true }).locator(".row").first();
   await expect(row.locator(".summary")).toHaveText("12 MHz → 36 MHz");
   await expect(row.getByRole("button", { name: "Copy instantiation" })).toHaveCount(0);
@@ -3263,7 +3263,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
   await dialog.getByRole("button", { name: "Update" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Updated pll in wizards.v.");
+  await expect(dialog.getByRole("status")).toHaveText("Updated pll in wizards.sv.");
   await expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
   await page.keyboard.press("Escape");
@@ -3292,7 +3292,7 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
     await menu(page, "wizard:pll");
     await dialog.getByLabel("Output:", { exact: true }).fill(mhz);
     await expect(dialog.getByLabel("Generated code")).toContainText(`12 MHz to ${mhz} MHz`);
-    await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+    await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
     await expect(dialog).toHaveCount(0);
   };
   await add("36", ["// old code"]);

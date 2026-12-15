@@ -1,8 +1,8 @@
 <!--
-  The Wizards page: what the tab of the project's Wizards file, wizards.v,
+  The Wizards page: what the tab of the project's Wizards file, wizards.sv,
   shows in place of its text. The file holds every Wizard module of the
-  project as a marked block, and it's valid Verilog that builds as it is;
-  this page lists its modules (Logix Engine's edit_wizards_file, which
+  project as a marked block, and it's valid SystemVerilog that builds as it
+  is; this page lists its modules (Logix Engine's edit_wizards_file, which
   also makes every change: this page never edits the text itself), in
   groups as Project > Wizards has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
@@ -230,7 +230,7 @@
   async function remove(m: WizardModule) {
     const ok = await backend.askConfirm(
       `Delete ${m.module_name}?`,
-      `Delete the module ${m.module_name} from wizards.v? Edit > Undo brings it back.`,
+      `Delete the module ${m.module_name} from wizards.sv? Edit > Undo brings it back.`,
       "Delete",
     );
     if (ok) await onEdit("delete", m);
@@ -242,7 +242,7 @@
     <div class="title">
       <h2>Wizards</h2>
       <span class="muted"
-        >wizards.v · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
+        >wizards.sv · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
       >
     </div>
     <div class="actions">
@@ -281,7 +281,7 @@
           </div>
         {/if}
       </div>
-      <button class="secondary" title="Show wizards.v's text, read only" onclick={onShowText}
+      <button class="secondary" title="Show wizards.sv's text, read only" onclick={onShowText}
         >Show text</button
       >
     </div>

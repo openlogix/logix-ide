@@ -228,7 +228,7 @@ pub struct ModulePort {
     pub comment: String,
 }
 
-/// One module of the project's Wizards file, `wizards.v`.
+/// One module of the project's Wizards file, `wizards.sv`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WizardModule {
     /// Its place in the file, from 0; every edit can change it.

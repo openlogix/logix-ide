@@ -7,8 +7,8 @@
 // so a steady one-second blink shows the PLL makes the frequency it was
 // asked for.
 //
-// The PLL is in wizards.v, made by the PLL Wizard. To try the Wizard, open
-// wizards.v, click Edit on the pll module, change the frequency from 50 MHz
+// The PLL is in wizards.sv, made by the PLL Wizard. To try the Wizard, open
+// wizards.sv, click Edit on the pll module, change the frequency from 50 MHz
 // to 100 MHz and upload again: the LED blinks twice a second, since
 // CLOCKS_PER_BLINK below still counts 50 million clocks. Set it to
 // 100_000_000 and the LED blinks once a second again. A design's timing
@@ -29,7 +29,7 @@ module main #(
   // Held high in every design: low, it makes the ESP32 reset the board.
   assign wifi_gpio0 = 1'b1;
 
-  // The PLL, made by the PLL Wizard (wizards.v): clk_pll is a 50 MHz clock made
+  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 50 MHz clock made
   // from clk_25mhz, and pll_locked goes high once that clock is stable. Until then
   // the PLL's output may run at the wrong speed.
   wire clk_pll;

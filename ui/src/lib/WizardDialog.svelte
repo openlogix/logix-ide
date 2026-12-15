@@ -3,7 +3,7 @@
   parameters (Logix Engine's get_wizards), its results and the text it
   makes (run_wizard), run again as the values change. Logix Engine only
   returns text: this dialog adds the module to the project's Wizards file,
-  wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
+  wizards.sv (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
   made with, and Update puts the new code in its place. The code pane
@@ -35,7 +35,7 @@
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
     /**
-     * Adds the module to the Wizards file, wizards.v; resolves with the
+     * Adds the module to the Wizards file, wizards.sv; resolves with the
      * status line to show, or null when it's done and the dialog closes.
      */
     onAdd: (text: string) => Promise<Status | null>;
@@ -323,8 +323,8 @@
       {#if output?.file && !editing}
         <button
           class="primary"
-          title="Add this module to the project's Wizards file, wizards.v."
-          onclick={add}>Add to wizards.v</button
+          title="Add this module to the project's Wizards file, wizards.sv."
+          onclick={add}>Add to wizards.sv</button
         >
       {/if}
       {#if editing}
