@@ -125,6 +125,18 @@
     return out;
   }
 
+  /**
+   * Edit Wizard Code: the values the code in the file has now, as sent,
+   * and whether replacing it changes something even with those values
+   * (code changed by hand, or made by another version of the Wizard).
+   * Replace is off while neither holds, so it never does nothing.
+   */
+  // svelte-ignore state_referenced_locally
+  let savedValues = $state(editing ? JSON.stringify(parameters()) : "");
+  // svelte-ignore state_referenced_locally
+  let replaceAnyway = $state(editing !== null && (editing.edited || otherVersion));
+  const unchanged = $derived(!replaceAnyway && JSON.stringify(parameters()) === savedValues);
+
   // Runs the Wizard a moment after the last change, so typing a frequency
   // doesn't run it for every digit; an older answer never replaces a newer.
   let runs = 0;
@@ -169,7 +181,12 @@
 
   async function replace() {
     if (!output || !onReplace) return;
+    const sent = JSON.stringify(parameters());
     status = await onReplace(output.text);
+    if (!status.error) {
+      savedValues = sent;
+      replaceAnyway = false;
+    }
   }
 
   async function add() {
@@ -312,7 +329,12 @@
         >
       {/if}
       {#if editing}
-        <button class="primary" disabled={!output} onclick={replace}>Replace</button>
+        <button
+          class="primary"
+          disabled={!output || unchanged}
+          title={unchanged ? "Change a value to replace the code." : undefined}
+          onclick={replace}>Replace</button
+        >
       {/if}
     </footer>
   </div>

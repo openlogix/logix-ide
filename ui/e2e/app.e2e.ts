@@ -3257,10 +3257,13 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
+  // Replace is off until a value changes, and again once it's done.
+  await expect(dialog.getByRole("button", { name: "Replace" })).toBeDisabled();
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
   await dialog.getByRole("button", { name: "Replace" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Replaced pll in wizards.v.");
+  await expect(dialog.getByRole("button", { name: "Replace" })).toBeDisabled();
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
   await page.keyboard.press("Escape");
   await expect(row).toContainText("12 MHz → 60 MHz");
