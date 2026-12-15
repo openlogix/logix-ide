@@ -41,6 +41,7 @@ module main #(
   // rest of the design stays on clk and moves the brightness only when step
   // is 1 (a clock enable), rather than running on a slower clock.
   wire step;
+  // A Wizard module, defined in wizards.sv by the Clock Divider Wizard.
   clock_divider #(
       .DIVISOR(STEP_CLOCKS)
   ) step_divider (
@@ -53,6 +54,7 @@ module main #(
   // since the brightness turns around before it would wrap.
   wire [7:0] brightness;
   reg down = 1'b0;
+  // A Wizard module, defined in wizards.sv by the Counter Wizard.
   counter_256_up_down brightness_counter (
       .clk   (clk),
       .enable(step),
@@ -73,6 +75,7 @@ module main #(
   // The PWM: led_on is 1 for brightness steps out of every 256, so the LED is
   // lit for that share of the time and looks that bright.
   wire led_on;
+  // A Wizard module, defined in wizards.sv by the PWM Wizard.
   pwm #(
       .DIVIDE(PWM_DIVIDE)
   ) led_pwm (
