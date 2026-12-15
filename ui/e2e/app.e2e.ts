@@ -3322,18 +3322,14 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await expect(wizardsPage.getByRole("button", { name: /^Update/ })).toHaveCount(0);
 });
 
-test("Edit Wizard Code replaces a marked block in another file", async ({ page }) => {
-  type Fake = {
-    menuState: { wizardCode: boolean } | null;
-    confirms: { title: string }[];
-    confirmAnswer: boolean;
-  };
+test("Wizard code is recognized only in wizards.sv, not in other files", async ({ page }) => {
+  type Fake = { menuState: { wizardCode: boolean } | null };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await start(page);
   await chooseBoard(page);
-  // A file without Wizard code: the item is grayed out.
   await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(false);
-  // A block put in main.v by hand (as an AI agent might).
+  // A marked block put in main.v (copied, or by an AI agent): plain code there
+  // (the user's rule, 2026-12-14), with no label and no Edit Wizard Code.
   const block = [
     "// ---- Begin Open Logix Wizard ----",
     '// { "wizard": "pll", "version": 1, "parameters": {"input_mhz":12,"output_mhz":36,"module_name":"pll","pll_cell":"SB_PLL40_PAD"} }',
@@ -3344,42 +3340,10 @@ test("Edit Wizard Code replaces a marked block in another file", async ({ page }
     "",
   ].join("\n");
   await typeAtStart(page, block);
-  await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(true);
-
-  // The code is tinted, and its begin line has a label that opens its Wizard.
-  const label = page.locator(".cm-wizard-label");
-  await expect(label).toHaveText("PLL Wizard · Edit");
-  await expect(page.locator(".cm-wizard-line").first()).toBeVisible();
-
-  await page.locator(".cm-content").click();
-  await page.keyboard.press("ControlOrMeta+Home");
-  await menu(page, "edit-wizard-code");
-  let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog).toContainText("Editing the code at line 1.");
-  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
-  await dialog.getByLabel("Output:", { exact: true }).fill("60");
-  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
-  await dialog.getByRole("button", { name: "Update" }).click();
-  await expect(dialog.getByRole("status")).toHaveText(
-    /^Updated lines 1–\d+ of main\.v( \(now lines 1–\d+\))?\.$/,
-  );
-  await expect(page.locator(".cm-content")).toContainText("12 MHz to 60 MHz");
-  await page.keyboard.press("Escape");
-
-  // Code changed by hand: Update asks first.
-  await page.locator(".cm-content").click();
-  await page.keyboard.press("ControlOrMeta+Home");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("// edited by hand");
-  await expect(label).toHaveText("PLL Wizard · edited by hand · Edit");
-  await page.evaluate(() => ((window as unknown as { __fake: Fake }).__fake.confirmAnswer = false));
-  await menu(page, "edit-wizard-code");
-  dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog).toContainText("This code was changed by hand.");
-  await dialog.getByRole("button", { name: "Update" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Not updated.");
-  expect((await fake()).confirms.at(-1)?.title).toBe("Update code changed by hand?");
+  await expect(page.locator(".cm-content")).toContainText("12 MHz to 36 MHz");
+  // Past the marks' quiet time, still nothing.
+  await page.waitForTimeout(800);
+  await expect(page.locator(".cm-wizard-label")).toHaveCount(0);
+  await expect(page.locator(".cm-wizard-line")).toHaveCount(0);
+  expect((await fake()).menuState?.wizardCode).toBe(false);
 });

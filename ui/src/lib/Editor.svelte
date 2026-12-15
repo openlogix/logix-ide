@@ -175,7 +175,9 @@
         keymap.of([indentWithTab]),
         themeSlot.of(currentTheme()),
         lspSlot.of(lspExtension(file)),
-        isVerilog(file)
+        // Wizard code is recognized only in the Wizards file (the user's
+        // rule, 2026-12-14): marked blocks elsewhere are plain code.
+        file === WIZARDS_FILE
           ? wizardMarks(
               (text) => (findWizardCode ? findWizardCode(text) : Promise.resolve([])),
               () => onEditWizard?.(),

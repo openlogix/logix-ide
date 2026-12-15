@@ -196,15 +196,15 @@ text** shows the file itself, read only. **Edit > Undo** undoes any
 change.
 
 The code a Wizard makes starts and ends with comment lines naming the
-Wizard, and keeps the values it was made with. Wizard code in another
-file, such as one an AI agent wrote, is marked in the editor with a
-colored bar on its left and a light tint, with a label such as **PLL
-Wizard · Edit** on its first line. To change it, click that label, or
-right-click in it and choose **Edit Wizard Code…**: the Wizard opens with
-those values, and **Update** puts the new code in place of the old. If
-you changed the code by hand, its label says so (**edited by hand**, in
-amber), the Wizard does too, and Update asks before dropping your
-changes.
+Wizard, and keeps the values it was made with. Logix IDE recognizes
+Wizard code only in `wizards.sv`: code copied from it into another file
+is that file's own code, which Logix IDE doesn't open in a Wizard. In
+`wizards.sv`'s text (**Show text**), each module is marked with a colored
+bar on its left and a light tint, with a label such as **PLL Wizard ·
+Edit** on its first line that opens it in its Wizard, as its **Edit** on
+the Wizards page does. If you changed a module's code by hand, its label
+says so (**edited by hand**, in amber), the Wizard does too, and Update
+asks before dropping your changes.
 
 ### Board options
 
