@@ -6,7 +6,7 @@
   wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
-  made with, and Replace puts the new code in its place. The code pane
+  made with, and Update puts the new code in its place. The code pane
   shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
@@ -129,7 +129,7 @@
    * Edit Wizard Code: the values the code in the file has now, as sent,
    * and whether replacing it changes something even with those values
    * (code changed by hand, or made by another version of the Wizard).
-   * Replace is off while neither holds, so it never does nothing.
+   * Update is off while neither holds, so it never does nothing.
    */
   // svelte-ignore state_referenced_locally
   let savedValues = $state(editing ? JSON.stringify(parameters()) : "");
@@ -222,15 +222,15 @@
     <p class="about">{wizard.description} For the {boardName}.</p>
     {#if editing}
       <p class="about editing">
-        Editing the code at line {editing.first_line}. Replace puts the new code in its place.
+        Editing the code at line {editing.first_line}. Update puts the new code in its place.
       </p>
       {#if otherVersion}
         <p class="warning">
-          This code was made by another version of the {wizard.name}: check the values before replacing it.
+          This code was made by another version of the {wizard.name}: check the values before updating it.
         </p>
       {/if}
       {#if editing.edited}
-        <p class="warning">This code was changed by hand. Replace drops those changes.</p>
+        <p class="warning">This code was changed by hand. Update drops those changes.</p>
       {/if}
     {/if}
     {#if !wizard.available && wizard.reason}
@@ -332,8 +332,8 @@
         <button
           class="primary"
           disabled={!output || unchanged}
-          title={unchanged ? "Change a value to replace the code." : undefined}
-          onclick={replace}>Replace</button
+          title={unchanged ? "Change a value to update the code." : undefined}
+          onclick={replace}>Update</button
         >
       {/if}
     </footer>

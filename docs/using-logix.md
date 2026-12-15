@@ -174,9 +174,9 @@ passes the input clock through.
 
 `wizards.v`'s tab shows the **Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
-module's arrow to see its values and ports. Its buttons:
+module's arrow to see its values. Its buttons:
 
-- **Edit** opens its Wizard with its values; **Replace** puts the new
+- **Edit** opens its Wizard with its values; **Update** puts the new
   code in place of the old.
 - **View** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
@@ -195,9 +195,9 @@ file, such as one an AI agent wrote, is marked in the editor with a
 colored bar on its left and a light tint, with a label such as **PLL
 Wizard · Edit** on its first line. To change it, click that label, or
 right-click in it and choose **Edit Wizard Code…**: the Wizard opens with
-those values, and **Replace** puts the new code in place of the old. If
+those values, and **Update** puts the new code in place of the old. If
 you changed the code by hand, its label says so (**edited by hand**, in
-amber), the Wizard does too, and Replace asks before dropping your
+amber), the Wizard does too, and Update asks before dropping your
 changes.
 
 ### Board options

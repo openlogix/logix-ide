@@ -6,7 +6,7 @@
   also makes every change: this page never edits the text itself), in
   groups as Tools > Wizards has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
-  a name is on), its values in plain words and its ports. Show text shows
+  a name is on) and its values in plain words (View shows its code). Show text shows
   the file itself, read only.
 -->
 <script lang="ts">
@@ -52,7 +52,7 @@
 
   let modules = $state<WizardModule[]>([]);
   let error = $state<string | null>(null);
-  /** The rows open to show their values and ports, by module name and place. */
+  /** The rows open to show their values, by module name and place. */
   let expanded = $state<Set<string>>(new Set());
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
@@ -169,10 +169,6 @@
     );
     if (ok) await onEdit("delete", m);
   }
-
-  function portText(p: WizardModule["ports"][number]): string {
-    return p.range ? `${p.range} ${p.name}` : p.width > 1 ? `[${p.width - 1}:0] ${p.name}` : p.name;
-  }
 </script>
 
 <div class="page" aria-label="Wizards">
@@ -270,19 +266,6 @@
                   <dd>{v.text}</dd>
                 {/each}
               </dl>
-              {#if m.ports.length}
-                <table class="ports" aria-label={`${m.module_name} ports`}>
-                  <tbody>
-                    {#each m.ports as port (port.name)}
-                      <tr>
-                        <td class="dir">{port.direction}</td>
-                        <td class="mono">{portText(port)}</td>
-                        <td class="muted">{port.comment ?? ""}</td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              {/if}
             </div>
           {/if}
         </div>
@@ -465,10 +448,10 @@
     border: none;
     background: none;
     color: var(--muted);
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     padding: 0;
-    font-size: 18px;
+    font-size: 28px;
     line-height: 1;
     cursor: pointer;
   }
@@ -570,7 +553,7 @@
     display: flex;
     gap: 32px;
     flex-wrap: wrap;
-    padding: 4px 0 10px 66px;
+    padding: 4px 0 10px 74px;
     font-size: 13px;
   }
   dl {
@@ -584,15 +567,6 @@
   }
   dd {
     margin: 0;
-  }
-  .ports td {
-    padding: 1px 10px 1px 0;
-  }
-  .dir {
-    color: var(--muted);
-  }
-  .mono {
-    font-family: ui-monospace, Menlo, Consolas, monospace;
   }
   .overlay {
     position: fixed;

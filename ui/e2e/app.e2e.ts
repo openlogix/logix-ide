@@ -3236,9 +3236,10 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(row.locator(".summary")).toHaveText("12 MHz → 36 MHz");
   await expect(row.getByRole("button", { name: "Copy instantiation" })).toHaveCount(0);
 
-  // Details: the values and the ports.
+  // Details: the Wizard and its values, no ports (View has the code).
   await row.getByRole("button", { name: "Show details" }).click();
-  await expect(row.locator(".details")).toContainText("clock_out");
+  await expect(row.locator(".details")).toContainText("PLL Wizard");
+  await expect(row.locator(".details")).not.toContainText("clock_out");
 
   // View: the instantiation (the Wizard run again) and the module without its marks, each with Copy.
   await row.getByRole("button", { name: "View", exact: true }).click();
@@ -3252,18 +3253,18 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
   await code.getByRole("button", { name: "Close", exact: true }).click();
 
-  // Edit starts from the module's values; Replace puts the new code in place.
+  // Edit starts from the module's values; Update puts the new code in place.
   await row.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await expect(dialog.getByRole("button", { name: /^Add / })).toHaveCount(0);
-  // Replace is off until a value changes, and again once it's done.
-  await expect(dialog.getByRole("button", { name: "Replace" })).toBeDisabled();
+  // Update is off until a value changes, and again once it's done.
+  await expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
-  await dialog.getByRole("button", { name: "Replace" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Replaced pll in wizards.v.");
-  await expect(dialog.getByRole("button", { name: "Replace" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Update" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Updated pll in wizards.v.");
+  await expect(dialog.getByRole("button", { name: "Update" })).toBeDisabled();
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
   await page.keyboard.press("Escape");
   await expect(row).toContainText("12 MHz → 60 MHz");
@@ -3306,14 +3307,14 @@ test("Edit Wizard Code replaces a marked block in another file", async ({ page }
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await dialog.getByLabel("Output:", { exact: true }).fill("60");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 60 MHz");
-  await dialog.getByRole("button", { name: "Replace" }).click();
+  await dialog.getByRole("button", { name: "Update" }).click();
   await expect(dialog.getByRole("status")).toHaveText(
-    /^Replaced lines 1–\d+ of main\.v( \(now lines 1–\d+\))?\.$/,
+    /^Updated lines 1–\d+ of main\.v( \(now lines 1–\d+\))?\.$/,
   );
   await expect(page.locator(".cm-content")).toContainText("12 MHz to 60 MHz");
   await page.keyboard.press("Escape");
 
-  // Code changed by hand: Replace asks first.
+  // Code changed by hand: Update asks first.
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.press("ArrowDown");
@@ -3326,7 +3327,7 @@ test("Edit Wizard Code replaces a marked block in another file", async ({ page }
   await menu(page, "edit-wizard-code");
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog).toContainText("This code was changed by hand.");
-  await dialog.getByRole("button", { name: "Replace" }).click();
-  await expect(dialog.getByRole("status")).toHaveText("Not replaced.");
-  expect((await fake()).confirms.at(-1)?.title).toBe("Replace code changed by hand?");
+  await dialog.getByRole("button", { name: "Update" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Not updated.");
+  expect((await fake()).confirms.at(-1)?.title).toBe("Update code changed by hand?");
 });
