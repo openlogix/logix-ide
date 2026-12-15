@@ -1,5 +1,5 @@
-// Testbench for wizard-demo: with STEP_CLOCKS set to 4 and PWM_DIVIDE to 1,
-// the brightness takes a step every 4 cycles, and a PWM period is 256 cycles.
+// Testbench for wizard-demo: with STEP_CLOCKS set to 4, the brightness takes a
+// step every 4 cycles, and the LED driver's PWM period is 256 cycles.
 // It checks that the brightness starts at 0 with the LED off, rises to 255,
 // turns around, falls to 0 and rises again, and that while it rises the LED is
 // lit about half the time, as a brightness going evenly from 0 to 255 should.
@@ -15,10 +15,9 @@ module main_tb;
   reg clk = 1'b0;
   wire [2:0] rgb_led;
 
-  // Tiny STEP_CLOCKS and PWM_DIVIDE, so a breath takes 2040 cycles.
+  // A tiny STEP_CLOCKS, so a breath takes 2040 cycles.
   main #(
-    .STEP_CLOCKS(4),
-    .PWM_DIVIDE(1)
+    .STEP_CLOCKS(4)
   ) dut (
     .clk(clk),
     .rgb_led(rgb_led)
