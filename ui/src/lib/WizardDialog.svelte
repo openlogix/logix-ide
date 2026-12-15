@@ -156,6 +156,16 @@
     return typeof v === "number" ? String(Number(v.toFixed(6))) : String(v);
   }
 
+  // A result's value in two parts, to line up decimal points: a number's
+  // whole part and its fraction (with its point, or ""), or a text's
+  // whole text and null.
+  function splitValue(v: unknown): [string, string | null] {
+    const text = formatValue(v);
+    if (typeof v !== "number") return [text, null];
+    const point = text.indexOf(".");
+    return point < 0 ? [text, ""] : [text.slice(0, point), text.slice(point)];
+  }
+
   async function replace() {
     if (!output || !onReplace) return;
     const sent = JSON.stringify(parameters());
@@ -263,16 +273,27 @@
           <span class="label">Results:</span>
           <div class="results error-text" role="alert">{error}</div>
         {:else if (output ?? shown)?.results.length}
-          <!-- One line, aligned with the parameters; a result the Wizard
-               emphasizes (such as a frequency other than the one asked
-               for) stands out: its number and unit, not its label. -->
+          <!-- A small table, aligned with the parameters: a row per
+               result, its label, its value with the decimal points lined
+               up, and its unit. A result the Wizard emphasizes (such as a
+               frequency other than the one asked for) stands out: its
+               number and unit, not its label. -->
           <span class="label">Results:</span>
-          <div class="results" aria-label="Results">
-            {#each (output ?? shown)!.results as r, i (r.id)}{#if i > 0}{", "}{/if}<span class="result"
-                >{r.label}: <span class="value" class:emphasize={r.emphasize}
-                  ><strong>{formatValue(r.value)}</strong>{r.unit ? ` ${r.unit}` : ""}</span
-                ></span
-              >{/each}
+          <div class="results" role="table" aria-label="Results">
+            {#each (output ?? shown)!.results as r (r.id)}
+              {@const [whole, fraction] = splitValue(r.value)}
+              <div class="result" role="row">
+                <span class="name" role="cell">{r.label}</span>
+                <span class="value whole" class:emphasize={r.emphasize} class:text-value={fraction === null} role="cell"
+                  >{whole}</span
+                >{#if fraction !== null}<span class="value fraction" class:emphasize={r.emphasize}
+                    >{fraction}</span
+                  >{/if}
+                {#if fraction !== null}<span class="unit" class:emphasize={r.emphasize} role="cell"
+                    >{r.unit ?? ""}</span
+                  >{/if}
+              </div>
+            {/each}
           </div>
         {/if}
       </div>
@@ -372,14 +393,47 @@
   }
   .label,
   .results {
+    align-self: start;
     font-size: 13px;
     /* Space between what you ask for and what you get. */
     margin-top: 28px;
   }
-  .result strong {
-    font-weight: 600;
+  /* Four columns: label, the value's whole part (right-aligned), its
+     fraction (left-aligned) and its unit, so decimal points line up. */
+  .results:not(.error-text) {
+    display: grid;
+    grid-template-columns: max-content max-content max-content max-content;
+    column-gap: 0;
+    row-gap: 3px;
+    justify-content: start;
   }
-  .value.emphasize {
+  .result {
+    display: contents;
+  }
+  .result .name {
+    color: var(--muted);
+    padding-right: 14px;
+  }
+  .result .value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .result .whole {
+    text-align: right;
+  }
+  /* A text value starts where the numbers do and adds no width to their
+     columns (it may run past them: nothing follows it on its row). */
+  .result .whole.text-value {
+    grid-column: span 3;
+    width: 0;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .result .unit {
+    padding-left: 6px;
+  }
+  .value.emphasize,
+  .unit.emphasize {
     color: var(--warning-mark);
   }
   .control {
