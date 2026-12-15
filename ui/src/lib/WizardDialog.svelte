@@ -1,5 +1,5 @@
 <!--
-  Tools > Wizards > <group> > <Wizard>: a form from the Wizard's
+  Project > Wizards > <group> > <Wizard>: a form from the Wizard's
   parameters (Logix Engine's get_wizards), its results and the text it
   makes (run_wizard), run again as the values change. Logix Engine only
   returns text: this dialog adds the module to the project's Wizards file,

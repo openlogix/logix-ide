@@ -176,14 +176,14 @@ pub struct MenuState {
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
     pub variant_menus: Vec<VariantMenu>,
-    /// Tools > Wizards: one submenu per group of the board's Wizards
+    /// Project > Wizards: one submenu per group of the board's Wizards
     /// (Logix Engine's `get_wizards`), e.g. Clocks ▸ PLL…. Empty
     /// without a project or a board: Wizards is then greyed out.
     #[serde(default)]
     pub wizard_menus: Vec<WizardMenu>,
 }
 
-/// A Tools > Wizards submenu: one group of Wizards.
+/// A Project > Wizards submenu: one group of Wizards.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WizardMenu {
@@ -273,6 +273,9 @@ const CLOSE: &str = "close";
 /// File > Open Recent, and Tools: submenus `refresh` changes in place.
 const OPEN_RECENT: &str = "open-recent";
 const TOOLS_MENU: &str = "tools-menu";
+const PROJECT_MENU: &str = "project-menu";
+/// Project > Wizards, replaced in place by `refresh`.
+const WIZARDS_MENU: &str = "wizards-menu";
 const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
 
@@ -427,13 +430,16 @@ fn variant_entries<R: Runtime>(
     Ok(out)
 }
 
-/// Tools > Wizards: a submenu per group, each Wizard's item ending in "…"
-/// since it opens a dialog. Greyed out when there are none (no project).
+/// Project > Wizards (above Show Diagram, in its group; the user's request,
+/// 2026-12-14, moving it from Tools): a submenu per
+/// group, each Wizard's item ending in "…" since it opens a dialog. Greyed
+/// out when there are none (no project).
 fn wizards_entry<R: Runtime>(
     app: &AppHandle<R>,
     state: &MenuState,
 ) -> tauri::Result<MenuItemKind<R>> {
-    let mut wizards = SubmenuBuilder::new(app, "Wizards").enabled(!state.wizard_menus.is_empty());
+    let mut wizards = SubmenuBuilder::with_id(app, WIZARDS_MENU, "Wizards")
+        .enabled(!state.wizard_menus.is_empty());
     for group in &state.wizard_menus {
         let mut sub = SubmenuBuilder::new(app, &group.label);
         for w in &group.items {
@@ -449,18 +455,6 @@ fn wizards_entry<R: Runtime>(
         wizards = wizards.item(&sub.build()?);
     }
     Ok(wizards.build()?.kind())
-}
-
-/// The parts of Tools that follow the board, between Auto Format's
-/// separator and Board Explorer: its options, then Wizards and a separator.
-fn board_entries<R: Runtime>(
-    app: &AppHandle<R>,
-    state: &MenuState,
-) -> tauri::Result<Vec<MenuItemKind<R>>> {
-    let mut out = variant_entries(app, state)?;
-    out.push(wizards_entry(app, state)?);
-    out.push(PredefinedMenuItem::separator(app)?.kind());
-    Ok(out)
 }
 
 /// Borrows items for the builders' `items`.
@@ -552,7 +546,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()?;
 
     // Same shortcuts as the Arduino IDE.
-    let project = SubmenuBuilder::new(app, "Project")
+    let project = SubmenuBuilder::with_id(app, PROJECT_MENU, "Project")
         .item(&item(VERIFY, "Verify", "CmdOrCtrl+R")?)
         .item(&item(UPLOAD, "Upload", "CmdOrCtrl+U")?)
         .item(&item(DEBUG, "Debug…", NO_KEY)?)
@@ -566,6 +560,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(RUN_THIS_TEST, "Run Test", NO_KEY)?)
         .item(&item(SIMULATE_THIS_TEST, "Simulate Test", NO_KEY)?)
         .separator()
+        .item(&wizards_entry(app, &state)?)
         .item(&item(SHOW_DIAGRAM, "Show Diagram", "CmdOrCtrl+Shift+D")?)
         .item(&item(SHOW_MODULE_DIAGRAM, "Module Diagram", NO_KEY)?)
         .item(
@@ -590,7 +585,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let tools = SubmenuBuilder::with_id(app, TOOLS_MENU, "Tools")
         .item(&item(AUTO_FORMAT, "Auto Format", "CmdOrCtrl+T")?)
         .separator()
-        .items(&refs(&board_entries(app, &state)?));
+        .items(&refs(&variant_entries(app, &state)?));
     let tools = tools
         .item(&MenuItemBuilder::with_id(BOARD_EXPLORER, "Board Explorer…").build(app)?)
         .item(&MenuItemBuilder::with_id(DEVICES, "Connected Devices…").build(app)?)
@@ -1025,8 +1020,9 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Replaces the parts of the menu bar that change, none of which has a
-/// shortcut: File > Open Recent's items and Tools' board options (between
-/// Auto Format's separator and Board Explorer: `board_entries`).
+/// shortcut: File > Open Recent's items, Tools' board options (between
+/// Auto Format's separator and Board Explorer: `variant_entries`) and
+/// Project > Wizards.
 fn replace_parts<R: Runtime>(
     app: &AppHandle<R>,
     menu: &Menu<R>,
@@ -1052,7 +1048,15 @@ fn replace_parts<R: Runtime>(
     for _ in first..explorer {
         tools.remove_at(first)?;
     }
-    tools.insert_items(&refs(&board_entries(app, state)?), first)?;
+    tools.insert_items(&refs(&variant_entries(app, state)?), first)?;
+    let project = find_submenu(&top, PROJECT_MENU).context("no Project menu")?;
+    let wizards = project
+        .items()?
+        .iter()
+        .position(|i| i.id().0 == WIZARDS_MENU)
+        .context("no Wizards menu")?;
+    project.remove_at(wizards)?;
+    project.insert(&wizards_entry(app, state)?, wizards)?;
     Ok(())
 }
 

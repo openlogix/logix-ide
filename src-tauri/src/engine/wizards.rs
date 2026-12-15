@@ -1,4 +1,4 @@
-//! Wizards (Tools > Wizards): Logix Engine's `get_wizards` lists the
+//! Wizards (Project > Wizards): Logix Engine's `get_wizards` lists the
 //! Wizards for the project's board, each with its parameters, and
 //! `run_wizard` makes a Wizard's text from the values the user gave. The
 //! engine writes no files: Logix IDE shows the text, copies it, or adds the
@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use super::catalog::{boards_fields, BoardsFolder, Variant};
 use super::client::{Engine, ToolFailure};
 
-/// A group of Wizards, such as Clocks: a submenu of Tools > Wizards.
+/// A group of Wizards, such as Clocks: a submenu of Project > Wizards.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WizardGroup {
     pub id: String,

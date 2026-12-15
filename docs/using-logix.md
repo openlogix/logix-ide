@@ -156,7 +156,7 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ### Wizards
 
-**Tools > Wizards** makes design code for you from a few values, grouped by
+**Project > Wizards** makes design code for you from a few values, grouped by
 what it's for, such as **Clocks > PLL…**: give it your
 board's clock and the frequency you want, and it gives the PLL code for the
 selected board's FPGA, with the frequency you actually get, how far it is
