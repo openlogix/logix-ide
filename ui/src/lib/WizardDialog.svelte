@@ -64,6 +64,13 @@
   const otherVersion = editing !== null && editing.version !== wizard.version;
 
   let output = $state<WizardOutput | null>(null);
+  /**
+   * Whether people chose the module name: until they type in its field,
+   * it follows the name the Wizard suggests for the values (run_wizard's
+   * module_name), such as clock_divider_1khz. Editing code keeps its name.
+   */
+  // svelte-ignore state_referenced_locally
+  let nameTyped = $state(editing !== null);
   let error = $state<string | null>(null);
   /**
    * The last answer that worked: while a value is refused, its code keeps
@@ -130,6 +137,10 @@
           output = o;
           shown = o;
           error = null;
+          // Changing the name runs the Wizard again, for code with that name.
+          if (!nameTyped && o.module_name && values.module_name !== o.module_name) {
+            values.module_name = o.module_name;
+          }
         },
         (e) => {
           if (run !== runs) return;
@@ -259,6 +270,9 @@
                 id="wizard-{p.id}"
                 class:net={p.type === "net"}
                 bind:value={values[p.id]}
+                oninput={() => {
+                  if (p.id === "module_name") nameTyped = true;
+                }}
                 spellcheck="false"
                 autocomplete="off"
                 title={hoverText(p)}

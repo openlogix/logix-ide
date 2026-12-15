@@ -168,7 +168,8 @@ The code follows your values as you type. It's a module of its own:
 **Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
 that holds all its Wizard modules, and you use the module in your design
 by its ports. **Module name** names it, so a project can have several
-PLLs, such as `pll` and `pll_video`. **In simulation** says what the code
+PLLs, such as `pll` and `pll_video`. Some Wizards fill it in with a name
+that says the values, such as `clock_divider_1khz`, until you type your own. **In simulation** says what the code
 does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
 

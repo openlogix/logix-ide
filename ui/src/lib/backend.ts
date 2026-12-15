@@ -894,6 +894,11 @@ export interface WizardOutput {
   instantiation?: string;
   results: { id: string; label: string; value: unknown; unit?: string; emphasize?: boolean }[];
   warnings: string[];
+  /**
+   * The module name the Wizard suggests for these values, such as
+   * clock_divider_1khz (the plain name for a generic module).
+   */
+  module_name?: string;
 }
 
 /** The name of a project's Wizards file: every Wizard module, as marked blocks. */
