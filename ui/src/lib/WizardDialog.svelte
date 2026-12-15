@@ -6,7 +6,8 @@
   wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
-  made with, and Replace puts the new code in its place.
+  made with, and Update puts the new code in its place. The code pane
+  shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
   import {
@@ -16,6 +17,7 @@
     type WizardOutput,
     type WizardParameter,
   } from "./backend";
+  import { moduleCode } from "./wizardCode";
 
   let {
     wizard,
@@ -123,6 +125,18 @@
     return out;
   }
 
+  /**
+   * Edit Wizard Code: the values the code in the file has now, as sent,
+   * and whether replacing it changes something even with those values
+   * (code changed by hand, or made by another version of the Wizard).
+   * Update is off while neither holds, so it never does nothing.
+   */
+  // svelte-ignore state_referenced_locally
+  let savedValues = $state(editing ? JSON.stringify(parameters()) : "");
+  // svelte-ignore state_referenced_locally
+  let replaceAnyway = $state(editing !== null && (editing.edited || otherVersion));
+  const unchanged = $derived(!replaceAnyway && JSON.stringify(parameters()) === savedValues);
+
   // Runs the Wizard a moment after the last change, so typing a frequency
   // doesn't run it for every digit; an older answer never replaces a newer.
   let runs = 0;
@@ -167,7 +181,12 @@
 
   async function replace() {
     if (!output || !onReplace) return;
+    const sent = JSON.stringify(parameters());
     status = await onReplace(output.text);
+    if (!status.error) {
+      savedValues = sent;
+      replaceAnyway = false;
+    }
   }
 
   async function add() {
@@ -203,15 +222,15 @@
     <p class="about">{wizard.description} For the {boardName}.</p>
     {#if editing}
       <p class="about editing">
-        Editing the code at line {editing.first_line}. Replace puts the new code in its place.
+        Editing the code at line {editing.first_line}. Update puts the new code in its place.
       </p>
       {#if otherVersion}
         <p class="warning">
-          This code was made by another version of the {wizard.name}: check the values before replacing it.
+          This code was made by another version of the {wizard.name}: check the values before updating it.
         </p>
       {/if}
       {#if editing.edited}
-        <p class="warning">This code was changed by hand. Replace drops those changes.</p>
+        <p class="warning">This code was changed by hand. Update drops those changes.</p>
       {/if}
     {/if}
     {#if !wizard.available && wizard.reason}
@@ -291,9 +310,9 @@
         <p class="warning">{w}</p>
       {/each}
       <!-- Empty while a value is refused, at the last code's size. -->
-      <pre class="text" aria-label="Generated code">{#if output}{output.text}{:else if shown}<span
+      <pre class="text" aria-label="Generated code">{#if output}{moduleCode(output.text)}{:else if shown}<span
             class="hidden"
-            aria-hidden="true">{shown.text}</span
+            aria-hidden="true">{moduleCode(shown.text)}</span
           >{/if}</pre>
     </div>
 
@@ -310,7 +329,12 @@
         >
       {/if}
       {#if editing}
-        <button class="primary" disabled={!output} onclick={replace}>Replace</button>
+        <button
+          class="primary"
+          disabled={!output || unchanged}
+          title={unchanged ? "Change a value to update the code." : undefined}
+          onclick={replace}>Update</button
+        >
       {/if}
     </footer>
   </div>

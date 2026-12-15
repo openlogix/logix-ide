@@ -2125,7 +2125,7 @@
   /**
    * Edit Wizard Code (the editor's right-click menu): opens the Wizard that made the code
    * at the cursor (or the file's only Wizard code) with the values it was
-   * made with; Replace puts the new code in its place.
+   * made with; Update puts the new code in its place.
    */
   async function editWizardCode() {
     const found = await wizardCodeAtCursor("to edit");
@@ -2135,7 +2135,7 @@
 
 
   /**
-   * Edit Wizard Code's Replace: the Wizard's new code in place of its old
+   * Edit Wizard Code's Update: the Wizard's new code in place of its old
    * lines, indented as they were, as one edit (Undo restores them). Asks
    * first when the old code was changed by hand. Resolves with the Wizard
    * dialog's status line: the file and lines it replaced, or why it didn't.
@@ -2147,11 +2147,11 @@
     const { code } = editing;
     if (code.edited) {
       const ok = await backend.askConfirm(
-        "Replace code changed by hand?",
-        `The ${code.name}'s code in ${file.name} was changed since the Wizard made it. Replace drops those changes.`,
-        "Replace",
+        "Update code changed by hand?",
+        `The ${code.name}'s code in ${file.name} was changed since the Wizard made it. Update drops those changes.`,
+        "Update",
       );
-      if (!ok) return { text: "Not replaced." };
+      if (!ok) return { text: "Not updated." };
     }
     if (file.name === WIZARDS_FILE) return replaceInWizardsFile(file.text, code, text);
     const lines = file.text.split("\n");
@@ -2169,15 +2169,15 @@
     lines.splice(code.first_line - 1, code.last_line - code.first_line + 1, ...added);
     editor?.replaceText(file.name, lines.join("\n"));
     editor?.reveal(file.name, code.first_line);
-    // The new code's lines, for another Replace.
+    // The new code's lines, for another Update.
     const last = code.first_line + added.length - 1;
     wizardEditing = { file: file.name, code: { ...code, last_line: last, edited: false } };
     const old = `lines ${code.first_line}–${code.last_line}`;
     return {
       text:
         last === code.last_line
-          ? `Replaced ${old} of ${file.name}.`
-          : `Replaced ${old} of ${file.name} (now lines ${code.first_line}–${last}).`,
+          ? `Updated ${old} of ${file.name}.`
+          : `Updated ${old} of ${file.name} (now lines ${code.first_line}–${last}).`,
     };
   }
 
@@ -2241,7 +2241,7 @@
   }
 
   /**
-   * Replace in the Wizards file: the module whose code the dialog edits
+   * Update in the Wizards file: the module whose code the dialog edits
    * (found again by its begin line) by the Wizard's new code, on or off as
    * it was.
    */
@@ -2267,7 +2267,7 @@
       const after = result.modules[module.index];
       if (after) wizardEditing = { file: WIZARDS_FILE, code: after.code };
       return {
-        text: `Replaced ${after?.module_name ?? module.module_name} in ${WIZARDS_FILE}.${turnedOffNote(result)}`,
+        text: `Updated ${after?.module_name ?? module.module_name} in ${WIZARDS_FILE}.${turnedOffNote(result)}`,
       };
     } catch (e) {
       return { text: toUserError(e).message, error: true };
@@ -2308,28 +2308,20 @@
     if (wizard) openWizard(wizard, { file: WIZARDS_FILE, code: module.code });
   }
 
-  /** The Wizards page's Copy instantiation: the module's Wizard run again for it. */
-  async function copyWizardsInstantiation(module: WizardModule) {
+  /** A Wizards file module's instantiation, from its Wizard (the Wizards page's View). */
+  async function wizardsInstantiation(module: WizardModule): Promise<string> {
     const board = currentBoard;
-    if (!board) return;
-    try {
-      const output = await backend.runWizard(
-        module.code.wizard,
-        board,
-        currentVariant,
-        boardsFolder,
-        boardsSaved,
-        module.code.parameters,
-      );
-      if (!output.instantiation) {
-        status = { text: `The ${module.code.name} gives no instantiation.`, kind: "error" };
-        return;
-      }
-      await backend.copyText(output.instantiation);
-      status = { text: `Copied ${module.module_name}'s instantiation.`, kind: "ok" };
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-    }
+    if (!board) throw new Error("Choose a board to see the instantiation.");
+    const output = await backend.runWizard(
+      module.code.wizard,
+      board,
+      currentVariant,
+      boardsFolder,
+      boardsSaved,
+      module.code.parameters,
+    );
+    if (!output.instantiation) throw new Error(`The ${module.code.name} gives no instantiation.`);
+    return output.instantiation;
   }
 
   $effect(() => {
@@ -3757,7 +3749,7 @@
               onEdit={editWizardsModule}
               onOpen={openWizardsModule}
               onAdd={(w) => openWizard(w, null)}
-              onCopyInstantiation={copyWizardsInstantiation}
+              instantiationOf={wizardsInstantiation}
               onShowText={() => (wizardsShowText = true)}
             />
           </div>

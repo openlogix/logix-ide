@@ -1667,8 +1667,6 @@ function fakeWizards(board: string) {
         available,
         reason: available ? undefined : "This board's FPGA has no PLL.",
         parameters: [
-          { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
-          { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
           {
             id: "module_name",
             label: "Module name",
@@ -1676,6 +1674,8 @@ function fakeWizards(board: string) {
             default: "pll",
             help: "Give each PLL of a project its own name.",
           },
+          { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
+          { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
           {
             id: "pll_cell",
             label: "PLL cell",
@@ -1787,7 +1787,8 @@ function fakeEditWizardsFile(
       },
       group: known ? "clocks" : "",
       values: Object.entries(json.parameters).map(([id, v]) => ({ id, label: id, text: String(v) })),
-      summary: known ? `${json.parameters.input_mhz} MHz to ${json.parameters.output_mhz} MHz` : "",
+      // The engine's, from the PLL Wizard's summary parts.
+      summary: known ? `${json.parameters.input_mhz} MHz → ${json.parameters.output_mhz} MHz` : "",
       ports: blockLines(sp).flatMap((l) => {
         const m = /^\s*(input|output|inout)\s+(\w+)/.exec(l);
         return m ? [{ name: m[2], direction: m[1], width: 1 }] : [];

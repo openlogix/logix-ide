@@ -6,7 +6,7 @@
   also makes every change: this page never edits the text itself), in
   groups as Tools > Wizards has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
-  a name is on), its values in plain words and its ports. Show text shows
+  a name is on) and its values in plain words (View shows its code). Show text shows
   the file itself, read only.
 -->
 <script lang="ts">
@@ -17,6 +17,7 @@
     type WizardList,
     type WizardModule,
   } from "./backend";
+  import { moduleCode } from "./wizardCode";
 
   let {
     text,
@@ -25,7 +26,7 @@
     onEdit,
     onOpen,
     onAdd,
-    onCopyInstantiation,
+    instantiationOf,
     onShowText,
   }: {
     /** The Wizards file's text, as the editor has it now. */
@@ -44,16 +45,30 @@
     onOpen: (module: WizardModule) => void;
     /** Opens a Wizard's dialog for a new module (Add module). */
     onAdd: (wizard: WizardInfo) => void;
-    onCopyInstantiation: (module: WizardModule) => void;
+    /** The module's instantiation, from its Wizard (run_wizard), for View. */
+    instantiationOf: (module: WizardModule) => Promise<string>;
     onShowText: () => void;
   } = $props();
 
   let modules = $state<WizardModule[]>([]);
   let error = $state<string | null>(null);
-  /** The rows open to show their values and ports, by module name and place. */
+  /** The rows open to show their values, by module name and place. */
   let expanded = $state<Set<string>>(new Set());
-  /** The module whose code View code shows. */
+  /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
+  /** View's instantiation: null while it's asked for, or the reason there's none. */
+  let instantiation = $state<{ text: string } | { error: string } | null>(null);
+
+  async function view(m: WizardModule) {
+    viewing = m;
+    instantiation = null;
+    try {
+      const text = await instantiationOf(m);
+      if (viewing === m) instantiation = { text };
+    } catch (e) {
+      if (viewing === m) instantiation = { error: toUserError(e).message };
+    }
+  }
   let adding = $state(false);
 
   // Lists the modules again whenever the text changes; an older answer
@@ -141,13 +156,9 @@
     return !m.code.problem && !!w && w.available;
   }
 
-  /** The module's code without its marks: the lines between its begin and end lines, less its values. */
+  /** The module's code, without its marks and values (from its begin to its end line). */
   function codeOf(m: WizardModule): string {
-    const lines = text.split("\n").slice(m.code.first_line, m.code.last_line - 1);
-    let i = 0;
-    // The hint and the values' comment lines come first.
-    while (i < lines.length && /^\s*\/\//.test(lines[i])) i++;
-    return lines.slice(i).join("\n");
+    return moduleCode(text.split("\n").slice(m.code.first_line - 1, m.code.last_line).join("\n"));
   }
 
   async function remove(m: WizardModule) {
@@ -157,10 +168,6 @@
       "Delete",
     );
     if (ok) await onEdit("delete", m);
-  }
-
-  function portText(p: WizardModule["ports"][number]): string {
-    return p.range ? `${p.range} ${p.name}` : p.width > 1 ? `[${p.width - 1}:0] ${p.name}` : p.name;
   }
 </script>
 
@@ -244,10 +251,7 @@
             <span class="pill {p.kind}" title={p.title}>{p.text}</span>
             <span class="row-actions">
               <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
-              <button onclick={() => (viewing = m)}>View code</button>
-              <button disabled={!editable(m)} onclick={() => onCopyInstantiation(m)}
-                >Copy instantiation</button
-              >
+              <button onclick={() => view(m)}>View</button>
               <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
               <button onclick={() => remove(m)}>Delete</button>
             </span>
@@ -262,19 +266,6 @@
                   <dd>{v.text}</dd>
                 {/each}
               </dl>
-              {#if m.ports.length}
-                <table class="ports" aria-label={`${m.module_name} ports`}>
-                  <tbody>
-                    {#each m.ports as port (port.name)}
-                      <tr>
-                        <td class="dir">{port.direction}</td>
-                        <td class="mono">{portText(port)}</td>
-                        <td class="muted">{port.comment ?? ""}</td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              {/if}
             </div>
           {/if}
         </div>
@@ -301,9 +292,26 @@
         <h2>{v.module_name}</h2>
         <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
       </header>
-      <pre class="code" aria-label="Code">{codeOf(v)}</pre>
-      <footer>
+      <div class="part">
+        <h3>Instantiation</h3>
+        {#if instantiation && "text" in instantiation}
+          {@const t = instantiation.text}
+          <button class="secondary" onclick={() => backend.copyText(t)}>Copy</button>
+        {/if}
+      </div>
+      {#if instantiation === null}
+        <p class="muted">Asking the {v.code.name}…</p>
+      {:else if "error" in instantiation}
+        <p class="muted">{instantiation.error}</p>
+      {:else}
+        <pre class="code short" aria-label="Instantiation">{instantiation.text}</pre>
+      {/if}
+      <div class="part">
+        <h3>Module</h3>
         <button class="secondary" onclick={() => backend.copyText(codeOf(v))}>Copy</button>
+      </div>
+      <pre class="code" aria-label="Module">{codeOf(v)}</pre>
+      <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
       </footer>
     </div>
@@ -440,8 +448,15 @@
     border: none;
     background: none;
     color: var(--muted);
-    width: 16px;
+    width: 32px;
+    height: 32px;
     padding: 0;
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .chevron:hover {
+    color: var(--fg);
   }
   .name {
     font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -538,7 +553,7 @@
     display: flex;
     gap: 32px;
     flex-wrap: wrap;
-    padding: 4px 0 10px 66px;
+    padding: 4px 0 10px 74px;
     font-size: 13px;
   }
   dl {
@@ -552,15 +567,6 @@
   }
   dd {
     margin: 0;
-  }
-  .ports td {
-    padding: 1px 10px 1px 0;
-  }
-  .dir {
-    color: var(--muted);
-  }
-  .mono {
-    font-family: ui-monospace, Menlo, Consolas, monospace;
   }
   .overlay {
     position: fixed;
@@ -599,6 +605,21 @@
     border-radius: 4px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: var(--editor-font-size, 13px);
+  }
+  .code.short {
+    flex: none;
+    max-height: 30%;
+  }
+  .part {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0 6px;
+  }
+  .part h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
   }
   footer {
     display: flex;
