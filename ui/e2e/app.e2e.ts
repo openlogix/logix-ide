@@ -3270,6 +3270,58 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(row).toContainText("12 MHz → 60 MHz");
 });
 
+test("Wizards page: Update available, Update and Update all", async ({ page }) => {
+  type Fake = {
+    wizardUpdates: number[][];
+    wizardExtraLines: string[];
+    confirms: { title: string }[];
+    confirmAnswer: boolean;
+  };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  const set = (f: Partial<Fake>) =>
+    page.evaluate((f) => Object.assign((window as unknown as { __fake: Fake }).__fake, f), f);
+  await start(page);
+  await chooseBoard(page);
+  const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const rows = wizardsPage.locator(".row");
+  // Two modules made by an older Wizard (the fake's "old code" line), the
+  // second also changed by hand, and one made by the Wizard as it is now.
+  const add = async (mhz: string, extra: string[]) => {
+    await set({ wizardExtraLines: extra });
+    await menu(page, "wizard:pll");
+    await dialog.getByLabel("Output:", { exact: true }).fill(mhz);
+    await expect(dialog.getByLabel("Generated code")).toContainText(`12 MHz to ${mhz} MHz`);
+    await dialog.getByRole("button", { name: "Add to wizards.v" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await add("36", ["// old code"]);
+  await add("60", ["// old code", "// edited by hand"]);
+  await add("48", []);
+  await expect(wizardsPage).toContainText("3 modules, 1 on");
+  await expect(rows.nth(0).locator(".pill")).toHaveText("Update available");
+  await expect(rows.nth(1).locator(".pill")).toHaveText("Update available");
+  await expect(rows.nth(2).locator(".pill")).toHaveText("OK");
+  await expect(rows.nth(2).getByRole("button", { name: "Update", exact: true })).toHaveCount(0);
+  await expect(wizardsPage.getByRole("button", { name: "Update all (2)" })).toBeVisible();
+
+  // Update: that module alone, made again.
+  await rows.nth(0).getByRole("button", { name: "Update", exact: true }).click();
+  await expect(page.locator(".status-text")).toHaveText("Updated pll with its Wizard's current code.");
+  expect((await fake()).wizardUpdates.filter((u) => u.length)).toEqual([[0]]);
+  await expect(rows.nth(0).locator(".pill")).toHaveText("OK");
+
+  // Update all asks first, since the other was changed by hand; No changes nothing.
+  await set({ confirmAnswer: false });
+  await wizardsPage.getByRole("button", { name: "Update all (1)" }).click();
+  await expect.poll(async () => (await fake()).confirms.at(-1)?.title).toBe("Replace changes made by hand?");
+  await expect(rows.nth(1).locator(".pill")).toHaveText("Update available");
+  await set({ confirmAnswer: true });
+  await wizardsPage.getByRole("button", { name: "Update all (1)" }).click();
+  await expect(rows.nth(1).locator(".pill")).toHaveText("OK");
+  await expect(wizardsPage.getByRole("button", { name: /^Update/ })).toHaveCount(0);
+});
+
 test("Edit Wizard Code replaces a marked block in another file", async ({ page }) => {
   type Fake = {
     menuState: { wizardCode: boolean } | null;

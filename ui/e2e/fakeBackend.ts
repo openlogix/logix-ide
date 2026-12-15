@@ -395,6 +395,9 @@ const fake = {
   /** The Wizards' runs (`runWizard`): which Wizard, board and parameters. */
   /** The Wizards file's edits (`editWizardsFile`, not its lists), in order. */
   wizardsEdits: [] as { operation: string; index?: number; on?: boolean; block?: string }[],
+  wizardUpdates: [] as number[][],
+  /** Lines the fake's Wizard adds to its code, such as "// old code" (code an older Wizard made). */
+  wizardExtraLines: [] as string[],
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
@@ -1573,6 +1576,7 @@ export const backend: typeof Real.backend = {
       "    output locked",
       ");",
       `  // ${p.input_mhz} MHz to ${output} MHz`,
+      ...fake.wizardExtraLines.map((l) => `  ${l}`),
       "endmodule",
     ];
     // Between marker lines, as Logix Engine's (the checksum isn't real).
@@ -1624,6 +1628,32 @@ export const backend: typeof Real.backend = {
   editWizardsFile: async (text, operation, options = {}) => {
     if (operation !== "list") fake.wizardsEdits.push({ operation, ...options });
     return fakeEditWizardsFile(text, operation, options);
+  },
+  // Logix Engine's update_wizard_code, on the fake's marks: a block with
+  // an "old code" line stands for code an older Wizard made, which the
+  // Wizard now makes without that line.
+  updateWizardCode: async (text, _board, _variant, _folder, _saved, update = []) => {
+    fake.wizardUpdates.push(update);
+    const lines = text.split("\n");
+    const blocks = (await backend.findWizardCode(text)).map((code, index) => ({
+      index,
+      code,
+      current_version: 1,
+      parameters: code.parameters,
+      outdated: lines.slice(code.first_line - 1, code.last_line).some((l) => l.includes("old code")),
+      updated: false,
+      warnings: [] as string[],
+    }));
+    let out = lines;
+    for (const b of [...blocks].reverse()) {
+      if (!update.includes(b.index) || !b.outdated) continue;
+      const block = out
+        .slice(b.code.first_line - 1, b.code.last_line)
+        .filter((l) => !l.includes("old code") && !l.includes("edited by hand"));
+      out = [...out.slice(0, b.code.first_line - 1), ...block, ...out.slice(b.code.last_line)];
+      b.updated = true;
+    }
+    return { text: out.join("\n"), blocks };
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {

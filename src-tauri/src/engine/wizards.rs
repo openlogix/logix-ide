@@ -283,6 +283,70 @@ pub async fn edit_wizards_file(
     serde_json::from_value(answer).context("Logix Engine's edit_wizards_file answer isn't readable")
 }
 
+/// One block of a file's text, made again with the Wizard the catalog has
+/// now (Logix Engine's `update_wizard_code`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BlockUpdate {
+    /// Its place among the text's blocks, from 0.
+    pub index: usize,
+    pub code: WizardCode,
+    /// The Wizard's version now, when the catalog has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_version: Option<u32>,
+    /// The values it's made again with, for the current version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameters: Option<serde_json::Map<String, Value>>,
+    /// True when the Wizard now makes other code from its values.
+    #[serde(default)]
+    pub outdated: bool,
+    /// True when it was made again in the answer's text.
+    #[serde(default)]
+    pub updated: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
+    /// Why it can't be made again, for people.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+}
+
+/// `update_wizard_code`'s answer: the text, with the chosen blocks made
+/// again, and every block's state.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardCodeUpdate {
+    pub text: String,
+    pub blocks: Vec<BlockUpdate>,
+}
+
+/// Tells which Wizard blocks of `text` the catalog's Wizards now make
+/// differently for the board, and makes the blocks in `update` (indexes)
+/// again (Logix Engine's `update_wizard_code`). The engine writes nothing.
+pub async fn update_wizard_code(
+    engine: &Engine,
+    text: &str,
+    board: &str,
+    variant: &Variant,
+    file: Option<&BoardsFolder>,
+    update: &[usize],
+) -> Result<WizardCodeUpdate> {
+    let (boards_file, _) = boards_fields(file);
+    let answer = engine
+        .call(
+            "update_wizard_code",
+            json!({
+                "text": text,
+                "board": board,
+                "board_variant": variant,
+                "custom_boards_folder": boards_file,
+                "update": update,
+            }),
+            None,
+        )
+        .await?
+        .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
+    serde_json::from_value(answer)
+        .context("Logix Engine's update_wizard_code answer isn't readable")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

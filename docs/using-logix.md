@@ -183,6 +183,12 @@ module's arrow to see its values. Its buttons:
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 
+When a newer Logix Catalog makes a Wizard's code better, the modules it
+made earlier show **Update available**. A module's **Update** button, or
+**Update all** at the top, makes its code again with the Wizard as it is
+now and the module's own values. Nothing changes until you ask, and a
+module you changed by hand is replaced only after you agree.
+
 Each module has a switch: a module that's off stays in the file but isn't
 built. Only one module of a name is on, so turning one on turns off the
 others of its name: an easy way to try two versions of a PLL. **Show

@@ -32,6 +32,7 @@
     type WizardList,
     type WizardCode,
     type WizardModule,
+    type BlockUpdate,
     WIZARDS_FILE,
     type BuildReport,
     type ProjectFile,
@@ -2309,6 +2310,47 @@
   }
 
   /** A Wizards file module's instantiation, from its Wizard (the Wizards page's View). */
+  /** The Wizards page's check: every block made again with its Wizard now, the text unchanged. */
+  async function checkWizardsUpdates(text: string): Promise<BlockUpdate[]> {
+    const board = currentBoard;
+    if (!board) return [];
+    const result = await backend.updateWizardCode(text, board, currentVariant, boardsFolder, boardsSaved);
+    return result.blocks;
+  }
+
+  /** The Wizards page's Update and Update all: the blocks made again with their Wizards now. */
+  async function updateWizardsModules(blocks: number[], names: string[]) {
+    const text = wizardsText;
+    const board = currentBoard;
+    if (text === null || !board || blocks.length === 0) return;
+    try {
+      const result = await backend.updateWizardCode(
+        text,
+        board,
+        currentVariant,
+        boardsFolder,
+        boardsSaved,
+        blocks,
+      );
+      const done = result.blocks.filter((b) => b.updated);
+      const failed = result.blocks.find((b) => blocks.includes(b.index) && !b.updated && b.problem);
+      if (done.length) setWizardsText(result.text);
+      const warning = done.flatMap((b) => b.warnings ?? [])[0];
+      status = failed
+        ? { text: failed.problem ?? "", kind: "error" }
+        : {
+            text:
+              (done.length === 1
+                ? `Updated ${names[0]} with its Wizard's current code.`
+                : `Updated ${done.length} modules with their Wizards' current code.`) +
+              (warning ? ` ${warning}` : ""),
+            kind: "ok",
+          };
+    } catch (e) {
+      status = { text: toUserError(e).message, kind: "error" };
+    }
+  }
+
   async function wizardsInstantiation(module: WizardModule): Promise<string> {
     const board = currentBoard;
     if (!board) throw new Error("Choose a board to see the instantiation.");
@@ -3751,6 +3793,8 @@
               onAdd={(w) => openWizard(w, null)}
               instantiationOf={wizardsInstantiation}
               onShowText={() => (wizardsShowText = true)}
+              checkUpdates={checkWizardsUpdates}
+              onUpdate={updateWizardsModules}
             />
           </div>
       {/if}
