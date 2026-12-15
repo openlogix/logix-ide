@@ -626,7 +626,7 @@ pub async fn compare_boards(
 }
 
 /// The Wizards for the project's board and variant (Logix Engine's
-/// `get_wizards`), the project's own boards included, for Project > Wizards.
+/// `get_wizards`), the project's own boards included, for Project > Add Wizard Module.
 #[tauri::command]
 pub async fn get_wizards(
     state: State<'_, AppState>,
