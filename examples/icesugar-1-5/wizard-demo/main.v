@@ -1,20 +1,22 @@
-// Wizard demo for the iCESugar v1.5: the RGB LED's green slowly brightens
-// and dims, about once every two seconds, like a sleeping laptop's light.
-//
-// Upload it to the board and watch the LED fade in and out.
-//
-// It's built from three Wizard modules, in wizards.sv, each made by its
-// Wizard (Project > Add Wizard Module):
+// Wizard demo for the iCESugar v1.5: a design built from Wizard modules, to
+// show what Wizards do. Its three modules are in wizards.sv, each made by its
+// Wizard (Project > Add Wizard Module), and main.v only connects them:
 //
 //   clock_divider        Clock Divider Wizard: a tick every STEP_CLOCKS cycles.
-//   counter_256_up_down  Counter Wizard: the brightness, 0 to 255, up or down.
-//   pwm                  PWM Wizard: turns the brightness into the LED's
-//                        on and off pulses.
+//   counter_256_up_down  Counter Wizard: a value, 0 to 255, counting up or down.
+//   pwm                  PWM Wizard: turns a value into on and off pulses.
 //
-// clock_divider and pwm are generic modules: their values (DIVISOR, DIVIDE)
-// are set below, where they're used, so main.v decides the timing.
-// counter_256_up_down is a specific module: its values (256 values, up or
-// down) are in the module itself, and its name says them.
+// It shows both kinds of Wizard modules:
+//
+//   - clock_divider and pwm are generic modules: their values (DIVISOR,
+//     DIVIDE) are set below, where they're used, so one module serves every
+//     use and main.v decides the timing.
+//   - counter_256_up_down is a specific module: its values (256 values, up or
+//     down) are in the module itself, and its name says them.
+//
+// Together they breathe the RGB LED's green: it brightens and dims about
+// once every two seconds. Upload it to the board to see it, or simulate
+// main_tb.v to see the counter turn around and the pulses widen.
 //
 // To try the Wizards, open wizards.sv and click Edit on a module. For example,
 // make the counter a 64-value one (and its name counter_64_up_down): the
