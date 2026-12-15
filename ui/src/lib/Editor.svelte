@@ -41,7 +41,7 @@
     setDiagnostics as setLintDiagnostics,
     type Diagnostic as LintDiagnostic,
   } from "@codemirror/lint";
-  import type { Diagnostic, WizardCode } from "./backend";
+  import type { Diagnostic } from "./backend";
   import { WIZARDS_FILE } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
@@ -50,7 +50,6 @@
   } from "@codemirror/commands";
   import { jumpToDefinition, type LSPClient } from "@codemirror/lsp-client";
   import { fileUri, ProjectWorkspace } from "./lsp";
-  import { wizardMarks } from "./wizardMarks";
 
   let {
     onChange,
@@ -58,8 +57,6 @@
     dark = false,
     lsp = null,
     projectDir = null,
-    findWizardCode,
-    onEditWizard,
   }: {
     onChange: (file: string, text: string) => void;
     /** Right-click in the text, after the cursor moved there. */
@@ -70,10 +67,6 @@
     lsp?: LSPClient | null;
     /** The project folder, for the files' addresses in the language server. */
     projectDir?: string | null;
-    /** Logix Engine's find_wizard_code, to mark Wizard code in the text. */
-    findWizardCode?: (text: string) => Promise<WizardCode[]>;
-    /** A Wizard code label was clicked, after the cursor moved to its begin line. */
-    onEditWizard?: () => void;
   } = $props();
 
   let host: HTMLElement;
@@ -167,7 +160,7 @@
         isVerilog(file) ? verilogLanguage : (pinLanguage(file) ?? []),
         indentUnit.of("  "),
         // The Wizards file is changed on its Wizards page, through Logix
-        // Engine; its text (Show text) is read only.
+        // Engine, and its tab never shows its text: read only.
         EditorState.readOnly.of(file === WIZARDS_FILE),
         // Tab indents the line (or the selected lines) and Shift+Tab
         // un-indents, as in most code editors (the user's choice,
@@ -175,14 +168,6 @@
         keymap.of([indentWithTab]),
         themeSlot.of(currentTheme()),
         lspSlot.of(lspExtension(file)),
-        // Wizard code is recognized only in the Wizards file (the user's
-        // rule, 2026-12-14): marked blocks elsewhere are plain code.
-        file === WIZARDS_FILE
-          ? wizardMarks(
-              (text) => (findWizardCode ? findWizardCode(text) : Promise.resolve([])),
-              () => onEditWizard?.(),
-            )
-          : [],
         EditorView.theme({
           "&": { height: "100%" },
           // No focus outline around the editor: CodeMirror's dotted one

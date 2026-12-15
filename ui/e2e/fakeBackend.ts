@@ -1597,34 +1597,8 @@ export const backend: typeof Real.backend = {
       warnings: [],
     };
   },
-  // The fake's Wizard code: its JSON on one line, edited when a line
-  // between the markers says "edited by hand".
-  findWizardCode: async (text) => {
-    const lines = text.split("\n");
-    const blocks = [];
-    for (let i = 0; i < lines.length; i++) {
-      const begin = /^(\s*)\/\/ ---- Begin Open Logix Wizard ----$/.exec(lines[i]);
-      if (!begin) continue;
-      const end = lines.findIndex((l, j) => j > i && /\/\/ ---- End Open Logix Wizard\b/.test(l));
-      const json = JSON.parse(lines[i + 1].trim().slice(2)) as {
-        wizard: string;
-        version: number;
-        parameters: Record<string, unknown>;
-      };
-      blocks.push({
-        ...json,
-        name: json.wizard === "pll" ? "PLL Wizard" : "Wizard",
-        first_line: i + 1,
-        last_line: end + 1,
-        indent: begin[1],
-        edited: lines.slice(i, end).some((l) => l.includes("edited by hand")),
-      });
-      i = end;
-    }
-    return blocks;
-  },
   // The Wizards file, as Logix Engine's edit_wizards_file does it, on the
-  // fake's marks (findWizardCode's).
+  // fake's marks (fakeFindWizardCode's).
   editWizardsFile: async (text, operation, options = {}) => {
     if (operation !== "list") fake.wizardsEdits.push({ operation, ...options });
     return fakeEditWizardsFile(text, operation, options);
@@ -1635,7 +1609,7 @@ export const backend: typeof Real.backend = {
   updateWizardCode: async (text, _board, _variant, _folder, _saved, update = []) => {
     fake.wizardUpdates.push(update);
     const lines = text.split("\n");
-    const blocks = (await backend.findWizardCode(text)).map((code, index) => ({
+    const blocks = fakeFindWizardCode(text).map((code, index) => ({
       index,
       code,
       current_version: 1,
@@ -1744,6 +1718,33 @@ function fakeSpans(lines: string[]) {
 }
 
 /** Logix Engine's edit_wizards_file, on the fake's marks. */
+// The fake's Wizard code: its JSON on one line, edited when a line
+// between the markers says "edited by hand".
+function fakeFindWizardCode(text: string): Real.WizardCode[] {
+  const lines = text.split("\n");
+  const blocks: Real.WizardCode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const begin = /^(\s*)\/\/ ---- Begin Open Logix Wizard ----$/.exec(lines[i]);
+    if (!begin) continue;
+    const end = lines.findIndex((l, j) => j > i && /\/\/ ---- End Open Logix Wizard\b/.test(l));
+    const json = JSON.parse(lines[i + 1].trim().slice(2)) as {
+      wizard: string;
+      version: number;
+      parameters: Record<string, unknown>;
+    };
+    blocks.push({
+      ...json,
+      name: json.wizard === "pll" ? "PLL Wizard" : "Wizard",
+      first_line: i + 1,
+      last_line: end + 1,
+      indent: begin[1],
+      edited: lines.slice(i, end).some((l) => l.includes("edited by hand")),
+    });
+    i = end;
+  }
+  return blocks;
+}
+
 function fakeEditWizardsFile(
   text: string,
   operation: string,

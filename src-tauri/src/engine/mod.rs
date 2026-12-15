@@ -39,8 +39,8 @@ pub use task::{
     TOP_MODULE,
 };
 pub use wizards::{
-    edit_wizards_file, find_wizard_code, get_wizards, run_wizard, update_wizard_code, WizardCode,
-    WizardCodeUpdate, WizardList, WizardOutput, WizardsFile,
+    edit_wizards_file, get_wizards, run_wizard, update_wizard_code, WizardCodeUpdate, WizardList,
+    WizardOutput, WizardsFile,
 };
 
 use client::{Progress, ProgressSink};

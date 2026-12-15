@@ -271,7 +271,6 @@ pub fn run() {
             commands::compare_boards,
             commands::get_wizards,
             commands::run_wizard,
-            commands::find_wizard_code,
             commands::edit_wizards_file,
             commands::update_wizard_code,
             commands::fpga_pins,

@@ -69,11 +69,6 @@ pub const RUN_THIS_TEST: &str = "run-this-test";
 /// The editor's right-click menu: the diagram of the module at the cursor.
 pub const SHOW_MODULE_DIAGRAM: &str = "show-module-diagram";
 pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
-/// Edit Wizard Code, in the editor's right-click menu:
-/// the Wizard that made the code at the cursor, filled with its values.
-pub const EDIT_WIZARD_CODE: &str = "edit-wizard-code";
-/// The editor's right-click menu, in a Wizard's wrapper module: copies the
-/// lines that instantiate it (`run_wizard`'s `instantiation`).
 /// Sent to the UI (as a `menu` event) when File > Open Recent > Clear Menu
 /// emptied the list, so the start screen reloads its recent projects.
 pub const RECENTS_CHANGED: &str = "recents-changed";
@@ -168,10 +163,6 @@ pub struct MenuState {
     /// Diagram.
     #[serde(default)]
     pub module_open: bool,
-    /// The open tab holds a Wizard's code (its begin marker line): Edit
-    /// Wizard Code.
-    #[serde(default)]
-    pub wizard_code: bool,
     /// One Tools submenu per dimension of the current board's variants,
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
@@ -759,8 +750,8 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
         | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
-        | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | EDIT_WIZARD_CODE
-        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
+        | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER
+        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -835,15 +826,8 @@ pub fn show_editor_menu<R: Runtime>(
             .enabled(is_enabled(id, state))
             .build(window)
     };
-    let menu = MenuBuilder::new(window).item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?);
-    // In a file with a Wizard's code: open its Wizard again, right under
-    // Go to Definition (the user's request).
-    let menu = if state.project && state.wizard_code {
-        menu.item(&MenuItemBuilder::with_id(EDIT_WIZARD_CODE, "Edit Wizard Code…").build(window)?)
-    } else {
-        menu
-    };
-    let menu = menu
+    let menu = MenuBuilder::new(window)
+        .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
         .separator()
         .cut()
         .copy()
@@ -1262,7 +1246,6 @@ mod tests {
             simulate: true,
             testbench_open: true,
             module_open: true,
-            wizard_code: true,
             variant_menus: Vec::new(),
             wizard_menus: Vec::new(),
         };

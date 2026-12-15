@@ -5,7 +5,7 @@
   returns text: this dialog adds the module to the project's Wizards file,
   wizards.sv (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
-  With Edit Wizard Code it starts from the values the code in a file was
+  With the Wizards page's Edit it starts from the values the code in a file was
   made with, and Update puts the new code in its place. The code pane
   shows the module alone, without the marks and values around it.
 -->
@@ -35,7 +35,7 @@
      * status line to show, or null when it's done and the dialog closes.
      */
     onAdd: (text: string) => Promise<Status | null>;
-    /** Edit Wizard Code: the code it replaces, with the values it was made with. */
+    /** The Wizards page's Edit: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
      * Replaces that code; resolves with the status line to show: what it
@@ -103,7 +103,7 @@
   }
 
   /**
-   * Edit Wizard Code: the values the code in the file has now, as sent,
+   * The Wizards page's Edit: the values the code in the file has now, as sent,
    * and whether replacing it changes something even with those values
    * (code changed by hand, or made by another version of the Wizard).
    * Update is off while neither holds, so it never does nothing.

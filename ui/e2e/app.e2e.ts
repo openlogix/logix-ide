@@ -3174,7 +3174,7 @@ test("Project > Wizards: the PLL Wizard adds its module to wizards.sv", async ({
 
 // Split from the test above, which ran past the 30 s limit on GitHub's Ubuntu
 // runners in WebKit (2026-12-14).
-test("Wizards page: switches, Show text, Duplicate and Delete", async ({ page }) => {
+test("Wizards page: switches, Duplicate and Delete", async ({ page }) => {
   type Fake = { wizardsEdits: { operation: string; index?: number; on?: boolean }[] };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await start(page);
@@ -3202,12 +3202,9 @@ test("Wizards page: switches, Show text, Duplicate and Delete", async ({ page })
   await expect(page.getByRole("switch", { name: "pll on" }).nth(1)).not.toBeChecked();
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "set_on", index: 0, on: true });
 
-  // Show text: the file's text, read only, and back.
-  await wizardsPage.getByRole("button", { name: "Show text" }).click();
-  await expect(page.locator(".cm-content")).toContainText("`ifdef OPEN_LOGIX_WIZARD_OFF");
-  await expect(page.locator(".cm-content")).toHaveAttribute("aria-readonly", "true");
-  await page.getByRole("button", { name: "Show Wizards" }).click();
-  await expect(wizardsPage).toBeVisible();
+  // The tab never shows the file's text (an external viewer does).
+  await expect(wizardsPage.getByRole("button", { name: "Show text" })).toHaveCount(0);
+  await expect(page.locator(".cm-content")).toBeHidden();
 
   // Duplicate adds an off copy; Delete removes a module, after asking.
   await rows.first().getByRole("button", { name: "Duplicate" }).click();
@@ -3320,30 +3317,4 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await wizardsPage.getByRole("button", { name: "Update all (1)" }).click();
   await expect(rows.nth(1).locator(".pill")).toHaveText("OK");
   await expect(wizardsPage.getByRole("button", { name: /^Update/ })).toHaveCount(0);
-});
-
-test("Wizard code is recognized only in wizards.sv, not in other files", async ({ page }) => {
-  type Fake = { menuState: { wizardCode: boolean } | null };
-  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
-  await start(page);
-  await chooseBoard(page);
-  await expect.poll(async () => (await fake()).menuState?.wizardCode).toBe(false);
-  // A marked block put in main.v (copied, or by an AI agent): plain code there
-  // (the user's rule, 2026-12-14), with no label and no Edit Wizard Code.
-  const block = [
-    "// ---- Begin Open Logix Wizard ----",
-    '// { "wizard": "pll", "version": 1, "parameters": {"input_mhz":12,"output_mhz":36,"module_name":"pll","pll_cell":"SB_PLL40_PAD"} }',
-    "module pll (",
-    "  // 12 MHz to 36 MHz",
-    "endmodule",
-    "// ---- End Open Logix Wizard (#0000) ----",
-    "",
-  ].join("\n");
-  await typeAtStart(page, block);
-  await expect(page.locator(".cm-content")).toContainText("12 MHz to 36 MHz");
-  // Past the marks' quiet time, still nothing.
-  await page.waitForTimeout(800);
-  await expect(page.locator(".cm-wizard-label")).toHaveCount(0);
-  await expect(page.locator(".cm-wizard-line")).toHaveCount(0);
-  expect((await fake()).menuState?.wizardCode).toBe(false);
 });
