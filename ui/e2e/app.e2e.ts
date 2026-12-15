@@ -3127,7 +3127,7 @@ test("Project > Wizards: the PLL Wizard adds its module to wizards.v", async ({ 
 
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog).toContainText("For the iCESugar v1.5.");
+  await expect(dialog).toContainText("Board: iCESugar v1.5");
   // Results and the code come as soon as it opens, and follow the values.
   await expect(dialog.getByLabel("Results")).toHaveText(/^Frequency: 48 MHz,\s+Error: 0 %$/);
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 48 MHz");
