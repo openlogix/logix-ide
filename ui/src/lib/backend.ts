@@ -898,7 +898,7 @@ export interface WizardOutput {
 }
 
 /** The name of a project's Wizards file: every Wizard module, as marked blocks. */
-export const WIZARDS_FILE = "wizards.v";
+export const WIZARDS_FILE = "wizards.sv";
 
 /** One module of the Wizards file (Logix Engine's edit_wizards_file). */
 export interface WizardModule {

@@ -165,14 +165,14 @@ can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
 The code follows your values as you type. It's a module of its own:
-**Add to wizards.v** puts it in the project's `wizards.v`, the one file
+**Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
 that holds all its Wizard modules, and you use the module in your design
 by its ports. **Module name** names it, so a project can have several
 PLLs, such as `pll` and `pll_video`. **In simulation** says what the code
 does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
 
-`wizards.v`'s tab shows the **Wizards page**: each module with what it
+`wizards.sv`'s tab shows the **Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
 module's arrow to see its values. Its buttons:
 
@@ -196,15 +196,15 @@ text** shows the file itself, read only. **Edit > Undo** undoes any
 change.
 
 The code a Wizard makes starts and ends with comment lines naming the
-Wizard, and keeps the values it was made with. Wizard code in another
-file, such as one an AI agent wrote, is marked in the editor with a
-colored bar on its left and a light tint, with a label such as **PLL
-Wizard · Edit** on its first line. To change it, click that label, or
-right-click in it and choose **Edit Wizard Code…**: the Wizard opens with
-those values, and **Update** puts the new code in place of the old. If
-you changed the code by hand, its label says so (**edited by hand**, in
-amber), the Wizard does too, and Update asks before dropping your
-changes.
+Wizard, and keeps the values it was made with. Logix IDE recognizes
+Wizard code only in `wizards.sv`: code copied from it into another file
+is that file's own code, which Logix IDE doesn't open in a Wizard. In
+`wizards.sv`'s text (**Show text**), each module is marked with a colored
+bar on its left and a light tint, with a label such as **PLL Wizard ·
+Edit** on its first line that opens it in its Wizard, as its **Edit** on
+the Wizards page does. If you changed a module's code by hand, its label
+says so (**edited by hand**, in amber), the Wizard does too, and Update
+asks before dropping your changes.
 
 ### Board options
 

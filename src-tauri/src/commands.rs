@@ -685,7 +685,7 @@ pub async fn find_wizard_code(
         .context("Couldn't read the Wizard's code.")?)
 }
 
-/// Lists or edits the modules of the project's Wizards file, `wizards.v`
+/// Lists or edits the modules of the project's Wizards file, `wizards.sv`
 /// (Logix Engine's `edit_wizards_file`), for the Wizards page. The engine
 /// takes the file's text and gives the new text back; the page puts it in
 /// the editor, so Undo works and the build sees it.

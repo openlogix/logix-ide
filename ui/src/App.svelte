@@ -90,7 +90,7 @@
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
   import WizardsPage from "./lib/WizardsPage.svelte";
-  import { WIZARD_BEGIN, WIZARD_END } from "./lib/wizardCode";
+  import { WIZARD_BEGIN } from "./lib/wizardCode";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1989,25 +1989,6 @@
     wizardOpen = null;
     wizardEditing = null;
   }
-  /**
-   * The project file, other than `except` and the Wizards file, that has a
-   * module named `name`, so the Wizard dialog warns before it adds a second
-   * one. The Wizards file doesn't count: Logix Engine keeps only one module
-   * of a name on there, turning the others off.
-   */
-  function fileWithModule(name: string, except: string | null): string | null {
-    if (!project) return null;
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const re = new RegExp(`^\\s*module\\s+${escaped}\\b`, "m");
-    const found = project.files.find(
-      (f) =>
-        f.name !== WIZARDS_FILE &&
-        f.name.toLowerCase() !== except?.toLowerCase() &&
-        isHdlSource(f.name) &&
-        re.test(f.text),
-    );
-    return found?.name ?? null;
-  }
   /** Simulate's choice now (null without a project). */
   const simulation = $derived(project ? simulationChoice(project) : null);
   const menuState = $derived<MenuState>({
@@ -2066,8 +2047,13 @@
       .filter((g) => g.items.length > 0);
   }
 
-  /** Whether a file of the project holds a Wizard's code (its begin line). */
+  /**
+   * Whether a file of the project holds a Wizard's code (its begin line).
+   * Only the Wizards file can (the user's rule, 2026-12-14): marked blocks
+   * in other files are plain code, with no Edit Wizard Code.
+   */
   function hasWizardCode(name: string): boolean {
+    if (name !== WIZARDS_FILE) return false;
     const file = project ? findFile(project, name) : null;
     return file !== null && file !== undefined && WIZARD_BEGIN.test(file.text);
   }
@@ -2137,14 +2123,16 @@
 
   /**
    * Edit Wizard Code's Update: the Wizard's new code in place of its old
-   * lines, indented as they were, as one edit (Undo restores them). Asks
-   * first when the old code was changed by hand. Resolves with the Wizard
-   * dialog's status line: the file and lines it replaced, or why it didn't.
+   * block in the Wizards file, the only file with Wizard code (the user's
+   * rule, 2026-12-14). Asks first when the old code was changed by hand.
+   * Resolves with the Wizard dialog's status line.
    */
   async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean }> {
     const editing = wizardEditing;
     const file = editing && project ? findFile(project, editing.file) : null;
-    if (!editing || !file) return { text: "The file is no longer in the project.", error: true };
+    if (!editing || !file || file.name !== WIZARDS_FILE) {
+      return { text: `${WIZARDS_FILE} is no longer in the project.`, error: true };
+    }
     const { code } = editing;
     if (code.edited) {
       const ok = await backend.askConfirm(
@@ -2154,38 +2142,13 @@
       );
       if (!ok) return { text: "Not updated." };
     }
-    if (file.name === WIZARDS_FILE) return replaceInWizardsFile(file.text, code, text);
-    const lines = file.text.split("\n");
-    const begin = lines[code.first_line - 1] ?? "";
-    if (!WIZARD_BEGIN.test(begin) || !WIZARD_END.test(lines[code.last_line - 1] ?? "")) {
-      return {
-        text: `${file.name} changed. Close the Wizard and choose Edit Wizard Code again.`,
-        error: true,
-      };
-    }
-    const added = text
-      .replace(/\n$/, "")
-      .split("\n")
-      .map((l) => (l === "" ? l : code.indent + l));
-    lines.splice(code.first_line - 1, code.last_line - code.first_line + 1, ...added);
-    editor?.replaceText(file.name, lines.join("\n"));
-    editor?.reveal(file.name, code.first_line);
-    // The new code's lines, for another Update.
-    const last = code.first_line + added.length - 1;
-    wizardEditing = { file: file.name, code: { ...code, last_line: last, edited: false } };
-    const old = `lines ${code.first_line}–${code.last_line}`;
-    return {
-      text:
-        last === code.last_line
-          ? `Updated ${old} of ${file.name}.`
-          : `Updated ${old} of ${file.name} (now lines ${code.first_line}–${last}).`,
-    };
+    return replaceInWizardsFile(file.text, code, text);
   }
 
-  // ---- The Wizards file, wizards.v: every Wizard module of the project, as
-  // marked blocks, in one Verilog file that builds as it is. Its tab shows
-  // the Wizards page (lib/WizardsPage.svelte), or its text, read only, with
-  // Show text. Logix Engine's edit_wizards_file makes every change; Logix
+  // ---- The Wizards file, wizards.sv: every Wizard module of the project,
+  // as marked blocks, in one SystemVerilog file that builds as it is. Its
+  // tab shows the Wizards page (lib/WizardsPage.svelte), or its text, read
+  // only, with Show text. Logix Engine's edit_wizards_file makes every change; Logix
   // IDE only writes the text it gives back, as one edit.
 
   /** The Wizards file's tab shows its text, not the Wizards page. */
@@ -2210,7 +2173,7 @@
   }
 
   /**
-   * The Wizard dialog's "Add to wizards.v": the module at the end of the
+   * The Wizard dialog's "Add to wizards.sv": the module at the end of the
    * Wizards file (made when the project has none), on, and the other
    * modules of its name off; then the Wizards page, and the dialog closes.
    * Resolves with the dialog's status line when it fails, null when done.
@@ -3305,7 +3268,6 @@
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onAdd={addToWizardsFile}
-    fileWithModule={(name) => fileWithModule(name, wizardEditing?.file ?? null)}
     editing={wizardEditing?.code ?? null}
     onReplace={replaceWizardCode}
     onClose={closeWizard}

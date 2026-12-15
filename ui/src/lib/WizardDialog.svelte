@@ -3,7 +3,7 @@
   parameters (Logix Engine's get_wizards), its results and the text it
   makes (run_wizard), run again as the values change. Logix Engine only
   returns text: this dialog adds the module to the project's Wizards file,
-  wizards.v (App.svelte's addToWizardsFile, through Logix Engine's
+  wizards.sv (App.svelte's addToWizardsFile, through Logix Engine's
   edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
   With Edit Wizard Code it starts from the values the code in a file was
   made with, and Update puts the new code in its place. The code pane
@@ -24,7 +24,6 @@
     boardName,
     onRun,
     onAdd,
-    fileWithModule,
     editing = null,
     onReplace,
     onClose,
@@ -35,16 +34,10 @@
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
     /**
-     * Adds the module to the Wizards file, wizards.v; resolves with the
+     * Adds the module to the Wizards file, wizards.sv; resolves with the
      * status line to show, or null when it's done and the dialog closes.
      */
     onAdd: (text: string) => Promise<Status | null>;
-    /**
-     * The project file that already has a module of this name (other than
-     * the one being added or edited), or null: a warning, since two
-     * modules of one name don't build.
-     */
-    fileWithModule: (name: string) => string | null;
     /** Edit Wizard Code: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
     /**
@@ -83,19 +76,6 @@
   /** The status line: what the last action did, red for a problem (cleared by the next change). */
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
-  /**
-   * The Wizard's module, when it makes a file (named after its module), and
-   * another project file with a module of that name.
-   */
-  const moduleName = $derived(output?.file?.replace(/\.[^.]*$/, "") ?? null);
-  const moduleClash = $derived(
-    moduleName && output?.file ? fileWithModuleExcept(moduleName, output.file) : null,
-  );
-  function fileWithModuleExcept(name: string, file: string): string | null {
-    const found = fileWithModule(name);
-    return found && found.toLowerCase() !== file.toLowerCase() ? found : null;
-  }
-
   /**
    * Whether a field is in the form now (its shown_when). A hidden field
    * keeps its value, so it's back as it was when it shows again.
@@ -300,11 +280,6 @@
           </div>
         {/if}
       </div>
-      {#if moduleClash}
-        <p class="warning">
-          {moduleClash} already has a module named {moduleName}: change the name here, or the build fails with two of them.
-        </p>
-      {/if}
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}
@@ -323,8 +298,8 @@
       {#if output?.file && !editing}
         <button
           class="primary"
-          title="Add this module to the project's Wizards file, wizards.v."
-          onclick={add}>Add to wizards.v</button
+          title="Add this module to the project's Wizards file, wizards.sv."
+          onclick={add}>Add to wizards.sv</button
         >
       {/if}
       {#if editing}

@@ -7,8 +7,8 @@
 // so a steady one-second blink shows the PLL makes the frequency it was
 // asked for.
 //
-// The PLL is in wizards.v, made by the PLL Wizard. To try the Wizard, open
-// wizards.v, click Edit on the pll module, change the frequency from 24 MHz
+// The PLL is in wizards.sv, made by the PLL Wizard. To try the Wizard, open
+// wizards.sv, click Edit on the pll module, change the frequency from 24 MHz
 // to 48 MHz and upload again: the LED blinks twice a second, since
 // CLOCKS_PER_BLINK below still counts 24 million clocks. Set it to
 // 48_000_000 and the LED blinks once a second again. A design's timing
@@ -28,7 +28,7 @@ module main #(
   output led     // LED, lit when 0.
 );
 
-  // The PLL, made by the PLL Wizard (wizards.v): clk_pll is a 24 MHz clock
+  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock
   // made from clk, and pll_locked goes high once that clock is stable. Until
   // then the PLL's output may run at the wrong speed.
   wire clk_pll;
