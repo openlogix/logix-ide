@@ -167,14 +167,14 @@ pub struct MenuState {
     /// e.g. Tools > Memory ▸ Flash / RAM. Empty for most boards.
     #[serde(default)]
     pub variant_menus: Vec<VariantMenu>,
-    /// Project > Wizards: one submenu per group of the board's Wizards
+    /// Project > Add Wizard Module: one submenu per group of the board's Wizards
     /// (Logix Engine's `get_wizards`), e.g. Clocks ▸ PLL…. Empty
     /// without a project or a board: Wizards is then greyed out.
     #[serde(default)]
     pub wizard_menus: Vec<WizardMenu>,
 }
 
-/// A Project > Wizards submenu: one group of Wizards.
+/// A Project > Add Wizard Module submenu: one group of Wizards.
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WizardMenu {
@@ -265,7 +265,7 @@ const CLOSE: &str = "close";
 const OPEN_RECENT: &str = "open-recent";
 const TOOLS_MENU: &str = "tools-menu";
 const PROJECT_MENU: &str = "project-menu";
-/// Project > Wizards, replaced in place by `refresh`.
+/// Project > Add Wizard Module, replaced in place by `refresh`.
 const WIZARDS_MENU: &str = "wizards-menu";
 const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
@@ -421,7 +421,7 @@ fn variant_entries<R: Runtime>(
     Ok(out)
 }
 
-/// Project > Wizards (above Show Diagram, in its group; the user's request,
+/// Project > Add Wizard Module (above Show Diagram, in its group; the user's request,
 /// 2026-12-14, moving it from Tools): a submenu per
 /// group, each Wizard's item ending in "…" since it opens a dialog. Greyed
 /// out when there are none (no project).
@@ -429,7 +429,7 @@ fn wizards_entry<R: Runtime>(
     app: &AppHandle<R>,
     state: &MenuState,
 ) -> tauri::Result<MenuItemKind<R>> {
-    let mut wizards = SubmenuBuilder::with_id(app, WIZARDS_MENU, "Wizards")
+    let mut wizards = SubmenuBuilder::with_id(app, WIZARDS_MENU, "Add Wizard Module")
         .enabled(!state.wizard_menus.is_empty());
     for group in &state.wizard_menus {
         let mut sub = SubmenuBuilder::new(app, &group.label);
@@ -1006,7 +1006,7 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
 /// Replaces the parts of the menu bar that change, none of which has a
 /// shortcut: File > Open Recent's items, Tools' board options (between
 /// Auto Format's separator and Board Explorer: `variant_entries`) and
-/// Project > Wizards.
+/// Project > Add Wizard Module.
 fn replace_parts<R: Runtime>(
     app: &AppHandle<R>,
     menu: &Menu<R>,

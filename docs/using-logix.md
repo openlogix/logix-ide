@@ -156,8 +156,8 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ### Wizards
 
-**Project > Wizards** makes design code for you from a few values, grouped by
-what it's for, such as **Clocks > PLL…**: give it your
+**Project > Add Wizard Module** adds design code to your project, made
+from a few values by a Wizard. Wizards are grouped by what they're for, such as **Clocks > PLL…**: give it your
 board's clock and the frequency you want, and it gives the PLL code for the
 selected board's FPGA, with the frequency you actually get, how far it is
 from the one you asked for, and any warnings. A Wizard the selected board

@@ -4,7 +4,7 @@
   project as a marked block, and it's valid SystemVerilog that builds as it
   is; this page lists its modules (Logix Engine's edit_wizards_file, which
   also makes every change: this page never edits the text itself), in
-  groups as Project > Wizards has them, each with a switch to turn it on or
+  groups as Project > Add Wizard Module has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
   a name is on) and its values in plain words (View shows its code). The page never
   shows the file's text: an external viewer does. Each listing also asks Logix Engine
@@ -37,7 +37,7 @@
   }: {
     /** The Wizards file's text, as the editor has it now. */
     text: string;
-    /** The Wizards for the board (Project > Wizards'), for the groups and Add module. */
+    /** The Wizards for the board (Project > Add Wizard Module), for the groups and Add Wizard Module. */
     wizards: WizardList;
     /** The board, as the toolbar names it. */
     boardName: string;
@@ -49,7 +49,7 @@
     ) => Promise<void>;
     /** Opens the module's Wizard with its values (Edit). */
     onOpen: (module: WizardModule) => void;
-    /** Opens a Wizard's dialog for a new module (Add module). */
+    /** Opens a Wizard's dialog for a new module (Add Wizard Module). */
     onAdd: (wizard: WizardInfo) => void;
     /** The module's instantiation, from its Wizard (run_wizard), for View. */
     instantiationOf: (module: WizardModule) => Promise<string>;
@@ -142,7 +142,7 @@
     );
   }
 
-  /** The modules by group, in Project > Wizards' order; unknown Wizards last, under Other. */
+  /** The modules by group, in Project > Add Wizard Module's order; unknown Wizards last, under Other. */
   const groups = $derived.by(() => {
     const out: { id: string; name: string; modules: WizardModule[] }[] = [];
     for (const g of wizards.groups) {
@@ -255,7 +255,7 @@
         <button
           class="primary"
           aria-expanded={adding}
-          onclick={() => (adding = !adding)}>Add module</button
+          onclick={() => (adding = !adding)}>Add Wizard Module</button
         >
         {#if adding}
           <div class="add-menu" role="menu">
@@ -286,7 +286,7 @@
     <p class="error-text" role="alert">{error}</p>
   {:else if modules.length === 0}
     <p class="empty muted">
-      No modules yet. Add one with Add module, or with Tools &gt; Wizards.
+      No modules yet. Add one with Add Wizard Module, here or in the Project menu.
     </p>
   {/if}
 

@@ -1,0 +1,7 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "Breathes the RGB LED in green, from three Wizard modules: a clock divider, a counter and a PWM."
+notes = [
+  "On boards from older batches, green and blue are swapped, so the LED breathes blue.",
+  "Not yet tried on the board.",
+]

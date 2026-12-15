@@ -1966,7 +1966,7 @@
    * with one to run.
    */
   /**
-   * The Wizards for the project's board and variant (Project > Wizards),
+   * The Wizards for the project's board and variant (Project > Add Wizard Module),
    * asked again when they change or the project's own boards do. Empty
    * until Logix Engine answers, and without a project.
    */
@@ -2031,7 +2031,7 @@
     };
   });
 
-  /** Project > Wizards' submenus: one per group, in the engine's order. Items
+  /** Project > Add Wizard Module's submenus: one per group, in the engine's order. Items
    * drop a trailing " Wizard" from the name ("PLL", not "PLL Wizard"): the
    * menu above them already says Wizards. */
   function wizardMenus(list: WizardList) {

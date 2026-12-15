@@ -3134,7 +3134,7 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
 });
 
-test("Project > Wizards: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
+test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
   type Fake = {
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
     wizardRuns: { wizard: string; board: string; parameters: Record<string, unknown> }[];

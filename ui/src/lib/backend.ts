@@ -812,11 +812,11 @@ export interface MenuState {
   moduleOpen: boolean;
   /** One Tools submenu per dimension of the board's variants. */
   variantMenus: VariantMenu[];
-  /** Project > Wizards: one submenu per group of the board's Wizards. */
+  /** Project > Add Wizard Module: one submenu per group of the board's Wizards. */
   wizardMenus: WizardMenu[];
 }
 
-/** A Project > Wizards submenu; its items send "wizard:<id>". */
+/** A Project > Add Wizard Module submenu; its items send "wizard:<id>". */
 export interface WizardMenu {
   label: string;
   items: { id: string; label: string; enabled: boolean }[];
@@ -997,7 +997,7 @@ export type MenuId =
   | "recents-changed"
   // Tools > <dimension> > <value>: the board's variant.
   | `variant:${string}`
-  // Project > Wizards > <group> > <Wizard>: its dialog.
+  // Project > Add Wizard Module > <group> > <Wizard>: its dialog.
   | `wizard:${string}`;
 
 export const backend = {
@@ -1414,7 +1414,7 @@ export const backend = {
   ): Promise<BoardComparison> =>
     invoke<BoardComparison>("compare_boards", { from, to, folder, saved }),
 
-  /** The Wizards for the board and variant (Project > Wizards). */
+  /** The Wizards for the board and variant (Project > Add Wizard Module). */
   getWizards: (
     board: string,
     variant: Variant,
