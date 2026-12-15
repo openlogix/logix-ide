@@ -924,6 +924,28 @@ export interface WizardsFile {
   turned_off?: number[];
 }
 
+/** One Wizard block of a text, made again with its Wizard now (Logix Engine's update_wizard_code). */
+export interface BlockUpdate {
+  /** Its place among the text's Wizard blocks, from 0. */
+  index: number;
+  code: WizardCode;
+  current_version?: number;
+  parameters?: Record<string, unknown>;
+  /** True when its Wizard now makes other code from its values. */
+  outdated: boolean;
+  /** True when the answer's text has it made again. */
+  updated: boolean;
+  warnings?: string[];
+  /** Why it can't be made again. */
+  problem?: string;
+}
+
+/** update_wizard_code's answer: the text (the chosen blocks made again) and every block. */
+export interface WizardCodeUpdate {
+  text: string;
+  blocks: BlockUpdate[];
+}
+
 /** A Tools submenu for one dimension; its items send "variant:<dim>:<value>". */
 export interface VariantMenu {
   id: string;
@@ -1430,6 +1452,21 @@ export const backend = {
       on: options.on ?? null,
       block: options.block ?? null,
     }),
+
+  /**
+   * Which Wizard blocks of a text their Wizards now make differently for
+   * the board, and the text with the blocks in `update` (their indexes)
+   * made again (Logix Engine's update_wizard_code). Nothing is written.
+   */
+  updateWizardCode: (
+    text: string,
+    board: string,
+    variant: Variant,
+    folder: string | null,
+    saved: boolean,
+    update: number[] = [],
+  ): Promise<WizardCodeUpdate> =>
+    invoke<WizardCodeUpdate>("update_wizard_code", { text, board, variant, folder, saved, update }),
 
   projectBoards: (folder: string | null, saved: boolean): Promise<ProjectBoards> =>
     invoke<ProjectBoards>("project_boards", { folder, saved }),

@@ -7,12 +7,17 @@
   groups as Tools > Wizards has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
   a name is on) and its values in plain words (View shows its code). Show text shows
-  the file itself, read only.
+  the file itself, read only. Each listing also asks Logix Engine
+  (update_wizard_code) which modules their Wizards now make differently,
+  such as after a newer Logix Catalog fixed a Wizard: those get Update
+  available and Update, and Update all does them all. Code changes only
+  when the user asks.
 -->
 <script lang="ts">
   import {
     backend,
     toUserError,
+    type BlockUpdate,
     type WizardInfo,
     type WizardList,
     type WizardModule,
@@ -28,6 +33,8 @@
     onAdd,
     instantiationOf,
     onShowText,
+    checkUpdates,
+    onUpdate,
   }: {
     /** The Wizards file's text, as the editor has it now. */
     text: string;
@@ -48,9 +55,15 @@
     /** The module's instantiation, from its Wizard (run_wizard), for View. */
     instantiationOf: (module: WizardModule) => Promise<string>;
     onShowText: () => void;
+    /** Every module's block made again with its Wizard now (update_wizard_code), without changing the text. */
+    checkUpdates: (text: string) => Promise<BlockUpdate[]>;
+    /** Makes the blocks (their indexes, update_wizard_code's) again and puts the text in the editor. */
+    onUpdate: (blocks: number[], names: string[]) => Promise<void>;
   } = $props();
 
   let modules = $state<WizardModule[]>([]);
+  /** The latest check for updates; empty when it failed, such as without a board. */
+  let updates = $state<BlockUpdate[]>([]);
   let error = $state<string | null>(null);
   /** The rows open to show their values, by module name and place. */
   let expanded = $state<Set<string>>(new Set());
@@ -83,6 +96,13 @@
         if (run !== lists) return;
         modules = file.modules;
         error = null;
+        return checkUpdates(current)
+          .then((blocks) => {
+            if (run === lists) updates = blocks;
+          })
+          .catch(() => {
+            if (run === lists) updates = [];
+          });
       })
       .catch((e) => {
         if (run !== lists) return;
@@ -91,6 +111,38 @@
   });
 
   const onCount = $derived(modules.filter((m) => m.on).length);
+
+  /** The module's block in the latest check, found by its begin line. */
+  function updateOf(m: WizardModule): BlockUpdate | undefined {
+    return updates.find((b) => b.code.first_line === m.code.first_line);
+  }
+
+  /** Whether its Wizard now makes other code for it, and can make it. */
+  function outdated(m: WizardModule): boolean {
+    const u = updateOf(m);
+    return !!u && u.outdated && !u.problem && !m.code.problem;
+  }
+
+  const outdatedModules = $derived(modules.filter(outdated));
+
+  /** Update and Update all: asks first when a module's code was changed by hand. */
+  async function update(ms: WizardModule[]) {
+    const edited = ms.filter((m) => m.code.edited);
+    if (edited.length) {
+      const names = edited.map((m) => m.module_name).join(", ");
+      const ok = await backend.askConfirm(
+        "Replace changes made by hand?",
+        `The code of ${names} was changed since its Wizard made it. Update replaces those changes with the Wizard's code. Edit > Undo brings them back.`,
+        "Update",
+      );
+      if (!ok) return;
+    }
+    const blocks = ms.map((m) => updateOf(m)?.index).filter((i): i is number => i !== undefined);
+    await onUpdate(
+      blocks,
+      ms.map((m) => m.module_name),
+    );
+  }
 
   /** The modules by group, in Tools > Wizards' order; unknown Wizards last, under Other. */
   const groups = $derived.by(() => {
@@ -123,7 +175,11 @@
   }
 
   /** The row's pill: what's wrong, or OK. */
-  function pill(m: WizardModule): { text: string; kind: "ok" | "warning" | "error"; title?: string } {
+  function pill(m: WizardModule): {
+    text: string;
+    kind: "ok" | "warning" | "error" | "update";
+    title?: string;
+  } {
     if (m.code.problem) return { text: "Problem", kind: "error", title: m.code.problem };
     const w = wizardOf(m);
     if (!w) {
@@ -138,6 +194,16 @@
         text: "Not available",
         kind: "warning",
         title: `The ${w.name} can't be used with this board${w.reason ? `: ${w.reason}` : "."}`,
+      };
+    }
+    const u = updateOf(m);
+    if (outdated(m)) {
+      return {
+        text: "Update available",
+        kind: "update",
+        title: `The ${w.name} now makes other code for these values${
+          u?.current_version && u.current_version !== m.code.version ? ` (version ${u.current_version})` : ""
+        }: Update makes it again.${m.code.edited ? " Its code was also changed by hand: Update replaces those changes." : ""}`,
       };
     }
     if (m.code.edited) {
@@ -180,6 +246,13 @@
       >
     </div>
     <div class="actions">
+      {#if outdatedModules.length}
+        <button
+          class="secondary"
+          title="Make every module whose Wizard now makes other code again"
+          onclick={() => update(outdatedModules)}>Update all ({outdatedModules.length})</button
+        >
+      {/if}
       <div class="add-wrap">
         <button
           class="primary"
@@ -250,6 +323,13 @@
             <span class="summary muted">{m.summary || m.code.name}</span>
             <span class="pill {p.kind}" title={p.title}>{p.text}</span>
             <span class="row-actions">
+              {#if outdated(m)}
+                <button
+                  class="update"
+                  title="Make its code again with its Wizard now, with the same values"
+                  onclick={() => update([m])}>Update</button
+                >
+              {/if}
               <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
               <button onclick={() => view(m)}>View</button>
               <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
@@ -481,6 +561,13 @@
   }
   .pill.warning {
     background: color-mix(in srgb, var(--warning-mark) 20%, transparent);
+  }
+  .pill.update {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .row-actions button.update {
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .pill.error {
     background: var(--error-mark);

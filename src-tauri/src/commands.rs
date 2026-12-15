@@ -706,6 +706,29 @@ pub async fn edit_wizards_file(
     )
 }
 
+/// Which Wizard modules of the Wizards file the catalog's Wizards now make
+/// differently for the project's board, and, for the modules in `update`
+/// (their indexes), the text with them made again (Logix Engine's
+/// `update_wizard_code`), for the Wizards page's Update and Update all.
+#[tauri::command]
+pub async fn update_wizard_code(
+    state: State<'_, AppState>,
+    text: String,
+    board: String,
+    variant: engine::Variant,
+    folder: Option<String>,
+    saved: bool,
+    update: Vec<usize>,
+) -> Result<engine::WizardCodeUpdate, UserError> {
+    let engine = ready_engine(&state).await?;
+    let file = boards_file(folder.as_deref(), saved);
+    Ok(
+        engine::update_wizard_code(&engine, &text, &board, &variant, file.as_ref(), &update)
+            .await
+            .context("Couldn't update the Wizards' code.")?,
+    )
+}
+
 /// The package pins of the catalog FPGA `fpga_id` (Logix Engine's
 /// `get_fpga_pins`), for the debugger's TX and RX pin menus (Debug's net
 /// picker). An engine without the tool fails here, and the picker's pin
