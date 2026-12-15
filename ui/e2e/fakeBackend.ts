@@ -398,6 +398,8 @@ const fake = {
   wizardUpdates: [] as number[][],
   /** Lines the fake's Wizard adds to its code, such as "// old code" (code an older Wizard made). */
   wizardExtraLines: [] as string[],
+  /** Whether the fake's Wizard suggests a module name for its values, pll_<output>mhz. */
+  wizardSuggestsNames: false,
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
@@ -1595,6 +1597,7 @@ export const backend: typeof Real.backend = {
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
       ],
       warnings: [],
+      ...(fake.wizardSuggestsNames ? { module_name: `pll_${output}mhz` } : {}),
     };
   },
   // The Wizards file, as Logix Engine's edit_wizards_file does it, on the

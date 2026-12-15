@@ -3112,6 +3112,28 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await expect(picker).toBeHidden();
 });
 
+test("The Wizard dialog's module name follows the Wizard's suggestion until it's typed", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { wizardSuggestsNames: boolean } }).__fake.wizardSuggestsNames = true;
+  });
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  const name = dialog.getByLabel("Module name:", { exact: true });
+  // The suggestion for the values replaces the default name, and the code has it.
+  await expect(name).toHaveValue("pll_48mhz");
+  await expect(dialog.getByLabel("Generated code")).toContainText("module pll_48mhz (");
+  await dialog.getByLabel("Output:", { exact: true }).fill("36");
+  await expect(name).toHaveValue("pll_36mhz");
+  // A name typed by hand stays, whatever the values.
+  await name.fill("my_pll");
+  await dialog.getByLabel("Output:", { exact: true }).fill("24");
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 24 MHz");
+  await expect(name).toHaveValue("my_pll");
+  await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
+});
+
 test("Project > Wizards: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
   type Fake = {
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
