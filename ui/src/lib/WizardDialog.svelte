@@ -219,7 +219,8 @@
       <h2>{wizard.name}</h2>
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
-    <p class="about">{wizard.description} For the {boardName}.</p>
+    <p class="about">{wizard.description}</p>
+    <p class="about">Board: {boardName}</p>
     {#if editing}
       <p class="about editing">
         Editing the code at line {editing.first_line}. Update puts the new code in its place.
