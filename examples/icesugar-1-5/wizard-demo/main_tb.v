@@ -1,4 +1,4 @@
-// Testbench for breathing-led: with STEP_CLOCKS set to 4 and PWM_DIVIDE to 1,
+// Testbench for wizard-demo: with STEP_CLOCKS set to 4 and PWM_DIVIDE to 1,
 // the brightness takes a step every 4 cycles, and a PWM period is 256 cycles.
 // It checks that the brightness starts at 0 with the LED off, rises to 255,
 // turns around, falls to 0 and rises again, and that while it rises the LED is

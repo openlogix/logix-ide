@@ -1,4 +1,4 @@
-// Breathing LED for the iCESugar v1.5: the RGB LED's green slowly brightens
+// Wizard demo for the iCESugar v1.5: the RGB LED's green slowly brightens
 // and dims, about once every two seconds, like a sleeping laptop's light.
 //
 // Upload it to the board and watch the LED fade in and out.
