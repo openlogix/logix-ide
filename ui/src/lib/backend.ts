@@ -810,8 +810,6 @@ export interface MenuState {
   testbenchOpen: boolean;
   /** The open tab is a design file that declares a module (Module Diagram). */
   moduleOpen: boolean;
-  /** The open tab holds a Wizard's code (Edit Wizard Code). */
-  wizardCode: boolean;
   /** One Tools submenu per dimension of the board's variants. */
   variantMenus: VariantMenu[];
   /** Project > Wizards: one submenu per group of the board's Wizards. */
@@ -864,8 +862,9 @@ export interface WizardInfo {
 }
 
 /**
- * A Wizard's code found in a file (Logix Engine's find_wizard_code), for
- * Edit Wizard Code: its lines and the values it was made with.
+ * A Wizard's code in a text (Logix Engine's find_wizard_code fields, as
+ * edit_wizards_file and update_wizard_code give them): its lines and the
+ * values it was made with.
  */
 export interface WizardCode {
   wizard: string;
@@ -986,7 +985,6 @@ export type MenuId =
   | "clear-output"
   | "run-this-test"
   | "show-module-diagram"
-  | "edit-wizard-code"
   | "simulate-this-test"
   | "system-info"
   | "check-for-updates"
@@ -1430,9 +1428,6 @@ export const backend = {
   ): Promise<WizardOutput> =>
     invoke<WizardOutput>("run_wizard", { wizard, board, variant, folder, saved, parameters }),
 
-  /** The Wizards' code in a file's text (Edit Wizard Code). */
-  findWizardCode: (text: string): Promise<WizardCode[]> =>
-    invoke<WizardCode[]>("find_wizard_code", { text }),
 
   /**
    * Lists or edits the Wizards file's modules (Logix Engine's

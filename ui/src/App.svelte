@@ -90,7 +90,6 @@
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
   import WizardsPage from "./lib/WizardsPage.svelte";
-  import { WIZARD_BEGIN } from "./lib/wizardCode";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1974,7 +1973,7 @@
   let wizards = $state<WizardList>({ groups: [], wizards: [] });
   /** The Wizard whose dialog is open. */
   let wizardOpen = $state<WizardInfo | null>(null);
-  /** With Edit Wizard Code: the Wizard's code it replaces, and its file. */
+  /** With the Wizards page's Edit: the Wizard's code it replaces, and its file. */
   let wizardEditing = $state<{ file: string; code: WizardCode } | null>(null);
   /** Counts the Wizard dialog's openings, so choosing one again starts it afresh. */
   let wizardOpened = $state(0);
@@ -2001,7 +2000,6 @@
     simulate: project !== null && testbenches(project).length > 0,
     testbenchOpen: project !== null && isTestbench(activeFile),
     moduleOpen: cursorModule(0) !== null,
-    wizardCode: project !== null && hasWizardCode(activeFile),
     variantMenus: variantMenus(currentBoardInfo, currentVariant),
     wizardMenus: project ? wizardMenus(wizards) : [],
   });
@@ -2048,83 +2046,8 @@
   }
 
   /**
-   * Whether a file of the project holds a Wizard's code (its begin line).
-   * Only the Wizards file can (the user's rule, 2026-12-14): marked blocks
-   * in other files are plain code, with no Edit Wizard Code.
-   */
-  function hasWizardCode(name: string): boolean {
-    if (name !== WIZARDS_FILE) return false;
-    const file = project ? findFile(project, name) : null;
-    return file !== null && file !== undefined && WIZARD_BEGIN.test(file.text);
-  }
-
-
-  /**
-   * The Wizard code at the cursor (or the file's only one), with its Wizard
-   * (Logix Engine's find_wizard_code); null, with the reason on the status
-   * bar, when there's none the board can use.
-   */
-  async function wizardCodeAtCursor(
-    what: string,
-  ): Promise<{ file: string; code: WizardCode; wizard: WizardInfo } | null> {
-    const file = project ? findFile(project, activeFile) : null;
-    if (!file) return null;
-    const name = file.name;
-    let blocks: WizardCode[];
-    try {
-      blocks = await backend.findWizardCode(file.text);
-    } catch (e) {
-      status = { text: toUserError(e).message, kind: "error" };
-      return null;
-    }
-    const offset = editor?.cursorOffset() ?? 0;
-    const line = file.text.slice(0, offset).split("\n").length;
-    const code =
-      blocks.find((b) => b.first_line <= line && line <= b.last_line) ??
-      (blocks.length === 1 ? blocks[0] : null);
-    const fail = (text: string) => (status = { text, kind: "error" });
-    if (!code) {
-      fail(
-        blocks.length === 0
-          ? `${name} has no Wizard code.`
-          : `Put the cursor in the Wizard code ${what}, between its begin and end lines.`,
-      );
-      return null;
-    }
-    if (code.problem) {
-      fail(code.problem);
-      return null;
-    }
-    const wizard = wizards.wizards.find((w) => w.id === code.wizard);
-    if (!wizard) {
-      fail(
-        `The ${code.name} isn't among the Wizards Logix Engine has now: Help > Check for Updates may bring it.`,
-      );
-      return null;
-    }
-    if (!wizard.available) {
-      fail(`The ${wizard.name} can't be used with this board${wizard.reason ? `: ${wizard.reason}` : "."}`);
-      return null;
-    }
-    return { file: name, code, wizard };
-  }
-
-  /**
-   * Edit Wizard Code (the editor's right-click menu): opens the Wizard that made the code
-   * at the cursor (or the file's only Wizard code) with the values it was
-   * made with; Update puts the new code in its place.
-   */
-  async function editWizardCode() {
-    const found = await wizardCodeAtCursor("to edit");
-    if (!found) return;
-    openWizard(found.wizard, { file: found.file, code: found.code });
-  }
-
-
-  /**
-   * Edit Wizard Code's Update: the Wizard's new code in place of its old
-   * block in the Wizards file, the only file with Wizard code (the user's
-   * rule, 2026-12-14). Asks first when the old code was changed by hand.
+   * The Wizard dialog's Update (from the Wizards page's Edit): the Wizard's
+   * new code in place of its old block in the Wizards file. Asks first when the old code was changed by hand.
    * Resolves with the Wizard dialog's status line.
    */
   async function replaceWizardCode(text: string): Promise<{ text: string; error?: boolean }> {
@@ -2147,12 +2070,11 @@
 
   // ---- The Wizards file, wizards.sv: every Wizard module of the project,
   // as marked blocks, in one SystemVerilog file that builds as it is. Its
-  // tab shows the Wizards page (lib/WizardsPage.svelte), or its text, read
-  // only, with Show text. Logix Engine's edit_wizards_file makes every change; Logix
+  // tab shows the Wizards page (lib/WizardsPage.svelte), never its text
+  // (the user's decision, 2026-12-14: an external viewer shows the raw
+  // file). Logix Engine's edit_wizards_file makes every change; Logix
   // IDE only writes the text it gives back, as one edit.
 
-  /** The Wizards file's tab shows its text, not the Wizards page. */
-  let wizardsShowText = $state(false);
   /** The Wizards file's text, or null without one. */
   const wizardsText = $derived(project ? (findFile(project, WIZARDS_FILE)?.text ?? null) : null);
 
@@ -2194,7 +2116,6 @@
       editor?.add(WIZARDS_FILE, result.text);
     }
     const added = result.modules[result.modules.length - 1];
-    wizardsShowText = false;
     selectFile(WIZARDS_FILE);
     closeWizard();
     status = {
@@ -2956,10 +2877,6 @@
       if (wizard && project) openWizard(wizard, null);
       return;
     }
-    if (id === "edit-wizard-code") {
-      void editWizardCode();
-      return;
-    }
     // Builds run alongside file operations (e.g. saving while building).
     const tasks: Partial<Record<MenuId, Task>> = {
       verify: "build",
@@ -3073,7 +2990,6 @@
         | "upload"
         | "debug"
         | "run-tests"
-        | "edit-wizard-code"
         | "simulate"
         | "auto-format"
         | "toggle-output"
@@ -3719,16 +3635,10 @@
           {nameError}
         </div>
       {/if}
-      {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null && wizardsShowText}
-        <div class="wizards-text-bar">
-          <span>{WIZARDS_FILE} is read only here: change its modules on the Wizards page.</span>
-          <button class="secondary" onclick={() => (wizardsShowText = false)}>Show Wizards</button>
-        </div>
-      {/if}
       <div
         class="code"
         style:display={welcome ||
-        (activeFile === WIZARDS_FILE && wizardsText !== null && !wizardsShowText)
+        (activeFile === WIZARDS_FILE && wizardsText !== null)
           ? "none"
           : null}
       >
@@ -3739,11 +3649,9 @@
           {dark}
           {lsp}
           projectDir={project?.dir ?? null}
-          findWizardCode={(text) => backend.findWizardCode(text)}
-          onEditWizard={editWizardCode}
         />
       </div>
-      {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null && !wizardsShowText}
+      {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null}
         <div class="wizards-page">
             <WizardsPage
               text={wizardsText}
@@ -3753,7 +3661,6 @@
               onOpen={openWizardsModule}
               onAdd={(w) => openWizard(w, null)}
               instantiationOf={wizardsInstantiation}
-              onShowText={() => (wizardsShowText = true)}
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}
             />
@@ -4209,15 +4116,6 @@
   .wizards-page {
     flex: 1;
     min-height: 0;
-  }
-  .wizards-text-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 12px;
-    background: var(--banner-bg);
-    font-size: 12px;
   }
   .welcome {
     flex: 1;

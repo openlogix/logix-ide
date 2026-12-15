@@ -191,20 +191,17 @@ module you changed by hand is replaced only after you agree.
 
 Each module has a switch: a module that's off stays in the file but isn't
 built. Only one module of a name is on, so turning one on turns off the
-others of its name: an easy way to try two versions of a PLL. **Show
-text** shows the file itself, read only. **Edit > Undo** undoes any
-change.
+others of its name: an easy way to try two versions of a PLL. **Edit >
+Undo** undoes any change.
 
 The code a Wizard makes starts and ends with comment lines naming the
 Wizard, and keeps the values it was made with. Logix IDE recognizes
 Wizard code only in `wizards.sv`: code copied from it into another file
-is that file's own code, which Logix IDE doesn't open in a Wizard. In
-`wizards.sv`'s text (**Show text**), each module is marked with a colored
-bar on its left and a light tint, with a label such as **PLL Wizard ·
-Edit** on its first line that opens it in its Wizard, as its **Edit** on
-the Wizards page does. If you changed a module's code by hand, its label
-says so (**edited by hand**, in amber), the Wizard does too, and Update
-asks before dropping your changes.
+is that file's own code, which Logix IDE doesn't open in a Wizard.
+Logix IDE shows `wizards.sv` only as the Wizards page: to read the file
+itself, open it in another editor or viewer. If you changed a module's
+code by hand there, its row says so (**Edited by hand**), its Wizard does
+too, and Update asks before dropping your changes.
 
 ### Board options
 

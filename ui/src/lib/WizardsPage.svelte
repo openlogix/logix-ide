@@ -6,8 +6,8 @@
   also makes every change: this page never edits the text itself), in
   groups as Project > Wizards has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
-  a name is on) and its values in plain words (View shows its code). Show text shows
-  the file itself, read only. Each listing also asks Logix Engine
+  a name is on) and its values in plain words (View shows its code). The page never
+  shows the file's text: an external viewer does. Each listing also asks Logix Engine
   (update_wizard_code) which modules their Wizards now make differently,
   such as after a newer Logix Catalog fixed a Wizard: those get Update
   available and Update, and Update all does them all. Code changes only
@@ -32,7 +32,6 @@
     onOpen,
     onAdd,
     instantiationOf,
-    onShowText,
     checkUpdates,
     onUpdate,
   }: {
@@ -54,7 +53,6 @@
     onAdd: (wizard: WizardInfo) => void;
     /** The module's instantiation, from its Wizard (run_wizard), for View. */
     instantiationOf: (module: WizardModule) => Promise<string>;
-    onShowText: () => void;
     /** Every module's block made again with its Wizard now (update_wizard_code), without changing the text. */
     checkUpdates: (text: string) => Promise<BlockUpdate[]>;
     /** Makes the blocks (their indexes, update_wizard_code's) again and puts the text in the editor. */
@@ -281,9 +279,6 @@
           </div>
         {/if}
       </div>
-      <button class="secondary" title="Show wizards.sv's text, read only" onclick={onShowText}
-        >Show text</button
-      >
     </div>
   </header>
 

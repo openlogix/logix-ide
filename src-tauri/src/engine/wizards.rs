@@ -80,9 +80,9 @@ fn first_version() -> u32 {
     1
 }
 
-/// A Wizard's code found in a file (Logix Engine's `find_wizard_code`):
-/// the lines between its marker lines, and the values it was made with,
-/// for Edit Wizard Code.
+/// A Wizard's code in a text (Logix Engine's `find_wizard_code` fields, as
+/// `edit_wizards_file` and `update_wizard_code` give them): the lines
+/// between its marker lines, and the values it was made with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WizardCode {
     pub wizard: String,
@@ -189,22 +189,6 @@ pub async fn run_wizard(
         .await?
         .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
     serde_json::from_value(answer).context("Logix Engine's run_wizard answer isn't readable")
-}
-
-/// The Wizards' code in `text`, a file's text (Logix Engine's
-/// `find_wizard_code`), in file order.
-pub async fn find_wizard_code(engine: &Engine, text: &str) -> Result<Vec<WizardCode>> {
-    #[derive(Deserialize)]
-    struct Found {
-        blocks: Vec<WizardCode>,
-    }
-    let answer = engine
-        .call("find_wizard_code", json!({ "text": text }), None)
-        .await?
-        .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
-    let found: Found = serde_json::from_value(answer)
-        .context("Logix Engine's find_wizard_code answer isn't readable")?;
-    Ok(found.blocks)
 }
 
 /// One of a module's values, for people (the Wizards page).
