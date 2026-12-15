@@ -21,7 +21,6 @@
 
   let {
     wizard,
-    boardName,
     onRun,
     onAdd,
     editing = null,
@@ -29,8 +28,6 @@
     onClose,
   }: {
     wizard: WizardInfo;
-    /** The board it's for, as the toolbar names it. */
-    boardName: string;
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
     /**
@@ -200,7 +197,6 @@
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description}</p>
-    <p class="about">Board: {boardName}</p>
     {#if editing}
       <p class="about editing">
         Editing the code at line {editing.first_line}. Update puts the new code in its place.
