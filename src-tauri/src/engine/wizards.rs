@@ -61,6 +61,18 @@ pub struct WizardParameter {
     /// dialog shows it as a menu in that number's row.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode_for: Option<String>,
+    /// A number's unit by other values (such as the FIFO's depth in bytes
+    /// when its width is 8): the first entry whose values all hold gives
+    /// the unit, otherwise unit does.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unit_when: Vec<WizardUnitWhen>,
+}
+
+/// One entry of a number's unit_when.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardUnitWhen {
+    pub when: BTreeMap<String, Vec<Value>>,
+    pub unit: String,
 }
 
 /// One Wizard for the board, available or not (with the reason).
@@ -357,7 +369,9 @@ mod tests {
                     "type": "choice", "default": "bypass",
                     "choices": [{"value": "bypass", "label": "Bypass"}]},
                     {"id": "divisor", "label": "Number", "type": "number",
-                    "default": 1000, "shown_when": {"divide_by": ["number"]}},
+                    "default": 1000, "shown_when": {"divide_by": ["number"]},
+                    "unit": "words",
+                    "unit_when": [{"when": {"width": [8]}, "unit": "bytes"}]},
                    {"id": "width_mode", "label": "Width as", "type": "choice",
                     "default": "fixed", "mode_for": "width",
                     "choices": [{"value": "fixed", "label": "Fixed"}]}]
@@ -378,6 +392,14 @@ mod tests {
         assert_eq!(to_ui["wizards"][0]["parameters"][2]["mode_for"], "width");
         assert!(to_ui["wizards"][0]["parameters"][0]
             .get("mode_for")
+            .is_none());
+        // And a number's unit by other values.
+        assert_eq!(
+            to_ui["wizards"][0]["parameters"][1]["unit_when"],
+            json!([{"when": {"width": [8]}, "unit": "bytes"}])
+        );
+        assert!(to_ui["wizards"][0]["parameters"][0]
+            .get("unit_when")
             .is_none());
         assert_eq!(
             list.wizards[0].reason.as_deref(),
