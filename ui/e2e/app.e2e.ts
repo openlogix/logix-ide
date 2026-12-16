@@ -3151,9 +3151,14 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog).not.toContainText("Board:");
   // Results and the code come as soon as it opens, and follow the values.
-  // A row per result: its label, its value (decimal points lined up) and its unit.
+  // A row per result: its label, then its value with its unit right after it.
   const results = dialog.getByRole("table", { name: "Results" }).getByRole("row");
   await expect(results).toHaveText([/^Frequency\s*48\s*MHz$/, /^Error\s*0\s*%$/]);
+  // Every value starts at the same place, whatever its length.
+  const starts = await dialog
+    .locator(".result .whole")
+    .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+  expect(new Set(starts).size).toBe(1);
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 48 MHz");
   await expect(dialog.locator(".result .whole.emphasize")).toHaveCount(0);
   // A frequency other than the one asked for stands out.
