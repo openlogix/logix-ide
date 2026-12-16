@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "brs-100-gw1nr9"
+summary = "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet."
+
+[serial]
+baud = 115200
