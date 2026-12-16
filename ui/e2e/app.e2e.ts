@@ -3308,6 +3308,18 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
 
+  // A right-click on a row opens its menu, with the row's operations.
+  await row.locator(".summary").click({ button: "right" });
+  const rowMenu = page.getByRole("menu", { name: "pll menu" });
+  await expect(rowMenu.getByRole("menuitem")).toHaveText(["Edit", "View", "Duplicate", "Delete"]);
+  await page.keyboard.press("Escape");
+  await expect(rowMenu).toHaveCount(0);
+  await row.locator(".name").click({ button: "right" });
+  await rowMenu.getByRole("menuitem", { name: "Edit" }).click();
+  dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
   // Edit starts from the module's values; Update puts the new code in place
   // and closes the dialog.
   await row.getByRole("button", { name: "Edit" }).click();

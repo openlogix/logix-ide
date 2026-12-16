@@ -23,6 +23,7 @@
     type WizardModule,
   } from "./backend";
   import { moduleCode } from "./wizardCode";
+  import { arrowNav } from "./arrowNav";
 
   let {
     text,
@@ -68,6 +69,22 @@
   /** The highlighted row (one click on it), by module name and place, so
    * the reader can keep their eye on it. */
   let selected = $state<string | null>(null);
+  /** The row's right-click menu: its module and where it opened. */
+  let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
+
+  /** A right-click on a row highlights it and opens its menu: Edit, View,
+   * Duplicate and Delete, as its buttons. */
+  function openRowMenu(e: MouseEvent, m: WizardModule) {
+    e.preventDefault();
+    selected = key(m);
+    rowMenu = { m, x: e.clientX, y: e.clientY };
+  }
+
+  function fromRowMenu(action: (m: WizardModule) => void) {
+    const m = rowMenu?.m;
+    rowMenu = null;
+    if (m) action(m);
+  }
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
   /** View's instantiation: null while it's asked for, or the reason there's none. */
@@ -315,6 +332,7 @@
           class:selected={selected === key(m)}
           onclick={() => (selected = key(m))}
           ondblclick={(e) => rowDoubleClick(e, m)}
+          oncontextmenu={(e) => openRowMenu(e, m)}
         >
           <div class="line">
             <button
@@ -367,6 +385,40 @@
     </section>
   {/each}
 </div>
+
+<!-- The row menu closes on any click, and on Escape wherever the focus is. -->
+<svelte:window
+  onclick={() => (rowMenu = null)}
+  onkeydowncapture={(e) => {
+    if (rowMenu && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      rowMenu = null;
+    }
+  }}
+/>
+
+{#if rowMenu}
+  {@const rm = rowMenu.m}
+  <div
+    class="context-menu"
+    role="menu"
+    tabindex="-1"
+    aria-label={`${rm.module_name} menu`}
+    use:arrowNav={{ items: "[role=menuitem]", whileOpen: true }}
+    onpointermove={(e) => {
+      const item = (e.target as Element).closest<HTMLElement>("[role=menuitem]:not(:disabled)");
+      if (item && document.activeElement !== item) item.focus();
+    }}
+    style:left="{rowMenu.x}px"
+    style:top="{rowMenu.y}px"
+  >
+    <button role="menuitem" disabled={!editable(rm)} onclick={() => fromRowMenu(onOpen)}>Edit</button>
+    <button role="menuitem" onclick={() => fromRowMenu(view)}>View</button>
+    <button role="menuitem" onclick={() => fromRowMenu((m) => onEdit("duplicate", m))}>Duplicate</button>
+    <button role="menuitem" onclick={() => fromRowMenu(remove)}>Delete</button>
+  </div>
+{/if}
 
 {#if viewing}
   {@const v = viewing}
@@ -528,6 +580,39 @@
   .row {
     border-bottom: 1px solid var(--border);
     border-left: 3px solid transparent;
+  }
+  /* As App.svelte's context menus (a tab's right-click menu). */
+  .context-menu {
+    position: fixed;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    min-width: 140px;
+    padding: 4px 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+  .context-menu button {
+    padding: 5px 14px;
+    border: none;
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .context-menu button:hover:not(:disabled),
+  .context-menu button:focus:not(:disabled) {
+    background: var(--accent);
+    color: #fff;
+    outline: none;
+  }
+  .context-menu button:disabled {
+    color: var(--muted);
+    cursor: default;
   }
   .row.selected {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
