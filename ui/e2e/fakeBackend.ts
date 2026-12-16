@@ -400,6 +400,8 @@ const fake = {
   wizardExtraLines: [] as string[],
   /** Whether the fake's Wizard suggests a module name for its values, pll_<output>mhz. */
   wizardSuggestsNames: false,
+  /** Whether the fake's Output has a mode (fixed, optional or required), as the FIFO's Width has. */
+  wizardModes: false,
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
@@ -1565,7 +1567,7 @@ export const backend: typeof Real.backend = {
       const when = (q as { shown_when?: Record<string, string[]> }).shown_when ?? {};
       if (Object.entries(when).every(([id, vs]) => vs.includes(p[id] as string))) p[q.id] = given[q.id];
     }
-    const output = Number(p.output_mhz);
+    const output = p.output_mode === "required" ? 48 : Number(p.output_mhz);
     if (!(output > 0)) throw { message: "The output frequency must be more than 0 MHz." };
     // 100 MHz, as on an iCE40, isn't exact: the result is emphasized.
     const got = output === 100 ? 100.5 : output;
@@ -1682,7 +1684,31 @@ function fakeWizards(board: string) {
             help: "Give each PLL of a project its own name.",
           },
           { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
-          { id: "output_mhz", label: "Output", type: "number" as const, default: 48, unit: "MHz", help: "The frequency you want." },
+          ...(fake.wizardModes
+            ? [
+                {
+                  id: "output_mode",
+                  label: "Output as",
+                  type: "choice" as const,
+                  default: "fixed",
+                  mode_for: "output_mhz",
+                  choices: [
+                    { value: "fixed", label: "Fixed" },
+                    { value: "optional", label: "Optional param" },
+                    { value: "required", label: "Required param" },
+                  ],
+                },
+              ]
+            : []),
+          {
+            id: "output_mhz",
+            label: "Output",
+            type: "number" as const,
+            default: 48,
+            unit: "MHz",
+            help: "The frequency you want.",
+            ...(fake.wizardModes ? { shown_when: { output_mode: ["fixed", "optional"] } } : {}),
+          },
           {
             id: "pll_cell",
             label: "PLL cell",

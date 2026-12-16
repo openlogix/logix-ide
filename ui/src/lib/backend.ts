@@ -846,6 +846,12 @@ export interface WizardParameter {
    * sent (the engine would ignore it).
    */
   shown_when?: Record<string, string[]>;
+  /**
+   * A number's mode (a choice of fixed, optional or required, such as the
+   * FIFO's Width as a module parameter): the ID of the number right after
+   * it. The dialog shows it as a menu in that number's row.
+   */
+  mode_for?: string;
 }
 
 /** One Wizard for the board, available or not (with the reason). */

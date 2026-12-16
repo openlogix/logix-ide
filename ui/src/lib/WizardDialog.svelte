@@ -91,6 +91,27 @@
   }
 
   /**
+   * A number's mode, the choice whose mode_for names it (fixed, optional or
+   * required: such as the FIFO's Width as a module parameter), drawn as a
+   * menu in the number's row, before its value.
+   */
+  function modeOf(p: WizardParameter): WizardParameter | undefined {
+    return wizard.parameters.find((m) => m.mode_for === p.id && isShown(m));
+  }
+
+  /**
+   * The form's rows: a mode is in its number's row, and a number whose mode
+   * hides it (a required parameter) keeps its row, with its menu alone.
+   */
+  const rows = $derived(
+    wizard.parameters.filter((p) => !p.mode_for && (isShown(p) || modeOf(p) !== undefined)),
+  );
+
+  /** The hover text of every mode's menu: what each mode means. */
+  const MODE_HELP =
+    "Fixed: built into the module. Optional param: a parameter with this default. Required param: each instantiation sets it.";
+
+  /**
    * The values to send: numbers as numbers, an empty number and a hidden
    * field left out.
    */
@@ -222,11 +243,29 @@
 
     <div class="body">
       <div class="rows">
-        {#each wizard.parameters.filter(isShown) as p (p.id)}
+        {#each rows as p (p.id)}
+          {@const mode = modeOf(p)}
           <!-- Every field's name on the left, a checkbox's too. -->
-          <label for="wizard-{p.id}" title={hoverText(p)}>{p.label}:</label>
+          <label for="wizard-{isShown(p) ? p.id : mode?.id}" title={hoverText(p)}>{p.label}:</label>
           <div class="control">
-            {#if p.type === "boolean"}
+            {#if mode}
+              <!-- The number's mode, before it; with Required param the
+                   number is hidden and the row keeps its height. -->
+              <select
+                id="wizard-{mode.id}"
+                class="mode"
+                bind:value={values[mode.id]}
+                title={MODE_HELP}
+                aria-label={mode.label}
+              >
+                {#each mode.choices ?? [] as c (c.value)}
+                  <option value={c.value}>{c.label}</option>
+                {/each}
+              </select>
+            {/if}
+            {#if !isShown(p)}
+              <!-- Hidden by its mode: nothing but the menu. -->
+            {:else if p.type === "boolean"}
               <input
                 id="wizard-{p.id}"
                 type="checkbox"
@@ -263,7 +302,7 @@
                 title={hoverText(p)}
               />
             {/if}
-            {#if p.unit}<span class="muted">{p.unit}</span>{/if}
+            {#if p.unit && isShown(p)}<span class="muted">{p.unit}</span>{/if}
           </div>
         {/each}
         {#if error}
@@ -427,6 +466,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 30px;
     font-size: 13px;
   }
   /* A checkbox keeps the system's square: not a text field's look. */
@@ -434,9 +474,11 @@
   input:not([type="checkbox"]),
   select {
     box-sizing: border-box;
-    height: 28px;
+    height: 30px;
+    /* Every box at least a number's width, so the values line up. */
+    min-width: calc(9ch + 54px);
     margin: 0;
-    padding: 0 8px;
+    padding: 0 6px;
     font: inherit;
     font-size: 13px;
     border: 1px solid var(--border);
@@ -454,7 +496,15 @@
     accent-color: var(--accent);
   }
   .number {
-    width: 96px;
+    width: calc(9ch + 54px);
+  }
+  /* A number's mode: as wide as the number, in a smaller font. */
+  select.mode {
+    /* 9ch at the fields' 13px. */
+    width: calc(9.75ch + 54px);
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 12px;
   }
   .net {
     width: 160px;

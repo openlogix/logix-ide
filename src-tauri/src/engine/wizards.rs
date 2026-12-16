@@ -56,6 +56,11 @@ pub struct WizardParameter {
     /// by a frequency); the dialog leaves a hidden field out of the run.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub shown_when: BTreeMap<String, Vec<String>>,
+    /// A number's mode (fixed, optional or required: such as the FIFO's
+    /// Width as a module parameter), naming the number it's for; the
+    /// dialog shows it as a menu in that number's row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode_for: Option<String>,
 }
 
 /// One Wizard for the board, available or not (with the reason).
@@ -352,7 +357,10 @@ mod tests {
                     "type": "choice", "default": "bypass",
                     "choices": [{"value": "bypass", "label": "Bypass"}]},
                     {"id": "divisor", "label": "Number", "type": "number",
-                    "default": 1000, "shown_when": {"divide_by": ["number"]}}]
+                    "default": 1000, "shown_when": {"divide_by": ["number"]}},
+                   {"id": "width_mode", "label": "Width as", "type": "choice",
+                    "default": "fixed", "mode_for": "width",
+                    "choices": [{"value": "fixed", "label": "Fixed"}]}]
             }]
         }))
         .unwrap();
@@ -365,6 +373,11 @@ mod tests {
         );
         assert!(to_ui["wizards"][0]["parameters"][0]
             .get("shown_when")
+            .is_none());
+        // And a number's mode by its mode_for, to draw it in the number's row.
+        assert_eq!(to_ui["wizards"][0]["parameters"][2]["mode_for"], "width");
+        assert!(to_ui["wizards"][0]["parameters"][0]
+            .get("mode_for")
             .is_none());
         assert_eq!(
             list.wizards[0].reason.as_deref(),
