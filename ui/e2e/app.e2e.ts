@@ -3151,7 +3151,15 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await expect(dialog.getByText("Output as:")).toHaveCount(0);
   await expect(mode).toHaveValue("fixed");
   await expect(mode).toHaveAttribute("title", /^Fixed: built into the module\./);
-  const [m, o] = [await mode.boundingBox(), await output.boundingBox()];
+  // Both boxes in one frame: the dialog is centered and grows when its
+  // results come, so two separate reads can see it at two heights (it did
+  // on Windows, 38.5 pixels apart).
+  const [m, o] = await page.evaluate(() =>
+    ["wizard-output_mode", "wizard-output_mhz"].map((id) => {
+      const r = document.getElementById(id)!.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }),
+  );
   expect(Math.abs(m!.y - o!.y)).toBeLessThan(2);
   expect(m!.x).toBeLessThan(o!.x);
   // The menu and the number are as wide, and every value without a menu
