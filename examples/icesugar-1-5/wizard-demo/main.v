@@ -35,16 +35,17 @@
 
 module main #(
   // How many cycles of the 12 MHz clock the brightness stays at each value.
-  // The brightness goes up 240 steps and down 240 steps in a breath, so
-  // 47_000 cycles a step make a breath of 480 * 47_000 / 12 MHz, about 2 s.
-  parameter STEP_CLOCKS = 47_000,
-  // The lowest brightness on the way down, where it turns around. The gamma
-  // table gives 0 for a brightness up to 14, so going down to 0 would leave
-  // the LED dark for a tenth of a second and then light it with a visible
-  // jump to its first level, 1 of 255: at the dim end, 8 bits have too few
-  // levels for a smooth fade. 15 is the first brightness the table lights,
-  // so the LED dims to a faint glow and brightens again, never going dark.
-  parameter LOWEST = 15
+  // The brightness goes up 191 steps and down 191 steps in a breath, so
+  // 62_000 cycles a step make a breath of 382 * 62_000 / 12 MHz, about 2 s.
+  parameter STEP_CLOCKS = 62_000,
+  // The lowest brightness on the way down, where it turns around. At the dim
+  // end, 8 bits have too few levels for a smooth fade: the gamma table gives
+  // 0 for a brightness up to 14, then 1, 2, 3 of 255, each step doubling the
+  // light or close to it, which the eye sees as jumps. At 64 the table gives
+  // 12 of 255, and each step changes the light by about 8% at most, so the
+  // LED dims to a soft glow and brightens again smoothly. Lower it for a
+  // darker low point, at the cost of visible steps.
+  parameter LOWEST = 64
 ) (
   input clk,             // 12 MHz clock
   output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
