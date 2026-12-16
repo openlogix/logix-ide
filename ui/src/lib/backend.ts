@@ -852,6 +852,12 @@ export interface WizardParameter {
    * it. The dialog shows it as a menu in that number's row.
    */
   mode_for?: string;
+  /**
+   * A number's unit by other values (such as the FIFO's depth in bytes when
+   * its width is 8): the first entry whose values all hold gives the unit,
+   * otherwise unit does. A hidden or empty field holds for none.
+   */
+  unit_when?: { when: Record<string, (string | number)[]>; unit: string }[];
 }
 
 /** One Wizard for the board, available or not (with the reason). */

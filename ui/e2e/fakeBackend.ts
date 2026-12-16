@@ -1707,7 +1707,13 @@ function fakeWizards(board: string) {
             default: 48,
             unit: "MHz",
             help: "The frequency you want.",
-            ...(fake.wizardModes ? { shown_when: { output_mode: ["fixed", "optional"] } } : {}),
+            ...(fake.wizardModes
+              ? {
+                  shown_when: { output_mode: ["fixed", "optional"] },
+                  // Only to test unit_when: kHz while the input is 10.
+                  unit_when: [{ when: { input_mhz: [10] }, unit: "kHz" }],
+                }
+              : {}),
           },
           {
             id: "pll_cell",

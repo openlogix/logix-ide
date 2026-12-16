@@ -3134,7 +3134,7 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
 });
 
-test("The Wizard dialog shows a number's mode as a menu in its row, and Required param hides the number", async ({ page }) => {
+test("The Wizard dialog shows a number's mode as a menu in its row, and Required param hides the number but not its unit", async ({ page }) => {
   type Fake = { wizardModes: boolean; wizardRuns: { parameters: Record<string, unknown> }[] };
   await start(page);
   await page.evaluate(() => {
@@ -3159,6 +3159,7 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   expect(Math.abs(m!.width - o!.width)).toBeLessThan(1);
   const input = await dialog.getByLabel("Input:", { exact: true }).boundingBox();
   expect(Math.abs(input!.x - m!.x)).toBeLessThan(1);
+  const unitX = (await dialog.locator("#wizard-output_mhz ~ .muted").boundingBox())!.x;
   // Required param: the number is hidden and not sent; the row stays, with
   // the label, at its height.
   const rowHeight = m!.height;
@@ -3166,6 +3167,10 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await expect(output).toHaveCount(0);
   await expect(dialog.getByText("Output:", { exact: true })).toBeVisible();
   expect((await mode.boundingBox())!.height).toBe(rowHeight);
+  // Its unit stays, where it was, after an empty slot as wide as the number.
+  const unit = dialog.locator("#wizard-output_mode ~ .muted");
+  await expect(unit).toHaveText("MHz");
+  expect(Math.abs((await unit.boundingBox())!.x - unitX)).toBeLessThan(1);
   await expect
     .poll(async () => {
       const runs = (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1);
@@ -3177,6 +3182,23 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   // Back to Optional param: the number is back with its value.
   await mode.selectOption("optional");
   await expect(output).toHaveValue("48");
+  // A unit by another value (unit_when): kHz while the input is 10.
+  const input10 = dialog.getByLabel("Input:", { exact: true });
+  await input10.fill("10");
+  await expect(dialog.locator("#wizard-output_mhz ~ .muted")).toHaveText("kHz");
+  await input10.fill("12");
+  await expect(dialog.locator("#wizard-output_mhz ~ .muted")).toHaveText("MHz");
+  // An empty number is the form's problem, never its default: no run, and
+  // no Add.
+  const runsBefore = (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).length;
+  await output.fill("");
+  await expect(dialog.getByRole("alert")).toHaveText("Output needs a value.");
+  await expect(dialog.getByRole("button", { name: "Add to wizards.sv" })).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect((await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).length).toBe(runsBefore);
+  await output.fill("50");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Add to wizards.sv" })).toBeVisible();
 });
 
 test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {

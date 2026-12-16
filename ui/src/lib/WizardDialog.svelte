@@ -107,6 +107,42 @@
     wizard.parameters.filter((p) => !p.mode_for && (isShown(p) || modeOf(p) !== undefined)),
   );
 
+  /**
+   * A number's unit for the values chosen now: its unit_when's first entry
+   * whose values all hold (a hidden or empty field holds for none), or its
+   * unit; such as the FIFO's depth in bytes when its width is 8.
+   */
+  function unitOf(p: WizardParameter): string | undefined {
+    const value = (id: string): unknown => {
+      const q = wizard.parameters.find((q) => q.id === id);
+      if (!q || !isShown(q)) return undefined;
+      const v = values[id];
+      if (v === "" || v === null || v === undefined) return undefined;
+      return q.type === "number" ? Number(v) : v;
+    };
+    const hit = (p.unit_when ?? []).find((u) =>
+      Object.entries(u.when).every(([id, allowed]) => {
+        const v = value(id);
+        return v !== undefined && allowed.some((a) => a === v);
+      }),
+    );
+    return hit?.unit ?? p.unit;
+  }
+
+  /**
+   * A shown number left empty: the form's problem, in the results' place,
+   * and nothing runs (an empty number never stands for its default here).
+   */
+  function missingValue(): string | null {
+    const p = wizard.parameters.find(
+      (p) =>
+        p.type === "number" &&
+        isShown(p) &&
+        (values[p.id] === "" || values[p.id] === null || values[p.id] === undefined),
+    );
+    return p ? `${p.label} needs a value.` : null;
+  }
+
   /** The hover text of every mode's menu: what each mode means. */
   const MODE_HELP =
     "Fixed: built into the module. Optional param: a parameter with this default. Required param: each instantiation sets it.";
@@ -148,9 +184,15 @@
   // A board or variant changed while open gives another onRun: run again.
   $effect(() => {
     const sent = parameters();
+    const missing = missingValue();
     const runWizard = onRun;
     const run = ++runs;
     status = null;
+    if (missing) {
+      output = null;
+      error = missing;
+      return;
+    }
     const timer = setTimeout(() => {
       runWizard(sent).then(
         (o) => {
@@ -264,7 +306,9 @@
               </select>
             {/if}
             {#if !isShown(p)}
-              <!-- Hidden by its mode: nothing but the menu. -->
+              <!-- Hidden by its mode: an empty slot as wide as the number,
+                   so its unit stays where it was. -->
+              <span class="number number-gap" aria-hidden="true"></span>
             {:else if p.type === "boolean"}
               <input
                 id="wizard-{p.id}"
@@ -302,7 +346,7 @@
                 title={hoverText(p)}
               />
             {/if}
-            {#if p.unit && isShown(p)}<span class="muted">{p.unit}</span>{/if}
+            {#if unitOf(p) && (isShown(p) || mode)}<span class="muted">{unitOf(p)}</span>{/if}
           </div>
         {/each}
         {#if error}
@@ -497,6 +541,9 @@
   }
   .number {
     width: calc(9ch + 54px);
+  }
+  .number-gap {
+    display: inline-block;
   }
   /* A number's mode: as wide as the number, in a smaller font. */
   select.mode {
