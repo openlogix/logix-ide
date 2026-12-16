@@ -3134,6 +3134,51 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
 });
 
+test("The Wizard dialog shows a number's mode as a menu in its row, and Required param hides the number", async ({ page }) => {
+  type Fake = { wizardModes: boolean; wizardRuns: { parameters: Record<string, unknown> }[] };
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: Fake }).__fake.wizardModes = true;
+  });
+  // Another board and back, so the Wizards are read again, with the mode.
+  await chooseBoard(page, "iCEBreaker");
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  const mode = dialog.getByRole("combobox", { name: "Output as" });
+  const output = dialog.locator("#wizard-output_mhz");
+  // No row of its own: the menu sits before the number, in the number's row.
+  await expect(dialog.getByText("Output as:")).toHaveCount(0);
+  await expect(mode).toHaveValue("fixed");
+  await expect(mode).toHaveAttribute("title", /^Fixed: built into the module\./);
+  const [m, o] = [await mode.boundingBox(), await output.boundingBox()];
+  expect(Math.abs(m!.y - o!.y)).toBeLessThan(2);
+  expect(m!.x).toBeLessThan(o!.x);
+  // The menu and the number are as wide, and every value without a menu
+  // starts where the menu does.
+  expect(Math.abs(m!.width - o!.width)).toBeLessThan(1);
+  const input = await dialog.getByLabel("Input:", { exact: true }).boundingBox();
+  expect(Math.abs(input!.x - m!.x)).toBeLessThan(1);
+  // Required param: the number is hidden and not sent; the row stays, with
+  // the label, at its height.
+  const rowHeight = m!.height;
+  await mode.selectOption("required");
+  await expect(output).toHaveCount(0);
+  await expect(dialog.getByText("Output:", { exact: true })).toBeVisible();
+  expect((await mode.boundingBox())!.height).toBe(rowHeight);
+  await expect
+    .poll(async () => {
+      const runs = (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1);
+      return runs?.parameters;
+    })
+    .toMatchObject({ output_mode: "required" });
+  const last = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns.at(-1));
+  expect(last!.parameters).not.toHaveProperty("output_mhz");
+  // Back to Optional param: the number is back with its value.
+  await mode.selectOption("optional");
+  await expect(output).toHaveValue("48");
+});
+
 test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
   type Fake = {
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
