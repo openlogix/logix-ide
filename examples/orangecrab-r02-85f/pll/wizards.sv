@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 48,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 48 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: LFE5U-85F-6MG285C (ECP5), board: OrangeCrab r0.2 85K.
-// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
-// PFD = 24 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
+// PLL: 48 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the LFE5U-85F-6MG285C (ECP5).
+// - The board is the OrangeCrab r0.2 85K.
+// - The output is input / CLKI_DIV × CLKFB_DIV.
+// - The VCO is output × CLKOP_DIV.
+// - The PFD is 24 MHz (3.125 to 400 MHz).
+// - The VCO is 600 MHz (400 to 800 MHz).
 module pll (
     input  wire clk_in,   // 48 MHz
     output wire clk_out,  // 24 MHz

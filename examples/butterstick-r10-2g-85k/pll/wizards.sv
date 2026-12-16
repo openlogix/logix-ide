@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 30,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 30 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: LFE5UM5G-85F-8BG381C (ECP5), board: ButterStick r1.0.
-// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
-// PFD = 6 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
+// PLL: 30 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the LFE5UM5G-85F-8BG381C (ECP5).
+// - The board is the ButterStick r1.0.
+// - The output is input / CLKI_DIV × CLKFB_DIV.
+// - The VCO is output × CLKOP_DIV.
+// - The PFD is 6 MHz (3.125 to 400 MHz).
+// - The VCO is 600 MHz (400 to 800 MHz).
 module pll (
     input  wire clk_in,   // 30 MHz
     output wire clk_out,  // 24 MHz

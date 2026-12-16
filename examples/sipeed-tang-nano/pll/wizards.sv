@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 24,
 //     "output_mhz": 48,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 24 MHz in, 48 MHz wanted, 48 MHz out.
-// FPGA: GW1N-LV1QN48C6/I5 (GW1N), board: Sipeed Tang Nano.
-// Output = input × (FBDIV_SEL + 1) / (IDIV_SEL + 1), VCO = output × ODIV_SEL
-// PFD = 24 MHz (3 to 400), VCO = 768 MHz (400 to 900)
+// PLL: 24 MHz in, 48 MHz wanted, 48 MHz out.
+// - The FPGA is the GW1N-LV1QN48C6/I5 (GW1N).
+// - The board is the Sipeed Tang Nano.
+// - The output is input × (FBDIV_SEL + 1) / (IDIV_SEL + 1).
+// - The VCO is output × ODIV_SEL.
+// - The PFD is 24 MHz (3 to 400 MHz).
+// - The VCO is 768 MHz (400 to 900 MHz).
 module pll (
     input  wire clk_in,   // 24 MHz
     output wire clk_out,  // 48 MHz

@@ -7,20 +7,22 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 12,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "pll_cell": "SB_PLL40_PAD",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 12 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: ICE40HX4K-TQ144 (iCE40), board: Alhambra II.
-// The input clock comes in on the PLL's own pin.
-// Output = input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ)
-// PFD = 12 MHz (10 to 133), VCO = 768 MHz (533 to 1066)
+// PLL: 12 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the ICE40HX4K-TQ144 (iCE40).
+// - The board is the Alhambra II.
+// - The input clock comes in on the PLL's own pin.
+// - The output is input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ).
+// - The PFD is 12 MHz (10 to 133 MHz).
+// - The VCO is 768 MHz (533 to 1066 MHz).
 module pll (
     input  wire clk_in,   // 12 MHz
     output wire clk_out,  // 24 MHz
