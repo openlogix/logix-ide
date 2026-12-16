@@ -1,0 +1,10 @@
+# Pins of The Go Board used by main.v.
+
+# clk: 25 MHz clock.
+set_io clk 15
+
+# led: 4 LEDs (active high).
+set_io led[0] 56
+set_io led[1] 57
+set_io led[2] 59
+set_io led[3] 60

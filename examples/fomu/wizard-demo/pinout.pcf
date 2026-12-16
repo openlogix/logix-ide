@@ -1,0 +1,18 @@
+# Pins of Fomu used by main.v.
+
+# clki: 48 MHz clock.
+set_io clki F4
+
+# rgb: RGB LED (active low).
+set_io rgb[0] B5      # red
+set_io rgb[1] C5      # green
+set_io rgb[2] A5      # blue
+
+# usb_dp: held low, disconnects the board from USB.
+set_io usb_dp A1
+
+# usb_dn: held low, disconnects the board from USB.
+set_io usb_dn A2
+
+# usb_dp_pu: held low, disconnects the board from USB.
+set_io usb_dp_pu A4

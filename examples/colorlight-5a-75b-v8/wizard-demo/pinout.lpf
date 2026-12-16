@@ -1,0 +1,10 @@
+# Pins of ColorLight-5A-75B-V8 used by main.v.
+
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P6";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
+
+# led: LED (active low).
+LOCATE COMP "led" SITE "T6";
+IOBUF PORT "led" IO_TYPE=LVCMOS33;

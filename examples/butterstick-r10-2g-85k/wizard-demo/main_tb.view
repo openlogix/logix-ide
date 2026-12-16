@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "group": "Clock"
+    },
+    {
+      "signal": "main_tb.clk_in",
+      "show_as": "bin",
+      "color": 1
+    },
+    {
+      "signal": "main_tb.dut.step",
+      "show_as": "bin",
+      "color": 2
+    },
+    {
+      "group": "Brightness"
+    },
+    {
+      "signal": "main_tb.dut.brightness",
+      "show_as": "dec",
+      "analog": true,
+      "color": 3
+    },
+    {
+      "signal": "main_tb.dut.down",
+      "show_as": "bin",
+      "color": 4
+    },
+    {
+      "group": "LED"
+    },
+    {
+      "signal": "main_tb.leds",
+      "show_as": "bin",
+      "expanded": true,
+      "color": 5
+    }
+  ]
+}
