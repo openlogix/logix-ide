@@ -680,12 +680,15 @@
     background: none;
     color: var(--muted);
   }
-  /* 80 columns, the width Wizards' code is written for (its comments
-     wrap there), at the editor's font size, with room for the padding
-     and a scroll bar, so no line breaks at the box's edge. */
+  /* 80 columns, the width Wizards' code is written for (no line is
+     longer), at the editor's font size, with room for the padding, a
+     scroll bar (always shown on some systems, so its place is kept) and
+     a few pixels, since 80 columns' width is fractional: no horizontal
+     scroll bar. */
   .code {
     box-sizing: border-box;
-    width: calc(80ch + 32px);
+    width: calc(80ch + 48px);
+    scrollbar-gutter: stable;
     max-width: 100%;
     flex: 1;
     min-height: 0;
