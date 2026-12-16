@@ -88,51 +88,65 @@ endmodule
 //   "wizard": "counter",
 //   "version": 3,
 //   "parameters": {
-//     "module_name": "counter_256_bounce_from_64",
+//     "module_name": "counter_256_up_down",
 //     "values_by": "number",
 //     "modulus": 256,
-//     "direction": "bounce",
-//     "lowest": 64,
+//     "direction": "up_down",
 //     "enable": true,
 //     "load": false
 //   }
 // }
-// Counter: counts up to 255, down to 64, and up again.
-// - count starts at 0, so it climbs from 0 the first time.
+// Counter: counts 0 to 255, up or down, and wraps around.
+// - After 255 counting up comes 0, after 0 counting down 255.
 // - It takes one step in each clk cycle where enable is 1.
 // - Drive enable from a tick to count slowly.
-// - down is 1 while it counts down, from 255 back to 64.
-// - Each change of down is a turn.
-// - While reset is 1, count goes to 64 and stays there.
-// - Then it counts up from 64.
+// - down picks the direction.
+// - wrap is 1 in the step that wraps around.
+// - Wire wrap to another counter's enable to count 256 times slower.
+// - count starts at 0.
+// - While reset is 1, count goes back to 0 and stays there.
 // - This holds whatever enable is.
-module counter_256_bounce_from_64 (
+module counter_256_up_down (
     input  wire       clk,           // The clock
-    input  wire       reset,         // 1: back to 64, counting up
+    input  wire       reset,         // 1: back to 0, before counting
     input  wire       enable,        // 1: count this cycle
-    output reg  [7:0] count = 8'd0,  // The count, 64 to 255
-    output reg        down = 1'b0    // 1 while counting down
+    input  wire       down,          // 1: count down, 0: up
+    output reg  [7:0] count = 8'd0,  // The count, 0 to 255
+    output wire       wrap           // 1 in a step that wraps around
 );
+  // at_last is 1 while count is 255.
+  // above_0 is 1 while count isn't 0.
+  // It's that way round so that it starts at 0.
+  // They're set a cycle early, in the same steps as count.
+  // So wrap needs no comparison of count.
+  reg at_last = 1'b0;
+  reg above_0 = 1'b0;
+  assign wrap = enable && (down ? !above_0 : at_last);
   // count takes a step each cycle while enable is 1.
   // reset comes before counting.
-  // On the way up, down is set to 1 in the step to 255.
-  // On the way down, down is set to 0 in the step to 64.
+  // Counting up, after 255 it wraps to 0 by itself.
+  // 256 doesn't fit in 8 bits.
+  // Counting down, after 0 it wraps to 255 by itself.
+  // 0 - 1 gives 255 in 8 bits.
   always @(posedge clk) begin
     if (reset) begin
-      count <= 8'd64;
-      down  <= 1'b0;
+      count   <= 8'd0;
+      at_last <= 1'b0;
+      above_0 <= 1'b0;
     end else if (enable) begin
       if (down) begin
-        count <= count - 8'd1;
-        if (count == 8'd65) down <= 1'b0;
+        count   <= count - 8'd1;
+        at_last <= count == 8'd0;
+        above_0 <= count != 8'd1;
       end else begin
-        count <= count + 8'd1;
-        if (count == 8'd254) down <= 1'b1;
+        count   <= count + 8'd1;
+        at_last <= count == 8'd254;
+        above_0 <= count != 8'd255;
       end
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#6c79) ----
+// ---- End Open Logix Wizard (#fc11) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
@@ -140,288 +154,287 @@ endmodule
 //   "wizard": "lookup_table",
 //   "version": 1,
 //   "parameters": {
-//     "module_name": "gamma_8bit",
-//     "function": "gamma",
-//     "gamma": 2.2,
+//     "module_name": "sine_8bit",
+//     "function": "sine",
 //     "input_bits": 8,
-//     "output_bits": 8
+//     "output_bits": 8,
+//     "output": "unsigned"
 //   }
 // }
-// Gamma: y = 255 * (x / 255) ^ 2.2, for x from 0 to 255.
+// Sine: y = 128 + 127 * sin(2 * pi * x / 256), for x from 0 to 255.
+// - That's one period over the 256 values of x.
 // - y is rounded to the nearest whole number.
-// - It makes brightness steps look even to the eye.
-// - Give it the brightness you want, and drive the LED with y.
 // - y follows x one clk cycle later.
 // - So delay anything that goes with x by one clk cycle too.
 // - y is 0 at power-up and while reset is 1.
 // - The values are fixed when the FPGA starts: they can't change while it runs.
-module gamma_8bit (
+module sine_8bit (
     input  wire       clk,      // The clock
     input  wire       reset,    // 1: y back to 0
     input  wire [7:0] x,        // 0 to 255
-    output reg  [7:0] y = 8'd0  // 0 to 255, a cycle after x
+    output reg  [7:0] y = 8'd0  // 1 to 255, a cycle after x
 );
   // values holds y for every x.
   // The initial block fills it as the FPGA starts.
   // A build makes it a memory or logic.
   reg [7:0] values[0:255];
   initial begin
-    values[0]   = 8'd0;
-    values[1]   = 8'd0;
-    values[2]   = 8'd0;
-    values[3]   = 8'd0;
-    values[4]   = 8'd0;
-    values[5]   = 8'd0;
-    values[6]   = 8'd0;
-    values[7]   = 8'd0;
-    values[8]   = 8'd0;
-    values[9]   = 8'd0;
-    values[10]  = 8'd0;
-    values[11]  = 8'd0;
-    values[12]  = 8'd0;
-    values[13]  = 8'd0;
-    values[14]  = 8'd0;
-    values[15]  = 8'd1;
-    values[16]  = 8'd1;
-    values[17]  = 8'd1;
-    values[18]  = 8'd1;
-    values[19]  = 8'd1;
-    values[20]  = 8'd1;
-    values[21]  = 8'd1;
-    values[22]  = 8'd1;
-    values[23]  = 8'd1;
-    values[24]  = 8'd1;
-    values[25]  = 8'd2;
-    values[26]  = 8'd2;
-    values[27]  = 8'd2;
-    values[28]  = 8'd2;
-    values[29]  = 8'd2;
-    values[30]  = 8'd2;
-    values[31]  = 8'd2;
-    values[32]  = 8'd3;
-    values[33]  = 8'd3;
-    values[34]  = 8'd3;
-    values[35]  = 8'd3;
-    values[36]  = 8'd3;
-    values[37]  = 8'd4;
-    values[38]  = 8'd4;
-    values[39]  = 8'd4;
-    values[40]  = 8'd4;
-    values[41]  = 8'd5;
-    values[42]  = 8'd5;
-    values[43]  = 8'd5;
-    values[44]  = 8'd5;
-    values[45]  = 8'd6;
-    values[46]  = 8'd6;
-    values[47]  = 8'd6;
-    values[48]  = 8'd6;
-    values[49]  = 8'd7;
-    values[50]  = 8'd7;
-    values[51]  = 8'd7;
-    values[52]  = 8'd8;
-    values[53]  = 8'd8;
-    values[54]  = 8'd8;
-    values[55]  = 8'd9;
-    values[56]  = 8'd9;
-    values[57]  = 8'd9;
-    values[58]  = 8'd10;
-    values[59]  = 8'd10;
-    values[60]  = 8'd11;
-    values[61]  = 8'd11;
-    values[62]  = 8'd11;
-    values[63]  = 8'd12;
-    values[64]  = 8'd12;
-    values[65]  = 8'd13;
-    values[66]  = 8'd13;
-    values[67]  = 8'd13;
-    values[68]  = 8'd14;
-    values[69]  = 8'd14;
-    values[70]  = 8'd15;
-    values[71]  = 8'd15;
-    values[72]  = 8'd16;
-    values[73]  = 8'd16;
-    values[74]  = 8'd17;
-    values[75]  = 8'd17;
-    values[76]  = 8'd18;
-    values[77]  = 8'd18;
-    values[78]  = 8'd19;
-    values[79]  = 8'd19;
-    values[80]  = 8'd20;
-    values[81]  = 8'd20;
-    values[82]  = 8'd21;
-    values[83]  = 8'd22;
-    values[84]  = 8'd22;
-    values[85]  = 8'd23;
-    values[86]  = 8'd23;
-    values[87]  = 8'd24;
-    values[88]  = 8'd25;
-    values[89]  = 8'd25;
-    values[90]  = 8'd26;
-    values[91]  = 8'd26;
-    values[92]  = 8'd27;
-    values[93]  = 8'd28;
-    values[94]  = 8'd28;
-    values[95]  = 8'd29;
-    values[96]  = 8'd30;
-    values[97]  = 8'd30;
-    values[98]  = 8'd31;
-    values[99]  = 8'd32;
-    values[100] = 8'd33;
-    values[101] = 8'd33;
-    values[102] = 8'd34;
-    values[103] = 8'd35;
-    values[104] = 8'd35;
-    values[105] = 8'd36;
-    values[106] = 8'd37;
-    values[107] = 8'd38;
-    values[108] = 8'd39;
-    values[109] = 8'd39;
-    values[110] = 8'd40;
-    values[111] = 8'd41;
-    values[112] = 8'd42;
-    values[113] = 8'd43;
-    values[114] = 8'd43;
-    values[115] = 8'd44;
-    values[116] = 8'd45;
-    values[117] = 8'd46;
-    values[118] = 8'd47;
-    values[119] = 8'd48;
-    values[120] = 8'd49;
-    values[121] = 8'd49;
-    values[122] = 8'd50;
-    values[123] = 8'd51;
-    values[124] = 8'd52;
-    values[125] = 8'd53;
-    values[126] = 8'd54;
-    values[127] = 8'd55;
-    values[128] = 8'd56;
-    values[129] = 8'd57;
-    values[130] = 8'd58;
-    values[131] = 8'd59;
-    values[132] = 8'd60;
-    values[133] = 8'd61;
-    values[134] = 8'd62;
-    values[135] = 8'd63;
-    values[136] = 8'd64;
-    values[137] = 8'd65;
-    values[138] = 8'd66;
-    values[139] = 8'd67;
-    values[140] = 8'd68;
-    values[141] = 8'd69;
-    values[142] = 8'd70;
-    values[143] = 8'd71;
-    values[144] = 8'd73;
-    values[145] = 8'd74;
-    values[146] = 8'd75;
-    values[147] = 8'd76;
-    values[148] = 8'd77;
-    values[149] = 8'd78;
-    values[150] = 8'd79;
-    values[151] = 8'd81;
-    values[152] = 8'd82;
-    values[153] = 8'd83;
-    values[154] = 8'd84;
-    values[155] = 8'd85;
-    values[156] = 8'd87;
-    values[157] = 8'd88;
-    values[158] = 8'd89;
-    values[159] = 8'd90;
-    values[160] = 8'd91;
-    values[161] = 8'd93;
-    values[162] = 8'd94;
-    values[163] = 8'd95;
-    values[164] = 8'd97;
-    values[165] = 8'd98;
-    values[166] = 8'd99;
-    values[167] = 8'd100;
-    values[168] = 8'd102;
-    values[169] = 8'd103;
-    values[170] = 8'd105;
-    values[171] = 8'd106;
-    values[172] = 8'd107;
-    values[173] = 8'd109;
-    values[174] = 8'd110;
-    values[175] = 8'd111;
-    values[176] = 8'd113;
-    values[177] = 8'd114;
-    values[178] = 8'd116;
-    values[179] = 8'd117;
-    values[180] = 8'd119;
-    values[181] = 8'd120;
-    values[182] = 8'd121;
-    values[183] = 8'd123;
-    values[184] = 8'd124;
-    values[185] = 8'd126;
-    values[186] = 8'd127;
-    values[187] = 8'd129;
-    values[188] = 8'd130;
-    values[189] = 8'd132;
-    values[190] = 8'd133;
-    values[191] = 8'd135;
-    values[192] = 8'd137;
-    values[193] = 8'd138;
-    values[194] = 8'd140;
-    values[195] = 8'd141;
-    values[196] = 8'd143;
-    values[197] = 8'd145;
-    values[198] = 8'd146;
-    values[199] = 8'd148;
-    values[200] = 8'd149;
-    values[201] = 8'd151;
-    values[202] = 8'd153;
-    values[203] = 8'd154;
-    values[204] = 8'd156;
-    values[205] = 8'd158;
-    values[206] = 8'd159;
-    values[207] = 8'd161;
-    values[208] = 8'd163;
-    values[209] = 8'd165;
-    values[210] = 8'd166;
-    values[211] = 8'd168;
-    values[212] = 8'd170;
-    values[213] = 8'd172;
-    values[214] = 8'd173;
-    values[215] = 8'd175;
-    values[216] = 8'd177;
-    values[217] = 8'd179;
-    values[218] = 8'd181;
-    values[219] = 8'd182;
-    values[220] = 8'd184;
-    values[221] = 8'd186;
-    values[222] = 8'd188;
-    values[223] = 8'd190;
-    values[224] = 8'd192;
-    values[225] = 8'd194;
-    values[226] = 8'd196;
-    values[227] = 8'd197;
-    values[228] = 8'd199;
-    values[229] = 8'd201;
-    values[230] = 8'd203;
-    values[231] = 8'd205;
-    values[232] = 8'd207;
-    values[233] = 8'd209;
-    values[234] = 8'd211;
-    values[235] = 8'd213;
-    values[236] = 8'd215;
-    values[237] = 8'd217;
-    values[238] = 8'd219;
-    values[239] = 8'd221;
-    values[240] = 8'd223;
-    values[241] = 8'd225;
-    values[242] = 8'd227;
-    values[243] = 8'd229;
-    values[244] = 8'd231;
-    values[245] = 8'd234;
-    values[246] = 8'd236;
-    values[247] = 8'd238;
-    values[248] = 8'd240;
-    values[249] = 8'd242;
-    values[250] = 8'd244;
-    values[251] = 8'd246;
-    values[252] = 8'd248;
-    values[253] = 8'd251;
-    values[254] = 8'd253;
-    values[255] = 8'd255;
+    values[0]   = 8'd128;
+    values[1]   = 8'd131;
+    values[2]   = 8'd134;
+    values[3]   = 8'd137;
+    values[4]   = 8'd140;
+    values[5]   = 8'd144;
+    values[6]   = 8'd147;
+    values[7]   = 8'd150;
+    values[8]   = 8'd153;
+    values[9]   = 8'd156;
+    values[10]  = 8'd159;
+    values[11]  = 8'd162;
+    values[12]  = 8'd165;
+    values[13]  = 8'd168;
+    values[14]  = 8'd171;
+    values[15]  = 8'd174;
+    values[16]  = 8'd177;
+    values[17]  = 8'd179;
+    values[18]  = 8'd182;
+    values[19]  = 8'd185;
+    values[20]  = 8'd188;
+    values[21]  = 8'd191;
+    values[22]  = 8'd193;
+    values[23]  = 8'd196;
+    values[24]  = 8'd199;
+    values[25]  = 8'd201;
+    values[26]  = 8'd204;
+    values[27]  = 8'd206;
+    values[28]  = 8'd209;
+    values[29]  = 8'd211;
+    values[30]  = 8'd213;
+    values[31]  = 8'd216;
+    values[32]  = 8'd218;
+    values[33]  = 8'd220;
+    values[34]  = 8'd222;
+    values[35]  = 8'd224;
+    values[36]  = 8'd226;
+    values[37]  = 8'd228;
+    values[38]  = 8'd230;
+    values[39]  = 8'd232;
+    values[40]  = 8'd234;
+    values[41]  = 8'd235;
+    values[42]  = 8'd237;
+    values[43]  = 8'd239;
+    values[44]  = 8'd240;
+    values[45]  = 8'd241;
+    values[46]  = 8'd243;
+    values[47]  = 8'd244;
+    values[48]  = 8'd245;
+    values[49]  = 8'd246;
+    values[50]  = 8'd248;
+    values[51]  = 8'd249;
+    values[52]  = 8'd250;
+    values[53]  = 8'd250;
+    values[54]  = 8'd251;
+    values[55]  = 8'd252;
+    values[56]  = 8'd253;
+    values[57]  = 8'd253;
+    values[58]  = 8'd254;
+    values[59]  = 8'd254;
+    values[60]  = 8'd254;
+    values[61]  = 8'd255;
+    values[62]  = 8'd255;
+    values[63]  = 8'd255;
+    values[64]  = 8'd255;
+    values[65]  = 8'd255;
+    values[66]  = 8'd255;
+    values[67]  = 8'd255;
+    values[68]  = 8'd254;
+    values[69]  = 8'd254;
+    values[70]  = 8'd254;
+    values[71]  = 8'd253;
+    values[72]  = 8'd253;
+    values[73]  = 8'd252;
+    values[74]  = 8'd251;
+    values[75]  = 8'd250;
+    values[76]  = 8'd250;
+    values[77]  = 8'd249;
+    values[78]  = 8'd248;
+    values[79]  = 8'd246;
+    values[80]  = 8'd245;
+    values[81]  = 8'd244;
+    values[82]  = 8'd243;
+    values[83]  = 8'd241;
+    values[84]  = 8'd240;
+    values[85]  = 8'd239;
+    values[86]  = 8'd237;
+    values[87]  = 8'd235;
+    values[88]  = 8'd234;
+    values[89]  = 8'd232;
+    values[90]  = 8'd230;
+    values[91]  = 8'd228;
+    values[92]  = 8'd226;
+    values[93]  = 8'd224;
+    values[94]  = 8'd222;
+    values[95]  = 8'd220;
+    values[96]  = 8'd218;
+    values[97]  = 8'd216;
+    values[98]  = 8'd213;
+    values[99]  = 8'd211;
+    values[100] = 8'd209;
+    values[101] = 8'd206;
+    values[102] = 8'd204;
+    values[103] = 8'd201;
+    values[104] = 8'd199;
+    values[105] = 8'd196;
+    values[106] = 8'd193;
+    values[107] = 8'd191;
+    values[108] = 8'd188;
+    values[109] = 8'd185;
+    values[110] = 8'd182;
+    values[111] = 8'd179;
+    values[112] = 8'd177;
+    values[113] = 8'd174;
+    values[114] = 8'd171;
+    values[115] = 8'd168;
+    values[116] = 8'd165;
+    values[117] = 8'd162;
+    values[118] = 8'd159;
+    values[119] = 8'd156;
+    values[120] = 8'd153;
+    values[121] = 8'd150;
+    values[122] = 8'd147;
+    values[123] = 8'd144;
+    values[124] = 8'd140;
+    values[125] = 8'd137;
+    values[126] = 8'd134;
+    values[127] = 8'd131;
+    values[128] = 8'd128;
+    values[129] = 8'd125;
+    values[130] = 8'd122;
+    values[131] = 8'd119;
+    values[132] = 8'd116;
+    values[133] = 8'd112;
+    values[134] = 8'd109;
+    values[135] = 8'd106;
+    values[136] = 8'd103;
+    values[137] = 8'd100;
+    values[138] = 8'd97;
+    values[139] = 8'd94;
+    values[140] = 8'd91;
+    values[141] = 8'd88;
+    values[142] = 8'd85;
+    values[143] = 8'd82;
+    values[144] = 8'd79;
+    values[145] = 8'd77;
+    values[146] = 8'd74;
+    values[147] = 8'd71;
+    values[148] = 8'd68;
+    values[149] = 8'd65;
+    values[150] = 8'd63;
+    values[151] = 8'd60;
+    values[152] = 8'd57;
+    values[153] = 8'd55;
+    values[154] = 8'd52;
+    values[155] = 8'd50;
+    values[156] = 8'd47;
+    values[157] = 8'd45;
+    values[158] = 8'd43;
+    values[159] = 8'd40;
+    values[160] = 8'd38;
+    values[161] = 8'd36;
+    values[162] = 8'd34;
+    values[163] = 8'd32;
+    values[164] = 8'd30;
+    values[165] = 8'd28;
+    values[166] = 8'd26;
+    values[167] = 8'd24;
+    values[168] = 8'd22;
+    values[169] = 8'd21;
+    values[170] = 8'd19;
+    values[171] = 8'd17;
+    values[172] = 8'd16;
+    values[173] = 8'd15;
+    values[174] = 8'd13;
+    values[175] = 8'd12;
+    values[176] = 8'd11;
+    values[177] = 8'd10;
+    values[178] = 8'd8;
+    values[179] = 8'd7;
+    values[180] = 8'd6;
+    values[181] = 8'd6;
+    values[182] = 8'd5;
+    values[183] = 8'd4;
+    values[184] = 8'd3;
+    values[185] = 8'd3;
+    values[186] = 8'd2;
+    values[187] = 8'd2;
+    values[188] = 8'd2;
+    values[189] = 8'd1;
+    values[190] = 8'd1;
+    values[191] = 8'd1;
+    values[192] = 8'd1;
+    values[193] = 8'd1;
+    values[194] = 8'd1;
+    values[195] = 8'd1;
+    values[196] = 8'd2;
+    values[197] = 8'd2;
+    values[198] = 8'd2;
+    values[199] = 8'd3;
+    values[200] = 8'd3;
+    values[201] = 8'd4;
+    values[202] = 8'd5;
+    values[203] = 8'd6;
+    values[204] = 8'd6;
+    values[205] = 8'd7;
+    values[206] = 8'd8;
+    values[207] = 8'd10;
+    values[208] = 8'd11;
+    values[209] = 8'd12;
+    values[210] = 8'd13;
+    values[211] = 8'd15;
+    values[212] = 8'd16;
+    values[213] = 8'd17;
+    values[214] = 8'd19;
+    values[215] = 8'd21;
+    values[216] = 8'd22;
+    values[217] = 8'd24;
+    values[218] = 8'd26;
+    values[219] = 8'd28;
+    values[220] = 8'd30;
+    values[221] = 8'd32;
+    values[222] = 8'd34;
+    values[223] = 8'd36;
+    values[224] = 8'd38;
+    values[225] = 8'd40;
+    values[226] = 8'd43;
+    values[227] = 8'd45;
+    values[228] = 8'd47;
+    values[229] = 8'd50;
+    values[230] = 8'd52;
+    values[231] = 8'd55;
+    values[232] = 8'd57;
+    values[233] = 8'd60;
+    values[234] = 8'd63;
+    values[235] = 8'd65;
+    values[236] = 8'd68;
+    values[237] = 8'd71;
+    values[238] = 8'd74;
+    values[239] = 8'd77;
+    values[240] = 8'd79;
+    values[241] = 8'd82;
+    values[242] = 8'd85;
+    values[243] = 8'd88;
+    values[244] = 8'd91;
+    values[245] = 8'd94;
+    values[246] = 8'd97;
+    values[247] = 8'd100;
+    values[248] = 8'd103;
+    values[249] = 8'd106;
+    values[250] = 8'd109;
+    values[251] = 8'd112;
+    values[252] = 8'd116;
+    values[253] = 8'd119;
+    values[254] = 8'd122;
+    values[255] = 8'd125;
   end
   // At each rising edge of clk, y takes the value for x.
   // On reset, y goes back to 0, as at the start.
@@ -431,7 +444,7 @@ module gamma_8bit (
     else y <= values[x];
   end
 endmodule
-// ---- End Open Logix Wizard (#cd04) ----
+// ---- End Open Logix Wizard (#9407) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.

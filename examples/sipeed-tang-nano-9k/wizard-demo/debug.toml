@@ -1,0 +1,28 @@
+#:schema https://www.openlogix.org/schemas/logix-debug-v1.json
+# What Debug shows for this example: Project > Debug (the bug button) asks
+# which nets to debug, with these ticked. The Debugger window saves its
+# layout here (the rows' order, formats and colors, the read rate and the
+# chart span), so it opens the same way next time.
+clock = "clk"
+uplink = { kind = "uart", resource = "uart", baud = 9600 }
+
+# The sine's phase, 0 to 255.
+[[watch]]
+net = "main.phase"
+color = "purple"
+
+# The LED's level, from the sine: 1 to 255.
+[[watch]]
+net = "main.led_pwm_out.duty"
+color = "green"
+format = "dec"
+
+# Drive a value, 0 to 255, to hold the LED at that brightness.
+[[drive]]
+net = "main.led_pwm_out.duty"
+color = "green"
+format = "dec"
+
+[panel]
+refresh_ms = 19
+window_s = 10
