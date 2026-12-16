@@ -9,8 +9,7 @@
 //   "parameters": {
 //     "module_name": "clock_divider",
 //     "divide_by": "parameter",
-//     "output": "enable",
-//     "reset": false
+//     "output": "enable"
 //   }
 // }
 // Clock enable: enable is 1 for one cycle of clk every DIVISOR cycles.
@@ -18,12 +17,14 @@
 // the cycles where enable is 1: if (enable) ...
 // DIVISOR, 2 or more, must be set where the module is instantiated: it has no
 // default.
-// It counts from power-up: enable is first 1 after DIVISOR - 1 cycles of clk,
+// It counts from power-up, and again from when reset goes back to 0 (enable
+// stays 0 while reset is 1): enable is first 1 after DIVISOR - 1 cycles of clk,
 // then once every DIVISOR.
 module clock_divider #(
     parameter integer DIVISOR  // required, 2 to 2147483647
 ) (
     input  wire clk,
+    input  wire reset,         // 1: stop, back to its start
     output reg  enable = 1'b0  // 1 for a cycle every DIVISOR cycles
 );
   // W is the count's width in bits, enough for the counts 0 to DIVISOR - 1.
@@ -34,18 +35,18 @@ module clock_divider #(
   // again. {W{1'b0}} is W bits of 0.
   reg [W-1:0] count = {W{1'b0}};
   always @(posedge clk) begin
-    // Once count is at its last value, DIVISOR - 1 (enable is 1 then), it
-    // starts again from 0.
-    if (enable) count <= {W{1'b0}};
+    // On reset, or once count is at its last value, DIVISOR - 1 (enable is 1
+    // then), it starts again from 0.
+    if (reset || enable) count <= {W{1'b0}};
     else count <= count + 1'b1;
     // enable is 1 while count is DIVISOR - 1. It's set one cycle early, when
     // count is BEFORE_LAST, so it comes from a register (a flip-flop): the
-    // logic it drives gets the whole clock cycle. [W-1:0] takes the low W bits
-    // of a number, the count's width.
-    enable <= count == BEFORE_LAST[W-1:0];
+    // logic it drives gets the whole clock cycle. !reset keeps it at 0 after a
+    // reset. [W-1:0] takes the low W bits of a number, the count's width.
+    enable <= !reset && count == BEFORE_LAST[W-1:0];
   end
 endmodule
-// ---- End Open Logix Wizard (#e3e9) ----
+// ---- End Open Logix Wizard (#cab2) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
@@ -58,17 +59,19 @@ endmodule
 //     "modulus": 256,
 //     "direction": "up_down",
 //     "enable": true,
-//     "clear": false,
 //     "load": false
 //   }
 // }
 // Counter: counts up or down through 256 values, 0 to 255, one step a cycle
 // while enable is 1, and wraps around.
+// count starts at 0 at power-up, and goes back to 0 while reset is 1, whether
+// or not enable is 1.
 // wrap is 1 for one cycle each round, while count is 255 counting up, or 0
 // counting down, and enable is 1. Wire it to another counter's enable to count
 // 256 times slower.
 module counter_256_up_down (
     input  wire       clk,           // The clock
+    input  wire       reset,         // 1: back to 0, before counting
     input  wire       enable,        // 1: count this cycle
     input  wire       down,          // 1: count down, 0: up
     output reg  [7:0] count = 8'd0,  // The count, 0 to 255
@@ -80,11 +83,16 @@ module counter_256_up_down (
   reg at_last = 1'b0;
   reg above_0 = 1'b0;
   assign wrap = enable && (down ? !above_0 : at_last);
-  // count takes a step each cycle while enable is 1. Counting up, after 255 it
-  // wraps to 0 by itself (256 doesn't fit in 8 bits); counting down, after 0 it
-  // wraps to 255 by itself (0 - 1 gives 255 in 8 bits).
+  // count takes a step each cycle while enable is 1. reset comes before
+  // counting. Counting up, after 255 it wraps to 0 by itself (256 doesn't fit
+  // in 8 bits); counting down, after 0 it wraps to 255 by itself (0 - 1 gives
+  // 255 in 8 bits).
   always @(posedge clk) begin
-    if (enable) begin
+    if (reset) begin
+      count   <= 8'd0;
+      at_last <= 1'b0;
+      above_0 <= 1'b0;
+    end else if (enable) begin
       if (down) begin
         count   <= count - 8'd1;
         at_last <= count == 8'd0;
@@ -97,7 +105,7 @@ module counter_256_up_down (
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#9de3) ----
+// ---- End Open Logix Wizard (#fc11) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
@@ -116,23 +124,32 @@ endmodule
 // (full), by PWM at 46.875 kHz.
 // The LED is on the FPGA's RGB LED driver, which limits the current through
 // each color to 2 mA while it's lit.
+// While reset is 1, every color is off, as at power-up.
 // FPGA: ICE40UP5K-SG48 (iCE40).
 module rgb_led_driver (
     input  wire       clk,    // 12 MHz
+    input  wire       reset,  // 1: every color off
     input  wire [7:0] red,    // Red's brightness
     input  wire [7:0] green,  // Green's brightness
     input  wire [7:0] blue,   // Blue's brightness
     output wire [2:0] led     // The LED: [0] red, [1] green, [2] blue
 );
   // Counts clock cycles from 0 to 255, then overflows back to 0: one PWM
-  // period. A color is lit while its brightness is more than count.
+  // period. A color is lit while its brightness is more than count. Reset
+  // brings it back to 0.
   reg [7:0] count = 8'd0;
-  always @(posedge clk) count <= count + 8'd1;
+  always @(posedge clk) begin
+    if (reset) count <= 8'd0;
+    else count <= count + 8'd1;
+  end
   // Each color is lit while its bit here is 1: [0] red, [1] green, [2] blue.
   // It's set on every clock cycle, from comparing each brightness with count;
-  // {a, b, c} joins bits, c lowest.
+  // {a, b, c} joins bits, c lowest. Reset turns every color off.
   reg [2:0] lit = 3'd0;
-  always @(posedge clk) lit <= {blue > count, green > count, red > count};
+  always @(posedge clk) begin
+    if (reset) lit <= 3'd0;
+    else lit <= {blue > count, green > count, red > count};
+  end
 `ifdef SYNTHESIZE
   // The LED's pads can only be driven through the FPGA's RGB LED driver,
   // which pulls a pad to 0 (lighting its color) while its PWM input is 1.
@@ -159,7 +176,7 @@ module rgb_led_driver (
   assign led = ~lit;
 `endif
 endmodule
-// ---- End Open Logix Wizard (#921c) ----
+// ---- End Open Logix Wizard (#a8a7) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
@@ -180,9 +197,10 @@ endmodule
 // from its start.
 // Give x, and y has its value from the next rising edge of clk, one cycle
 // later: delay what goes with x by a cycle to keep them together. y is 0 until
-// that first edge.
+// that first edge, and while reset is 1.
 module gamma_8bit (
     input  wire       clk,      // the clock
+    input  wire       reset,    // 1: y back to 0
     input  wire [7:0] x,        // 0 to 255
     output reg  [7:0] y = 8'd0  // 0 to 255, a cycle after x
 );
@@ -447,7 +465,43 @@ module gamma_8bit (
     values[254] = 8'd253;
     values[255] = 8'd255;
   end
-  // At each rising edge of clk, y takes the value for x.
-  always @(posedge clk) y <= values[x];
+  // At each rising edge of clk, y takes the value for x, or 0 on reset, as at
+  // the start. values stays as it is.
+  always @(posedge clk) begin
+    if (reset) y <= 8'd0;
+    else y <= values[x];
+  end
 endmodule
-// ---- End Open Logix Wizard (#4774) ----
+// ---- End Open Logix Wizard (#cd04) ----
+
+// ---- Begin Open Logix Wizard ----
+// To change this code, open it in its Wizard again, with the values below.
+// {
+//   "wizard": "reset_gen",
+//   "version": 2,
+//   "parameters": {
+//     "module_name": "reset_gen",
+//     "reset_input": false,
+//     "period": 16
+//   }
+// }
+// Reset generator: reset is 1 for 16 cycles of clk from the first clock edge
+// after the FPGA starts. It comes from a register, in step with clk, so every
+// register it resets leaves reset in the same cycle, with the whole cycle to
+// spare.
+// With no reset input, it's a power-on reset: a reset when the FPGA starts.
+module reset_gen (
+    input  wire clk,          // The clock of the logic it resets
+    output reg  reset = 1'b0  // 1 while resetting
+);
+  // count counts the cycles of the reset, from 0, and stays at 16 once the
+  // reset is over.
+  reg [4:0] count = 5'd0;
+  // reset is 1 until count reaches 16. Like every register, it starts at 0, so
+  // it rises at the first clock edge, before any other register has changed.
+  always @(posedge clk) begin
+    if (count != 5'd16) count <= count + 5'd1;
+    reset <= count != 5'd16;
+  end
+endmodule
+// ---- End Open Logix Wizard (#2fef) ----
