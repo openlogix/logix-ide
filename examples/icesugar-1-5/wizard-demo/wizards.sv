@@ -167,8 +167,8 @@ endmodule
 //   "wizard": "lookup_table",
 //   "version": 1,
 //   "parameters": {
-//     "function": "gamma",
 //     "module_name": "gamma_8bit",
+//     "function": "gamma",
 //     "gamma": 2.2,
 //     "input_bits": 8,
 //     "output_bits": 8
