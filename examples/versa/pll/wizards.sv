@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 100,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 100 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: LFE5UM-45F-6BG381C (ECP5), board: ECP5 Versa.
-// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
-// PFD = 4 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
+// PLL: 100 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the LFE5UM-45F-6BG381C (ECP5).
+// - The board is the ECP5 Versa.
+// - The output is input / CLKI_DIV × CLKFB_DIV.
+// - The VCO is output × CLKOP_DIV.
+// - The PFD is 4 MHz (3.125 to 400 MHz).
+// - The VCO is 600 MHz (400 to 800 MHz).
 module pll (
     input  wire clk_in,   // 100 MHz
     output wire clk_out,  // 24 MHz

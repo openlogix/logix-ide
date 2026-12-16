@@ -7,20 +7,22 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 25,
 //     "output_mhz": 50,
-//     "module_name": "pll",
 //     "pll_cell": "SB_PLL40_CORE",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 25 MHz in, 50 MHz wanted, 50 MHz out.
-// FPGA: ICE40HX4K-TQ144 (iCE40), board: Theta Machines ETH4K.
-// The input clock comes through the clock network.
-// Output = input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ)
-// PFD = 25 MHz (10 to 133), VCO = 800 MHz (533 to 1066)
+// PLL: 25 MHz in, 50 MHz wanted, 50 MHz out.
+// - The FPGA is the ICE40HX4K-TQ144 (iCE40).
+// - The board is the Theta Machines ETH4K.
+// - The input clock comes through the clock network.
+// - The output is input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ).
+// - The PFD is 25 MHz (10 to 133 MHz).
+// - The VCO is 800 MHz (533 to 1066 MHz).
 module pll (
     input  wire clk_in,   // 25 MHz
     output wire clk_out,  // 50 MHz

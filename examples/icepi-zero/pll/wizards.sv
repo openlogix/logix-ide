@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 50,
 //     "output_mhz": 30,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 50 MHz in, 30 MHz wanted, 30 MHz out.
-// FPGA: LFE5U-25F-6BG256C (ECP5), board: Icepi Zero.
-// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
-// PFD = 10 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
+// PLL: 50 MHz in, 30 MHz wanted, 30 MHz out.
+// - The FPGA is the LFE5U-25F-6BG256C (ECP5).
+// - The board is the Icepi Zero.
+// - The output is input / CLKI_DIV × CLKFB_DIV.
+// - The VCO is output × CLKOP_DIV.
+// - The PFD is 10 MHz (3.125 to 400 MHz).
+// - The VCO is 600 MHz (400 to 800 MHz).
 module pll (
     input  wire clk_in,   // 50 MHz
     output wire clk_out,  // 30 MHz

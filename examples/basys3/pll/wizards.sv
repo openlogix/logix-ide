@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 100,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 100 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: XC7A35T-1CPG236 (Artix-7), board: Basys3 (Xilinx, Artix7).
-// VCO = input / DIVCLK_DIVIDE × CLKFBOUT_MULT, output = VCO / CLKOUT0_DIVIDE
-// PFD = 100 MHz (19 to 450), VCO = 1200 MHz (800 to 1600, speed grade -1)
+// PLL: 100 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the XC7A35T-1CPG236 (Artix-7).
+// - The board is the Basys3 (Xilinx, Artix7).
+// - The VCO is input / DIVCLK_DIVIDE × CLKFBOUT_MULT.
+// - The output is VCO / CLKOUT0_DIVIDE.
+// - The PFD is 100 MHz (19 to 450 MHz).
+// - The VCO is 1200 MHz (800 to 1600 MHz, for speed grade -1).
 module pll (
     input  wire clk_in,   // 100 MHz
     output wire clk_out,  // 24 MHz

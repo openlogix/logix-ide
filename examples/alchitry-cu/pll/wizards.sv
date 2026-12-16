@@ -7,20 +7,22 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 100,
 //     "output_mhz": 50,
-//     "module_name": "pll",
 //     "pll_cell": "SB_PLL40_PAD",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 100 MHz in, 50 MHz wanted, 50 MHz out.
-// FPGA: ICE40HX8K-CB132 (iCE40), board: Alchitry Cu Development Board.
-// The input clock comes in on the PLL's own pin.
-// Output = input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ)
-// PFD = 100 MHz (10 to 133), VCO = 800 MHz (533 to 1066)
+// PLL: 100 MHz in, 50 MHz wanted, 50 MHz out.
+// - The FPGA is the ICE40HX8K-CB132 (iCE40).
+// - The board is the Alchitry Cu Development Board.
+// - The input clock comes in on the PLL's own pin.
+// - The output is input × (DIVF + 1) / ((DIVR + 1) × 2^DIVQ).
+// - The PFD is 100 MHz (10 to 133 MHz).
+// - The VCO is 800 MHz (533 to 1066 MHz).
 module pll (
     input  wire clk_in,   // 100 MHz
     output wire clk_out,  // 50 MHz

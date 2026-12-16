@@ -12,15 +12,12 @@
 //     "output": "enable"
 //   }
 // }
-// A tick every DIVISOR cycles of clk: tick is 1 for one clk cycle out of every
-// DIVISOR.
-// Logic that should run DIVISOR times slower stays on clk and does its slow
-// work only in the cycles where tick is 1; the rest, such as reset, runs on
-// every cycle.
-// DIVISOR, 2 or more, must be set where the module is instantiated: it has no
-// default.
-// While reset is 1, tick stays 0. After power-up or reset, the first tick comes
-// after DIVISOR - 1 cycles, then one every DIVISOR.
+// Clock divider: tick is 1 for one clk cycle out of every DIVISOR.
+// - Slower logic stays on clk and does its work only when tick is 1.
+// - The rest of the logic, such as reset, runs on every clk cycle.
+// - DIVISOR (2 or more) has no default: set it where you instantiate it.
+// - While reset is 1, tick stays 0.
+// - The first tick comes DIVISOR - 1 cycles after power-up or reset.
 module clock_divider #(
     parameter integer DIVISOR  // required, 2 to 2147483647
 ) (
@@ -63,13 +60,16 @@ endmodule
 //     "load": false
 //   }
 // }
-// Counts 0 to 255, up or down, one step in each clk cycle where enable is 1,
-// and wraps around: after 255 counting up comes 0, after 0 counting down 255.
-// Drive enable from a tick to count slowly. down picks the direction. wrap is 1
-// in the step that wraps around: wire it to another counter's enable to count
-// 256 times slower.
-// count starts at 0. While reset is 1, count goes back to 0 and stays there,
-// whatever enable is.
+// Counter: counts 0 to 255, up or down, and wraps around.
+// - After 255 counting up comes 0, after 0 counting down 255.
+// - It takes one step in each clk cycle where enable is 1.
+// - Drive enable from a tick to count slowly.
+// - down picks the direction.
+// - wrap is 1 in the step that wraps around.
+// - Wire wrap to another counter's enable to count 256 times slower.
+// - count starts at 0.
+// - While reset is 1, count goes back to 0 and stays there.
+// - This holds whatever enable is.
 module counter_256_up_down (
     input  wire       clk,           // The clock
     input  wire       reset,         // 1: back to 0, before counting
@@ -121,11 +121,12 @@ endmodule
 //     "active": "low"
 //   }
 // }
-// Lights an RGB LED: red, green and blue each from 0 (off) to 255 (full).
-// Set red, green and blue at any time. Each color is lit by PWM at 46.875 kHz,
-// too fast to see, and the FPGA's RGB LED driver limits it to 2 mA.
-// Every color is off at power-up and while reset is 1.
-// FPGA: ICE40UP5K-SG48 (iCE40).
+// RGB LED: red, green and blue each from 0 (off) to 255 (full).
+// - Set red, green and blue at any time.
+// - Each color is lit by PWM at 46.875 kHz, too fast to see.
+// - The FPGA's RGB LED driver limits each color to 2 mA.
+// - Every color is off at power-up and while reset is 1.
+// - FPGA: ICE40UP5K-SG48 (iCE40).
 module rgb_led_driver (
     input  wire       clk,    // 12 MHz
     input  wire       reset,  // 1: every color off
@@ -191,11 +192,13 @@ endmodule
 //     "output_bits": 8
 //   }
 // }
-// Gamma: y = 255 * (x / 255) ^ 2.2, rounded, for x from 0 to 255.
-// It makes brightness steps look even to the eye: give it the brightness you
-// want and drive the LED with y. y follows x one clk cycle later, so delay
-// anything that goes with x by a cycle.
-// y is 0 at power-up and while reset is 1.
+// Gamma: y = 255 * (x / 255) ^ 2.2, for x from 0 to 255.
+// - y is rounded to the nearest whole number.
+// - It makes brightness steps look even to the eye.
+// - Give it the brightness you want, and drive the LED with y.
+// - y follows x one clk cycle later.
+// - So delay anything that goes with x by one clk cycle too.
+// - y is 0 at power-up and while reset is 1.
 module gamma_8bit (
     input  wire       clk,      // the clock
     input  wire       reset,    // 1: y back to 0
@@ -483,12 +486,11 @@ endmodule
 //     "period": 16
 //   }
 // }
-// A power-on reset: reset is 1 for 16 cycles of clk from its first edge after
-// the FPGA starts, then 0.
-// Wire reset to every module's reset input, and use it in your own logic too.
-// It comes from a register, so everything it resets leaves reset in the same
-// cycle.
-// Before clk's first edge, reset is 0, like every register.
+// Power-on reset: reset is 1 while the design starts, then 0.
+// - After power-up, reset is 1 for 16 cycles of clk, then 0.
+// - Wire reset to every module's reset input and to your own logic.
+// - It comes from a register, so all it resets leaves reset in the same cycle.
+// - Before clk's first edge, reset is 0, like every register.
 module reset_gen (
     input  wire clk,          // The clock of the logic it resets
     output reg  reset = 1'b0  // 1 while resetting

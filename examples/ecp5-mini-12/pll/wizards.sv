@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 16,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 16 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: LFE5U-12F-6BG256C (ECP5), board: ECP5-Mini-12.
-// Output = input / CLKI_DIV × CLKFB_DIV, VCO = output × CLKOP_DIV
-// PFD = 8 MHz (3.125 to 400), VCO = 600 MHz (400 to 800)
+// PLL: 16 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the LFE5U-12F-6BG256C (ECP5).
+// - The board is the ECP5-Mini-12.
+// - The output is input / CLKI_DIV × CLKFB_DIV.
+// - The VCO is output × CLKOP_DIV.
+// - The PFD is 8 MHz (3.125 to 400 MHz).
+// - The VCO is 600 MHz (400 to 800 MHz).
 module pll (
     input  wire clk_in,   // 16 MHz
     output wire clk_out,  // 24 MHz

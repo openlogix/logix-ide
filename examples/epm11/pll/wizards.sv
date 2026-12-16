@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 27,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 27 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: GW1NR-LV9QN88PC6/I5 (GW1N), board: BrisbaneSilicon EPM11.
-// Output = input × (FBDIV_SEL + 1) / (IDIV_SEL + 1), VCO = output × ODIV_SEL
-// PFD = 3 MHz (3 to 400), VCO = 768 MHz (400 to 1200)
+// PLL: 27 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the GW1NR-LV9QN88PC6/I5 (GW1N).
+// - The board is the BrisbaneSilicon EPM11.
+// - The output is input × (FBDIV_SEL + 1) / (IDIV_SEL + 1).
+// - The VCO is output × ODIV_SEL.
+// - The PFD is 3 MHz (3 to 400 MHz).
+// - The VCO is 768 MHz (400 to 1200 MHz).
 module pll (
     input  wire clk_in,   // 27 MHz
     output wire clk_out,  // 24 MHz

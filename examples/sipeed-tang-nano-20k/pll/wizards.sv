@@ -7,18 +7,21 @@
 //   "wizard": "pll",
 //   "version": 4,
 //   "parameters": {
+//     "module_name": "pll",
 //     "input_mhz": 27,
 //     "output_mhz": 24,
-//     "module_name": "pll",
 //     "simulation": "exact"
 //   }
 // }
 `timescale 1ns / 1ps
 
-// 27 MHz in, 24 MHz wanted, 24 MHz out.
-// FPGA: GW2AR-LV18QN88C8/I7 (GW2A), board: Sipeed Tang Nano 20k.
-// Output = input × (FBDIV_SEL + 1) / (IDIV_SEL + 1), VCO = output × ODIV_SEL
-// PFD = 3 MHz (3 to 500), VCO = 768 MHz (500 to 1250)
+// PLL: 27 MHz in, 24 MHz wanted, 24 MHz out.
+// - The FPGA is the GW2AR-LV18QN88C8/I7 (GW2A).
+// - The board is the Sipeed Tang Nano 20k.
+// - The output is input × (FBDIV_SEL + 1) / (IDIV_SEL + 1).
+// - The VCO is output × ODIV_SEL.
+// - The PFD is 3 MHz (3 to 500 MHz).
+// - The VCO is 768 MHz (500 to 1250 MHz).
 module pll (
     input  wire clk_in,   // 27 MHz
     output wire clk_out,  // 24 MHz
