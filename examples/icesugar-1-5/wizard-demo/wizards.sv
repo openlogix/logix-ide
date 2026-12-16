@@ -12,20 +12,21 @@
 //     "output": "enable"
 //   }
 // }
-// Clock enable: enable is 1 for one cycle of clk every DIVISOR cycles.
-// Logic that should run DIVISOR times slower stays on clk and does its work in
-// the cycles where enable is 1: if (enable) ...
+// A tick every DIVISOR cycles of clk: tick is 1 for one clk cycle out of every
+// DIVISOR.
+// Logic that should run DIVISOR times slower stays on clk and does its slow
+// work only in the cycles where tick is 1; the rest, such as reset, runs on
+// every cycle.
 // DIVISOR, 2 or more, must be set where the module is instantiated: it has no
 // default.
-// It counts from power-up, and again from when reset goes back to 0 (enable
-// stays 0 while reset is 1): enable is first 1 after DIVISOR - 1 cycles of clk,
-// then once every DIVISOR.
+// While reset is 1, tick stays 0. After power-up or reset, the first tick comes
+// after DIVISOR - 1 cycles, then one every DIVISOR.
 module clock_divider #(
     parameter integer DIVISOR  // required, 2 to 2147483647
 ) (
     input  wire clk,
-    input  wire reset,         // 1: stop, back to its start
-    output reg  enable = 1'b0  // 1 for a cycle every DIVISOR cycles
+    input  wire reset,       // 1: stop, back to its start
+    output reg  tick = 1'b0  // 1 for a cycle every DIVISOR cycles
 );
   // W is the count's width in bits, enough for the counts 0 to DIVISOR - 1.
   localparam W = $clog2(DIVISOR);
@@ -35,18 +36,18 @@ module clock_divider #(
   // again. {W{1'b0}} is W bits of 0.
   reg [W-1:0] count = {W{1'b0}};
   always @(posedge clk) begin
-    // On reset, or once count is at its last value, DIVISOR - 1 (enable is 1
+    // On reset, or once count is at its last value, DIVISOR - 1 (tick is 1
     // then), it starts again from 0.
-    if (reset || enable) count <= {W{1'b0}};
+    if (reset || tick) count <= {W{1'b0}};
     else count <= count + 1'b1;
-    // enable is 1 while count is DIVISOR - 1. It's set one cycle early, when
+    // tick is 1 while count is DIVISOR - 1. It's set one cycle early, when
     // count is BEFORE_LAST, so it comes from a register (a flip-flop): the
     // logic it drives gets the whole clock cycle. !reset keeps it at 0 after a
     // reset. [W-1:0] takes the low W bits of a number, the count's width.
-    enable <= !reset && count == BEFORE_LAST[W-1:0];
+    tick <= !reset && count == BEFORE_LAST[W-1:0];
   end
 endmodule
-// ---- End Open Logix Wizard (#cab2) ----
+// ---- End Open Logix Wizard (#9eb5) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.

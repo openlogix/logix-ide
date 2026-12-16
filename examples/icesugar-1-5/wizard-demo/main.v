@@ -79,7 +79,7 @@ module main #(
   ) step_divider (
       .clk   (clk),
       .reset (reset),
-      .enable(step)
+      .tick  (step)
   );
 
   // The brightness, 0 (off) to 255 (full), one step up or down at each tick.
