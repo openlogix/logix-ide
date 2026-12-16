@@ -2,6 +2,6 @@
 board = "icesugar-nano"
 summary = "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try."
 notes = [
-  "The design breathes the LED.",
+  "The design breathes the LED along a sine.",
   "Not yet tried on the board.",
 ]

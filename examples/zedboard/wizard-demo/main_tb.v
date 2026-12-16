@@ -1,9 +1,8 @@
-// Testbench for wizard-demo: with STEP_CLOCKS set to 256, the brightness
-// takes a step every 256 cycles, one period of the LED's PWM. It checks
-// that the LED is off at first, that the reset sets the brightness to 64,
-// that it rises to 255, turns around, falls to 64 with the LED never dark,
-// and rises again. It also checks that while it rises the LED is lit about
-// 0.41 of the time: the gamma table's average from 64 to 255.
+// Testbench for wizard-demo: with STEP_CLOCKS set to 256, the phase takes a
+// step every 256 cycles, and a period of the sine takes 65_536 cycles. It
+// checks that the phase starts at 0 and goes up, that over a period of the
+// sine level goes from 1 to 255 and is never 0, and that the LED is lit about
+// half the time: the average of (sin + 1) / 2 over a period is 1 / 2.
 
 `timescale 1ns / 1ps
 
@@ -16,8 +15,7 @@ module main_tb;
   reg gclk = 1'b0;
   wire [7:0] ld;
 
-  // A small STEP_CLOCKS, so a breath takes 382 * 256 cycles. Each step
-  // lasts one PWM period, so the share of the time the LED is lit is right.
+  // A small STEP_CLOCKS, so a period of the sine takes 256 * 256 cycles.
   main #(
     .STEP_CLOCKS(256)
   ) dut (
@@ -28,70 +26,51 @@ module main_tb;
   // The board's 100 MHz clock: a period of 10.000 ns.
   always #5.000 gclk = !gclk;
 
-  // Counts the cycles in which the LED is lit (ld[0] is 1),
-  // and all the cycles, while counting is 1.
+  // While counting is 1: the cycles in which the LED is lit (ld[0] is 1), all
+  // the cycles, and the lowest and highest level.
   reg counting = 1'b0;
   integer lit_cycles = 0;
   integer all_cycles = 0;
+  reg [7:0] lowest = 8'd255;
+  reg [7:0] highest = 8'd0;
   always @(posedge gclk) begin
     if (counting) begin
       all_cycles <= all_cycles + 1;
       if (ld[0]) lit_cycles <= lit_cycles + 1;
+      if (dut.level < lowest) lowest <= dut.level;
+      if (dut.level > highest) highest <= dut.level;
     end
-  end
-
-  // Counts the cycles in which the LED's level, level, is 0 (dark), while
-  // falling is 1.
-  reg falling = 1'b0;
-  integer dark_cycles = 0;
-  always @(posedge gclk) begin
-    if (falling && dut.level == 8'd0) dark_cycles <= dark_cycles + 1;
   end
 
   initial begin
     $dumpvars(0, main_tb);
 
-    // At first every register is 0: the brightness is 0 and the LED is off.
+    // At first the phase is 0 and the LED is off.
     #1;
-    `EXPECT_EQ(dut.brightness, 8'd0)
+    `EXPECT_EQ(dut.phase, 8'd0)
     `EXPECT_EQ(ld, 8'b00000000)
 
-    // The reset sets the brightness to 64, going up.
-    wait (dut.reset == 1'b1);
-    wait (dut.reset == 1'b0);
+    // Once the phase has taken a step, level is past the sine's middle and
+    // rising: the table gives 128 at phase 0, 131 at 1.
+    wait (dut.phase == 8'd1);
+    @(posedge gclk);
     #1;
-    `EXPECT_EQ(dut.brightness, 8'd64)
-    `EXPECT_EQ(dut.down, 1'b0)
+    `EXPECT_EQ(dut.level, 8'd131)
 
-    // While the brightness rises from 64 to 255, the LED is lit about
-    // 0.41 of the time. The other LEDs stay off.
+    // Over one whole period of the sine, from phase 1 back to phase 1, level
+    // goes from 1 to 255, never dark, and the LED is lit about
+    // half the time. The other LEDs stay off.
     counting = 1'b1;
-    wait (dut.brightness == 8'd255);
+    wait (dut.phase == 8'd0);
+    wait (dut.phase == 8'd1);
     counting = 1'b0;
-    if (lit_cycles * 100 < all_cycles * 35 ||
-        lit_cycles * 100 > all_cycles * 47)
-      $error("The LED was lit %0d cycles of %0d while rising, expected 0.41",
+    `EXPECT_EQ(lowest, 8'd1)
+    `EXPECT_EQ(highest, 8'd255)
+    if (lit_cycles * 10000 < all_cycles * 4500 ||
+        lit_cycles * 10000 > all_cycles * 5500)
+      $error("The LED was lit %0d of %0d cycles, expected half the time",
              lit_cycles, all_cycles);
     `EXPECT_EQ(ld[7:1], 7'b0000000)
-
-    // At 255 it turns around: down is 1, and the next step is 254.
-    #1;
-    `EXPECT_EQ(dut.down, 1'b1)
-    wait (dut.brightness != 8'd255);
-    #1;
-    `EXPECT_EQ(dut.brightness, 8'd254)
-
-    // It falls to 64 with the LED never dark on the way, and turns around
-    // again: the next step is 65.
-    falling = 1'b1;
-    wait (dut.brightness == 8'd64);
-    falling = 1'b0;
-    `EXPECT_EQ(dark_cycles, 0)
-    #1;
-    `EXPECT_EQ(dut.down, 1'b0)
-    wait (dut.brightness != 8'd64);
-    #1;
-    `EXPECT_EQ(dut.brightness, 8'd65)
 
     // Add your own checks here.
 
