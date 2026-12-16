@@ -59,16 +59,14 @@ module main #(
   // Every module here with a clock and registers has a reset input, and gets
   // this one, as does down below, so the whole design starts in step. Every
   // register already starts at its value when the FPGA starts, so the design
-  // would run without it; it shows how a design resets its modules, such as
-  // to wire reset_in to a button later. reset_in is tied to 0: a reset at
-  // power-up only.
-  wire reset_in = 1'b0;  // 1 to reset
+  // would run without it; it shows how a design resets its modules. It's a
+  // reset at power-up only: turn on its Reset input to add reset_in, such as
+  // for a restart button.
   wire reset;
   // A Wizard module, defined in wizards.sv by the Reset Generator Wizard.
   reset_gen reset_generator (
-      .clk     (clk),
-      .reset_in(reset_in),
-      .reset   (reset)
+      .clk  (clk),
+      .reset(reset)
   );
 
   // The tick: step is 1 for one cycle of clk every STEP_CLOCKS cycles. The

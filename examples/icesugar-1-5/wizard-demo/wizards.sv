@@ -481,36 +481,27 @@ endmodule
 //   "version": 2,
 //   "parameters": {
 //     "module_name": "reset_gen",
+//     "reset_input": false,
 //     "period": 16
 //   }
 // }
 // Reset generator: reset is 1 for 16 cycles of clk from the first clock edge
-// after the FPGA starts, and while reset_in is 1, then for 18 cycles after it
-// goes back to 0. It comes from a register, in step with clk, so every register
-// it resets leaves reset in the same cycle, with the whole cycle to spare.
-// reset_in may change at any time, but must stay 1 for at least a cycle of clk.
-// reset rises within 3 cycles of it. With reset_in tied to 0, it's a power-on
-// reset: a reset when the FPGA starts.
+// after the FPGA starts. It comes from a register, in step with clk, so every
+// register it resets leaves reset in the same cycle, with the whole cycle to
+// spare.
+// With no reset input, it's a power-on reset: a reset when the FPGA starts.
 module reset_gen (
     input  wire clk,          // The clock of the logic it resets
-    input  wire reset_in,     // 1 to reset, at any time
     output reg  reset = 1'b0  // 1 while resetting
 );
-  // in is reset_in in step with clk: two registers in a row, so a change of
-  // reset_in close to a clock edge never reaches the rest. {in[0], reset_in}
-  // shifts in one bit up, with reset_in coming in at bit 0.
-  // count counts the cycles of the reset, from 0 once in[1] is 0, and stays at
-  // 16 once the reset is over.
-  reg [1:0] in = 2'd0;
+  // count counts the cycles of the reset, from 0, and stays at 16 once the
+  // reset is over.
   reg [4:0] count = 5'd0;
-  // reset is 1 until count reaches 16, and while in[1] is 1. Like every
-  // register, it starts at 0, so it rises at the first clock edge, before any
-  // other register has changed.
+  // reset is 1 until count reaches 16. Like every register, it starts at 0, so
+  // it rises at the first clock edge, before any other register has changed.
   always @(posedge clk) begin
-    in <= {in[0], reset_in};
-    if (in[1]) count <= 5'd0;
-    else if (count != 5'd16) count <= count + 5'd1;
-    reset <= in[1] || count != 5'd16;
+    if (count != 5'd16) count <= count + 5'd1;
+    reset <= count != 5'd16;
   end
 endmodule
-// ---- End Open Logix Wizard (#a69d) ----
+// ---- End Open Logix Wizard (#2fef) ----
