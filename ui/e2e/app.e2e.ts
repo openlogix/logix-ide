@@ -3268,6 +3268,20 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(code.getByLabel("Instantiation")).toHaveText("pll pll(.clock_in(clk), .clock_out(), .locked());");
   await expect(code.getByLabel("Module")).toContainText("module pll (");
   await expect(code.getByLabel("Module")).not.toContainText("Begin Open Logix Wizard");
+  // The code shows 80 columns, the width Wizards write it for, at any
+  // editor font size that fits the window.
+  const columns = () =>
+    code.getByLabel("Module").evaluate((el) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.font = `${style.fontSize} ${style.fontFamily}`;
+      const inside = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Math.floor(inside / ctx.measureText("0").width);
+    });
+  expect(await columns()).toBeGreaterThanOrEqual(80);
+  await page.evaluate(() => document.documentElement.style.setProperty("--editor-font-size", "16px"));
+  expect(await columns()).toBeGreaterThanOrEqual(80);
+  await page.evaluate(() => document.documentElement.style.removeProperty("--editor-font-size"));
   await code.getByRole("button", { name: "Copy" }).first().click();
   await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
   await code.getByRole("button", { name: "Copy" }).nth(1).click();
