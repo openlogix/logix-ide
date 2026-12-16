@@ -16,7 +16,8 @@
 //     timing.
 //   - counter_256_up_down, gamma_8bit and rgb_led_driver are specific
 //     modules: their values (256 values, up or down; gamma 2.2, 8 bits; the
-//     board's LED driver, 2 mA) are in the modules themselves.
+//     board's LED driver, with a 2 mA current limit) are in the modules
+//     themselves.
 //
 // rgb_led_driver also shows a Wizard that knows the board: it drives the LED
 // through the iCE40 UltraPlus's RGB LED driver, the only way to reach its
@@ -25,13 +26,14 @@
 //
 // Together they breathe the RGB LED's green: it brightens and dims about
 // once every two seconds, through the gamma table on the way, so the eye sees
-// it change evenly, and it never quite goes dark (LOWEST, below). Upload it to the board to see it, or simulate
-// main_tb.v to see the counter turn around and the LED lit longer and longer.
+// it change evenly, and it never quite goes dark (LOWEST, below). Upload it
+// to the board to see it, or simulate main_tb.v to see the counter turn
+// around and the LED lit longer and longer.
 //
 // To try the Wizards, open wizards.sv and click Edit on a module: change its
 // values and click Update, with nothing to change here. On this board the RGB
-// LED module's current changes little: a 470 ohm resistor in series with each
-// color keeps its current to a few mA at most, whatever the setting.
+// LED module's current limit changes little: a 470 ohm resistor in series
+// with each color keeps its current to a few mA at most, whatever the limit.
 
 module main #(
   // How many cycles of the 12 MHz clock the brightness stays at each value.
@@ -91,8 +93,9 @@ module main #(
   // than in a bright one: going from 1 to 2 doubles the light, from 200 to
   // 201 changes nothing it can see. So the LED gets the brightness through a
   // gamma table, 255 * (brightness / 255) ^ 2.2: it changes slowly while dim
-  // and faster while bright, and the eye sees an even breath. green follows brightness one clock cycle later, which
-  // nothing here needs to make up for.
+  // and faster while bright, and the eye sees an even breath. green follows
+  // brightness one clock cycle later, which nothing here needs to make up
+  // for.
   wire [7:0] green;
   // A Wizard module, defined in wizards.sv by the Lookup Table Wizard.
   gamma_8bit gamma (
