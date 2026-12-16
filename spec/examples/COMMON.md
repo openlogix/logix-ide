@@ -120,6 +120,11 @@ readability wins.
   counter after the last character) goes back to the start instead, so no
   signal of the design is ever x in a simulation, where beginners take red
   x for errors.
+- **The design meets its clock:** the build's max clock (Fmax, in the
+  build report) is at or above the frequency each clock really runs at,
+  the board's clock or a PLL's output, in the plain build and in a debug
+  build. nextpnr's own pass mark can't be trusted for this: on iCE40 and
+  Gowin it checks against 12 MHz whatever the clock.
 - FPGA primitives only where needed (an internal oscillator, or what an
   `ai_hints` line asks for), each in a module of its own file only when
   that makes `main.v` clearer.
