@@ -181,8 +181,6 @@ module's arrow to see its values. Its buttons:
   code in place of the old.
 - **View** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
-- **Diagram** draws the module, as **Module Diagram** does (only for a
-  module that's on).
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 
