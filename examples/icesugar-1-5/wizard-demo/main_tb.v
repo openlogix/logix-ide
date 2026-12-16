@@ -1,10 +1,10 @@
-// Testbench for wizard-demo: with STEP_CLOCKS set to 4, the brightness takes a
-// step every 4 cycles, and the LED driver's PWM period is 256 cycles.
-// It checks that the brightness starts at 0 with the LED off, rises to 255,
-// turns around, falls to 64 (LOWEST) with the LED never dark, rises again, and that while it rises the LED is
-// lit about a third of the time: the gamma table gives 255 * (x / 255) ^ 2.2,
-// whose average over a rise is 1 / 3.2 of full, where a brightness going
-// evenly from 0 to 255 would give half.
+// Testbench for wizard-demo: with STEP_CLOCKS set to 256, the brightness
+// takes a step every 256 cycles, a quarter of the LED driver's PWM period.
+// It checks that the LED is off at first, that the reset sets the brightness
+// to 64, that it rises to 255, turns around, falls to 64 with the LED never
+// dark, and rises again. It also checks that while it rises the LED is lit
+// about a tenth of the time: the gamma table's average from 64 to 255 is
+// about 0.41 of full, and the LED's dimming to a quarter makes it 0.10.
 
 `timescale 1ns / 1ps
 
@@ -17,9 +17,11 @@ module main_tb;
   reg clk = 1'b0;
   wire [2:0] rgb_led;
 
-  // A tiny STEP_CLOCKS, so a breath takes 1528 cycles.
+  // A small STEP_CLOCKS, so a breath takes 382 * 256 cycles, about 8 ms.
+  // Each step lasts a quarter of a PWM period, so every 4 steps cover a
+  // whole period, and the share of the time the LED is lit is still right.
   main #(
-    .STEP_CLOCKS(4)
+    .STEP_CLOCKS(256)
   ) dut (
     .clk(clk),
     .rgb_led(rgb_led)
@@ -51,37 +53,42 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    // At first the brightness is 0, going up, and the LED is off. Red and
-    // blue are held off.
+    // At first every register is 0: the brightness is 0 and the LED is off.
     #1;
     `EXPECT_EQ(dut.brightness, 8'd0)
-    `EXPECT_EQ(dut.down, 1'b0)
     `EXPECT_EQ(rgb_led, 3'b111)
 
-    // While the brightness rises from 0 to 255, the LED is lit about a third
-    // of the time (31%, measured over only 4 cycles a step).
+    // The reset sets the brightness to 64, going up. Red and blue stay off.
+    wait (dut.reset == 1'b1);
+    wait (dut.reset == 1'b0);
+    #1;
+    `EXPECT_EQ(dut.brightness, 8'd64)
+    `EXPECT_EQ(dut.down, 1'b0)
+
+    // While the brightness rises from 64 to 255, the LED is lit about a
+    // tenth of the time.
     counting = 1'b1;
     wait (dut.brightness == 8'd255);
     counting = 1'b0;
-    if (lit_cycles * 100 < all_cycles * 25 || lit_cycles * 100 > all_cycles * 40)
-      $error("The LED was lit %0d cycles of %0d while rising, expected a third",
+    if (lit_cycles * 100 < all_cycles * 8 || lit_cycles * 100 > all_cycles * 13)
+      $error("The LED was lit %0d cycles of %0d while rising, expected a tenth",
              lit_cycles, all_cycles);
+    `EXPECT_EQ(rgb_led[0], 1'b1)
+    `EXPECT_EQ(rgb_led[2], 1'b1)
 
     // At 255 it turns around: down is 1, and the next step is 254.
-    @(posedge clk);
     #1;
     `EXPECT_EQ(dut.down, 1'b1)
     wait (dut.brightness != 8'd255);
     #1;
     `EXPECT_EQ(dut.brightness, 8'd254)
 
-    // It falls to 64, LOWEST, with the LED never dark on the way, and turns
-    // around again: the next step is 65.
+    // It falls to 64 with the LED never dark on the way, and turns around
+    // again: the next step is 65.
     falling = 1'b1;
     wait (dut.brightness == 8'd64);
     falling = 1'b0;
     `EXPECT_EQ(dark_cycles, 0)
-    @(posedge clk);
     #1;
     `EXPECT_EQ(dut.down, 1'b0)
     wait (dut.brightness != 8'd64);
@@ -90,8 +97,8 @@ module main_tb;
 
     // Add your own checks here.
 
-    // Run on for 256 more cycles: a PWM period.
-    repeat (256) @(posedge clk);
+    // Run on for 1024 more cycles: a PWM period.
+    repeat (1024) @(posedge clk);
 
     $display("End of simulation");
     $finish;

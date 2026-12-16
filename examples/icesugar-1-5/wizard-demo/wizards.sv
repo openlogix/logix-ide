@@ -4,6 +4,39 @@
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
 // {
+//   "wizard": "reset_gen",
+//   "version": 2,
+//   "parameters": {
+//     "module_name": "reset_gen",
+//     "reset_input": false,
+//     "period": 16
+//   }
+// }
+// Power-on reset: reset is 1 while the design starts, then 0.
+// - After power-up, reset is 1 for 16 cycles of clk, then 0.
+// - Wire reset to every module's reset input and to your own logic.
+// - It comes from a register, so all it resets leaves reset in the same cycle.
+// - Before clk's first edge, reset is 0, like every register.
+module reset_gen (
+    input  wire clk,          // The clock of the logic it resets
+    output reg  reset = 1'b0  // 1 while resetting
+);
+  // count counts the cycles of the reset, from 0.
+  // It stays at 16 once the reset is over.
+  reg [4:0] count = 5'd0;
+  // reset is 1 until count reaches 16.
+  // Like every register, it starts at 0, so it rises at the first clock edge.
+  // That's before any other register has changed.
+  always @(posedge clk) begin
+    if (count != 5'd16) count <= count + 5'd1;
+    reset <= count != 5'd16;
+  end
+endmodule
+// ---- End Open Logix Wizard (#2fef) ----
+
+// ---- Begin Open Logix Wizard ----
+// To change this code, open it in its Wizard again, with the values below.
+// {
 //   "wizard": "clock_divider",
 //   "version": 4,
 //   "parameters": {
@@ -29,18 +62,21 @@ module clock_divider #(
   localparam W = $clog2(DIVISOR);
   // BEFORE_LAST is the count's value just before its last, DIVISOR - 1.
   localparam integer BEFORE_LAST = DIVISOR - 2;
-  // count counts clk's cycles: 0, 1, 2 and so on up to DIVISOR - 1, then 0
-  // again. {W{1'b0}} is W bits of 0.
+  // count counts clk's cycles: 0, 1, 2 and so on up to DIVISOR - 1.
+  // Then it starts again at 0.
+  // {W{1'b0}} is W bits of 0.
   reg [W-1:0] count = {W{1'b0}};
   always @(posedge clk) begin
-    // On reset, or once count is at its last value, DIVISOR - 1 (tick is 1
-    // then), it starts again from 0.
+    // On reset, or once count is at its last value, it starts again from 0.
+    // Its last value is DIVISOR - 1, and tick is 1 then.
     if (reset || tick) count <= {W{1'b0}};
     else count <= count + 1'b1;
-    // tick is 1 while count is DIVISOR - 1. It's set one cycle early, when
-    // count is BEFORE_LAST, so it comes from a register (a flip-flop): the
-    // logic it drives gets the whole clock cycle. !reset keeps it at 0 after a
-    // reset. [W-1:0] takes the low W bits of a number, the count's width.
+    // tick is 1 while count is DIVISOR - 1.
+    // It's set one cycle early, when count is BEFORE_LAST.
+    // So it comes from a register (a flip-flop).
+    // The logic it drives gets the whole clock cycle.
+    // !reset keeps it at 0 after a reset.
+    // [W-1:0] takes the low W bits of a number, the count's width.
     tick <= !reset && count == BEFORE_LAST[W-1:0];
   end
 endmodule
@@ -52,132 +88,51 @@ endmodule
 //   "wizard": "counter",
 //   "version": 3,
 //   "parameters": {
-//     "module_name": "counter_256_up_down",
+//     "module_name": "counter_256_bounce_from_64",
 //     "values_by": "number",
 //     "modulus": 256,
-//     "direction": "up_down",
+//     "direction": "bounce",
+//     "lowest": 64,
 //     "enable": true,
 //     "load": false
 //   }
 // }
-// Counter: counts 0 to 255, up or down, and wraps around.
-// - After 255 counting up comes 0, after 0 counting down 255.
+// Counter: counts up to 255, down to 64, and up again.
+// - count starts at 0, so it climbs from 0 the first time.
 // - It takes one step in each clk cycle where enable is 1.
 // - Drive enable from a tick to count slowly.
-// - down picks the direction.
-// - wrap is 1 in the step that wraps around.
-// - Wire wrap to another counter's enable to count 256 times slower.
-// - count starts at 0.
-// - While reset is 1, count goes back to 0 and stays there.
+// - down is 1 while it counts down, from 255 back to 64.
+// - Each change of down is a turn.
+// - While reset is 1, count goes to 64 and stays there.
+// - Then it counts up from 64.
 // - This holds whatever enable is.
-module counter_256_up_down (
+module counter_256_bounce_from_64 (
     input  wire       clk,           // The clock
-    input  wire       reset,         // 1: back to 0, before counting
+    input  wire       reset,         // 1: back to 64, counting up
     input  wire       enable,        // 1: count this cycle
-    input  wire       down,          // 1: count down, 0: up
-    output reg  [7:0] count = 8'd0,  // The count, 0 to 255
-    output wire       wrap           // 1 in a step that wraps around
+    output reg  [7:0] count = 8'd0,  // The count, 64 to 255
+    output reg        down = 1'b0    // 1 while counting down
 );
-  // at_last is 1 while count is 255, and above_0 is 1 while count isn't 0 (that
-  // way round, so it starts at 0): registers set a cycle early, in the same
-  // steps as count, so wrap needs no comparison of count.
-  reg at_last = 1'b0;
-  reg above_0 = 1'b0;
-  assign wrap = enable && (down ? !above_0 : at_last);
-  // count takes a step each cycle while enable is 1. reset comes before
-  // counting. Counting up, after 255 it wraps to 0 by itself (256 doesn't fit
-  // in 8 bits); counting down, after 0 it wraps to 255 by itself (0 - 1 gives
-  // 255 in 8 bits).
+  // count takes a step each cycle while enable is 1.
+  // reset comes before counting.
+  // On the way up, down is set to 1 in the step to 255.
+  // On the way down, down is set to 0 in the step to 64.
   always @(posedge clk) begin
     if (reset) begin
-      count   <= 8'd0;
-      at_last <= 1'b0;
-      above_0 <= 1'b0;
+      count <= 8'd64;
+      down  <= 1'b0;
     end else if (enable) begin
       if (down) begin
-        count   <= count - 8'd1;
-        at_last <= count == 8'd0;
-        above_0 <= count != 8'd1;
+        count <= count - 8'd1;
+        if (count == 8'd65) down <= 1'b0;
       end else begin
-        count   <= count + 8'd1;
-        at_last <= count == 8'd254;
-        above_0 <= count != 8'd255;
+        count <= count + 8'd1;
+        if (count == 8'd254) down <= 1'b1;
       end
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#fc11) ----
-
-// ---- Begin Open Logix Wizard ----
-// To change this code, open it in its Wizard again, with the values below.
-// {
-//   "wizard": "rgb_led",
-//   "version": 2,
-//   "parameters": {
-//     "module_name": "rgb_led_driver",
-//     "clock_mhz": 12,
-//     "bits": 8,
-//     "current": "ma2",
-//     "active": "low"
-//   }
-// }
-// RGB LED: red, green and blue each from 0 (off) to 255 (full).
-// - Set red, green and blue at any time.
-// - Each color is lit by PWM at 46.875 kHz, too fast to see.
-// - The FPGA's RGB LED driver limits each color to 2 mA.
-// - Every color is off at power-up and while reset is 1.
-// - FPGA: ICE40UP5K-SG48 (iCE40).
-module rgb_led_driver (
-    input  wire       clk,    // 12 MHz
-    input  wire       reset,  // 1: every color off
-    input  wire [7:0] red,    // Red's brightness
-    input  wire [7:0] green,  // Green's brightness
-    input  wire [7:0] blue,   // Blue's brightness
-    output wire [2:0] led     // The LED: [0] red, [1] green, [2] blue
-);
-  // Counts clock cycles from 0 to 255, then overflows back to 0: one PWM
-  // period. A color is lit while its brightness is more than count. Reset
-  // brings it back to 0.
-  reg [7:0] count = 8'd0;
-  always @(posedge clk) begin
-    if (reset) count <= 8'd0;
-    else count <= count + 8'd1;
-  end
-  // Each color is lit while its bit here is 1: [0] red, [1] green, [2] blue.
-  // It's set on every clock cycle, from comparing each brightness with count;
-  // {a, b, c} joins bits, c lowest. Reset turns every color off.
-  reg [2:0] lit = 3'd0;
-  always @(posedge clk) begin
-    if (reset) lit <= 3'd0;
-    else lit <= {blue > count, green > count, red > count};
-  end
-`ifdef SYNTHESIZE
-  // The LED's pads can only be driven through the FPGA's RGB LED driver,
-  // which pulls a pad to 0 (lighting its color) while its PWM input is 1.
-  // Current limit: 2 mA through each color.
-  SB_RGBA_DRV #(
-      .CURRENT_MODE("0b1"),
-      .RGB0_CURRENT("0b000001"),
-      .RGB1_CURRENT("0b000001"),
-      .RGB2_CURRENT("0b000001")
-  ) driver (
-      .CURREN  (1'b1),
-      .RGBLEDEN(1'b1),
-      // Pad RGBn lights while RGBnPWM is 1: RGB0 green, RGB1 red, RGB2 blue.
-      .RGB0PWM (lit[1]),
-      .RGB1PWM (lit[0]),
-      .RGB2PWM (lit[2]),
-      .RGB0    (led[1]),
-      .RGB1    (led[0]),
-      .RGB2    (led[2])
-  );
-`else
-  // Simulation only: the simulator has no model of the driver, so this
-  // gives the pads the levels it gives them.
-  assign led = ~lit;
-`endif
-endmodule
-// ---- End Open Logix Wizard (#a8a7) ----
+// ---- End Open Logix Wizard (#6c79) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
@@ -199,14 +154,16 @@ endmodule
 // - y follows x one clk cycle later.
 // - So delay anything that goes with x by one clk cycle too.
 // - y is 0 at power-up and while reset is 1.
+// - The values are fixed when the FPGA starts: they can't change while it runs.
 module gamma_8bit (
-    input  wire       clk,      // the clock
+    input  wire       clk,      // The clock
     input  wire       reset,    // 1: y back to 0
     input  wire [7:0] x,        // 0 to 255
     output reg  [7:0] y = 8'd0  // 0 to 255, a cycle after x
 );
-  // values holds y for every x. The initial block fills it as the FPGA starts,
-  // and a build makes it a memory or logic.
+  // values holds y for every x.
+  // The initial block fills it as the FPGA starts.
+  // A build makes it a memory or logic.
   reg [7:0] values[0:255];
   initial begin
     values[0]   = 8'd0;
@@ -466,8 +423,9 @@ module gamma_8bit (
     values[254] = 8'd253;
     values[255] = 8'd255;
   end
-  // At each rising edge of clk, y takes the value for x, or 0 on reset, as at
-  // the start. values stays as it is.
+  // At each rising edge of clk, y takes the value for x.
+  // On reset, y goes back to 0, as at the start.
+  // values stays as it is.
   always @(posedge clk) begin
     if (reset) y <= 8'd0;
     else y <= values[x];
@@ -478,31 +436,79 @@ endmodule
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
 // {
-//   "wizard": "reset_gen",
+//   "wizard": "rgb_led",
 //   "version": 2,
 //   "parameters": {
-//     "module_name": "reset_gen",
-//     "reset_input": false,
-//     "period": 16
+//     "module_name": "rgb_led_driver",
+//     "clock_mhz": 12,
+//     "bits": 8,
+//     "dimming": "quarter",
+//     "current": "ma2",
+//     "active": "low"
 //   }
 // }
-// Power-on reset: reset is 1 while the design starts, then 0.
-// - After power-up, reset is 1 for 16 cycles of clk, then 0.
-// - Wire reset to every module's reset input and to your own logic.
-// - It comes from a register, so all it resets leaves reset in the same cycle.
-// - Before clk's first edge, reset is 0, like every register.
-module reset_gen (
-    input  wire clk,          // The clock of the logic it resets
-    output reg  reset = 1'b0  // 1 while resetting
+// RGB LED: red, green and blue each from 0 (off) to 255 (brightest).
+// - Set red, green and blue at any time.
+// - Each color is lit by PWM at 11.7188 kHz, too fast to see.
+// - Its brightest is 1/4 of full: 255 lights a color 24.9% of the time.
+// - The FPGA's RGB LED driver limits each color to 2 mA.
+// - Every color is off at power-up and while reset is 1.
+module rgb_led_driver (
+    input  wire       clk,    // 12 MHz
+    input  wire       reset,  // 1: every color off
+    input  wire [7:0] red,    // Red's brightness
+    input  wire [7:0] green,  // Green's brightness
+    input  wire [7:0] blue,   // Blue's brightness
+    output wire [2:0] led     // The LED: [0] red, [1] green, [2] blue
 );
-  // count counts the cycles of the reset, from 0, and stays at 16 once the
-  // reset is over.
-  reg [4:0] count = 5'd0;
-  // reset is 1 until count reaches 16. Like every register, it starts at 0, so
-  // it rises at the first clock edge, before any other register has changed.
+  // count counts clock cycles from 0 to 1023, then overflows back to 0.
+  // Each time round is one PWM period.
+  // A color is lit while its brightness is more than count.
+  // count has 2 bits more than a brightness, for the dimming.
+  // So even the brightest is lit only about 1/4 of the time.
+  // Reset brings count back to 0.
+  reg [9:0] count = 10'd0;
   always @(posedge clk) begin
-    if (count != 5'd16) count <= count + 5'd1;
-    reset <= count != 5'd16;
+    if (reset) count <= 10'd0;
+    else count <= count + 10'd1;
   end
+  // Each brightness with 0s added on top, to count's width.
+  // {a, b} joins bits, b lowest.
+  wire [9:0] red_wide = {2'd0, red};
+  wire [9:0] green_wide = {2'd0, green};
+  wire [9:0] blue_wide = {2'd0, blue};
+  // lit holds a 1 for each color that is lit: [0] red, [1] green, [2] blue.
+  // It's set on every clock cycle, from each brightness and count.
+  // {a, b, c} joins bits, c lowest.
+  // Reset turns every color off.
+  reg  [2:0] lit = 3'd0;
+  always @(posedge clk) begin
+    if (reset) lit <= 3'd0;
+    else lit <= {blue_wide > count, green_wide > count, red_wide > count};
+  end
+`ifdef SYNTHESIZE
+  // The LED's pads can only be driven through the FPGA's RGB LED driver.
+  // It pulls a color's pad to 0, lighting it, while its bit of lit is 1.
+  // It lets at most 2 mA through each color.
+  SB_RGBA_DRV #(
+      .CURRENT_MODE("0b1"),
+      .RGB0_CURRENT("0b000001"),
+      .RGB1_CURRENT("0b000001"),
+      .RGB2_CURRENT("0b000001")
+  ) driver (
+      .CURREN  (1'b1),
+      .RGBLEDEN(1'b1),
+      .RGB0PWM (lit[1]),
+      .RGB1PWM (lit[0]),
+      .RGB2PWM (lit[2]),
+      .RGB0    (led[1]),
+      .RGB1    (led[0]),
+      .RGB2    (led[2])
+  );
+`else
+  // Simulation only: the simulator has no model of the driver.
+  // So this gives the pads the levels the driver gives them.
+  assign led = ~lit;
+`endif
 endmodule
-// ---- End Open Logix Wizard (#2fef) ----
+// ---- End Open Logix Wizard (#8fb2) ----

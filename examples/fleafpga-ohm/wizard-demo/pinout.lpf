@@ -1,0 +1,10 @@
+# Pins of FleaFPGA-Ohm used by main.v.
+
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "H2";
+IOBUF PORT "clk" IO_TYPE=LVCMOS25;
+FREQUENCY PORT "clk" 25 MHZ;
+
+# stat: LED (active low).
+LOCATE COMP "stat" SITE "P2";
+IOBUF PORT "stat" IO_TYPE=LVCMOS25;

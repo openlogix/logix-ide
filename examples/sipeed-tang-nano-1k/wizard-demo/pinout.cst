@@ -1,0 +1,13 @@
+// Pins of Sipeed Tang Nano 1k used by main.v.
+
+// clk: 27 MHz clock.
+IO_LOC "clk" 47;
+IO_PORT "clk" IO_TYPE=LVCMOS33;
+
+// rgb_led: RGB LED (active low).
+IO_LOC "rgb_led[0]" 9;
+IO_PORT "rgb_led[0]" IO_TYPE=LVCMOS33;
+IO_LOC "rgb_led[1]" 11;
+IO_PORT "rgb_led[1]" IO_TYPE=LVCMOS33;
+IO_LOC "rgb_led[2]" 10;
+IO_PORT "rgb_led[2]" IO_TYPE=LVCMOS33;

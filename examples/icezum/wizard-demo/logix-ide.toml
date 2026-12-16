@@ -1,0 +1,7 @@
+# Logix IDE project settings.
+board = "icezum"
+summary = "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try."
+notes = [
+  "The design breathes LED 0 (led[0]).",
+  "Not yet tried on the board.",
+]
