@@ -2,7 +2,9 @@
 // step every 4 cycles, and the LED driver's PWM period is 256 cycles.
 // It checks that the brightness starts at 0 with the LED off, rises to 255,
 // turns around, falls to 0 and rises again, and that while it rises the LED is
-// lit about half the time, as a brightness going evenly from 0 to 255 should.
+// lit about a third of the time: the gamma table gives 255 * (x / 255) ^ 2.2,
+// whose average over a rise is 1 / 3.2 of full, where a brightness going
+// evenly from 0 to 255 would give half.
 
 `timescale 1ns / 1ps
 
@@ -48,13 +50,13 @@ module main_tb;
     `EXPECT_EQ(dut.down, 1'b0)
     `EXPECT_EQ(rgb_led, 3'b111)
 
-    // While the brightness rises from 0 to 255, the LED is lit about half the
-    // time.
+    // While the brightness rises from 0 to 255, the LED is lit about a third
+    // of the time (31%, measured over only 4 cycles a step).
     counting = 1'b1;
     wait (dut.brightness == 8'd255);
     counting = 1'b0;
-    if (lit_cycles * 100 < all_cycles * 40 || lit_cycles * 100 > all_cycles * 60)
-      $error("The LED was lit %0d cycles of %0d while rising, expected about half",
+    if (lit_cycles * 100 < all_cycles * 25 || lit_cycles * 100 > all_cycles * 40)
+      $error("The LED was lit %0d cycles of %0d while rising, expected a third",
              lit_cycles, all_cycles);
 
     // At 255 it turns around: down is 1, and the next step is 254.
