@@ -8,7 +8,6 @@
 //   "version": 2,
 //   "parameters": {
 //     "module_name": "reset_gen",
-//     "reset_input": false,
 //     "period": 16
 //   }
 // }

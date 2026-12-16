@@ -42,12 +42,11 @@ module main #(
   output led_r   // LED, lit when 0.
 );
 
-  // The reset: 1 for the first 16 cycles of ref_clk after the FPGA starts,
-  // then 0. Every module here has a reset input and gets this one, so the
-  // whole design starts in step. Every register already starts at its value
-  // when the FPGA starts, so the design would run without it; it shows how a
-  // design resets its modules. It's a reset at power-up only: turn on its
-  // Reset input to add reset_in, such as for a restart button.
+  // The reset: 1 for the first 16 cycles of ref_clk after the FPGA starts, then
+  // 0. Every module here has a reset input and gets this one, so the whole
+  // design starts in step. Every register already starts at its value when the
+  // FPGA starts, so the design would run without it; it shows how a design
+  // resets its modules.
   wire reset;
   // A Wizard module, defined in wizards.sv by the Reset Generator Wizard.
   reset_gen reset_generator (
