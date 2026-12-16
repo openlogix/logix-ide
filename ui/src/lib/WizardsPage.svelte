@@ -6,7 +6,8 @@
   also makes every change: this page never edits the text itself), in
   groups as Project > Add Wizard Module has them, each with a switch to turn it on or
   off (an off module stays in the file and isn't built: only one module of
-  a name is on) and its values in plain words (View shows its code). The page never
+  a name is on) and its values in plain words (View shows its code, Diagram
+  draws it as Module Diagram does). The page never
   shows the file's text: an external viewer does. Each listing also asks Logix Engine
   (update_wizard_code) which modules their Wizards now make differently,
   such as after a newer Logix Catalog fixed a Wizard: those get Update
@@ -33,6 +34,7 @@
     onOpen,
     onAdd,
     instantiationOf,
+    onDiagram,
     checkUpdates,
     onUpdate,
   }: {
@@ -54,6 +56,8 @@
     onAdd: (wizard: WizardInfo) => void;
     /** The module's instantiation, from its Wizard (run_wizard), for View. */
     instantiationOf: (module: WizardModule) => Promise<string>;
+    /** Draws the module's diagram (Module Diagram), for Diagram; only a module that's on. */
+    onDiagram: (module: WizardModule) => void;
     /** Every module's block made again with its Wizard now (update_wizard_code), without changing the text. */
     checkUpdates: (text: string) => Promise<BlockUpdate[]>;
     /** Makes the blocks (their indexes, update_wizard_code's) again and puts the text in the editor. */
@@ -73,7 +77,7 @@
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
 
   /** A right-click on a row highlights it and opens its menu: Edit, View,
-   * Duplicate and Delete, as its buttons. */
+   * Diagram, Duplicate and Delete, as its buttons. */
   function openRowMenu(e: MouseEvent, m: WizardModule) {
     e.preventDefault();
     selected = key(m);
@@ -364,6 +368,11 @@
               {/if}
               <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
               <button onclick={() => view(m)}>View</button>
+              <button
+                disabled={!m.on}
+                title={m.on ? "Show the module's diagram" : "Turn it on to see its diagram"}
+                onclick={() => onDiagram(m)}>Diagram</button
+              >
               <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
               <button onclick={() => remove(m)}>Delete</button>
             </span>
@@ -415,6 +424,7 @@
   >
     <button role="menuitem" disabled={!editable(rm)} onclick={() => fromRowMenu(onOpen)}>Edit</button>
     <button role="menuitem" onclick={() => fromRowMenu(view)}>View</button>
+    <button role="menuitem" disabled={!rm.on} onclick={() => fromRowMenu(onDiagram)}>Diagram</button>
     <button role="menuitem" onclick={() => fromRowMenu((m) => onEdit("duplicate", m))}>Duplicate</button>
     <button role="menuitem" onclick={() => fromRowMenu(remove)}>Delete</button>
   </div>

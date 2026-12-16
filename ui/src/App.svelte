@@ -3665,6 +3665,7 @@
               onOpen={openWizardsModule}
               onAdd={(w) => openWizard(w, null)}
               instantiationOf={wizardsInstantiation}
+              onDiagram={(m) => showDiagram(m.module_name)}
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}
             />
