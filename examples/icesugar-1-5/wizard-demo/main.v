@@ -1,7 +1,9 @@
 // Wizard demo for the iCESugar v1.5: a design built from Wizard modules, to
-// show what Wizards do. Its four modules are in wizards.sv, each made by its
+// show what Wizards do. Its five modules are in wizards.sv, each made by its
 // Wizard (Project > Add Wizard Module), and main.v only connects them:
 //
+//   reset_gen            Reset Generator Wizard: a reset when the FPGA starts,
+//                        for the modules below.
 //   clock_divider        Clock Divider Wizard: a tick every STEP_CLOCKS cycles.
 //   counter_256_up_down  Counter Wizard: a value, 0 to 255, counting up or down.
 //   gamma_8bit           Lookup Table Wizard: gamma correction, a table that
@@ -53,8 +55,21 @@ module main #(
   output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
-  // The Wizard modules' reset inputs are tied to 0: the design needs no
-  // reset, since every register starts at its value when the FPGA starts.
+  // The reset: 1 for the first 16 cycles of clk after the FPGA starts, then 0.
+  // Every module here with a clock and registers has a reset input, and gets
+  // this one, as does down below, so the whole design starts in step. Every
+  // register already starts at its value when the FPGA starts, so the design
+  // would run without it; it shows how a design resets its modules, such as
+  // to wire reset_in to a button later. reset_in is tied to 0: a reset at
+  // power-up only.
+  wire reset_in = 1'b0;  // 1 to reset
+  wire reset;
+  // A Wizard module, defined in wizards.sv by the Reset Generator Wizard.
+  reset_gen reset_generator (
+      .clk     (clk),
+      .reset_in(reset_in),
+      .reset   (reset)
+  );
 
   // The tick: step is 1 for one cycle of clk every STEP_CLOCKS cycles. The
   // rest of the design stays on clk and moves the brightness only when step
@@ -65,7 +80,7 @@ module main #(
       .DIVISOR(STEP_CLOCKS)
   ) step_divider (
       .clk   (clk),
-      .reset (1'b0),
+      .reset (reset),
       .enable(step)
   );
 
@@ -78,7 +93,7 @@ module main #(
   // A Wizard module, defined in wizards.sv by the Counter Wizard.
   counter_256_up_down brightness_counter (
       .clk   (clk),
-      .reset (1'b0),
+      .reset (reset),
       .enable(step),
       .down  (down),
       .count (brightness),
@@ -90,7 +105,8 @@ module main #(
   // STEP_CLOCKS), so the next tick already goes the new way, and the
   // brightness never wraps from 255 to 0.
   always @(posedge clk) begin
-    if (brightness == 8'd255) down <= 1'b1;
+    if (reset) down <= 1'b0;
+    else if (brightness == 8'd255) down <= 1'b1;
     else if (brightness == LOWEST) down <= 1'b0;
   end
 
@@ -105,7 +121,7 @@ module main #(
   // A Wizard module, defined in wizards.sv by the Lookup Table Wizard.
   gamma_8bit gamma (
       .clk  (clk),
-      .reset(1'b0),
+      .reset(reset),
       .x    (brightness),
       .y    (green)
   );
@@ -116,7 +132,7 @@ module main #(
   // A Wizard module, defined in wizards.sv by the RGB LED Wizard.
   rgb_led_driver led_driver (
       .clk  (clk),
-      .reset(1'b0),
+      .reset(reset),
       .red  (8'd0),
       .green(green),
       .blue (8'd0),
