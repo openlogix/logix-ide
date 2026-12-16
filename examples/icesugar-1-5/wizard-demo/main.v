@@ -1,9 +1,11 @@
 // Wizard demo for the iCESugar v1.5: a design built from Wizard modules, to
-// show what Wizards do. Its three modules are in wizards.sv, each made by its
+// show what Wizards do. Its four modules are in wizards.sv, each made by its
 // Wizard (Project > Add Wizard Module), and main.v only connects them:
 //
 //   clock_divider        Clock Divider Wizard: a tick every STEP_CLOCKS cycles.
 //   counter_256_up_down  Counter Wizard: a value, 0 to 255, counting up or down.
+//   gamma_8bit           Lookup Table Wizard: gamma correction, a table that
+//                        turns a brightness into what looks even to the eye.
 //   rgb_led_driver       RGB LED Wizard: lights the board's RGB LED, each
 //                        color at a brightness from 0 to 255.
 //
@@ -12,9 +14,9 @@
 //   - clock_divider is a generic module: its value (DIVISOR) is set below,
 //     where it's used, so one module serves every use and main.v decides the
 //     timing.
-//   - counter_256_up_down and rgb_led_driver are specific modules: their
-//     values (256 values, up or down; the board's LED driver, 2 mA) are in
-//     the modules themselves.
+//   - counter_256_up_down, gamma_8bit and rgb_led_driver are specific
+//     modules: their values (256 values, up or down; gamma 2.2, 8 bits; the
+//     board's LED driver, 2 mA) are in the modules themselves.
 //
 // rgb_led_driver also shows a Wizard that knows the board: it drives the LED
 // through the iCE40 UltraPlus's RGB LED driver, the only way to reach its
@@ -22,7 +24,8 @@
 // driver in simulation.
 //
 // Together they breathe the RGB LED's green: it brightens and dims about
-// once every two seconds. Upload it to the board to see it, or simulate
+// once every two seconds, through the gamma table on the way, so the eye sees
+// it change evenly. Upload it to the board to see it, or simulate
 // main_tb.v to see the counter turn around and the LED lit longer and longer.
 //
 // To try the Wizards, open wizards.sv and click Edit on a module: change its
@@ -75,14 +78,29 @@ module main #(
     else if (brightness == 8'd0) down <= 1'b0;
   end
 
-  // The LED: green at the brightness, red and blue off. The driver's PWM, at
+  // Gamma correction. The eye sees small changes in a dim light much more
+  // than in a bright one: going from 1 to 2 doubles the light, from 200 to
+  // 201 changes nothing it can see. So the LED gets the brightness through a
+  // gamma table, 255 * (brightness / 255) ^ 2.2: it changes slowly while dim
+  // and faster while bright, and the eye sees an even breath, with no jump
+  // at its dim end. green follows brightness one clock cycle later, which
+  // nothing here needs to make up for.
+  wire [7:0] green;
+  // A Wizard module, defined in wizards.sv by the Lookup Table Wizard.
+  gamma_8bit gamma (
+      .clk(clk),
+      .x  (brightness),
+      .y  (green)
+  );
+
+  // The LED: green at that level, red and blue off. The driver's PWM, at
   // about 47 kHz, is too fast for the eye to see the LED blink, so it sees a
   // steady light as bright as the share of the time it's lit.
   // A Wizard module, defined in wizards.sv by the RGB LED Wizard.
   rgb_led_driver led_driver (
       .clk  (clk),
       .red  (8'd0),
-      .green(brightness),
+      .green(green),
       .blue (8'd0),
       .led  (rgb_led)
   );
