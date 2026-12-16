@@ -114,8 +114,8 @@ endmodule
 // }
 // RGB LED: lights each color of an RGB LED at a brightness from 0 (off) to 255
 // (full), by PWM at 46.875 kHz.
-// The LED is on the FPGA's RGB LED driver, which sinks 2 mA through each color
-// while it's lit.
+// The LED is on the FPGA's RGB LED driver, which limits the current through
+// each color to 2 mA while it's lit.
 // FPGA: ICE40UP5K-SG48 (iCE40).
 module rgb_led_driver (
     input  wire       clk,    // 12 MHz
@@ -136,7 +136,7 @@ module rgb_led_driver (
 `ifdef SYNTHESIZE
   // The LED's pads can only be driven through the FPGA's RGB LED driver,
   // which pulls a pad to 0 (lighting its color) while its PWM input is 1.
-  // 2 mA through each color.
+  // Current limit: 2 mA through each color.
   SB_RGBA_DRV #(
       .CURRENT_MODE("0b1"),
       .RGB0_CURRENT("0b000001"),
@@ -167,8 +167,8 @@ endmodule
 //   "wizard": "lookup_table",
 //   "version": 1,
 //   "parameters": {
-//     "function": "gamma",
 //     "module_name": "gamma_8bit",
+//     "function": "gamma",
 //     "gamma": 2.2,
 //     "input_bits": 8,
 //     "output_bits": 8
