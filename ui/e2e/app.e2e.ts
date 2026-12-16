@@ -3297,6 +3297,17 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
   await code.getByRole("button", { name: "Close", exact: true }).click();
 
+  // One click on a row highlights it, open or not; a double click opens its
+  // Wizard, as Edit does, but not on the row's controls.
+  await row.locator(".summary").click();
+  await expect(row).toHaveClass(/selected/);
+  await row.getByRole("button", { name: "Hide details" }).dblclick();
+  await expect(page.getByRole("dialog", { name: "PLL Wizard" })).toHaveCount(0);
+  await row.locator(".name").dblclick();
+  dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
   // Edit starts from the module's values; Update puts the new code in place
   // and closes the dialog.
   await row.getByRole("button", { name: "Edit" }).click();
