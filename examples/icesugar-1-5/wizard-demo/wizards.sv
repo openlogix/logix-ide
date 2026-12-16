@@ -63,13 +63,13 @@ endmodule
 //     "load": false
 //   }
 // }
-// Counter: counts up or down through 256 values, 0 to 255, one step a cycle
-// while enable is 1, and wraps around.
-// count starts at 0 at power-up, and goes back to 0 while reset is 1, whether
-// or not enable is 1.
-// wrap is 1 for one cycle each round, while count is 255 counting up, or 0
-// counting down, and enable is 1. Wire it to another counter's enable to count
+// Counts 0 to 255, up or down, one step in each clk cycle where enable is 1,
+// and wraps around: after 255 counting up comes 0, after 0 counting down 255.
+// Drive enable from a tick to count slowly. down picks the direction. wrap is 1
+// in the step that wraps around: wire it to another counter's enable to count
 // 256 times slower.
+// count starts at 0. While reset is 1, count goes back to 0 and stays there,
+// whatever enable is.
 module counter_256_up_down (
     input  wire       clk,           // The clock
     input  wire       reset,         // 1: back to 0, before counting
@@ -121,11 +121,10 @@ endmodule
 //     "active": "low"
 //   }
 // }
-// RGB LED: lights each color of an RGB LED at a brightness from 0 (off) to 255
-// (full), by PWM at 46.875 kHz.
-// The LED is on the FPGA's RGB LED driver, which limits the current through
-// each color to 2 mA while it's lit.
-// While reset is 1, every color is off, as at power-up.
+// Lights an RGB LED: red, green and blue each from 0 (off) to 255 (full).
+// Set red, green and blue at any time. Each color is lit by PWM at 46.875 kHz,
+// too fast to see, and the FPGA's RGB LED driver limits it to 2 mA.
+// Every color is off at power-up and while reset is 1.
 // FPGA: ICE40UP5K-SG48 (iCE40).
 module rgb_led_driver (
     input  wire       clk,    // 12 MHz
@@ -192,13 +191,11 @@ endmodule
 //     "output_bits": 8
 //   }
 // }
-// Lookup table: Gamma, y = 255 * (x / 255) ^ 2.2, rounded, for each x from 0 to
-// 255; 8 bits in, 8 bits out.
-// The values were worked out when this code was made, and the FPGA holds them
-// from its start.
-// Give x, and y has its value from the next rising edge of clk, one cycle
-// later: delay what goes with x by a cycle to keep them together. y is 0 until
-// that first edge, and while reset is 1.
+// Gamma: y = 255 * (x / 255) ^ 2.2, rounded, for x from 0 to 255.
+// It makes brightness steps look even to the eye: give it the brightness you
+// want and drive the LED with y. y follows x one clk cycle later, so delay
+// anything that goes with x by a cycle.
+// y is 0 at power-up and while reset is 1.
 module gamma_8bit (
     input  wire       clk,      // the clock
     input  wire       reset,    // 1: y back to 0
@@ -486,11 +483,12 @@ endmodule
 //     "period": 16
 //   }
 // }
-// Reset generator: reset is 1 for 16 cycles of clk from the first clock edge
-// after the FPGA starts. It comes from a register, in step with clk, so every
-// register it resets leaves reset in the same cycle, with the whole cycle to
-// spare.
-// With no reset input, it's a power-on reset: a reset when the FPGA starts.
+// A power-on reset: reset is 1 for 16 cycles of clk from its first edge after
+// the FPGA starts, then 0.
+// Wire reset to every module's reset input, and use it in your own logic too.
+// It comes from a register, so everything it resets leaves reset in the same
+// cycle.
+// Before clk's first edge, reset is 0, like every register.
 module reset_gen (
     input  wire clk,          // The clock of the logic it resets
     output reg  reset = 1'b0  // 1 while resetting
