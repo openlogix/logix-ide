@@ -53,6 +53,9 @@ module main #(
   output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
+  // The Wizard modules' reset inputs are tied to 0: the design needs no
+  // reset, since every register starts at its value when the FPGA starts.
+
   // The tick: step is 1 for one cycle of clk every STEP_CLOCKS cycles. The
   // rest of the design stays on clk and moves the brightness only when step
   // is 1 (a clock enable), rather than running on a slower clock.
@@ -62,6 +65,7 @@ module main #(
       .DIVISOR(STEP_CLOCKS)
   ) step_divider (
       .clk   (clk),
+      .reset (1'b0),
       .enable(step)
   );
 
@@ -74,6 +78,7 @@ module main #(
   // A Wizard module, defined in wizards.sv by the Counter Wizard.
   counter_256_up_down brightness_counter (
       .clk   (clk),
+      .reset (1'b0),
       .enable(step),
       .down  (down),
       .count (brightness),
@@ -99,9 +104,10 @@ module main #(
   wire [7:0] green;
   // A Wizard module, defined in wizards.sv by the Lookup Table Wizard.
   gamma_8bit gamma (
-      .clk(clk),
-      .x  (brightness),
-      .y  (green)
+      .clk  (clk),
+      .reset(1'b0),
+      .x    (brightness),
+      .y    (green)
   );
 
   // The LED: green at that level, red and blue off. The driver's PWM, at
@@ -110,6 +116,7 @@ module main #(
   // A Wizard module, defined in wizards.sv by the RGB LED Wizard.
   rgb_led_driver led_driver (
       .clk  (clk),
+      .reset(1'b0),
       .red  (8'd0),
       .green(green),
       .blue (8'd0),
