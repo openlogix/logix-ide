@@ -25,7 +25,7 @@
 //
 // Together they breathe the RGB LED's green: it brightens and dims about
 // once every two seconds, through the gamma table on the way, so the eye sees
-// it change evenly. Upload it to the board to see it, or simulate
+// it change evenly, and it never quite goes dark (LOWEST, below). Upload it to the board to see it, or simulate
 // main_tb.v to see the counter turn around and the LED lit longer and longer.
 //
 // To try the Wizards, open wizards.sv and click Edit on a module: change its
@@ -35,9 +35,16 @@
 
 module main #(
   // How many cycles of the 12 MHz clock the brightness stays at each value.
-  // The brightness goes up 255 steps and down 255 steps in a breath, so
-  // 47_000 cycles a step make a breath of 510 * 47_000 / 12 MHz, about 2 s.
-  parameter STEP_CLOCKS = 47_000
+  // The brightness goes up 240 steps and down 240 steps in a breath, so
+  // 47_000 cycles a step make a breath of 480 * 47_000 / 12 MHz, about 2 s.
+  parameter STEP_CLOCKS = 47_000,
+  // The lowest brightness on the way down, where it turns around. The gamma
+  // table gives 0 for a brightness up to 14, so going down to 0 would leave
+  // the LED dark for a tenth of a second and then light it with a visible
+  // jump to its first level, 1 of 255: at the dim end, 8 bits have too few
+  // levels for a smooth fade. 15 is the first brightness the table lights,
+  // so the LED dims to a faint glow and brightens again, never going dark.
+  parameter LOWEST = 15
 ) (
   input clk,             // 12 MHz clock
   output [2:0] rgb_led   // RGB LED: [0] red, [1] green, [2] blue, lit when 0
@@ -56,6 +63,7 @@ module main #(
   );
 
   // The brightness, 0 (off) to 255 (full), one step up or down at each tick.
+  // It starts at 0 and rises; after that it breathes between LOWEST and 255.
   // down says which way it goes; the counter's wrap output isn't needed here,
   // since the brightness turns around before it would wrap.
   wire [7:0] brightness;
@@ -69,21 +77,20 @@ module main #(
       .wrap  ()
   );
 
-  // Turns the brightness around at its ends: down at 255, up again at 0. It
-  // changes down between ticks (step is 1 only one cycle in STEP_CLOCKS), so
-  // the next tick already goes the new way, and the brightness never wraps
-  // from 255 to 0.
+  // Turns the brightness around at its ends: down at 255, up again at
+  // LOWEST. It changes down between ticks (step is 1 only one cycle in
+  // STEP_CLOCKS), so the next tick already goes the new way, and the
+  // brightness never wraps from 255 to 0.
   always @(posedge clk) begin
     if (brightness == 8'd255) down <= 1'b1;
-    else if (brightness == 8'd0) down <= 1'b0;
+    else if (brightness == LOWEST) down <= 1'b0;
   end
 
   // Gamma correction. The eye sees small changes in a dim light much more
   // than in a bright one: going from 1 to 2 doubles the light, from 200 to
   // 201 changes nothing it can see. So the LED gets the brightness through a
   // gamma table, 255 * (brightness / 255) ^ 2.2: it changes slowly while dim
-  // and faster while bright, and the eye sees an even breath, with no jump
-  // at its dim end. green follows brightness one clock cycle later, which
+  // and faster while bright, and the eye sees an even breath. green follows brightness one clock cycle later, which
   // nothing here needs to make up for.
   wire [7:0] green;
   // A Wizard module, defined in wizards.sv by the Lookup Table Wizard.
