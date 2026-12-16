@@ -3268,6 +3268,24 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(code.getByLabel("Instantiation")).toHaveText("pll pll(.clock_in(clk), .clock_out(), .locked());");
   await expect(code.getByLabel("Module")).toContainText("module pll (");
   await expect(code.getByLabel("Module")).not.toContainText("Begin Open Logix Wizard");
+  // An 80-column line, the longest Wizards write, shows with no horizontal
+  // scroll bar, at any editor font size that fits the window, even with
+  // a scroll bar that takes room (as on a Mac set to always show them),
+  // here wider than any system's, for a margin: 80 columns' width is
+  // fractional, and a box that just fits overflowed on a Mac.
+  await page.addStyleTag({ content: "pre::-webkit-scrollbar { width: 24px; height: 24px; }" });
+  const fits = () =>
+    code.getByLabel("Module").evaluate((el) => {
+      // Enough lines for a vertical scroll bar too.
+      const line = el.appendChild(document.createTextNode(("\n" + "0".repeat(80)).repeat(100)));
+      const fit = el.scrollWidth <= el.clientWidth;
+      line.remove();
+      return fit;
+    });
+  expect(await fits()).toBe(true);
+  await page.evaluate(() => document.documentElement.style.setProperty("--editor-font-size", "16px"));
+  expect(await fits()).toBe(true);
+  await page.evaluate(() => document.documentElement.style.removeProperty("--editor-font-size"));
   await code.getByRole("button", { name: "Copy" }).first().click();
   await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
   await code.getByRole("button", { name: "Copy" }).nth(1).click();

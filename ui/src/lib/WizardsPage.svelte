@@ -660,10 +660,13 @@
     padding: 16px;
     background: rgba(0, 0, 0, 0.35);
   }
+  /* As wide as its code needs (.code), and at least 720px. */
   .dialog {
     display: flex;
     flex-direction: column;
-    width: min(720px, 100%);
+    width: fit-content;
+    min-width: min(720px, 100%);
+    max-width: 100%;
     max-height: 100%;
     background: var(--bg);
     color: var(--fg);
@@ -677,7 +680,16 @@
     background: none;
     color: var(--muted);
   }
+  /* 80 columns, the width Wizards' code is written for (no line is
+     longer), at the editor's font size, with room for the padding, a
+     scroll bar (always shown on some systems, so its place is kept) and
+     a few pixels, since 80 columns' width is fractional: no horizontal
+     scroll bar. */
   .code {
+    box-sizing: border-box;
+    width: calc(80ch + 48px);
+    scrollbar-gutter: stable;
+    max-width: 100%;
     flex: 1;
     min-height: 0;
     overflow: auto;
