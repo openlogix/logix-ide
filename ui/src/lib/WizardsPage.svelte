@@ -65,6 +65,9 @@
   let error = $state<string | null>(null);
   /** The rows open to show their values, by module name and place. */
   let expanded = $state<Set<string>>(new Set());
+  /** The highlighted row (one click on it), by module name and place, so
+   * the reader can keep their eye on it. */
+  let selected = $state<string | null>(null);
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
   /** View's instantiation: null while it's asked for, or the reason there's none. */
@@ -214,6 +217,14 @@
     return { text: "OK", kind: "ok" };
   }
 
+  /** A double click on a row opens its Wizard, as Edit does, unless it was
+   * on one of the row's controls (they have their own clicks). */
+  function rowDoubleClick(e: MouseEvent, m: WizardModule) {
+    if ((e.target as Element).closest("button, input, label")) return;
+    window.getSelection()?.removeAllRanges();
+    if (editable(m)) onOpen(m);
+  }
+
   /** Whether Edit can open the module's Wizard. */
   function editable(m: WizardModule): boolean {
     const w = wizardOf(m);
@@ -296,7 +307,15 @@
       {#each g.modules as m (key(m))}
         {@const p = pill(m)}
         {@const open = expanded.has(key(m))}
-        <div class="row" class:off={!m.on}>
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+          class="row"
+          class:off={!m.on}
+          class:selected={selected === key(m)}
+          onclick={() => (selected = key(m))}
+          ondblclick={(e) => rowDoubleClick(e, m)}
+        >
           <div class="line">
             <button
               class="chevron"
@@ -508,6 +527,11 @@
   }
   .row {
     border-bottom: 1px solid var(--border);
+    border-left: 3px solid transparent;
+  }
+  .row.selected {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-left-color: var(--accent);
   }
   .line {
     display: flex;
