@@ -117,6 +117,9 @@ pub struct WizardCode {
     /// Why the block can't be opened (broken markers or values).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
+    /// Its code without its marks and values, which the Wizards page shows.
+    #[serde(default)]
+    pub module_text: String,
 }
 
 /// `get_wizards`' answer.
@@ -153,6 +156,13 @@ pub struct WizardOutput {
     pub results: Vec<WizardResult>,
     #[serde(default)]
     pub warnings: Vec<String>,
+    /// The module name the Wizard suggests for these values, such as
+    /// clock_divider_1khz; the dialog's Module name field follows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub module_name: Option<String>,
+    /// The code without its marks and values, which the dialog shows.
+    #[serde(default)]
+    pub module_text: String,
 }
 
 /// The Wizards for `board` (with the variant chosen, and the project's own
@@ -410,7 +420,8 @@ mod tests {
             "results": [
                 {"id": "output_mhz", "label": "You get", "value": 48.5, "unit": "MHz", "emphasize": true},
                 {"id": "vco_mhz", "label": "VCO", "value": 776.0, "unit": "MHz"}
-            ]
+            ],
+            "module_name": "pll_48mhz", "module_text": "module pll;\nendmodule"
         }))
         .unwrap();
         assert_eq!(out.file.as_deref(), Some("pll.v"));
@@ -420,15 +431,21 @@ mod tests {
         let to_ui = serde_json::to_value(&out).unwrap();
         assert_eq!(to_ui["results"][0]["emphasize"], true);
         assert!(out.warnings.is_empty());
+        // The dialog's Module name follows the suggested name, and it shows
+        // the code without its marks.
+        assert_eq!(to_ui["module_name"], "pll_48mhz");
+        assert_eq!(to_ui["module_text"], "module pll;\nendmodule");
         // An engine without versions: the first.
         assert_eq!(list.wizards[0].version, 1);
         let code: WizardCode = serde_json::from_value(json!({
             "wizard": "pll", "name": "PLL Wizard", "version": 1,
             "parameters": {"input_mhz": 12, "output_mhz": 48},
-            "first_line": 3, "last_line": 30, "indent": "  ", "edited": true
+            "first_line": 3, "last_line": 30, "indent": "  ", "edited": true,
+            "module_text": "module pll;\nendmodule"
         }))
         .unwrap();
         assert_eq!(code.parameters["output_mhz"], 48);
+        assert_eq!(code.module_text, "module pll;\nendmodule");
         assert!(code.edited && code.problem.is_none());
         let file: WizardsFile = serde_json::from_value(json!({
             "text": "// wizards\n",

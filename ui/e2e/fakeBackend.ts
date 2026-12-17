@@ -359,7 +359,7 @@ const fake = {
   },
   /** USB serial ports Logix Engine tied to no device (its
    * other_serial_ports), such as two lookalike CH340 adapters. */
-  otherPorts: [] as { port: string; interface: number | null; description: string }[],
+  otherPorts: [] as { port: string; interface: number | null; description: string; device_name: string }[],
   /** The module the last editor right-click menu offered the diagram of. */
   editorMenuModule: null as string | null,
   /** The project and module the last Show Diagram opened its window on. */
@@ -1203,7 +1203,7 @@ export const backend: typeof Real.backend = {
     )
       .concat(
         fake.otherPorts.map((p) => {
-          const name = p.description.replace(/^A serial port of /, "");
+          const name = p.device_name;
           return { device: null, who: name, label: name, port: p.port, interface: p.interface,
                    boardUart: false, role: null, description: p.description, other: true };
         }),
@@ -1600,6 +1600,7 @@ export const backend: typeof Real.backend = {
       ],
       warnings: [],
       ...(fake.wizardSuggestsNames ? { module_name: `pll_${output}mhz` } : {}),
+      module_text: code.join("\n"),
     };
   },
   // The Wizards file, as Logix Engine's edit_wizards_file does it, on the
@@ -1692,6 +1693,8 @@ function fakeWizards(board: string) {
                   type: "choice" as const,
                   default: "hard_coded",
                   mode_for: "output_mhz",
+                  // As the catalog's mode parameters, the menu's hover text.
+                  help: "Hard-coded: built into the module. Optional param: OUTPUT_MHZ, a parameter with this default. Required param: OUTPUT_MHZ, which each instantiation sets.",
                   choices: [
                     { value: "hard_coded", label: "Hard-coded" },
                     { value: "optional", label: "Optional param" },
@@ -1774,6 +1777,8 @@ function fakeFindWizardCode(text: string): Real.WizardCode[] {
       last_line: end + 1,
       indent: begin[1],
       edited: lines.slice(i, end).some((l) => l.includes("edited by hand")),
+      // The lines after the values, before the end line.
+      module_text: lines.slice(i + 2, end).join("\n"),
     });
     i = end;
   }
@@ -1850,6 +1855,7 @@ function fakeEditWizardsFile(
         last_line: sp.last + 1,
         indent: "",
         edited: blockLines(sp).some((l) => l.includes("edited by hand")),
+        module_text: lines.slice(sp.begin + 2, sp.last).join("\n"),
       },
       group: known ? "clocks" : "",
       values: Object.entries(json.parameters).map(([id, v]) => ({ id, label: id, text: String(v) })),

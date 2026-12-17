@@ -17,7 +17,6 @@
     type WizardOutput,
     type WizardParameter,
   } from "./backend";
-  import { moduleCode } from "./wizardCode";
   import { wordHighlight } from "./wordHighlight";
 
   let {
@@ -143,10 +142,6 @@
     );
     return p ? `${p.label} needs a value.` : null;
   }
-
-  /** The hover text of every mode's menu: what each mode means. */
-  const MODE_HELP =
-    "Hard-coded: built into the module. Optional param: a parameter with this default. Required param: each instantiation sets it.";
 
   /**
    * The values to send: numbers as numbers, an empty number and a hidden
@@ -299,7 +294,7 @@
                 id="wizard-{mode.id}"
                 class="mode"
                 bind:value={values[mode.id]}
-                title={MODE_HELP}
+                title={mode.help}
                 aria-label={mode.label}
               >
                 {#each mode.choices ?? [] as c (c.value)}
@@ -381,9 +376,9 @@
         <p class="warning">{w}</p>
       {/each}
       <!-- Empty while a value is refused, at the last code's size. -->
-      <pre class="text" aria-label="Generated code">{#if output}{moduleCode(output.text)}{:else if shown}<span
+      <pre class="text" aria-label="Generated code">{#if output}{output.module_text}{:else if shown}<span
             class="hidden"
-            aria-hidden="true">{moduleCode(shown.text)}</span
+            aria-hidden="true">{shown.module_text}</span
           >{/if}</pre>
     </div>
 

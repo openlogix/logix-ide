@@ -890,6 +890,8 @@ export interface WizardCode {
   edited: boolean;
   /** Why it can't be opened (broken markers or values). */
   problem?: string;
+  /** Its code without its marks and values. */
+  module_text: string;
 }
 
 export interface WizardList {
@@ -909,6 +911,8 @@ export interface WizardOutput {
    * clock_divider_1khz (the plain name for a generic module).
    */
   module_name?: string;
+  /** The code without its marks and values, which the dialog shows. */
+  module_text: string;
 }
 
 /** The name of a project's Wizards file: every Wizard module, as marked blocks. */
