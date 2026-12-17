@@ -511,6 +511,10 @@ const fake = {
     {"pin": "16", "on": ["unclassified[8]"]},
     {"pin": "17", "on": ["unclassified[9]"]},
   ] as Real.BoardPin[],
+  /** The board's UARTs for the debugger, as list_nets gives them (`uarts`). */
+  debugUarts: [{ resource: "uart", tx: "6", rx: "4" }] as Real.DebugUart[],
+  /** Each choice the net picker had Logix Engine check (`checkDebugChoice`). */
+  debugChecks: 0,
   /** Each choice of the net picker, as `updateDebugConfig` wrote it into debug.toml. */
   debugUpdates: [] as { clock: string; watch: string[]; drive: string[]; testPoints: Real.TestPoint[] }[],
   /** Each choice's Debugger settings, as `updateDebugConfig` wrote them into debug.toml. */
@@ -1389,7 +1393,23 @@ export const backend: typeof Real.backend = {
     const baud = settings.baud == null ? "" : `, baud = ${settings.baud}`;
     return `#:schema https://www.openlogix.org/schemas/logix-debug-v1.json\nclock = "${clock}"\n${mhz}uplink = { kind = "uart", ${on}${baud} }\n${entries("watch", watch)}${entries("drive", drive)}${testPoints.map((t) => `\n[[test_point]]\nnet = "${t.net}"\npin = ${JSON.stringify(t.pins)}\n`).join("")}`;
   },
-  listDebugNets: async () => ({ nets: fake.debugNets, board_pins: fake.boardPins }),
+  // As Logix Engine's list_nets: the clocks the debugger can use, the
+  // design's inputs first, then nets named like clocks (a top-level port
+  // by its name in debug.toml, other nets by their path).
+  listDebugNets: async () => ({
+    nets: fake.debugNets,
+    board_pins: fake.boardPins,
+    clock_candidates: fakeClockCandidates(),
+    uarts: fake.debugUarts,
+    default_baud: 115200,
+    suggested_bauds: [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1000000],
+  }),
+  // As Logix Engine's check_debug_file with the design, for what the fake
+  // design and board know: each problem at its place.
+  checkDebugChoice: async (_key, _source, _dir, _files, _board, _variant, _text, settings, watch, drive, testPoints) => {
+    fake.debugChecks++;
+    return fakeDebugProblems(settings, watch, drive, testPoints);
+  },
   stopDebug: async () => {
     const was = fake.debugSession != null;
     fake.debugSession = null;
@@ -1872,4 +1892,90 @@ function fakeEditWizardsFile(
     modules,
     turned_off: turnedOff.length ? turnedOff : undefined,
   };
+}
+
+/** list_nets' clock candidates for the fake design (Logix Engine's rule). */
+function fakeClockCandidates(): Real.ClockCandidate[] {
+  const clockLike = (n: Real.DebugNet) => /(^|[._])(clk|clock)/i.test(n.path.split(".").pop() ?? "");
+  return fake.debugNets
+    .filter((n) => n.width === 1)
+    .map((n, i) => ({ n, i }))
+    .sort(
+      (a, b) =>
+        Number(b.n.kind === "input") - Number(a.n.kind === "input") ||
+        Number(clockLike(b.n)) - Number(clockLike(a.n)) ||
+        a.i - b.i,
+    )
+    .map(({ n }) => ({
+      net: n.path,
+      clock: n.kind === "input" ? (n.path.split(".").pop() ?? n.path) : n.path,
+      ...(n.clock_mhz ? { clock_mhz: n.clock_mhz } : {}),
+    }));
+}
+
+/** check_debug_file's problems with a choice, for the fake design and board. */
+function fakeDebugProblems(
+  settings: Real.DebugSettings,
+  watch: string[],
+  drive: string[],
+  testPoints: Real.TestPoint[],
+): Real.DebugProblem[] {
+  const out: Real.DebugProblem[] = [];
+  const say = (p: Real.DebugProblem) => out.push(p);
+  const fpga = new Set("2 3 4 6 9 10 11 12 13 14 15 16 17 18 19 20 21 23 25 26 27 28 31 32 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48".split(" "));
+  const portOn = (pin: string) => fake.boardPins.find((b) => b.pin === pin)?.port;
+  // The clock.
+  const clock = fakeClockCandidates().find((c) => c.clock === settings.clock);
+  if (!settings.clock) say({ code: "clock_missing", place: "clock", message: "debug.toml names no clock." });
+  else if (!clock)
+    say({ code: "clock_not_in_design", place: "clock", message: `The clock ${settings.clock} isn't in the design.` });
+  else if (!clock.clock_mhz && settings.clockMhz == null)
+    say({ code: "clock_mhz_missing", place: "clock_mhz", message: `Give clock_mhz: ${settings.clock} isn't the board's clock.` });
+  // The uplink.
+  let uplink: string[] = [];
+  if (settings.uart != null) {
+    const u = fake.debugUarts.find((x) => x.resource === settings.uart);
+    if (!u) say({ code: "uart_not_on_board", place: "uplink", message: `The board has no UART ${settings.uart}.` });
+    else uplink = [u.tx ?? "", u.rx ?? ""].filter(Boolean);
+  } else if (settings.tx && settings.rx) {
+    for (const pin of [settings.tx, settings.rx])
+      if (!fpga.has(pin))
+        say({ code: "uart_pin_not_on_board", place: "uplink", pin, message: `${pin} isn't one of the FPGA's pins.` });
+    uplink = [settings.tx, settings.rx];
+  }
+  for (const pin of uplink) {
+    const port = portOn(pin);
+    if (port)
+      say({ code: "uart_in_use", place: "uplink", pin, port, message: `The design uses the debugger's UART pin ${pin} (${port}).` });
+  }
+  // The nets.
+  const nets = (place: string, list: string[], can: (n: Real.DebugNet) => boolean, code: string) =>
+    list.forEach((net, index) => {
+      const n = fake.debugNets.find((x) => x.path === net);
+      if (!n)
+        say({ code: "net_not_in_design", place, index, net, message: `The net ${net} isn't in the design: choose another net, or take it out.` });
+      else if (!can(n)) say({ code, place, index, net, message: n.why_not ?? `debug files can't use ${net} here.` });
+    });
+  nets("watch", watch, (n) => n.can_watch, "net_cannot_watch");
+  nets("drive", drive, (n) => n.can_drive, "net_cannot_drive");
+  // The test points.
+  const seen = new Map<string, string>();
+  testPoints.forEach((t, index) => {
+    const at = (code: string, pin: string, message: string) =>
+      say({ code, place: "test_point", index, net: t.net, pin, message });
+    if (!fake.debugNets.some((x) => x.path === t.net))
+      say({ code: "net_not_in_design", place: "test_point", index, net: t.net, message: `The net ${t.net} isn't in the design: choose another net, or take it out.` });
+    for (const pin of t.pins) {
+      if (!pin) continue;
+      const port = portOn(pin);
+      if (uplink.includes(pin)) at("test_point_pin_uplink", pin, `Pin ${pin} is the debugger's UART: choose another for ${t.net}.`);
+      else if (port) at("test_point_pin_in_use", pin, `Pin ${pin} is the design's ${port}: choose a free pin for ${t.net}.`);
+      else if (!fake.boardPins.some((b) => b.pin === pin))
+        at("test_point_pin_not_on_board", pin, `Pin ${pin} isn't one of the board's pins: choose another for ${t.net}.`);
+      else if (seen.get(pin) === t.net) at("test_point_pin_taken", pin, `Pin ${pin} is on two bits of ${t.net}'s test point.`);
+      else if (seen.has(pin)) at("test_point_pin_taken", pin, `Pin ${pin} is in two test points: ${seen.get(pin)} and ${t.net}.`);
+      seen.set(pin, seen.get(pin) ?? t.net);
+    }
+  });
+  return out;
 }

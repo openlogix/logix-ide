@@ -232,6 +232,7 @@ pub fn run() {
             commands::update_debug_config,
             commands::update_debug_layout,
             commands::list_debug_nets,
+            commands::check_debug_choice,
             commands::stop_debug,
             commands::focus_debug_window,
             commands::watch_project,

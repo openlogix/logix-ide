@@ -1,8 +1,10 @@
 //! Debug's engine calls besides the task's own (`task.rs` builds with the
 //! debug file, programs, then `open_debug` and `open_debug_panel`):
-//! Logix Engine's `list_nets`, for the net picker, `check_debug_file`, for
-//! the debug file the picker reads and writes, and `close_debug`, for Stop
-//! and closing the debug window (its docs/tool-api.md, Debugger).
+//! Logix Engine's `list_nets`, for the net picker; `edit_debug_file`, which
+//! reads and writes the debug file for the picker and the Debugger window
+//! (the IDE never edits its TOML itself); `check_debug_file` with the
+//! design, for the picker's problems; and `close_debug`, for Stop and
+//! closing the debug window (its docs/tool-api.md, Debugger).
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
@@ -34,6 +36,32 @@ pub struct Net {
     /// The board clock's frequency in MHz, when `pin` is the board's clock.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clock_mhz: Option<f64>,
+    /// How the debug file names it as the debugger's clock (a top module
+    /// input by its port name, any other net by its path), for a one-bit
+    /// net.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock_name: Option<String>,
+}
+
+/// A net the debugger's clock may be, as `list_nets`' `clock_candidates`
+/// gives them, the engine's choice first: `clock` is what the debug file
+/// says, `clock_mhz` the board clock's frequency on its pin.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClockCandidate {
+    pub net: String,
+    pub clock: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock_mhz: Option<f64>,
+}
+
+/// One of the board's UART resources, as `list_nets`' `uarts` gives them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Uart {
+    pub resource: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tx: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rx: Option<String>,
 }
 
 /// One of the board's pins, as `list_nets`' `board_pins` gives it: for the
@@ -62,28 +90,161 @@ pub struct BoardPin {
     pub function: Option<String>,
 }
 
-/// `list_nets`' answer: the design's nets and the board's pins.
+/// `list_nets`' answer: the design's nets and the board's pins, and the
+/// debugger's settings to offer: its clocks, the board's UARTs, the default
+/// baud and the bauds to suggest.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DebugNets {
     pub nets: Vec<Net>,
     pub board_pins: Vec<BoardPin>,
+    pub clock_candidates: Vec<ClockCandidate>,
+    pub uarts: Vec<Uart>,
+    pub default_baud: u32,
+    pub suggested_bauds: Vec<u32>,
 }
 
-/// `check_debug_file`'s answer, as far as the IDE needs it: the file with
-/// what the engine would refuse taken out (None when there was nothing to
-/// take out, or the text isn't TOML), and what it took out, for people.
-#[derive(Debug, Default, Deserialize)]
-pub struct FileCheck {
+/// `edit_debug_file`'s answer: the new text, whether it changed, what the
+/// engine took out (settings it refuses, lines that weren't TOML), and
+/// what the file says, for the net picker.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Edited {
+    pub text: String,
     #[serde(default)]
-    pub cleaned: Option<String>,
+    pub changed: bool,
     #[serde(default)]
     pub removed: Vec<String>,
+    #[serde(default)]
+    pub clock: Option<String>,
+    #[serde(default)]
+    pub clock_mhz: Option<f64>,
+    #[serde(default)]
+    pub uplink: Option<Uplink>,
+    #[serde(default)]
+    pub watch: Vec<String>,
+    #[serde(default)]
+    pub drive: Vec<String>,
+    #[serde(default)]
+    pub test_points: Vec<EditedTestPoint>,
+    #[serde(default)]
+    pub net_lists: Vec<EditedNetList>,
+    #[serde(default)]
+    pub has_nets: bool,
 }
 
-/// Logix Engine's check of a debug file's text, with the cleaned copy.
-pub async fn check_file(engine: &Engine, text: &str) -> Result<FileCheck> {
-    let out = call(engine, "check_debug_file", json!({ "text": text })).await?;
-    Ok(serde_json::from_value(out)?)
+/// The debug file's uplink, as `edit_debug_file` reads it.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Uplink {
+    #[serde(default)]
+    pub resource: Option<String>,
+    #[serde(default)]
+    pub tx: Option<String>,
+    #[serde(default)]
+    pub rx: Option<String>,
+    #[serde(default)]
+    pub baud: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct EditedTestPoint {
+    pub net: String,
+    #[serde(default)]
+    pub pins: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct EditedNetList {
+    pub section: String,
+    pub nets: Vec<String>,
+}
+
+/// Why `edit_debug_file` couldn't edit a text.
+#[derive(Debug)]
+pub enum EditError {
+    /// The text isn't TOML, and too little of it reads to edit it (the
+    /// engine's `fix_debug_file` action): its message, for people.
+    NotToml(String),
+    Other(anyhow::Error),
+}
+
+/// Logix Engine's edit of a debug file's text (None for a new file) with
+/// `operations` (its docs/tool-api.md, `edit_debug_file`); none just reads it.
+pub async fn edit_file(
+    engine: &Engine,
+    text: Option<&str>,
+    operations: Vec<Value>,
+) -> std::result::Result<Edited, EditError> {
+    let args = json!({ "text": text.unwrap_or(""), "operations": operations });
+    match engine.call("edit_debug_file", args, None).await {
+        Err(e) => Err(EditError::Other(e)),
+        Ok(Err(e)) if e["action"]["code"] == "fix_debug_file" => Err(EditError::NotToml(
+            e["message"].as_str().unwrap_or("").to_string(),
+        )),
+        Ok(Err(e)) => Err(EditError::Other(ToolFailure::from_value(&e).into())),
+        Ok(Ok(out)) => serde_json::from_value(out).map_err(|e| EditError::Other(e.into())),
+    }
+}
+
+/// A problem `check_debug_file` finds, at its place in the file: `place`
+/// is the setting or section (`clock`, `clock_mhz`, `uplink`, `watch`,
+/// `drive`, `test_point`, `file`), `index` its entry in a section, and
+/// `net`, `pin` and `port` what it's about.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Problem {
+    pub code: String,
+    pub place: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub net: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pin: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port: Option<String>,
+    pub message: String,
+}
+
+/// The design a debug file is checked against, as for `list_nets`.
+pub struct Design<'a> {
+    pub board: &'a str,
+    pub variant: &'a Variant,
+    pub custom_boards: Option<&'a BoardsFolder>,
+    pub source_folder: &'a std::path::Path,
+    pub files: &'a [String],
+    pub constraint_file: Option<&'a str>,
+}
+
+impl Design<'_> {
+    fn args(&self) -> Value {
+        let mut args = json!({
+            "board": self.board,
+            "board_variant": self.variant,
+            "custom_boards_folder": boards_fields(self.custom_boards).0,
+            "top_module": super::TOP_MODULE,
+            "source_folder": self.source_folder,
+            "source_files": super::task::design_files(self.files),
+        });
+        // Each port's pin, and the board clock's MHz.
+        if let Some(file) = self.constraint_file {
+            args["constraint_file"] = json!(file);
+        }
+        args
+    }
+}
+
+/// Logix Engine's check of a debug file's text against the design: every
+/// problem a debug build would refuse, at its place.
+pub async fn check_design(
+    engine: &Engine,
+    text: &str,
+    design: &Design<'_>,
+) -> Result<Vec<Problem>> {
+    let mut args = design.args();
+    args["text"] = json!(text);
+    let out = call(engine, "check_debug_file", args).await?;
+    Ok(match out.get("problems") {
+        Some(p) => serde_json::from_value(p.clone())?,
+        None => Vec::new(),
+    })
 }
 
 async fn call(engine: &Engine, tool: &str, args: Value) -> Result<Value> {
@@ -94,29 +255,8 @@ async fn call(engine: &Engine, tool: &str, args: Value) -> Result<Value> {
 }
 
 /// The design's nets: yosys reads and elaborates it only, so it's quick.
-pub async fn list_nets(
-    engine: &Engine,
-    board: &str,
-    variant: &Variant,
-    custom_boards: Option<&BoardsFolder>,
-    source_folder: &std::path::Path,
-    files: &[String],
-    constraint_file: Option<&str>,
-) -> Result<DebugNets> {
-    let sources = super::task::design_files(files);
-    let mut args = json!({
-        "board": board,
-        "board_variant": variant,
-        "custom_boards_folder": boards_fields(custom_boards).0,
-        "top_module": super::TOP_MODULE,
-        "source_folder": source_folder,
-        "source_files": sources,
-    });
-    // Each port's pin, and the board clock's MHz, for Debug's settings.
-    if let Some(file) = constraint_file {
-        args["constraint_file"] = json!(file);
-    }
-    let result = call(engine, "list_nets", args).await?;
+pub async fn list_nets(engine: &Engine, design: &Design<'_>) -> Result<DebugNets> {
+    let result = call(engine, "list_nets", design.args()).await?;
     Ok(serde_json::from_value(result)?)
 }
 
@@ -131,29 +271,151 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_nets_answer_parses() {
-        let got: DebugNets = serde_json::from_value(json!({
-            "nets": [{
-                "path": "main.rgb", "width": 3, "kind": "internal",
-                "can_watch": false, "can_drive": false, "why_not": "Pin only."
-            }],
-            "board_pins": [{"pin": "35", "on": ["clk"]}],
+    fn what_the_engine_says_is_kept() {
+        let net: Net = serde_json::from_value(json!({
+            "path": "main.rgb", "width": 3, "kind": "internal",
+            "can_watch": false, "can_drive": false, "why_not": "Pin only."
         }))
         .unwrap();
-        let net = &got.nets[0];
         assert_eq!((net.can_watch, net.can_drive), (false, false));
         assert_eq!(net.why_not.as_deref(), Some("Pin only."));
-        assert_eq!(got.board_pins[0].pin, "35");
     }
 
     #[test]
     fn can_watch_and_can_drive_are_required() {
-        let missing = serde_json::from_value::<DebugNets>(json!({
-            "nets": [{"path": "main.led", "width": 1, "kind": "output"}],
-            "board_pins": [],
-        }));
+        let missing = serde_json::from_value::<Net>(
+            json!({"path": "main.led", "width": 1, "kind": "output"}),
+        );
         assert!(missing.is_err());
-        let no_pins = serde_json::from_value::<DebugNets>(json!({ "nets": [] }));
-        assert!(no_pins.is_err());
+    }
+
+    #[test]
+    fn list_nets_gives_the_settings_to_offer() {
+        let nets: DebugNets = serde_json::from_value(json!({
+            "nets": [{"path": "main.clk", "width": 1, "kind": "input",
+                      "can_watch": true, "can_drive": false, "clock_name": "clk"}],
+            "board_pins": [],
+            "clock_candidates": [{"net": "main.clk", "clock": "clk", "clock_mhz": 12.0}],
+            "uarts": [{"resource": "uart", "tx": "6", "rx": "4", "io_standard": "LVCMOS33"}],
+            "default_baud": 115200,
+            "suggested_bauds": [9600, 115200]
+        }))
+        .unwrap();
+        assert_eq!(nets.nets[0].clock_name.as_deref(), Some("clk"));
+        assert_eq!(nets.clock_candidates[0].clock_mhz, Some(12.0));
+        assert_eq!(nets.uarts[0].tx.as_deref(), Some("6"));
+        assert_eq!(nets.suggested_bauds, [9600, 115200]);
+        assert_eq!(nets.default_baud, 115_200);
+        // An engine without the debugger's settings is too old.
+        assert!(serde_json::from_value::<DebugNets>(json!({"nets": [], "board_pins": []})).is_err());
+    }
+
+    /// The debug file's engine calls against a real engine, on the
+    /// alhambra-ii blinky example (no board needed):
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_engine_debug_file -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore]
+    async fn real_engine_debug_file() {
+        use crate::debug_file::{self, Settings, TestPoint};
+        let folder = std::env::var("LOGIX_IDE_TEST_ENGINE_FOLDER")
+            .expect("set LOGIX_IDE_TEST_ENGINE_FOLDER");
+        let engine = Engine::start(
+            &crate::engine::test_engine_exe(),
+            std::path::Path::new(&folder),
+        )
+        .await
+        .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("design");
+        crate::examples::write("alhambra-ii", "blinky", &dir).unwrap();
+        let files: Vec<String> = crate::project::load(&dir)
+            .unwrap()
+            .files
+            .into_iter()
+            .map(|f| f.name)
+            .collect();
+        let constraint = crate::build_dir::constraint_file_name(&files).map(str::to_owned);
+        let variant = Variant::default();
+        let design = Design {
+            board: "alhambra-ii",
+            variant: &variant,
+            custom_boards: None,
+            source_folder: &dir,
+            files: &files,
+            constraint_file: constraint.as_deref(),
+        };
+        let nets = list_nets(&engine, &design).await.unwrap();
+        println!("{:?} {:?}", nets.clock_candidates, nets.uarts);
+        let clock = nets.clock_candidates.first().expect("a clock").clone();
+        let watched = nets
+            .nets
+            .iter()
+            .find(|n| n.can_watch == Some(true) && n.path != clock.net)
+            .expect("a net to watch")
+            .path
+            .clone();
+        assert!(!nets.suggested_bauds.is_empty());
+
+        // The picker's choice, written into a new file.
+        let settings = Settings {
+            clock: clock.clock.clone(),
+            uart: nets.uarts.first().map(|u| u.resource.clone()),
+            ..Settings::default()
+        };
+        let ops = debug_file::operations(&settings, std::slice::from_ref(&watched), &[], &[], &[]);
+        let text = edit_file(&engine, None, ops).await.unwrap().text;
+        assert!(text.starts_with("#:schema "), "{text}");
+        // Read back as the picker sees it.
+        let read = edit_file(&engine, Some(&text), Vec::new()).await.unwrap();
+        let config = debug_file::config(true, read);
+        assert_eq!(config.settings.clock, clock.clock);
+        assert_eq!(config.watch, std::slice::from_ref(&watched));
+        // No problem with the design.
+        let problems = check_design(&engine, &text, &design).await.unwrap();
+        assert!(
+            problems
+                .iter()
+                .all(|p| p.code == "uart_in_use" || p.code == "no_uart"),
+            "{problems:?}"
+        );
+
+        // A net the design doesn't have, and a test point on the clock's pin.
+        let pin = nets
+            .nets
+            .iter()
+            .find(|n| n.path == clock.net)
+            .and_then(|n| n.pin.clone());
+        let tps: Vec<TestPoint> = pin
+            .iter()
+            .map(|p| TestPoint {
+                net: watched.clone(),
+                pins: vec![p.clone()],
+            })
+            .collect();
+        let ops = debug_file::operations(&settings, &["main.gone".into()], &[], &tps, &[]);
+        let bad = edit_file(&engine, Some(&text), ops).await.unwrap().text;
+        let problems = check_design(&engine, &bad, &design).await.unwrap();
+        println!("{problems:?}");
+        assert!(problems.iter().any(|p| p.code == "net_not_in_design"
+            && p.place == "watch"
+            && p.net.as_deref() == Some("main.gone")));
+        if pin.is_some() {
+            assert!(problems.iter().any(|p| p.code == "test_point_pin_in_use"));
+        }
+
+        // The Debugger window's layout.
+        let layout = json!({"op": "set_layout", "layout": {"watch": [watched], "drive": [], "refreshMs": 200, "windowS": null, "formats": null, "colors": null}});
+        let laid = edit_file(&engine, Some(&text), vec![layout]).await.unwrap();
+        assert!(
+            laid.changed && laid.text.contains("refresh_ms = 200"),
+            "{}",
+            laid.text
+        );
+
+        // Too broken to edit.
+        match edit_file(&engine, Some("= =\n"), Vec::new()).await {
+            Err(EditError::NotToml(why)) => assert!(why.contains("isn't valid TOML"), "{why}"),
+            other => panic!("{other:?}"),
+        }
     }
 }

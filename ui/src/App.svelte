@@ -40,7 +40,9 @@
     type DebugConfig,
     type DebugSettings,
     type DebugLayout,
-    type BoardUart,
+    type ClockCandidate,
+    type DebugProblem,
+    type DebugUart,
     type FpgaPin,
     type DebugNet,
     type BoardPin,
@@ -1417,10 +1419,15 @@
   let netPicker = $state<{
     nets: DebugNet[];
     config: DebugConfig;
-    uarts: BoardUart[];
+    uarts: DebugUart[];
+    clockCandidates: ClockCandidate[];
+    defaultBaud: number;
+    suggestedBauds: number[];
     pins: Choice[];
     boardPins: BoardPin[];
     notice: string | null;
+    /** The project, board and debug.toml the choice is checked against. */
+    check: { p: WorkingProject; board: string; variant: Variant };
   } | null>(null);
   /**
    * The serial port Debug starts a debugger uplink on pins on (a USB serial
@@ -1474,7 +1481,14 @@
     const variant = boardInfo ? toStore(boardInfo, p.variant) : p.variant;
     // With a notice, the status bar keeps the error it's about.
     if (!notice) status = { text: "Reading the design's nets…", kind: "info" };
-    const { nets, board_pins: listed } = await backend.listDebugNets(
+    const {
+      nets,
+      board_pins: listed,
+      clock_candidates: clockCandidates,
+      uarts,
+      default_baud: defaultBaud,
+      suggested_bauds: suggestedBauds,
+    } = await backend.listDebugNets(
       buildKey(p),
       copySource(p),
       p.dir,
@@ -1496,17 +1510,50 @@
       ...b,
       on: b.on.filter((o) => !leftover.has(o.split(/[[.]/)[0])),
     }));
-    // The board's UARTs, for the debugger's uplink (Debugger settings).
-    const uarts = Object.entries(boardInfo?.resources ?? {})
-      .filter(([, r]) => r.type === "uart")
-      .map(([name, r]) => ({
-        name,
-        tx: typeof r.tx === "string" ? r.tx : null,
-        rx: typeof r.rx === "string" ? r.rx : null,
-      }));
     const pins = await debugPins(boardInfo, boardPins);
     if (project !== p) return;
-    netPicker = { nets, config, uarts, pins, boardPins, notice };
+    netPicker = {
+      nets,
+      config,
+      uarts,
+      clockCandidates,
+      defaultBaud,
+      suggestedBauds,
+      pins,
+      boardPins,
+      notice,
+      check: { p, board, variant },
+    };
+  }
+
+  /**
+   * What's wrong with the net picker's choice (Logix Engine's
+   * check_debug_file on the debug.toml it would write, against the design),
+   * each problem at its place in the picker.
+   */
+  function checkDebugChoice(
+    settings: DebugSettings,
+    watch: string[],
+    drive: string[],
+    testPoints: TestPoint[],
+    dropLists: NetList[],
+  ): Promise<DebugProblem[]> {
+    if (!netPicker) return Promise.resolve([]);
+    const { p, board, variant } = netPicker.check;
+    return backend.checkDebugChoice(
+      buildKey(p),
+      copySource(p),
+      p.dir,
+      filesForSave(p),
+      board,
+      variant,
+      findFile(p, DEBUG_FILE)?.text ?? null,
+      settings,
+      watch,
+      drive,
+      testPoints,
+      dropLists,
+    );
   }
 
   /**
@@ -3270,6 +3317,10 @@
     nets={netPicker.nets}
     config={netPicker.config}
     uarts={netPicker.uarts}
+    clockCandidates={netPicker.clockCandidates}
+    defaultBaud={netPicker.defaultBaud}
+    suggestedBauds={netPicker.suggestedBauds}
+    check={checkDebugChoice}
     pins={netPicker.pins}
     boardPins={netPicker.boardPins}
     notice={netPicker.notice}
