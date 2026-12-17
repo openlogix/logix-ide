@@ -342,7 +342,7 @@ test("Help > System Info shows the version tree and copies the text", async ({ p
   await row("Logix Engine").hover();
   await expect(details("Logix Engine")).toHaveCount(0);
   await row("Logix Engine").click();
-  await expect(details("Logix Engine")).toContainText("Logix IDE's remote config 002, prod-channel.jsonc");
+  await expect(details("Logix Engine")).toContainText("Logix IDE's remote config 003, prod-channel.jsonc");
   await expect(row("Logix Engine")).toHaveAttribute("aria-expanded", "true");
   await row("Logix Engine").click();
   await expect(details("Logix Engine")).toHaveCount(0);
@@ -2141,7 +2141,7 @@ test("the Serial Monitor asks for the port when it can't tell, once", async ({ p
 
 test("the Serial Monitor offers the ports Logix Engine tied to no device, and remembers the one chosen", async ({ page }) => {
   type Fake = {
-    otherPorts: { port: string; interface: number | null; description: string }[];
+    otherPorts: { port: string; interface: number | null; description: string; device_name: string }[];
     serialOpened: { port: string; baud: number; device: string | null }[];
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
@@ -2150,7 +2150,8 @@ test("the Serial Monitor offers the ports Logix Engine tied to no device, and re
   const addAdapter = () =>
     page.evaluate(() => {
       (window as unknown as { __fake: Fake }).__fake.otherPorts = [
-        { port: "/dev/cu.wchusbserial-1", interface: 0, description: "A serial port of USB Serial (1a86:7523)" },
+        { port: "/dev/cu.wchusbserial-1", interface: 0, description: "A serial port of USB Serial (1a86:7523)",
+          device_name: "USB Serial (1a86:7523)" },
       ];
     });
   await start(page);

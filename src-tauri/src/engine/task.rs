@@ -798,14 +798,10 @@ fn message(error: &Value) -> String {
 /// engine's own ("Download the logix-core package again, which may be
 /// damaged.") is for agents, who call a tool; here the engine has already
 /// forgotten the package, so doing the same again downloads it again.
-/// The package's name comes from the engine's text when it gives one.
+/// The package is the error's `data.package` when the engine names one.
 fn download_hint(error: &Value) -> String {
-    let package = error["action"]["description"]
+    let package = error["data"]["package"]
         .as_str()
-        .and_then(|d| d.split_once("Download the "))
-        .and_then(|(_, rest)| rest.split_once(" package again"))
-        .map(|(name, _)| name)
-        .filter(|name| name.starts_with("logix-") && !name.contains(' '))
         .unwrap_or("One of Logix Engine's packages");
     format!("{package} may be damaged. Do the same again (such as Build), and Logix IDE downloads it again.")
 }
@@ -1254,19 +1250,20 @@ mod tests {
         assert!(!outcome.ok);
         assert_eq!(outcome.action.as_deref(), Some("connect_board"));
         // A damaged package: Logix IDE's hint, not the engine's.
-        let damaged = |description: &str| {
+        let damaged = |data: Value| {
             message(&json!({
                 "category": "setup",
                 "message": "Can't start yosys.",
-                "action": {"code": "download_packages", "description": description}
+                "action": {"code": "download_packages", "description": "Download the logix-core package again."},
+                "data": data
             }))
         };
         assert_eq!(
-            damaged("Download the logix-core package again, which may be damaged."),
+            damaged(json!({"package": "logix-core"})),
             "Can't start yosys. logix-core may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
         );
         assert_eq!(
-            damaged("Something else."),
+            damaged(json!({})),
             "Can't start yosys. One of Logix Engine's packages may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
         );
         assert!(outcome.uart_ports.is_empty());

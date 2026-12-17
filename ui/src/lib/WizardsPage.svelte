@@ -22,7 +22,6 @@
     type WizardList,
     type WizardModule,
   } from "./backend";
-  import { moduleCode } from "./wizardCode";
   import { arrowNav } from "./arrowNav";
   import { wordHighlight } from "./wordHighlight";
 
@@ -249,9 +248,9 @@
     return !m.code.problem && !!w && w.available;
   }
 
-  /** The module's code, without its marks and values (from its begin to its end line). */
+  /** The module's code, without its marks and values (Logix Engine's module_text). */
   function codeOf(m: WizardModule): string {
-    return moduleCode(text.split("\n").slice(m.code.first_line - 1, m.code.last_line).join("\n"));
+    return m.code.module_text;
   }
 
   async function remove(m: WizardModule) {

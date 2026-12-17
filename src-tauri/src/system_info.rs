@@ -452,7 +452,7 @@ mod tests {
             engine,
             examples: ExamplesInUse::Release("2026-11-15".into()),
             config: Some(engine::ConfigInfo {
-                source: "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/002/".into(),
+                source: "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/003/".into(),
                 is_override: false,
                 channel: remote_config::Channel {
                     name: "prod".into(),
@@ -469,7 +469,7 @@ mod tests {
             "engine_version": "2026.11.14",
             "versions": {
                 "name": "Logix Engine", "version": "2026.11.14", "kind": "program", "channel": "prod",
-                "notes": ["channel prod, commit a1b2c3d, remote config 002"],
+                "notes": ["channel prod, commit a1b2c3d, remote config 003"],
                 "details": [{"label": "Repo", "value": "openlogix/logix-engine"}, {"label": "Release", "value": "2026-11-14"}],
                 "children": [
                     {"name": "logix-core", "version": "2026.11.14", "kind": "package", "children": [
@@ -508,9 +508,9 @@ Log file: /Users/you/.logix/ide/logs/20261115-171205-4412/ide.log
 
 Versions:
 Logix IDE 2026.11.15
-│    channel prod, commit 973dd78, remote config 002
+│    channel prod, commit 973dd78, remote config 003
 ├─ Logix Engine 2026.11.14
-│  │    channel prod, commit a1b2c3d, remote config 002
+│  │    channel prod, commit a1b2c3d, remote config 003
 │  ├─ logix-core 2026.11.14
 │  │  └─ OSS CAD Suite 2026-11-04
 │  │          from YosysHQ/oss-cad-suite-build
@@ -520,7 +520,7 @@ Logix IDE 2026.11.15
         // Which config named the engine, on hover only.
         let engine = &info.versions.children[0];
         assert!(engine.details.iter().any(|d| d.label == "Pinned in"
-            && d.value == "Logix IDE's remote config 002, prod-channel.jsonc"));
+            && d.value == "Logix IDE's remote config 003, prod-channel.jsonc"));
         // The engine's own Release isn't repeated (a duplicate label stopped
         // the tooltip).
         assert_eq!(
@@ -568,7 +568,7 @@ Logix IDE 2026.11.15
                 "Logix IDE 2026.11.15",
             ]
         );
-        assert_eq!(text[10], "│    channel prod, remote config 002");
+        assert_eq!(text[10], "│    channel prod, remote config 003");
         assert_eq!(text[11], "├─ Logix Engine 2026.11.14");
         assert_eq!(text[12], "│  │    dev override: LOGIX_DEV_ENGINE_FOLDER");
         assert_eq!(

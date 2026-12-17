@@ -88,6 +88,9 @@ pub struct OtherSerialPort {
     /// The engine's phrase for people, such as "A serial port of USB Serial
     /// (1a86:7523)".
     pub description: String,
+    /// The device's name alone, such as "USB Serial (1a86:7523)", which the
+    /// Serial Monitor's menu shows.
+    pub device_name: String,
 }
 
 /// The engine's `driver` for a device (Windows and Linux): what the board's
@@ -381,6 +384,7 @@ pub(super) fn parse_devices(result: &Value) -> Result<DeviceList> {
                         port: p["port"].as_str()?.to_string(),
                         interface: p["interface"].as_u64().and_then(|i| u8::try_from(i).ok()),
                         description: p["description"].as_str().unwrap_or_default().to_string(),
+                        device_name: p["device_name"].as_str().unwrap_or_default().to_string(),
                     })
                 })
                 .collect()
@@ -706,7 +710,8 @@ mod tests {
             "devices": [],
             "other_serial_ports": [
                 {"port": "/dev/cu.wchusbserial-1", "vid": "1a86", "pid": "7523", "interface": 0,
-                 "description": "A serial port of USB Serial (1a86:7523)"},
+                 "description": "A serial port of USB Serial (1a86:7523)",
+                 "device_name": "USB Serial (1a86:7523)"},
                 {"vid": "1a86", "pid": "7523", "description": "no port: skipped"}
             ]
         }))
@@ -717,6 +722,7 @@ mod tests {
                 port: "/dev/cu.wchusbserial-1".into(),
                 interface: Some(0),
                 description: "A serial port of USB Serial (1a86:7523)".into(),
+                device_name: "USB Serial (1a86:7523)".into(),
             }]
         );
         assert!(parse_devices(&json!({"devices": []}))

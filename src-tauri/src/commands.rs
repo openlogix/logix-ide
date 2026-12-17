@@ -1353,11 +1353,7 @@ pub async fn serial_ports(
     // Then the ports the engine tied to no device, so every USB serial
     // port can be chosen.
     choices.extend(list.other_serial_ports.iter().map(|p| {
-        let name = p
-            .description
-            .strip_prefix("A serial port of ")
-            .unwrap_or(&p.description)
-            .to_string();
+        let name = p.device_name.clone();
         SerialChoice {
             device: None,
             who: name.clone(),
