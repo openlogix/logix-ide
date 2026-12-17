@@ -5,9 +5,10 @@
 // To change this code, open it in its Wizard again, with the values below.
 // {
 //   "wizard": "reset_gen",
-//   "version": 2,
+//   "version": 3,
 //   "parameters": {
 //     "module_name": "reset_gen",
+//     "period_mode": "fixed",
 //     "period": 16
 //   }
 // }
@@ -37,17 +38,18 @@ endmodule
 // To change this code, open it in its Wizard again, with the values below.
 // {
 //   "wizard": "clock_divider",
-//   "version": 4,
+//   "version": 5,
 //   "parameters": {
 //     "module_name": "clock_divider",
-//     "divide_by": "parameter",
+//     "divide_by": "number",
+//     "divisor_mode": "required",
 //     "output": "enable"
 //   }
 // }
 // Clock divider: tick is 1 for one clk cycle out of every DIVISOR.
 // - Slower logic stays on clk and does its work only when tick is 1.
 // - The rest of the logic, such as reset, runs on every clk cycle.
-// - DIVISOR (2 or more) has no default: set it where you instantiate it.
+// - DIVISOR, 2 or more, has no default: the instantiation sets it.
 // - While reset is 1, tick stays 0.
 // - The first tick comes DIVISOR - 1 cycles after power-up or reset.
 module clock_divider #(
@@ -57,6 +59,10 @@ module clock_divider #(
     input  wire reset,       // 1: stop, back to its start
     output reg  tick = 1'b0  // 1 for a cycle every DIVISOR cycles
 );
+  // A DIVISOR below 2 stops the build.
+  if (DIVISOR < 2) begin : g_divisor_check
+    $error("DIVISOR must be 2 or more.");
+  end
   // W is the count's width in bits, enough for the counts 0 to DIVISOR - 1.
   localparam W = $clog2(DIVISOR);
   // BEFORE_LAST is the count's value just before its last, DIVISOR - 1.
@@ -79,16 +85,16 @@ module clock_divider #(
     tick <= !reset && count == BEFORE_LAST[W-1:0];
   end
 endmodule
-// ---- End Open Logix Wizard (#9eb5) ----
+// ---- End Open Logix Wizard (#b6c3) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
 // {
 //   "wizard": "counter",
-//   "version": 3,
+//   "version": 4,
 //   "parameters": {
 //     "module_name": "counter_256_up_down",
-//     "values_by": "number",
+//     "modulus_mode": "fixed",
 //     "modulus": 256,
 //     "direction": "up_down",
 //     "enable": true,
@@ -449,12 +455,14 @@ endmodule
 // To change this code, open it in its Wizard again, with the values below.
 // {
 //   "wizard": "pwm",
-//   "version": 4,
+//   "version": 5,
 //   "parameters": {
 //     "module_name": "pwm_8bit",
-//     "frequency_by": "frequency",
+//     "clock_mhz_mode": "fixed",
 //     "clock_mhz": 25.0,
+//     "frequency_khz_mode": "fixed",
 //     "frequency_khz": 97.65625,
+//     "bits_mode": "fixed",
 //     "bits": 8,
 //     "dimming": "none",
 //     "channels": 1,
