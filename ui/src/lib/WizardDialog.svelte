@@ -18,6 +18,7 @@
     type WizardParameter,
   } from "./backend";
   import { moduleCode } from "./wizardCode";
+  import { wordHighlight } from "./wordHighlight";
 
   let {
     wizard,
@@ -255,6 +256,7 @@
 <div class="overlay" onclick={onClose}>
   <div
     class="dialog"
+    use:wordHighlight={"pre"}
     role="dialog"
     aria-modal="true"
     aria-label={wizard.name}

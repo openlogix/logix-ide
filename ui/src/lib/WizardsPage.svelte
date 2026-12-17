@@ -24,6 +24,7 @@
   } from "./backend";
   import { moduleCode } from "./wizardCode";
   import { arrowNav } from "./arrowNav";
+  import { wordHighlight } from "./wordHighlight";
 
   let {
     text,
@@ -427,6 +428,7 @@
   <div class="overlay" onclick={() => (viewing = null)}>
     <div
       class="dialog"
+      use:wordHighlight={"pre"}
       role="dialog"
       aria-modal="true"
       aria-label={`${v.module_name}'s code`}

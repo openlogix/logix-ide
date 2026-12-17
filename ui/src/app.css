@@ -226,3 +226,8 @@ progress:indeterminate::-moz-progress-bar {
     background-position: 50% 0, 0 0;
   }
 }
+
+/* Every instance of the word selected in a Wizard's code (wordHighlight.ts). */
+::highlight(wizard-word) {
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
