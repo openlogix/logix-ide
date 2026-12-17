@@ -146,7 +146,7 @@
 
   /** The hover text of every mode's menu: what each mode means. */
   const MODE_HELP =
-    "Fixed: built into the module. Optional param: a parameter with this default. Required param: each instantiation sets it.";
+    "Hard-coded: built into the module. Optional param: a parameter with this default. Required param: each instantiation sets it.";
 
   /**
    * The values to send: numbers as numbers, an empty number and a hidden

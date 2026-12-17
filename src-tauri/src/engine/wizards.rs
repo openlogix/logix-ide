@@ -373,8 +373,8 @@ mod tests {
                     "unit": "words",
                     "unit_when": [{"when": {"width": [8]}, "unit": "bytes"}]},
                    {"id": "width_mode", "label": "Width as", "type": "choice",
-                    "default": "fixed", "mode_for": "width",
-                    "choices": [{"value": "fixed", "label": "Fixed"}]}]
+                    "default": "hard_coded", "mode_for": "width",
+                    "choices": [{"value": "hard_coded", "label": "Hard-coded"}]}]
             }]
         }))
         .unwrap();
