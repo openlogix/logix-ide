@@ -3370,6 +3370,23 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
   await code.getByRole("button", { name: "Copy" }).nth(1).click();
   await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
+  // Selecting a word highlights it everywhere in both parts, ignoring case,
+  // and only whole words; an empty selection clears it.
+  const highlighted = () => page.evaluate(() => CSS.highlights.get("wizard-word")?.size ?? 0);
+  const expected = await code.locator("pre").evaluateAll((els) =>
+    els.reduce((n, el) => n + (el.textContent!.match(/(?<![\w$])pll(?![\w$])/gi) ?? []).length, 0),
+  );
+  expect(expected).toBeGreaterThan(2);
+  await code.getByLabel("Instantiation").evaluate((el) => {
+    const r = document.createRange();
+    r.setStart(el.firstChild!, 0);
+    r.setEnd(el.firstChild!, 3);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(r);
+  });
+  await expect.poll(highlighted).toBe(expected);
+  await page.evaluate(() => document.getSelection()!.removeAllRanges());
+  await expect.poll(highlighted).toBe(0);
   await code.getByRole("button", { name: "Close", exact: true }).click();
 
   // One click on a row highlights it, open or not; a double click opens its

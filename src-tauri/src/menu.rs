@@ -421,8 +421,8 @@ fn variant_entries<R: Runtime>(
     Ok(out)
 }
 
-/// Project > Add Wizard Module (above Show Diagram, in its group; the user's request,
-/// 2026-12-14, moving it from Tools): a submenu per
+/// Project > Add Wizard Module (in a group of its own, above Show Diagram; the user's
+/// requests, 2026-12-14, moving it from Tools, and 2026-12-16, the separator after it): a submenu per
 /// group, each Wizard's item ending in "…" since it opens a dialog. Greyed
 /// out when there are none (no project).
 fn wizards_entry<R: Runtime>(
@@ -552,6 +552,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(SIMULATE_THIS_TEST, "Simulate Test", NO_KEY)?)
         .separator()
         .item(&wizards_entry(app, &state)?)
+        .separator()
         .item(&item(SHOW_DIAGRAM, "Show Diagram", "CmdOrCtrl+Shift+D")?)
         .item(&item(SHOW_MODULE_DIAGRAM, "Module Diagram", NO_KEY)?)
         .item(
