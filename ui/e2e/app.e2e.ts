@@ -3149,8 +3149,8 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   const output = dialog.locator("#wizard-output_mhz");
   // No row of its own: the menu sits before the number, in the number's row.
   await expect(dialog.getByText("Output as:")).toHaveCount(0);
-  await expect(mode).toHaveValue("fixed");
-  await expect(mode).toHaveAttribute("title", /^Fixed: built into the module\./);
+  await expect(mode).toHaveValue("hard_coded");
+  await expect(mode).toHaveAttribute("title", /^Hard-coded: built into the module\./);
   // Both boxes in one frame: the dialog is centered and grows when its
   // results come, so two separate reads can see it at two heights (it did
   // on Windows, 38.5 pixels apart).

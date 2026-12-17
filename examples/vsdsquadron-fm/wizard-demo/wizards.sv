@@ -8,7 +8,7 @@
 //   "version": 3,
 //   "parameters": {
 //     "module_name": "reset_gen",
-//     "period_mode": "fixed",
+//     "period_mode": "hard_coded",
 //     "period": 16
 //   }
 // }
@@ -94,7 +94,7 @@ endmodule
 //   "version": 4,
 //   "parameters": {
 //     "module_name": "counter_256_up_down",
-//     "modulus_mode": "fixed",
+//     "modulus_mode": "hard_coded",
 //     "modulus": 256,
 //     "direction": "up_down",
 //     "enable": true,

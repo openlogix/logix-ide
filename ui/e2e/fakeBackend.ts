@@ -1690,10 +1690,10 @@ function fakeWizards(board: string) {
                   id: "output_mode",
                   label: "Output as",
                   type: "choice" as const,
-                  default: "fixed",
+                  default: "hard_coded",
                   mode_for: "output_mhz",
                   choices: [
-                    { value: "fixed", label: "Fixed" },
+                    { value: "hard_coded", label: "Hard-coded" },
                     { value: "optional", label: "Optional param" },
                     { value: "required", label: "Required param" },
                   ],
@@ -1709,7 +1709,7 @@ function fakeWizards(board: string) {
             help: "The frequency you want.",
             ...(fake.wizardModes
               ? {
-                  shown_when: { output_mode: ["fixed", "optional"] },
+                  shown_when: { output_mode: ["hard_coded", "optional"] },
                   // Only to test unit_when: kHz while the input is 10.
                   unit_when: [{ when: { input_mhz: [10] }, unit: "kHz" }],
                 }

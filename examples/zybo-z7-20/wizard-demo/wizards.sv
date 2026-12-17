@@ -8,7 +8,7 @@
 //   "version": 3,
 //   "parameters": {
 //     "module_name": "reset_gen",
-//     "period_mode": "fixed",
+//     "period_mode": "hard_coded",
 //     "period": 16
 //   }
 // }
@@ -94,7 +94,7 @@ endmodule
 //   "version": 4,
 //   "parameters": {
 //     "module_name": "counter_256_up_down",
-//     "modulus_mode": "fixed",
+//     "modulus_mode": "hard_coded",
 //     "modulus": 256,
 //     "direction": "up_down",
 //     "enable": true,
@@ -458,11 +458,11 @@ endmodule
 //   "version": 5,
 //   "parameters": {
 //     "module_name": "pwm_8bit",
-//     "clock_mhz_mode": "fixed",
+//     "clock_mhz_mode": "hard_coded",
 //     "clock_mhz": 125.0,
-//     "frequency_khz_mode": "fixed",
+//     "frequency_khz_mode": "hard_coded",
 //     "frequency_khz": 488.28125,
-//     "bits_mode": "fixed",
+//     "bits_mode": "hard_coded",
 //     "bits": 8,
 //     "dimming": "none",
 //     "channels": 1,
