@@ -21,17 +21,14 @@ pub struct Net {
     /// input, output or inout for a port of the top module; internal
     /// otherwise.
     pub kind: String,
-    /// Whether a debug file may watch it. Logix Engine releases before
-    /// 2026-11-28 don't say (None until `list_nets` fills it in).
-    #[serde(default)]
-    pub can_watch: Option<bool>,
-    /// Whether a debug file may drive it (the same).
-    #[serde(default)]
-    pub can_drive: Option<bool>,
+    /// Whether a debug file may watch it.
+    pub can_watch: bool,
+    /// Whether a debug file may drive it.
+    pub can_drive: bool,
     /// Why it can't be watched or driven, when either is false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why_not: Option<String>,
-    /// The pin file's pin for a one-bit port (engines since 2026-12-04).
+    /// The pin file's pin for a one-bit port.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pin: Option<String>,
     /// The board clock's frequency in MHz, when `pin` is the board's clock.
@@ -39,9 +36,9 @@ pub struct Net {
     pub clock_mhz: Option<f64>,
 }
 
-/// One of the board's pins, as `list_nets`' `board_pins` gives it (Logix
-/// Engine since 2026-12-05): for the net picker's pin menus (test points,
-/// the debugger's TX and RX), header and PMOD pins first.
+/// One of the board's pins, as `list_nets`' `board_pins` gives it: for the
+/// net picker's pin menus (test points, the debugger's TX and RX), header
+/// and PMOD pins first.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoardPin {
     /// The FPGA pin, as the pin file names it.
@@ -65,47 +62,11 @@ pub struct BoardPin {
     pub function: Option<String>,
 }
 
-/// `list_nets`' answer: the design's nets and the board's pins (none from
-/// engines before 2026-12-05).
+/// `list_nets`' answer: the design's nets and the board's pins.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DebugNets {
     pub nets: Vec<Net>,
     pub board_pins: Vec<BoardPin>,
-}
-
-impl Net {
-    /// Fills in what an older engine doesn't say, as its rules were: any
-    /// net can be watched, and only internal nets driven, except a word of
-    /// an array yosys splits into nets (`main.mem[3]`), which debug files
-    /// can't name.
-    fn with_defaults(mut self) -> Self {
-        let word = self
-            .path
-            .rsplit('.')
-            .next()
-            .is_some_and(|last| last.contains('['));
-        if word && self.can_watch.is_none() {
-            let array = self
-                .path
-                .rsplit_once('[')
-                .map_or(self.path.as_str(), |(a, _)| a);
-            self.why_not = Some(format!(
-                "It is one word of the array {array}: debug files can't name a word of an array yet."
-            ));
-            self.can_watch = Some(false);
-            self.can_drive = Some(false);
-        }
-        self.can_watch.get_or_insert(true);
-        let internal = self.kind == "internal";
-        self.can_drive.get_or_insert(internal);
-        if !internal && self.why_not.is_none() && self.can_drive == Some(false) {
-            self.why_not = Some(
-                "It is a port of the top module: debug files can watch it, but drive internal nets only."
-                    .into(),
-            );
-        }
-        self
-    }
 }
 
 /// `check_debug_file`'s answer, as far as the IDE needs it: the file with
@@ -151,21 +112,12 @@ pub async fn list_nets(
         "source_folder": source_folder,
         "source_files": sources,
     });
-    // Each port's pin, and the board clock's MHz, for Debug's settings
-    // (Logix Engine since 2026-12-04).
+    // Each port's pin, and the board clock's MHz, for Debug's settings.
     if let Some(file) = constraint_file {
         args["constraint_file"] = json!(file);
     }
     let result = call(engine, "list_nets", args).await?;
-    let nets: Vec<Net> = serde_json::from_value(result["nets"].clone())?;
-    let board_pins: Vec<BoardPin> = match result.get("board_pins") {
-        Some(pins) => serde_json::from_value(pins.clone())?,
-        None => Vec::new(),
-    };
-    Ok(DebugNets {
-        nets: nets.into_iter().map(Net::with_defaults).collect(),
-        board_pins,
-    })
+    Ok(serde_json::from_value(result)?)
 }
 
 /// Ends a debug session: the engine releases its driven nets and its port.
@@ -179,59 +131,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn older_engines_get_the_old_rule() {
-        let nets: Vec<Net> = serde_json::from_value(json!([
-            {"path": "main.led", "width": 1, "kind": "output"},
-            {"path": "main.count", "width": 8, "kind": "internal"},
-        ]))
-        .unwrap();
-        let nets: Vec<Net> = nets.into_iter().map(Net::with_defaults).collect();
-        assert_eq!(nets[0].can_watch, Some(true));
-        assert_eq!(nets[0].can_drive, Some(false));
-        assert!(nets[0]
-            .why_not
-            .as_deref()
-            .unwrap()
-            .contains("port of the top module"));
-        assert_eq!(
-            (nets[1].can_watch, nets[1].can_drive),
-            (Some(true), Some(true))
-        );
-        assert_eq!(nets[1].why_not, None);
-    }
-
-    #[test]
-    fn older_engines_words_of_an_array_are_neither() {
-        let nets: Vec<Net> = serde_json::from_value(json!([
-            {"path": "main.mem[13]", "width": 16, "kind": "internal"},
-            {"path": "main.gen[0].u.count", "width": 8, "kind": "internal"},
-        ]))
-        .unwrap();
-        let nets: Vec<Net> = nets.into_iter().map(Net::with_defaults).collect();
-        assert_eq!(
-            (nets[0].can_watch, nets[0].can_drive),
-            (Some(false), Some(false))
-        );
-        assert!(nets[0]
-            .why_not
-            .as_deref()
-            .unwrap()
-            .contains("array main.mem"));
-        assert_eq!(
-            (nets[1].can_watch, nets[1].can_drive),
-            (Some(true), Some(true))
-        );
-    }
-
-    #[test]
-    fn what_the_engine_says_is_kept() {
-        let net: Net = serde_json::from_value(json!({
-            "path": "main.rgb", "width": 3, "kind": "internal",
-            "can_watch": false, "can_drive": false, "why_not": "Pin only."
+    fn list_nets_answer_parses() {
+        let got: DebugNets = serde_json::from_value(json!({
+            "nets": [{
+                "path": "main.rgb", "width": 3, "kind": "internal",
+                "can_watch": false, "can_drive": false, "why_not": "Pin only."
+            }],
+            "board_pins": [{"pin": "35", "on": ["clk"]}],
         }))
         .unwrap();
-        let net = net.with_defaults();
-        assert_eq!((net.can_watch, net.can_drive), (Some(false), Some(false)));
+        let net = &got.nets[0];
+        assert_eq!((net.can_watch, net.can_drive), (false, false));
         assert_eq!(net.why_not.as_deref(), Some("Pin only."));
+        assert_eq!(got.board_pins[0].pin, "35");
+    }
+
+    #[test]
+    fn can_watch_and_can_drive_are_required() {
+        let missing = serde_json::from_value::<DebugNets>(json!({
+            "nets": [{"path": "main.led", "width": 1, "kind": "output"}],
+            "board_pins": [],
+        }));
+        assert!(missing.is_err());
+        let no_pins = serde_json::from_value::<DebugNets>(json!({ "nets": [] }));
+        assert!(no_pins.is_err());
     }
 }

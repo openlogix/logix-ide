@@ -452,8 +452,6 @@ export interface TestbenchResult {
 
 /** Resource usage and clocks after a successful build. */
 export interface BuildReport {
-  /** FPGA family, e.g. "ice40", "ecp5", "gw1n", "artix7". */
-  family: string;
   /**
    * Every resource, from Logix Engine's `resources`, sorted by name: the
    * toolchain's name (e.g. "ICESTORM_LC"), a short description (null when

@@ -105,14 +105,12 @@ pub struct TaskInput<'a> {
     /// The board variant, as the engine's selector (e.g. `{"connection":
     /// "usb", "memory": "ram"}`); `None` for the board's default.
     pub board_variant: Option<&'a super::Variant>,
-    /// The project's custom boards file (`custom-boards.json` in the
-    /// project folder, on disk), as `custom_boards_folder` with every engine
-    /// call that deals with boards, when the project has one, with the
+    /// The project's custom boards folder (`boards/` in the project
+    /// folder, on disk), as `custom_boards_folder` with every engine call
+    /// that deals with boards, when the project has one, with the
     /// `display_paths` that name it. Problems in it stop the task before it
     /// runs (`boards_problem_outcome`).
     pub custom_boards: Option<&'a super::BoardsFolder>,
-    /// The board's FPGA family, for the build report.
-    pub family: &'a str,
     /// The prepared build folder: the project's files and other contents.
     pub source_folder: &'a Path,
     /// The project's file names (top-level files).
@@ -350,9 +348,9 @@ where
             "build_folder": self.build_folder(),
             "lint": task == Task::Build && input.lint,
         });
-        // Only Debug names the debug file, so the other tasks work with
-        // engines older than the field (they refuse unknown fields, even
-        // as null), such as the one the prod channel names.
+        // Only Debug names the debug file: with `debug_file` the engine
+        // makes a debug build (the debugger inserted), without it a normal
+        // one (its docs/tool-api.md, build).
         if task == Task::Debug {
             args["debug_file"] = json!(DEBUG_FILE);
         }
@@ -363,7 +361,7 @@ where
                     .diagnostics
                     .extend(diagnostics(&build["diagnostics"]));
                 outcome.checked_files = strings(&build["checked_files"]);
-                outcome.report = Some(report(input.family, &build));
+                outcome.report = Some(report(&build));
                 outcome.ok = true;
             }
             Err(e) if is_cancelled(&e) => return Ok(false),
@@ -569,11 +567,6 @@ where
         if let Some(id) = chosen {
             return Ok(Choice::Device(id.to_string(), Box::new(list)));
         }
-        if list.status.is_none() {
-            anyhow::bail!(
-                "This Logix Engine doesn't say whether the board is connected: update it with Help > Check for Updates."
-            );
-        }
         match pick_device(&list) {
             Ok(id) => Ok(Choice::Device(id, Box::new(list))),
             Err((error, candidates)) => {
@@ -677,9 +670,7 @@ where
                 outcome.checked_files = strings(&sim["checked_files"]);
                 outcome.ok = sim["passed"] == true;
                 let Some(file) = sim["page_file"].as_str() else {
-                    anyhow::bail!(
-                        "This Logix Engine has no waveform viewer: update it with Help > Check for Updates."
-                    );
+                    anyhow::bail!("Logix Engine's simulate result has no page_file");
                 };
                 let path = self.build_folder.join(file);
                 outcome.wave_page = Some(
@@ -904,7 +895,7 @@ pub(super) fn diagnostics(list: &Value) -> Vec<Diagnostic> {
 
 /// The build's report, as the engine gives it: every resource, the clocks,
 /// and the text for people. The IDE adds no FPGA knowledge of its own.
-fn report(family: &str, build: &Value) -> BuildReport {
+fn report(build: &Value) -> BuildReport {
     let resources = build["resources"]
         .as_array()
         .map(|list| {
@@ -938,7 +929,6 @@ fn report(family: &str, build: &Value) -> BuildReport {
         .unwrap_or_default();
     let text = |key: &str| build[key].as_str().unwrap_or_default().to_string();
     BuildReport {
-        family: family.to_string(),
         resources,
         clocks,
         text: text("report"),
@@ -1196,8 +1186,7 @@ mod tests {
             "report": "The design uses 27 of 7680 logic cells (0.4%).",
             "report_summary": "Uses 0.4% of logic cells, max clock 194.4 MHz."
         });
-        let r = report("ice40", &build);
-        assert_eq!(r.family, "ice40");
+        let r = report(&build);
         assert_eq!(
             r.resources,
             [
@@ -1442,7 +1431,6 @@ mod tests {
             board: "alhambra-ii",
             board_variant: None,
             custom_boards: None,
-            family: "ice40",
             source_folder: &dir,
             files: &files,
             constraint_file: constraint.as_deref(),
@@ -1681,18 +1669,11 @@ mod tests {
         )
         .await
         .unwrap();
-        let catalog = super::super::catalog(&engine).await.unwrap();
         let tmp = tempfile::tempdir().unwrap();
         let cancel = CancellationToken::new();
         let mut failed = Vec::new();
         let all = crate::examples::all();
         let run_one = |board: String, label: String, dir: PathBuf, files: Vec<String>| {
-            let family = catalog
-                .boards
-                .iter()
-                .find(|b| b.id == board)
-                .map(|b| b.family.clone())
-                .unwrap_or_default();
             let engine = &engine;
             let cancel = &cancel;
             async move {
@@ -1701,7 +1682,6 @@ mod tests {
                     board: &board,
                     board_variant: None,
                     custom_boards: None,
-                    family: &family,
                     source_folder: &dir,
                     files: &files,
                     constraint_file: constraint.as_deref(),
@@ -1810,7 +1790,6 @@ mod tests {
         )
         .await
         .unwrap();
-        let catalog = super::super::catalog(&engine).await.unwrap();
         let old = PathBuf::from(var("LOGIX_IDE_TEST_OLD_EXAMPLES_FOLDER"));
         let subdirs = |dir: &Path| {
             let mut list: Vec<PathBuf> = std::fs::read_dir(dir)
@@ -1850,12 +1829,6 @@ mod tests {
                         failed.push(format!("{label}: open: no board"));
                         continue;
                     };
-                    let family = catalog
-                        .boards
-                        .iter()
-                        .find(|b| b.id == board)
-                        .map(|b| b.family.clone())
-                        .unwrap_or_default();
                     let files: Vec<String> = opened.files.iter().map(|f| f.name.clone()).collect();
                     let constraint =
                         crate::build_dir::constraint_file_name(&files).map(str::to_owned);
@@ -1864,7 +1837,6 @@ mod tests {
                         board: &board,
                         board_variant: variant,
                         custom_boards: None,
-                        family: &family,
                         source_folder: &dir,
                         files: &files,
                         constraint_file: constraint.as_deref(),
@@ -1941,8 +1913,9 @@ mod tests {
         )
         .await
         .unwrap();
-        let command = super::super::info::language_server(&engine).await.unwrap();
-        let (sources, includes) = super::super::info::hdl_extensions(&engine).await.unwrap();
+        let info = super::super::info::engine_info(&engine).await.unwrap();
+        let command = super::super::info::parse_language_server(&info).unwrap();
+        let (sources, includes) = super::super::info::hdl_extensions(&info).unwrap();
         let verilog = |name: &str| {
             Path::new(name)
                 .extension()
@@ -2101,7 +2074,6 @@ mod tests {
                 board: FIXTURES_BOARD,
                 board_variant: None,
                 custom_boards: None,
-                family: "ice40",
                 source_folder: &dir,
                 files: &files,
                 constraint_file: Some("pinout.pcf"),

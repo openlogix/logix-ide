@@ -341,6 +341,12 @@ where
         info["log_file"].as_str().unwrap_or("?"),
         info["boards_schema"].as_str().unwrap_or("(not reported)")
     );
+    // Which files are Verilog sources and includes, from this answer, in
+    // place of the built-in copy (formats.rs).
+    match super::info::hdl_extensions(&info) {
+        Ok((source, include)) => crate::formats::set_hdl(source, include),
+        Err(e) => crate::log!("Logix Engine's file formats: {e:#}"),
+    }
     // The engine's own developer settings, inherited from Logix IDE's
     // environment or not, join the banner.
     let engine_settings: Vec<String> = info["developer_settings"]
@@ -894,8 +900,7 @@ mod tests {
                 .unwrap()
                 .engine_platform_id()
         );
-        // An unknown input is a tool error, not a failed call (and how
-        // `check_packages_at_start` tells an engine from before 2026-11-27).
+        // An unknown input is a tool error, not a failed call.
         let err = engine
             .call("check_updates", json!({"nope": true}), None)
             .await
@@ -919,8 +924,12 @@ mod tests {
             .is_err());
     }
 
-    /// Downloads the real `logix-catalog` package (30 KB) through the setup's
-    /// progress path and checks the setup's progress gets percentages:
+    /// Downloads the real packages into an empty engine folder through the
+    /// setup's progress path (`check_updates` with `cached_config_ok`, as
+    /// Logix IDE's start calls it) and checks the setup's progress gets
+    /// increasing percentages. With `LOGIX_DEV_ENGINE_CORE_FOLDER` naming a
+    /// local `logix-core`, which the engine inherits and doesn't download,
+    /// only the small `logix-catalog` package downloads:
     /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> cargo test real_engine_download_progress -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
@@ -937,8 +946,8 @@ mod tests {
         };
         engine
             .call(
-                "download_packages",
-                json!({"packages": ["logix-catalog"]}),
+                "check_updates",
+                json!({"cached_config_ok": true}),
                 Some(sink),
             )
             .await

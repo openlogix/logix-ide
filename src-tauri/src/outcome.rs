@@ -176,8 +176,6 @@ pub struct Diagnostic {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildReport {
-    /// FPGA family, e.g. "ice40", "ecp5", "gw1n", "artix7".
-    pub family: String,
     /// Every resource, from the engine's `resources`: the toolchain's name,
     /// its description, used, available and the share (None when not
     /// valid), sorted by name. The Board Utilization window shows them.

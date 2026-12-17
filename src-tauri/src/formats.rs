@@ -54,31 +54,35 @@ pub fn fallback() -> FileFormats {
     }
 }
 
-static CURRENT: RwLock<Option<FileFormats>> = RwLock::new(None);
+/// The engine's Verilog sources and includes (`set_hdl`), and its pin file
+/// formats (`set_pins`), once it has said.
+static HDL: RwLock<Option<(Vec<String>, Vec<String>)>> = RwLock::new(None);
+static PINS: RwLock<Option<Vec<PinFormat>>> = RwLock::new(None);
 
-/// The formats in use: the engine's once set, else the fallback.
+/// The file formats in use: the engine's, once it has said, else the
+/// fallback's.
 pub fn current() -> FileFormats {
-    CURRENT
-        .read()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
-        .unwrap_or_else(fallback)
+    let mut formats = fallback();
+    if let Some((source, include)) = HDL.read().unwrap_or_else(|e| e.into_inner()).clone() {
+        formats.source = source;
+        formats.include = include;
+    }
+    if let Some(pins) = PINS.read().unwrap_or_else(|e| e.into_inner()).clone() {
+        formats.pins = pins;
+    }
+    formats
 }
 
-/// Uses the engine's formats from now on. Lists the engine leaves empty
-/// (an engine that doesn't say) keep the fallback's.
-pub fn set(mut formats: FileFormats) {
-    let base = fallback();
-    if formats.source.is_empty() {
-        formats.source = base.source;
-    }
-    if formats.include.is_empty() {
-        formats.include = base.include;
-    }
-    if formats.pins.is_empty() {
-        formats.pins = base.pins;
-    }
-    *CURRENT.write().unwrap_or_else(|e| e.into_inner()) = Some(formats);
+/// Uses the engine's Verilog sources and includes from now on
+/// (`get_engine_info`'s `hdl_extensions`, read when it starts).
+pub fn set_hdl(source: Vec<String>, include: Vec<String>) {
+    *HDL.write().unwrap_or_else(|e| e.into_inner()) = Some((source, include));
+}
+
+/// Uses the engine's pin file formats from now on (`get_catalog`'s
+/// families, read with the board list).
+pub fn set_pins(pins: Vec<PinFormat>) {
+    *PINS.write().unwrap_or_else(|e| e.into_inner()) = Some(pins);
 }
 
 fn extension(name: &str) -> Option<&str> {
@@ -135,13 +139,6 @@ mod tests {
         assert!(f.is_pin_file("pinout.PCF") && f.is_pin_file("pins.cst"));
         assert!(!f.is_pin_file("pins.pdc") && !f.is_pin_file("main.v"));
         assert_eq!(f.extensions().join(" "), "v sv vh svh pcf lpf cst xdc");
-        // An engine that leaves a list out keeps the fallback's.
-        set(FileFormats {
-            source: Vec::new(),
-            include: Vec::new(),
-            pins: Vec::new(),
-        });
-        assert_eq!(current(), fallback());
     }
 
     #[test]
