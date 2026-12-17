@@ -1278,13 +1278,13 @@ export const backend: typeof Real.backend = {
     const leaf = (name: string, version: string, kind: VersionEntry["kind"], notes: string[] = [], details: InfoDetail[] = []): VersionEntry =>
       ({ name, version, kind, notes, details, children: [] });
     const versions: VersionEntry = {
-      ...leaf("Logix IDE", packageJson.version, "program", ["channel prod, commit 973dd78, remote config 002"],
+      ...leaf("Logix IDE", packageJson.version, "program", ["channel prod, commit 973dd78, remote config 003"],
         [{ label: "Repo", value: "openlogix/logix-ide" }]),
       channel: "prod",
       children: [
         {
-          ...leaf("Logix Engine", "2026.11.14", "program", ["channel prod, commit a1b2c3d, remote config 002"],
-            [{ label: "Pinned in", value: "Logix IDE's remote config 002, prod-channel.jsonc" }]),
+          ...leaf("Logix Engine", "2026.11.14", "program", ["channel prod, commit a1b2c3d, remote config 003"],
+            [{ label: "Pinned in", value: "Logix IDE's remote config 003, prod-channel.jsonc" }]),
           channel: "prod",
           children: [
             {
@@ -1314,9 +1314,9 @@ export const backend: typeof Real.backend = {
         "",
         "Versions:",
         `Logix IDE ${packageJson.version}`,
-        "│    channel prod, commit 973dd78, remote config 002",
+        "│    channel prod, commit 973dd78, remote config 003",
         "├─ Logix Engine 2026.11.14",
-        "│  │    channel prod, commit a1b2c3d, remote config 002",
+        "│  │    channel prod, commit a1b2c3d, remote config 003",
         "│  ├─ logix-core 2026.11.14",
         "│  │  └─ OSS CAD Suite 2026-11-04",
         "│  │          from YosysHQ/oss-cad-suite-build",

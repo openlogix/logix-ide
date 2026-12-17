@@ -35,7 +35,7 @@ pub const CONFIG_REPO: &str = "openlogix/logix-ide";
 /// `remote-config/logix-ide/<NNN>/` it reads. Raise it
 /// only when a new Logix IDE can't share the current file (a dependency
 /// added or dropped, or a release older Logix IDEs can't use).
-pub const CONFIG_VERSION: &str = "002";
+pub const CONFIG_VERSION: &str = "003";
 /// The product folder in `remote-config/` (the package name).
 const PRODUCT: &str = "logix-ide";
 /// Where raw repo files are read from.
@@ -984,7 +984,7 @@ mod tests {
         assert!(files > 0, "no config file in {}", folder.display());
         assert_eq!(
             default_url(),
-            "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/002/"
+            "https://raw.githubusercontent.com/openlogix/logix-ide/main/remote-config/logix-ide/003/"
         );
     }
 
