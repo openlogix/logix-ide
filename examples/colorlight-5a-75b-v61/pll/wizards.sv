@@ -16,18 +16,17 @@
 `timescale 1ns / 1ps
 
 // PLL: 25 MHz in, 50 MHz wanted, 50 MHz out.
-// - The FPGA is the LFE5U-25F-6BG381C (ECP5).
-// - The board is the ColorLight-5A-75B-V61.
-// - The output is input / CLKI_DIV × CLKFB_DIV.
-// - The VCO is output × CLKOP_DIV.
-// - The PFD is 25 MHz (3.125 to 400 MHz).
-// - The VCO is 600 MHz (400 to 800 MHz).
+// - It divides the input, multiplies it in its VCO, then divides it again.
+// - The phase detector (PFD) runs at 25 MHz (3.125 to 400 MHz).
+// - The oscillator (VCO) runs at 600 MHz (400 to 800 MHz).
+// - locked is 0 until clk_out is steady, and again if the PLL loses lock.
+// - Logic on clk_out can use !locked as its reset.
 module pll (
     input  wire clk_in,   // 25 MHz
     output wire clk_out,  // 50 MHz
-    output wire locked
+    output wire locked    // 1 once clk_out is steady
 );
-  wire pll_lock;
+  wire pll_lock;  // 1 while the PLL is locked
 `ifdef SYNTHESIZE
   (* FREQUENCY_PIN_CLKI="25" *)
   (* FREQUENCY_PIN_CLKOP="50" *)
@@ -65,11 +64,11 @@ module pll (
       .REFCLK      ()
   );
 `else
-  // In simulation the output is an ideal 50 MHz clock,
-  // locked after 8 input clocks.
-  reg pll_sim_clk = 1'b0;
-  reg pll_sim_locked = 1'b0;
-  reg [2:0] pll_sim_count = 3'd0;
+  // In simulation the output is an ideal 50 MHz clock.
+  // It's locked after 8 input clocks.
+  reg pll_sim_clk = 1'b0;  // The ideal output clock
+  reg pll_sim_locked = 1'b0;  // 1 after 8 input clocks
+  reg [2:0] pll_sim_count = 3'd0;  // Input clocks until then
   always @(posedge clk_in) begin
     if (!pll_sim_locked) begin
       pll_sim_count <= pll_sim_count + 3'd1;
@@ -84,14 +83,16 @@ module pll (
   assign pll_lock = pll_sim_locked;
 `endif
 
-  // locked follows the PLL's lock, in step with clk_out, so logic on clk_out
-  // can use it as a reset: it goes low at once when the PLL loses lock, and
-  // high 2 cycles of clk_out after it locks.
-  reg [1:0] lock_sync = 2'b00;
+  // locked follows the PLL's lock, in step with clk_out.
+  // It goes to 0 at once when the PLL loses lock.
+  // It goes to 1 two cycles of clk_out after the PLL locks.
+  // lock_sync shifts in a 1 on each cycle of clk_out while the PLL is locked.
+  // It's cleared at once, without waiting for clk_out, which may stop.
+  reg [1:0] lock_sync = 2'd0;
   always @(posedge clk_out or negedge pll_lock) begin
-    if (!pll_lock) lock_sync <= 2'b00;
+    if (!pll_lock) lock_sync <= 2'd0;
     else lock_sync <= {lock_sync[0], 1'b1};
   end
   assign locked = lock_sync[1];
 endmodule
-// ---- End Open Logix Wizard (#d4de) ----
+// ---- End Open Logix Wizard (#51e7) ----
