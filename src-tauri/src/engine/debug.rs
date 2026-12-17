@@ -307,7 +307,9 @@ mod tests {
         assert_eq!(nets.suggested_bauds, [9600, 115200]);
         assert_eq!(nets.default_baud, 115_200);
         // An engine without the debugger's settings is too old.
-        assert!(serde_json::from_value::<DebugNets>(json!({"nets": [], "board_pins": []})).is_err());
+        assert!(
+            serde_json::from_value::<DebugNets>(json!({"nets": [], "board_pins": []})).is_err()
+        );
     }
 
     /// The debug file's engine calls against a real engine, on the
@@ -350,7 +352,7 @@ mod tests {
         let watched = nets
             .nets
             .iter()
-            .find(|n| n.can_watch == Some(true) && n.path != clock.net)
+            .find(|n| n.can_watch && n.path != clock.net)
             .expect("a net to watch")
             .path
             .clone();
