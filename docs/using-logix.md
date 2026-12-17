@@ -315,8 +315,9 @@ until they're set, then folded to one line:
 - **Baud rate**: the serial speed, 115200 when empty. Its menu has the
   standard rates up to 1000000; you can also type another.
 
-A field that is missing or wrong is marked in red, with what to fix next
-to it, and Debug waits until it's fixed. The debugger's UART pins must be
+Logix Engine checks your choice against the design and the board as you
+change it. A field that is missing or wrong is marked in red, with what to
+fix next to it, and Debug waits until it's fixed. The debugger's UART pins must be
 free: if the design has a port on one (a design that uses the board's UART
 itself, say), the picker says so as soon as it opens; choose another UART,
 such as a USB serial adapter's pins, or take the port out of the design. A

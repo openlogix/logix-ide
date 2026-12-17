@@ -957,15 +957,27 @@ mod tests {
         for e in &events {
             println!("{e:?}");
         }
-        let percents: Vec<u32> = events
-            .iter()
-            .filter_map(|e| match e {
-                SetupEvent::Progress { percent, .. } => *percent,
-                _ => None,
-            })
-            .collect();
-        assert!(!percents.is_empty(), "{events:?}");
-        assert!(percents.windows(2).all(|w| w[1] >= w[0]), "{percents:?}");
+        // Each package has its own percentage, which never goes down.
+        let mut by_package: Vec<(String, Vec<u32>)> = Vec::new();
+        for e in &events {
+            if let SetupEvent::Progress {
+                message,
+                percent: Some(p),
+            } = e
+            {
+                match by_package.iter_mut().find(|(m, _)| m == message) {
+                    Some((_, ps)) => ps.push(*p),
+                    None => by_package.push((message.clone(), vec![*p])),
+                }
+            }
+        }
+        assert!(!by_package.is_empty(), "{events:?}");
+        for (message, percents) in &by_package {
+            assert!(
+                percents.windows(2).all(|w| w[1] >= w[0]),
+                "{message}: {percents:?}"
+            );
+        }
     }
 
     /// The whole setup on the network, in a temporary data folder, with the

@@ -395,10 +395,54 @@ export interface BoardPin {
   function?: string;
 }
 
-/** list_nets' answer: the design's nets and the board's pins. */
+/**
+ * list_nets' answer: the design's nets and the board's pins, with what the
+ * debugger's settings offer (Logix Engine decides them: Engine first).
+ */
 export interface DebugNets {
   nets: DebugNet[];
   board_pins: BoardPin[];
+  /** The nets the debugger's clock can be, the most likely first (the default), each by the name debug.toml gives it. */
+  clock_candidates: ClockCandidate[];
+  /** The board's UARTs the debugger's uplink can use, with their FPGA pins. */
+  uarts: DebugUart[];
+  /** The uplink's baud rate when debug.toml gives none. */
+  default_baud: number;
+  /** The baud rates to offer, slowest first. */
+  suggested_bauds: number[];
+}
+
+/** A net the debugger's clock can be (list_nets' `clock_candidates`). */
+export interface ClockCandidate {
+  /** Its path, such as "main.clk". */
+  net: string;
+  /** Its name in debug.toml's `clock`: a port's name, or an internal net's path. */
+  clock: string;
+  /** The board clock's frequency, when it's the board's clock. */
+  clock_mhz?: number;
+}
+
+/** A board UART resource for the debugger's uplink (list_nets' `uarts`). */
+export interface DebugUart {
+  resource: string;
+  tx?: string;
+  rx?: string;
+}
+
+/**
+ * A problem with the debug file against the design (Logix Engine's
+ * check_debug_file): `place` is "file", "clock", "clock_mhz", "uplink",
+ * "watch", "drive" or "test_point", with the entry's `index` there, and
+ * the net, pin and design port it's about where it has one.
+ */
+export interface DebugProblem {
+  code: string;
+  place: string;
+  index?: number | null;
+  net?: string | null;
+  pin?: string | null;
+  port?: string | null;
+  message: string;
 }
 
 /** A net of the design, from Logix Engine's list_nets. */
@@ -418,13 +462,8 @@ export interface DebugNet {
   pin?: string;
   /** The board clock's frequency on that pin, when it's the board's clock. */
   clock_mhz?: number;
-}
-
-/** A board UART resource, for the debugger's uplink, with its FPGA pins. */
-export interface BoardUart {
-  name: string;
-  tx: string | null;
-  rx: string | null;
+  /** Its name in debug.toml's `clock`, when it can be the debugger's clock. */
+  clock_name?: string;
 }
 
 /** A design port on the debugger's UART pins (Logix Engine's choose_debug_uart). */
@@ -1513,6 +1552,36 @@ export const backend = {
   /** The project's debug.toml with the Debugger window's layout written in (row order, read rate, chart span), or null when nothing changes. */
   updateDebugLayout: (text: string, layout: DebugLayout): Promise<string | null> =>
     invoke<string | null>("update_debug_layout", { text, layout }),
+
+  /** What's wrong with the net picker's choice against the design (Logix Engine's check_debug_file), from the current files. */
+  checkDebugChoice: (
+    key: string,
+    sourceDir: string | null,
+    projectDir: string | null,
+    files: ProjectFile[],
+    board: string,
+    variant: Variant,
+    text: string | null,
+    settings: DebugSettings,
+    watch: string[],
+    drive: string[],
+    testPoints: TestPoint[],
+    dropLists: NetList[] = [],
+  ): Promise<DebugProblem[]> =>
+    invoke<DebugProblem[]>("check_debug_choice", {
+      key,
+      sourceDir,
+      projectDir,
+      files,
+      board,
+      variant,
+      text,
+      settings,
+      watch,
+      drive,
+      testPoints,
+      dropLists,
+    }),
 
   /** The design's nets and the board's pins, for the net picker (Logix Engine's list_nets), from the current files. */
   listDebugNets: (

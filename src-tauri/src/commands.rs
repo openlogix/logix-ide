@@ -1,7 +1,7 @@
 //! Tauri commands: the backend side of the UI<->backend interface.
 //! Each command here has a typed wrapper in `src/lib/backend.ts`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use anyhow::{anyhow, Context};
@@ -12,7 +12,7 @@ use tauri_plugin_dialog::{
     DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
 
-use crate::engine;
+use crate::engine::{self, debug::EditError};
 use crate::examples;
 use crate::outcome;
 use crate::project::{self, ProjectFile};
@@ -1520,30 +1520,44 @@ fn project_name(project_dir: Option<&str>) -> String {
 // ---------------------------------------------------------------------------
 
 /// The project's debug file (`debug.toml`, its text in memory, or none),
-/// as far as the net picker needs it, with what's wrong in it (not valid
-/// TOML, entries Logix Engine would refuse) for the picker to show.
+/// as far as the net picker needs it, as Logix Engine's `edit_debug_file`
+/// reads it, with what's wrong in it (not valid TOML, settings the engine
+/// refuses) for the picker to show.
 #[tauri::command]
 pub async fn debug_config(
     state: State<'_, AppState>,
     text: Option<String>,
 ) -> Result<debug_file::DebugConfig, UserError> {
-    let (text, removed) = checked_debug_file(&state, text).await?;
-    Ok(debug_file::read(text.as_deref(), removed).map_err(|e| anyhow!(e))?)
+    let Some(text) = text else {
+        return Ok(debug_file::DebugConfig::default());
+    };
+    let engine = ready_engine(&state).await?;
+    match engine::debug::edit_file(&engine, Some(&text), Vec::new()).await {
+        Ok(edited) => Ok(debug_file::config(true, edited)),
+        Err(EditError::NotToml(why)) => Ok(debug_file::broken(&why)),
+        Err(EditError::Other(e)) => Err(e.context("Couldn't read debug.toml.").into()),
+    }
 }
 
-/// The debug file as Logix Engine's `check_debug_file` cleans it (what
-/// the engine would refuse taken out, comments kept), and what it took
-/// out; the file as it is when nothing was.
-async fn checked_debug_file(
-    state: &State<'_, AppState>,
-    text: Option<String>,
-) -> Result<(Option<String>, Vec<String>), UserError> {
-    let Some(text) = text else {
-        return Ok((None, Vec::new()));
+/// The debug file's text with the net picker's choice written in by Logix
+/// Engine's `edit_debug_file`, which keeps the rest of the file but what it
+/// refuses (a new file from none, or from one too broken to edit: Start
+/// over).
+async fn edited_debug_file(
+    engine: &engine::Engine,
+    text: Option<&str>,
+    operations: Vec<serde_json::Value>,
+) -> Result<String, UserError> {
+    let first = engine::debug::edit_file(engine, text, operations.clone()).await;
+    let edited = match first {
+        Err(EditError::NotToml(_)) => engine::debug::edit_file(engine, None, operations).await,
+        other => other,
     };
-    let engine = ready_engine(state).await?;
-    let check = engine::debug::check_file(&engine, &text).await?;
-    Ok((Some(check.cleaned.unwrap_or(text)), check.removed))
+    match edited {
+        Ok(e) => Ok(e.text),
+        Err(EditError::NotToml(why)) => Err(anyhow!(why).into()),
+        Err(EditError::Other(e)) => Err(e.context("Couldn't write debug.toml.").into()),
+    }
 }
 
 /// The project's `debug.toml` with the net picker's choice (its Debugger
@@ -1561,41 +1575,120 @@ pub async fn update_debug_config(
     test_points: Vec<debug_file::TestPoint>,
     drop_lists: Vec<debug_file::NetList>,
 ) -> Result<String, UserError> {
-    let (text, _) = checked_debug_file(&state, text).await?;
-    Ok(debug_file::update(
-        text.as_deref(),
-        &settings,
-        &watch,
-        &drive,
-        &test_points,
-        &drop_lists,
-    )
-    .map_err(|e| anyhow!(e))?)
+    let engine = ready_engine(&state).await?;
+    let ops = debug_file::operations(&settings, &watch, &drive, &test_points, &drop_lists);
+    edited_debug_file(&engine, text.as_deref(), ops).await
 }
 
 /// The project's `debug.toml` with the Debugger window's layout written in
 /// (its rows' order, formats and colors, read rate and chart span; `debug_window`'s
-/// `debug-layout` event), or null when that changes nothing. The UI takes
-/// it in as an edit, saved with the project.
+/// `debug-layout` event) by Logix Engine's `edit_debug_file` (`set_layout`),
+/// or null when that changes nothing. The UI takes it in as an edit, saved
+/// with the project.
 #[tauri::command]
-pub fn update_debug_layout(
+pub async fn update_debug_layout(
+    state: State<'_, AppState>,
     text: String,
     layout: debug_window::DebugLayout,
 ) -> Result<Option<String>, UserError> {
-    Ok(debug_file::set_layout(
-        &text,
-        &layout.watch,
-        &layout.drive,
-        layout.refresh_ms,
-        layout.window_s,
-        layout.formats.as_ref(),
-        layout.colors.as_ref(),
-    )
-    .map_err(|e| anyhow!(e))?)
+    let engine = ready_engine(&state).await?;
+    let op = serde_json::json!({"op": "set_layout", "layout": layout});
+    match engine::debug::edit_file(&engine, Some(&text), vec![op]).await {
+        Ok(e) => Ok(e.changed.then_some(e.text)),
+        Err(EditError::NotToml(why)) => Err(anyhow!(why).into()),
+        Err(EditError::Other(e)) => Err(e.context("Couldn't save the debugger's layout.").into()),
+    }
+}
+
+/// The design for Debug's engine calls (`list_nets`, `check_debug_file`):
+/// the project's current, possibly unsaved, files in a scratch folder of
+/// their own (`scratch`, one per kind of call, so they never race), with
+/// the board's pin file.
+struct DebugDesign {
+    board: String,
+    variant: engine::Variant,
+    boards_file: Option<engine::BoardsFolder>,
+    dir: PathBuf,
+    names: Vec<String>,
+    constraint: Option<String>,
+}
+
+impl DebugDesign {
+    #[allow(clippy::too_many_arguments)]
+    async fn prepare(
+        state: &State<'_, AppState>,
+        engine: &engine::Engine,
+        scratch: &str,
+        key: String,
+        source_dir: Option<String>,
+        project_dir: Option<String>,
+        files: Vec<ProjectFile>,
+        board: String,
+        variant: engine::Variant,
+    ) -> Result<Self, UserError> {
+        let boards_file = boards_file(source_dir.as_deref(), project_dir.is_some());
+        let root = platform::current_implemented()?
+            .data_dir()?
+            .join("_scratch")
+            .join(scratch);
+        // The pin file, so each port gets its pin and the board clock its MHz
+        // (Debug's settings show them): only one of the board's kind, since
+        // the engine refuses another; none when the board isn't found.
+        let known = match engine::project_boards(engine, boards_file.as_ref()).await {
+            Ok(Ok(merged)) if boards_file.is_some() => merged,
+            _ => catalog(state).await?.boards,
+        };
+        let constraint = known
+            .iter()
+            .find(|b| b.id == board)
+            .and_then(|info| {
+                let wanted = info.pin_extension.as_deref()?;
+                build_dir::constraint_file(&files, Some(wanted)).filter(|name| {
+                    Path::new(name)
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case(wanted))
+                })
+            })
+            .map(str::to_owned);
+        let names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
+        let dir = blocking(move || {
+            build_dir::prepare(
+                &root,
+                &build_dir::BuildInput {
+                    key: &key,
+                    source_dir: source_dir.as_deref().map(Path::new),
+                    files: &files,
+                },
+            )
+            .context("Couldn't prepare the design's files.")
+        })
+        .await??;
+        Ok(DebugDesign {
+            board,
+            variant,
+            boards_file,
+            dir,
+            names,
+            constraint,
+        })
+    }
+
+    fn design(&self) -> engine::debug::Design<'_> {
+        engine::debug::Design {
+            board: &self.board,
+            variant: &self.variant,
+            custom_boards: self.boards_file.as_ref(),
+            source_folder: &self.dir,
+            files: &self.names,
+            constraint_file: self.constraint.as_deref(),
+        }
+    }
 }
 
 /// The design's nets for the net picker (Logix Engine's `list_nets`), from
-/// the project's current, possibly unsaved, files.
+/// the project's current, possibly unsaved, files, with the debugger's
+/// clocks, the board's UARTs and the bauds to offer.
 #[tauri::command]
 pub async fn list_debug_nets(
     state: State<'_, AppState>,
@@ -1607,55 +1700,61 @@ pub async fn list_debug_nets(
     variant: engine::Variant,
 ) -> Result<engine::debug::DebugNets, UserError> {
     let engine = ready_engine(&state).await?;
-    let boards_file = boards_file(source_dir.as_deref(), project_dir.is_some());
-    let root = platform::current_implemented()?
-        .data_dir()?
-        .join("_scratch")
-        .join("nets");
-    // The pin file, so each port gets its pin and the board clock its MHz
-    // (Debug's settings show them): only one of the board's kind, since
-    // the engine refuses another; none when the board isn't found.
-    let known = match engine::project_boards(&engine, boards_file.as_ref()).await {
-        Ok(Ok(merged)) if boards_file.is_some() => merged,
-        _ => catalog(&state).await?.boards,
-    };
-    let constraint = known
-        .iter()
-        .find(|b| b.id == board)
-        .and_then(|info| {
-            let wanted = info.pin_extension.as_deref()?;
-            build_dir::constraint_file(&files, Some(wanted)).filter(|name| {
-                Path::new(name)
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| e.eq_ignore_ascii_case(wanted))
-            })
-        })
-        .map(str::to_owned);
-    let names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
-    let dir = blocking(move || {
-        build_dir::prepare(
-            &root,
-            &build_dir::BuildInput {
-                key: &key,
-                source_dir: source_dir.as_deref().map(Path::new),
-                files: &files,
-            },
-        )
-        .context("Couldn't prepare the design's files.")
-    })
-    .await??;
-    Ok(engine::debug::list_nets(
+    let d = DebugDesign::prepare(
+        &state,
         &engine,
-        &board,
-        &variant,
-        boards_file.as_ref(),
-        &dir,
-        &names,
-        constraint.as_deref(),
+        "nets",
+        key,
+        source_dir,
+        project_dir,
+        files,
+        board,
+        variant,
     )
-    .await
-    .context("Couldn't list the design's nets.")?)
+    .await?;
+    Ok(engine::debug::list_nets(&engine, &d.design())
+        .await
+        .context("Couldn't list the design's nets.")?)
+}
+
+/// What's wrong with the net picker's choice (Logix Engine's
+/// `check_debug_file` against the design, on the file `update_debug_config`
+/// would write), each problem at its place, for the picker to show there.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn check_debug_choice(
+    state: State<'_, AppState>,
+    key: String,
+    source_dir: Option<String>,
+    project_dir: Option<String>,
+    files: Vec<ProjectFile>,
+    board: String,
+    variant: engine::Variant,
+    text: Option<String>,
+    settings: debug_file::Settings,
+    watch: Vec<String>,
+    drive: Vec<String>,
+    test_points: Vec<debug_file::TestPoint>,
+    drop_lists: Vec<debug_file::NetList>,
+) -> Result<Vec<engine::debug::Problem>, UserError> {
+    let engine = ready_engine(&state).await?;
+    let ops = debug_file::operations(&settings, &watch, &drive, &test_points, &drop_lists);
+    let text = edited_debug_file(&engine, text.as_deref(), ops).await?;
+    let d = DebugDesign::prepare(
+        &state,
+        &engine,
+        "check",
+        key,
+        source_dir,
+        project_dir,
+        files,
+        board,
+        variant,
+    )
+    .await?;
+    Ok(engine::debug::check_design(&engine, &text, &d.design())
+        .await
+        .context("Couldn't check the debugger's settings.")?)
 }
 
 /// Ends the debug session (Stop, or the debug window's close).

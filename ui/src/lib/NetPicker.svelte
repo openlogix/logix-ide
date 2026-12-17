@@ -2,7 +2,12 @@
      file's choice ticked (the user's request, 2026-11-28, so changing the
      nets is in plain sight; Enter in the filter box debugs as they are). The
      nets are Logix Engine's list_nets; the choice is saved in debug.toml
-     (debug_file.rs), which keeps whatever else the file says. A design may
+     (Logix Engine's edit_debug_file, through debug_file.rs), which keeps
+     whatever else the file says. What Debug offers (the clocks, the
+     board's UARTs, the baud rates) comes from list_nets, and what's wrong
+     with the choice from check_debug_file against the design, each
+     problem shown at its place (Engine first: the picker only checks that
+     a field reads, such as a number). A design may
      have hundreds of nets (the user's requests, 2026-11-28): the Chosen
      section lists the current choice, whatever the filter; below it, the
      design's hierarchy as a tree (instances closed at first, with counts),
@@ -29,15 +34,29 @@
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
   import ComboField, { type Choice } from "./ComboField.svelte";
-  import type { BoardPin, BoardUart, DebugConfig, DebugNet, DebugSettings, NetList, TestPoint } from "./backend";
+  import type {
+    BoardPin,
+    ClockCandidate,
+    DebugConfig,
+    DebugNet,
+    DebugProblem,
+    DebugSettings,
+    DebugUart,
+    NetList,
+    TestPoint,
+  } from "./backend";
 
   let {
     nets,
     config,
     uarts,
+    clockCandidates = [],
+    defaultBaud = 115200,
+    suggestedBauds = [],
     pins = [],
     boardPins = [],
     notice = null,
+    check = null,
     onChoose,
     onClose,
   }: {
@@ -45,8 +64,13 @@
     nets: DebugNet[];
     /** What the project's debug.toml already says. */
     config: DebugConfig;
-    /** The board's UART resources, with their pins (Logix Engine's catalog). */
-    uarts: BoardUart[];
+    /** The board's UARTs for the debugger, with their pins (Logix Engine's list_nets `uarts`). */
+    uarts: DebugUart[];
+    /** The nets the debugger's clock can be, the default first (list_nets `clock_candidates`). */
+    clockCandidates?: ClockCandidate[];
+    /** The baud rate when none is given, and the ones to offer (list_nets `default_baud`, `suggested_bauds`). */
+    defaultBaud?: number;
+    suggestedBauds?: number[];
     /** The FPGA's pins, for the TX and RX pins' menus (Logix Engine's
      *  get_fpga_pins, each with the board's resources on it); empty
      *  without them, and the fields take any text. */
@@ -57,6 +81,19 @@
     /** Why Debug asks again, shown in the settings, which open for it (such
      *  as a design that uses the debugger's UART). */
     notice?: string | null;
+    /** What's wrong with a choice against the design (Logix Engine's
+     *  check_debug_file on the file Debug would write), each problem at its
+     *  place; none to skip the check. A check that fails (such as a design
+     *  that doesn't build) blocks nothing: the build says why. */
+    check?:
+      | ((
+          settings: DebugSettings,
+          watch: string[],
+          drive: string[],
+          testPoints: TestPoint[],
+          dropLists: NetList[],
+        ) => Promise<DebugProblem[]>)
+      | null;
     /** The choice: the settings and nets for debug.toml, and the file's net
      *  lists to leave out (dropped in Problems). */
     onChoose: (
@@ -69,25 +106,6 @@
     onClose: () => void;
   } = $props();
 
-  /** The clocks to offer: every 1-bit net (a PLL's output is an internal
-   *  net), the top module's inputs first, those named like a clock first. */
-  const clocks = $derived(
-    nets
-      .filter((n) => n.width === 1)
-      .map((n, i) => ({ n, i }))
-      .sort(
-        (a, b) =>
-          Number(b.n.kind === "input") - Number(a.n.kind === "input") ||
-          Number(isClockName(b.n)) - Number(isClockName(a.n)) ||
-          a.i - b.i,
-      )
-      .map(({ n }) => n),
-  );
-
-  function isClockName(n: DebugNet): boolean {
-    return /(^|[._])(clk|clock)/i.test(n.path.split(".").pop() ?? "");
-  }
-
   /** The label after a net's name: input, output or inout for a port of
    *  the top module; none for internal nets, the most of them, so the list
    *  doesn't repeat "internal" on every row. */
@@ -95,34 +113,23 @@
     return n.kind === "internal" ? "" : n.kind;
   }
 
-  /** Debug files name the clock by its port name in the top module. */
-  function portName(path: string): string {
-    return path.split(".").slice(1).join(".");
-  }
-
-  /** How debug.toml names a clock: an input of the top module by its port
-   *  name (a pin), any other net by its path from the top module. */
-  function clockName(n: DebugNet): string {
-    return n.kind === "input" ? portName(n.path) : n.path;
-  }
-
   // The initial choice comes from the props, once (the dialog edits it).
   // svelte-ignore state_referenced_locally
-  let clock = $state(config.clock || (clocks[0] ? clockName(clocks[0]) : ""));
+  let clock = $state(config.clock || (clockCandidates[0]?.clock ?? ""));
   // svelte-ignore state_referenced_locally
   let mhz = $state(config.clockMhz == null ? "" : String(config.clockMhz));
   /** The uplink: a board UART resource by name, or PINS for TX and RX pins. */
   const PINS = "";
   // svelte-ignore state_referenced_locally
-  let uart = $state(config.tx || config.rx ? PINS : (config.uart ?? uarts[0]?.name ?? PINS));
-  const uartNames = $derived(uarts.map((u) => u.name));
+  let uart = $state(config.tx || config.rx ? PINS : (config.uart ?? uarts[0]?.resource ?? PINS));
+  const uartNames = $derived(uarts.map((u) => u.resource));
   /** The UARTs to offer: the board's, and debug.toml's if the board has no such UART. */
   const uartChoices = $derived(config.uart && !uartNames.includes(config.uart) ? [...uartNames, config.uart] : uartNames);
   /** The chosen board UART's pins, shown grayed: the board fixes them. */
-  const boardUart = $derived(uarts.find((u) => u.name === uart) ?? null);
-  /** The chosen clock net, and the board's clock on its pin (Logix Engine's
-   *  list_nets gives a port's pin and, on a board clock, its MHz). */
-  const clockNet = $derived(clocks.find((n) => clockName(n) === clock) ?? null);
+  const boardUart = $derived(uarts.find((u) => u.resource === uart) ?? null);
+  /** The chosen clock, and the board's clock on its pin (Logix Engine's
+   *  list_nets gives a board clock's MHz). */
+  const clockNet = $derived(clockCandidates.find((c) => c.clock === clock) ?? null);
   /** The board clock's frequency: the field's placeholder, which a typed
    *  frequency overrides (the user's request, 2026-12-04). */
   const boardMhz = $derived(clockNet?.clock_mhz ?? null);
@@ -136,53 +143,74 @@
    *  Logix Engine then takes the board's). */
   const mhzValue = $derived(mhz.trim() === "" ? null : Number(mhz));
   const baudValue = $derived(baud.trim() === "" ? null : Number(baud));
-  /** The baud rates to suggest: the standard ones, up to 1 Mbaud; any other
-   *  can be typed (the user's request, 2026-12-04). */
-  const BAUDS: Choice[] = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600, 1000000].map((b) => ({
-    value: String(b),
-    label: "",
-  }));
+  /** The baud rates to suggest (Logix Engine's); any other can be typed
+   *  (the user's request, 2026-12-04). */
+  const BAUDS: Choice[] = $derived(suggestedBauds.map((b) => ({ value: String(b), label: "" })));
+  /** Whether each field reads as a value at all: the picker checks only
+   *  that (Logix Engine's edit_debug_file refuses such values), and leaves
+   *  the rest to check_debug_file. */
+  const mhzBad = $derived(mhzValue !== null && !(mhzValue > 0 && mhzValue <= 1000));
+  const baudBad = $derived(baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0));
+  /** What's missing in the TX and RX pins, or "". */
+  const pinsMissing = $derived.by(() => {
+    if (uart !== PINS) return "";
+    const missing = [!tx.trim() && "TX", !rx.trim() && "RX"].filter(Boolean);
+    if (missing.length) return `Enter the ${missing.join(" and ")} pin${missing.length > 1 ? "s" : ""}.`;
+    // One pin can't be both (the user's request, 2026-12-07).
+    return tx.trim() === rx.trim() ? "TX and RX can't be the same pin." : "";
+  });
+
+  /** check_debug_file's problems with the choice, from its last check. */
+  let found = $state<DebugProblem[]>([]);
+  const at = (place: string) => found.filter((p) => p.place === place);
   /** The design's ports on the debugger's UART pins, shown at once (the
    *  user's rule, 2026-12-07: the debugger's UART pins must be free of the
-   *  design and of test points; test points are checked below). list_nets'
-   *  board_pins gives each pin's port; Logix Engine checks it again at build. */
+   *  design and of test points), each with its role, TX or RX. */
   const designOnUart = $derived.by(() => {
-    const roles: [string, string | null | undefined][] = boardUart
-      ? [["TX", boardUart.tx], ["RX", boardUart.rx]]
-      : uart === PINS ? [["TX", tx.trim()], ["RX", rx.trim()]] : [];
-    return roles.flatMap(([role, pin]) => {
-      const port = pin ? boardPins.find((b) => b.pin === pin)?.port : undefined;
-      return port ? [{ role, pin: pin as string, port }] : [];
-    });
+    if (pinsMissing) return [];
+    const txPin = boardUart ? boardUart.tx : uart === PINS ? tx.trim() : undefined;
+    return at("uplink")
+      .filter((p) => p.code === "uart_in_use" && p.pin)
+      .map((p) => ({ role: p.pin === txPin ? "TX" : "RX", pin: p.pin as string, port: p.port ?? "" }));
   });
+  /** The TX and RX pins that aren't the FPGA's (check_debug_file). */
+  const offBoard = $derived(
+    pinsMissing ? [] : at("uplink").filter((p) => p.code === "uart_pin_not_on_board" && p.pin).map((p) => p.pin as string),
+  );
   /** What's missing or wrong in each field, shown next to it (the user's
    *  request, 2026-12-04); empty when it's fine. */
   const problems = $derived.by(() => {
-    const pinProblem = () => {
-      if (uart !== PINS) return "";
-      const missing = [!tx.trim() && "TX", !rx.trim() && "RX"].filter(Boolean);
-      if (missing.length) return `Enter the ${missing.join(" and ")} pin${missing.length > 1 ? "s" : ""}.`;
-      const bad = pins.length ? [tx.trim(), rx.trim()].find((p) => !pins.some((c) => c.value === p)) : undefined;
-      if (bad) return `${bad} isn't one of the FPGA's pins.`;
-      // One pin can't be both (the user's request, 2026-12-07).
-      return tx.trim() === rx.trim() ? "TX and RX can't be the same pin." : "";
+    const first = (place: string, say: Record<string, string> = {}) => {
+      const p =
+        place === "baud"
+          ? at("uplink").find((q) => q.code.startsWith("baud_"))
+          : at(place)[0];
+      return p ? (say[p.code] ?? p.message) : "";
     };
+    // The baud rate's problems are the uplink's in debug.toml, shown at
+    // its own field.
+    const uplink = at("uplink").filter((p) => !p.code.startsWith("baud_"));
     return {
-      clock: !clock ? "Choose a clock." : clockNet ? "" : "Not in the design: choose another clock.",
-      mhz:
-        mhzValue !== null && !(mhzValue > 0)
-          ? "Must be a number above 0."
-          : boardMhz === null && mhzValue === null
-            ? "Required"
-            : "",
+      clock: !clock
+        ? "Choose a clock."
+        : first("clock", { clock_missing: "Choose a clock.", clock_not_in_design: "Not in the design: choose another clock." }),
+      mhz: mhz.trim() !== "" && mhzBad
+        ? mhzValue !== null && mhzValue > 1000
+          ? "Must be 1000 MHz or less."
+          : "Must be a number above 0."
+        : first("clock_mhz", { clock_mhz_missing: "Required", clock_mhz_invalid: "Must be a number above 0." }),
       uart:
-        uart !== PINS && !uartNames.includes(uart)
-          ? "Not on this board: choose another UART."
-          : pinProblem() ||
-            (designOnUart.length
-              ? `The design uses ${designOnUart.map((d) => `${d.role} pin ${d.pin} (${d.port})`).join(" and ")}: choose another UART, or take ${designOnUart.length > 1 ? "them" : "it"} out of the design.`
-              : ""),
-      baud: baudValue !== null && !(Number.isInteger(baudValue) && baudValue > 0) ? "Must be a whole number above 0." : "",
+        pinsMissing ||
+        (designOnUart.length
+          ? `The design uses ${designOnUart.map((d) => `${d.role} pin ${d.pin} (${d.port})`).join(" and ")}: choose another UART, or take ${designOnUart.length > 1 ? "them" : "it"} out of the design.`
+          : uplink[0]
+            ? uplink[0].code === "uart_not_on_board"
+              ? "Not on this board: choose another UART."
+              : uplink[0].message
+            : ""),
+      baud: baudBad
+        ? "Must be a whole number above 0."
+        : first("baud", { baud_invalid: "Must be a whole number above 0." }),
     };
   });
   /** Whether a setting is missing or wrong: Debug waits for it. */
@@ -192,7 +220,7 @@
     [
       clock ? `clock ${clock}${(mhzValue ?? boardMhz) ? ` (${mhzValue ?? boardMhz} MHz)` : ""}` : "no clock",
       uart === PINS ? `TX ${tx || "?"}, RX ${rx || "?"}` : uart,
-      `${baudValue ?? 115200} baud`,
+      `${baudValue ?? defaultBaud} baud`,
     ].join(" · "),
   );
   /** Which sections are open: the settings when they need something. */
@@ -297,19 +325,13 @@
   /** Whether a test point has a pin problem, to mark its button. */
   function pinsBad(n: DebugNet): boolean {
     const ps = testPoints.get(n.path) ?? [];
-    return !ps.some((p) => p) || ps.some((p, bit) => p && pinProblem(p, n.path, bit));
+    return !ps.some((p) => p) || ps.some((p) => p && pinProblem(p, n.path));
   }
-  /** Whether a test point's pin can't be used: the debugger's, another
-   *  test point's, another bit's of the same test point, or not a free pin
-   *  (a port of the design now, or not on the board). */
-  function pinProblem(p: string, net: string, bit: number): boolean {
-    const ps = testPoints.get(net) ?? [];
-    return (
-      uplinkPins.has(p) ||
-      !!takenBy(p, net) ||
-      ps.some((q, i) => i !== bit && q === p) ||
-      (boardPins.length > 0 && !freePins.some((b) => b.pin === p))
-    );
+  /** Whether a test point's pin can't be used, as check_debug_file says:
+   *  the debugger's, another test point's or another bit's of the same
+   *  one, a port of the design, or not on the board. */
+  function pinProblem(p: string, net: string): boolean {
+    return pinProblems.some((q) => q.pin === p && (q.net === net || q.code === "test_point_pin_taken"));
   }
   /** Closes the pins' popover on a click outside it and its button. It
    *  listens to mousedown as well as pointerdown: after a pin is chosen in
@@ -362,17 +384,19 @@
   }
 
   /** The nets the clock leaves: the clock isn't offered as a net. */
-  const offered = $derived(nets.filter((n) => clockName(n) !== clock));
+  const offered = $derived(nets.filter((n) => n.path !== clockNet?.net));
   // Counted from the nets offered, so a stale name in debug.toml (a net
   // the design no longer has) isn't counted.
   const watched = $derived(offered.filter((n) => n.can_watch && watch.has(n.path)).length);
   const driven = $derived(offered.filter((n) => n.can_drive && drive.has(n.path)).length);
   const tested = $derived(offered.filter((n) => n.can_watch && testPoints.has(n.path)));
   const chosen = $derived(watch.size + drive.size + testPoints.size > 0);
-  /** What's wrong with the test points' pins, shown under Chosen Nets;
-   *  empty when they're fine. Logix Engine checks them again at build. */
+  /** check_debug_file's problems with the test points' pins. */
+  const pinProblems = $derived(at("test_point").filter((p) => p.code.startsWith("test_point_")));
+  /** What's wrong with the chosen nets (their test points' pins, how
+   *  many bits are watched), shown under Chosen Nets; empty when they're
+   *  fine. */
   const testPointProblem = $derived.by(() => {
-    const seen = new Map<string, string>();
     for (const n of tested) {
       const ps = testPoints.get(n.path) ?? [];
       // A bit may stay off the pins (an empty menu), but not every bit.
@@ -382,17 +406,8 @@
           : n.width > 1
           ? `Choose a pin for at least one bit of ${n.path}'s test point.`
           : `Choose a pin for ${n.path}'s test point.`;
-      for (const p of ps) {
-        if (!p) continue;
-        if (uplinkPins.has(p)) return `Pin ${p} is the debugger's: choose another for ${n.path}.`;
-        if (boardPins.length > 0 && !freePins.some((b) => b.pin === p))
-          return `Pin ${p} isn't a free pin: choose another for ${n.path}.`;
-        if (seen.get(p) === n.path) return `Pin ${p} is on two bits of ${n.path}'s test point.`;
-        if (seen.has(p)) return `Pin ${p} is in two test points: ${seen.get(p)} and ${n.path}.`;
-        seen.set(p, n.path);
-      }
     }
-    return "";
+    return pinProblems[0]?.message ?? found.find((p) => p.code === "too_many_bits")?.message ?? "";
   });
   /** The nets chosen at some point since the picker opened: Chosen Nets
    *  keeps listing them, unticked, until it closes, so unticking a box
@@ -536,55 +551,55 @@
   let brokenToml = $state(config.error);
 
   /** What in debug.toml Logix Engine would refuse, each with how to drop
-   *  it. Listed from the file as it was when the picker opened. */
+   *  it: what its edit_debug_file took out of the file (listed from the
+   *  file as it was when the picker opened), and the nets check_debug_file
+   *  finds wrong (nets the design no longer has, or can't watch or drive). */
   type Issue = { key: string; text: string; drop: () => void };
   /** The net lists dropped in Problems, which Debug leaves out. */
   let dropLists = $state<NetList[]>([]);
   /** The problems dropped so far, by key. */
   let dropped = $state(new Set<string>());
   const SECTION: Record<string, string> = { watch: "[[watch]]", drive: "[[drive]]", test_point: "[[test_point]]" };
-  // svelte-ignore state_referenced_locally
-  const allIssues: Issue[] = (() => {
+  /** The problems the settings and Chosen Nets show, not Problems. */
+  const SHOWN_THERE = new Set(["clock", "clock_mhz", "uplink"]);
+  const allIssues: Issue[] = $derived.by(() => {
     const out: Issue[] = [];
-    const byPath = new Map(nets.map((n) => [n.path, n]));
-    /** Why a net can't be in a section, or "" when it can. */
-    const why = (section: string, path: string): string => {
-      const n = byPath.get(path);
-      if (!n) return "isn't in the design: deleted or renamed?";
-      const can = section === "drive" ? n.can_drive : n.can_watch;
-      if (!can) return `can't be ${section === "drive" ? "driven" : section === "watch" ? "watched" : "a test point"}${n.why_not ? `: ${n.why_not}` : "."}`;
-      return "";
-    };
-    const single = (section: string, paths: string[], remove: (path: string) => void) => {
-      for (const path of paths) {
-        const w = why(section, path);
-        if (w) out.push({ key: `${section}:${path}`, text: `${SECTION[section]} ${path} ${w}`, drop: () => remove(path) });
-      }
-    };
-    single("watch", config.watch, (path) => (watch = without(watch, path)));
-    single("drive", config.drive, (path) => (drive = without(drive, path)));
-    single(
-      "test_point",
-      config.testPoints.map((t) => t.net),
-      (path) => {
-        const next = new Map(testPoints);
-        next.delete(path);
-        testPoints = next;
-      },
-    );
-    for (const list of config.netLists) {
-      const bad = list.nets.map((path) => [path, why(list.section, path)]).find(([, w]) => w);
-      if (bad)
+    for (const p of found) {
+      if (SHOWN_THERE.has(p.place) || p.code === "no_nets" || p.code === "too_many_bits") continue;
+      if (p.place === "test_point" && p.code.startsWith("test_point_")) continue;
+      const section = SECTION[p.place];
+      const net = p.net ?? "";
+      const list = config.netLists.find(
+        (l) => l.section === p.place && l.nets.includes(net) && !single(p.place).has(net),
+      );
+      if (list)
         out.push({
           key: `${list.section}:${list.nets.join(",")}`,
-          text: `${SECTION[list.section] ?? list.section} ${list.nets.join(", ")}: ${bad[0]} ${bad[1]}`,
+          text: `${section} ${list.nets.join(", ")}: ${p.message}`,
           drop: () => (dropLists = [...dropLists, list]),
         });
+      else if (section && net)
+        out.push({ key: `${p.place}:${net}`, text: `${section} ${net}: ${p.message}`, drop: () => removeNet(p.place, net) });
+      else out.push({ key: `${p.place}:${p.code}:${p.message}`, text: `debug.toml: ${p.message}`, drop: () => {} });
     }
     for (const u of config.unusable)
       out.push({ key: `unusable:${u}`, text: `debug.toml has ${u}: Logix Engine refuses it.`, drop: () => {} });
-    return out;
-  })();
+    // One line per entry.
+    return out.filter((i, n) => out.findIndex((j) => j.key === i.key) === n);
+  });
+  /** The section's nets chosen one by one (not in a list). */
+  function single(section: string): Set<string> {
+    return section === "drive" ? drive : section === "watch" ? watch : new Set(testPoints.keys());
+  }
+  function removeNet(section: string, path: string) {
+    if (section === "watch") watch = without(watch, path);
+    else if (section === "drive") drive = without(drive, path);
+    else {
+      const next = new Map(testPoints);
+      next.delete(path);
+      testPoints = next;
+    }
+  }
   const issues = $derived(allIssues.filter((i) => !dropped.has(i.key)));
   function dropIssue(i: Issue) {
     i.drop();
@@ -599,19 +614,90 @@
     return next;
   }
 
-  function choose() {
-    const keep = (s: Set<string>, can: (n: DebugNet) => boolean) =>
-      nets.filter((n) => s.has(n.path) && can(n)).map((n) => n.path);
+  /** The choice for debug.toml: the settings and nets as they are, nets
+   *  the design doesn't have included, so check_debug_file says so. */
+  function choice(): [DebugSettings, string[], string[], TestPoint[], NetList[]] {
     const pins = uart === PINS;
-    onChoose(
+    return [
       {
         clock,
-        clockMhz: mhzValue,
+        clockMhz: mhzBad || Number.isNaN(mhzValue) ? null : mhzValue,
         uart: pins ? null : uart,
         tx: pins ? tx.trim() : null,
         rx: pins ? rx.trim() : null,
-        baud: baudValue,
+        baud: baudBad ? null : baudValue,
       },
+      [...watch],
+      [...drive],
+      [...testPoints].map(([net, pins]) => ({ net, pins })),
+      [...dropLists],
+    ];
+  }
+
+  /** Whether a check of the current choice is due or running: Debug waits
+   *  for it, then debugs if nothing's wrong. */
+  let checking = $state(false);
+  let chooseWhenChecked = $state(false);
+  /** The choice to check next, and whether a check is running: one at a
+   *  time (they share the design's scratch folder), the last choice last. */
+  let toCheck: { c: ReturnType<typeof choice>; v: number } | null = null;
+  let running = false;
+  /** The choice's version: a check of an older one doesn't end the wait. */
+  let version = 0;
+  $effect(() => {
+    const c = choice();
+    if (!check) return;
+    const v = ++version;
+    checking = true;
+    // A short wait, so typing a pin checks once.
+    const timer = setTimeout(() => {
+      toCheck = { c, v };
+      void runChecks();
+    }, 300);
+    return () => clearTimeout(timer);
+  });
+  /** Whether the settings' section was opened for a problem the engine found. */
+  let openedForProblem = false;
+  async function runChecks() {
+    if (running || !check) return;
+    running = true;
+    let last = 0;
+    while (toCheck) {
+      const { c, v } = toCheck;
+      toCheck = null;
+      last = v;
+      let result: DebugProblem[] = [];
+      try {
+        result = await check(...c);
+      } catch {
+        // Blocks nothing: the debug build says what's wrong.
+      }
+      if (!toCheck) found = result;
+    }
+    running = false;
+    if (last !== version) return;
+    checking = false;
+    // The settings open by themselves for the first problem found there.
+    if (!openedForProblem && settingsProblem) {
+      openedForProblem = true;
+      open.settings = true;
+    }
+    if (chooseWhenChecked) {
+      chooseWhenChecked = false;
+      if (ready) choose();
+    }
+  }
+
+  function choose() {
+    if (checking) {
+      chooseWhenChecked = true;
+      return;
+    }
+    const keep = (s: Set<string>, can: (n: DebugNet) => boolean) =>
+      nets.filter((n) => s.has(n.path) && can(n)).map((n) => n.path);
+    const [settings] = choice();
+    onChoose(
+      settings,
       keep(watch, (n) => n.can_watch),
       keep(drive, (n) => n.can_drive),
       tested.map((n) => ({ net: n.path, pins: testPoints.get(n.path) ?? [] })),
@@ -628,7 +714,7 @@
     // Debug is one key (elsewhere Enter keeps its usual meaning).
     if (e.key === "Enter" && e.target === filterBox) {
       e.preventDefault();
-      if (ready) choose();
+      if (ready || checking) choose();
       return;
     }
     if (e.key === "Escape") {
@@ -735,11 +821,11 @@
                   bind:value={clock}
                   onchange={() => (mhz = "")}
                 >
-                  {#if clock && !clocks.some((n) => clockName(n) === clock)}
+                  {#if clock && !clockNet}
                     <option value={clock}>{clock} (not in the design)</option>
                   {/if}
-                  {#each clocks as n (n.path)}
-                    <option value={clockName(n)}>{clockName(n)}</option>
+                  {#each clockCandidates as c (c.net)}
+                    <option value={c.clock}>{c.clock}</option>
                   {/each}
                 </select>
                 {@render err("dbg-clock-err", problems.clock)}
@@ -785,8 +871,8 @@
                 {:else if uart !== PINS}
                   {@render err("dbg-uart-err", problems.uart)}
                 {:else}
-                  {@const badTx = !!problems.uart && (!tx.trim() || (pins.length > 0 && !pins.some((c) => c.value === tx.trim())) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "TX"))}
-                  {@const badRx = !!problems.uart && (!rx.trim() || (pins.length > 0 && !pins.some((c) => c.value === rx.trim())) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "RX"))}
+                  {@const badTx = !!problems.uart && (!tx.trim() || offBoard.includes(tx.trim()) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "TX"))}
+                  {@const badRx = !!problems.uart && (!rx.trim() || offBoard.includes(rx.trim()) || tx.trim() === rx.trim() || designOnUart.some((d) => d.role === "RX"))}
                   TX <ComboField
                     id="dbg-tx"
                     label="TX pin"
@@ -893,7 +979,7 @@
           <div class="tp-pop" role="group" aria-label={`Test point ${n.path} pin choice`}>
             {#each ps as p, bit (bit)}
               {@const b = n.width - 1 - bit}
-              {@const bad = p ? pinProblem(p, n.path, bit) : none}
+              {@const bad = p ? pinProblem(p, n.path) : none}
               <!-- A div, not a label: only the pin field itself opens its menu, not
                    a click anywhere on the row (the user's request, 2026-12-08). -->
               <div class="tp-pin">
