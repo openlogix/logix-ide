@@ -1,0 +1,8 @@
+# Logix IDE project settings.
+board = "soan-papdi-mini"
+summary = "USB serial port for your design, and new uploads without pressing the board's buttons."
+notes = [
+  "Not yet tried on the board as it stands; its USB part and pins have been.",
+  "Uses the shared test USB ID 1209:0002: get your own ID before you give a design to others.",
+  "The first upload needs the board's buttons; later ones don't while the design keeps spm_shell.",
+]

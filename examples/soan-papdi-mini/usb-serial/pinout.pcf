@@ -1,0 +1,14 @@
+# Pins of Soan-Papdi-Mini used by main.v.
+
+# clk: 12 MHz clock.
+set_io clk 35
+
+# USB connector: the two data lines, and the pull-up that tells the PC a device is there.
+set_io usb_dp 42
+set_io usb_dn 38
+set_io usb_pu 43
+
+# rgb_led: RGB LED (active low), on the FPGA's RGB LED driver pads.
+set_io rgb_led[0] 39
+set_io rgb_led[1] 40
+set_io rgb_led[2] 41
