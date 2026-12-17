@@ -1,5 +1,5 @@
 //! The boards the engine supports, from its `get_catalog` tool, and the
-//! project's own boards (`custom-boards.json`) as the engine reads them.
+//! project's own boards (its `boards/` folder) as the engine reads them.
 
 use std::collections::BTreeMap;
 
@@ -39,7 +39,7 @@ pub struct Board {
     /// The combinations of dimension values that exist; the first is the
     /// board's default. Every one has the board's FPGA and pin file.
     pub configurations: Vec<Configuration>,
-    /// One of the project's own boards (`custom-boards.json`), rather than
+    /// One of the project's own boards (its `boards/` folder), rather than
     /// a catalog board.
     pub custom: bool,
     /// The board's FPGA, for the Board Explorer and the board picker's
@@ -220,9 +220,10 @@ pub fn boards_fields(file: Option<&BoardsFolder>) -> (Value, Value) {
     }
 }
 
-/// Why the project's `custom-boards.json` can't be used: Logix Engine's
-/// message, and a diagnostic for each problem, at line and column, the
-/// file named as the request said (`BoardsFolder`), for the console.
+/// Why the project's custom boards (its `boards/` folder) can't be used:
+/// Logix Engine's message, and a diagnostic for each problem, at line and
+/// column, each file named as the request said (`BoardsFolder`), for the
+/// console.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoardsProblem {
@@ -231,7 +232,7 @@ pub struct BoardsProblem {
 }
 
 impl BoardsProblem {
-    /// The engine's error for a custom boards file.
+    /// The engine's error for the custom boards folder.
     pub fn from_error(error: &Value) -> BoardsProblem {
         BoardsProblem {
             diagnostics: super::task::diagnostics(&error["diagnostics"]),
@@ -243,7 +244,7 @@ impl BoardsProblem {
     }
 
     /// The problems as console lines, in red: one per problem, at line and
-    /// column (`/Users/you/blinky/custom-boards.json:4:3: error: Trailing
+    /// column (`/Users/you/blinky/boards/my-board.json:4:3: error: Trailing
     /// comma.`), like build errors, so the user can find them in their own
     /// editor; the engine's message when it gives no locations.
     pub fn console_lines(&self) -> Vec<String> {
@@ -307,7 +308,6 @@ pub async fn project_boards(
 #[serde(rename_all = "camelCase")]
 pub struct BoardComparison {
     /// Whether a build for one board is valid for the other.
-    #[serde(alias = "same_build")]
     pub same_build: bool,
     /// Every aspect, in the engine's order: board, family, fpga,
     /// size, constraint_format, pins (later engines may add more).

@@ -24,7 +24,8 @@ pub struct ServerCommand {
     pub env: BTreeMap<String, String>,
 }
 
-async fn engine_info(engine: &Engine) -> Result<Value> {
+/// The engine's `get_engine_info` answer.
+pub async fn engine_info(engine: &Engine) -> Result<Value> {
     engine
         .call("get_engine_info", json!({}), None)
         .await?
@@ -32,12 +33,14 @@ async fn engine_info(engine: &Engine) -> Result<Value> {
 }
 
 /// Verible's language server, as the engine runs it: `get_engine_info`'s
-/// `language_server` (there once the FPGA tools are downloaded).
+/// `language_server` (there once the FPGA tools are downloaded). Read
+/// afresh each time the server starts, since `check_updates` may have
+/// switched logix-core, which holds it, to another release.
 pub async fn language_server(engine: &Engine) -> Result<ServerCommand> {
     parse_language_server(&engine_info(engine).await?)
 }
 
-fn parse_language_server(info: &Value) -> Result<ServerCommand> {
+pub(crate) fn parse_language_server(info: &Value) -> Result<ServerCommand> {
     let server = info
         .get("language_server")
         .filter(|s| s.is_object())
@@ -45,20 +48,24 @@ fn parse_language_server(info: &Value) -> Result<ServerCommand> {
     serde_json::from_value(server.clone()).context("Logix Engine's language_server isn't readable")
 }
 
-/// The extensions of Verilog sources and includes (`hdl_extensions`):
-/// (source, include), without the dot; empty lists when the engine
-/// doesn't say.
-pub async fn hdl_extensions(engine: &Engine) -> Result<(Vec<String>, Vec<String>)> {
-    let info = engine_info(engine).await?;
-    let list = |key: &str| -> Vec<String> {
+/// The extensions of Verilog sources and includes, without the dot, from
+/// a `get_engine_info` answer (`hdl_extensions`): (source, include).
+/// Logix IDE reads them from the answer it gets when the engine starts
+/// (`setup::start`).
+pub fn hdl_extensions(info: &Value) -> Result<(Vec<String>, Vec<String>)> {
+    let list = |key: &str| -> Result<Vec<String>> {
         info["hdl_extensions"][key]
             .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|e| e.as_str().map(String::from))
+            .with_context(|| format!("get_engine_info has no hdl_extensions.{key}"))?
+            .iter()
+            .map(|e| {
+                e.as_str()
+                    .map(String::from)
+                    .with_context(|| format!("get_engine_info's hdl_extensions.{key} isn't text"))
+            })
             .collect()
     };
-    Ok((list("source"), list("include")))
+    Ok((list("source")?, list("include")?))
 }
 
 #[cfg(test)]
@@ -78,5 +85,14 @@ mod tests {
         assert!(server.env.is_empty());
         // Before logix-core is downloaded, the engine has none.
         assert!(parse_language_server(&json!({"packages": []})).is_err());
+    }
+
+    #[test]
+    fn reads_the_hdl_extensions() {
+        let info = json!({"hdl_extensions": {"source": ["v", "sv"], "include": ["vh", "svh"]}});
+        let (source, include) = hdl_extensions(&info).unwrap();
+        assert_eq!(source, ["v", "sv"]);
+        assert_eq!(include, ["vh", "svh"]);
+        assert!(hdl_extensions(&json!({})).is_err());
     }
 }

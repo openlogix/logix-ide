@@ -493,26 +493,20 @@ async fn build_catalog(engine: &engine::Engine) -> anyhow::Result<Catalog> {
     let engine::Catalog { boards, families } = engine::catalog(engine)
         .await
         .context("Couldn't get the list of boards.")?;
-    // Which files are sources, includes and pin files, by the engine, in
-    // place of the built-in copy used until now (formats.rs).
-    let (source, include) = engine::hdl_extensions(engine).await.unwrap_or_else(|e| {
-        crate::log!("Logix Engine's file formats: {e:#}");
-        Default::default()
-    });
-    let pins = families
-        .iter()
-        .filter_map(|f| {
-            Some(crate::formats::PinFormat {
-                extension: f.pin_extension.clone()?,
-                comment: f.pin_comment.clone()?,
+    // Which files are pin files, by the engine, in place of the built-in
+    // copy used until now (formats.rs; the sources and includes come from
+    // get_engine_info when the engine starts, setup.rs).
+    crate::formats::set_pins(
+        families
+            .iter()
+            .filter_map(|f| {
+                Some(crate::formats::PinFormat {
+                    extension: f.pin_extension.clone()?,
+                    comment: f.pin_comment.clone()?,
+                })
             })
-        })
-        .collect();
-    crate::formats::set(crate::formats::FileFormats {
-        source,
-        include,
-        pins,
-    });
+            .collect(),
+    );
     // Examples for boards the engine doesn't support can't be built.
     let all = examples::all();
     let total = all.len();
@@ -553,8 +547,8 @@ pub async fn get_fpga_families(
 }
 
 /// Every board the project knows, as Logix Engine merges them (the
-/// catalog's with its custom-boards.json's, marked `custom`), or the
-/// problems it found in the file. Empty without the file.
+/// catalog's with its `boards/` folder's, marked `custom`), or the
+/// problems it found in the folder. Empty without the folder.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectBoards {
@@ -562,25 +556,26 @@ pub struct ProjectBoards {
     problem: Option<engine::BoardsProblem>,
 }
 
-/// The custom boards file of the project in `folder` (its folder, or the
-/// example a new project starts from): the file on disk, which the user
-/// edits outside Logix IDE; Logix Engine reads it and reports its problems at
-/// line and column, named as the user knows it (`engine::BoardsFolder`: its
-/// full path when the project is `saved`, `custom-boards.json` when it
-/// isn't). None without a folder or without the file.
+/// The custom boards folder of the project in `folder` (its folder, or the
+/// example a new project starts from): `boards/` on disk, whose files the
+/// user edits outside Logix IDE; Logix Engine reads them and reports their
+/// problems at line and column, named as the user knows them
+/// (`engine::BoardsFolder`: full paths when the project is `saved`,
+/// relative to the project, `boards/...`, when it isn't). None without a
+/// folder or without `boards/`.
 fn boards_file(folder: Option<&str>, saved: bool) -> Option<engine::BoardsFolder> {
     project::custom_boards_folder(Path::new(folder?)).map(|f| engine::BoardsFolder::new(f, saved))
 }
 
-/// A value that changes whenever the project's custom-boards.json is
-/// added, changed or removed (null without it), polled by the UI to reload
+/// A value that changes whenever a file in the project's `boards/` folder
+/// is added, changed or removed (null without it), polled by the UI to reload
 /// the board list after edits made outside Logix IDE.
 #[tauri::command]
 pub fn custom_boards_stamp(folder: Option<String>) -> Option<String> {
     project::custom_boards_stamp(Path::new(&folder?))
 }
 
-/// The project's own boards from its `custom-boards.json` (in `folder`),
+/// The project's own boards from its `boards/` folder (in `folder`),
 /// as Logix Engine reads them, for the board list, or the problems the
 /// engine found in it.
 #[tauri::command]
@@ -607,8 +602,8 @@ pub async fn project_boards(
 }
 
 /// What differs between boards `from` and `to` (Logix Engine's
-/// `compare_boards`), the project's own boards included (its
-/// custom-boards.json in `folder`), for the note on changing a project's
+/// `compare_boards`), the project's own boards included (its `boards/`
+/// folder in `folder`), for the note on changing a project's
 /// board.
 #[tauri::command]
 pub async fn compare_boards(
@@ -823,8 +818,8 @@ pub async fn run_task(
         )
         .await?
     };
-    // The boards the project knows: with a custom-boards.json (the file in
-    // the project folder, or the example a new project starts from), the
+    // The boards the project knows: with a `boards/` folder (in the
+    // project folder, or the example a new project starts from), the
     // engine's list with its boards merged in (one with a catalog board's
     // ID replaces it); else the catalog's.
     let boards_file = boards_file(source_dir.as_deref(), project_dir.is_some());
@@ -849,7 +844,6 @@ pub async fn run_task(
         )
         .into());
     };
-    let family = info.family.clone();
     let pin_extension = info.pin_extension.clone();
     // The values the user chose, as they are: the engine uses the board's
     // first variant with them ({} for its default).
@@ -901,7 +895,6 @@ pub async fn run_task(
         board: &board,
         board_variant: Some(&board_variant),
         custom_boards: boards_file.as_ref(),
-        family: &family,
         source_folder: &dir,
         files: &names,
         constraint_file: constraint.as_deref(),

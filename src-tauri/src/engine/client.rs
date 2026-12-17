@@ -609,12 +609,12 @@ mod tests {
     #[test]
     fn tool_errors_keep_the_details() {
         let err = tool_error(
-            "download_packages",
+            "check_updates",
             &serde_json::json!({"category": "setup", "message": "Download failed", "details": "HTTP 404"}),
         );
         assert_eq!(
             err.to_string(),
-            "download_packages failed: Download failed\nHTTP 404"
+            "check_updates failed: Download failed\nHTTP 404"
         );
         let err = tool_error("x", &serde_json::json!({"message": "Oops", "details": ""}));
         assert_eq!(err.to_string(), "x failed: Oops");

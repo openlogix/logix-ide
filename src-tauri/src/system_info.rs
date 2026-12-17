@@ -223,33 +223,26 @@ pub fn build(
 /// The engine's entry: its own tree when it runs, marked when it's a local
 /// binary; otherwise the release in use, and why there's no more.
 fn engine_entry(u: &InUse, engine: &EnginePart, named_by: Option<&str>) -> VersionEntry {
+    let missing = |why: String| VersionEntry {
+        name: "Logix Engine".into(),
+        version: match &u.engine {
+            EngineInUse::Release(r) => crate::version::shown(r),
+            EngineInUse::Local(_) => "local build".into(),
+        },
+        kind: "program".into(),
+        channel: None,
+        overridden_by: None,
+        notes: vec![why.clone()],
+        problem: Some(why),
+        details: Vec::new(),
+        children: Vec::new(),
+    };
     let mut entry = match engine {
         EnginePart::Info(info) => serde_json::from_value::<VersionEntry>(info["versions"].clone())
-            .unwrap_or_else(|e| VersionEntry {
-                name: "Logix Engine".into(),
-                version: info["engine_version"].as_str().unwrap_or("unknown").into(),
-                kind: "program".into(),
-                channel: None,
-                overridden_by: None,
-                notes: vec![format!("get_engine_info gave no version tree: {e}")],
-                problem: Some("no version tree (an engine older than 2026.11.15)".into()),
-                details: Vec::new(),
-                children: Vec::new(),
+            .unwrap_or_else(|e| {
+                missing(format!("get_engine_info's version tree didn't read: {e}"))
             }),
-        EnginePart::Missing(why) => VersionEntry {
-            name: "Logix Engine".into(),
-            version: match &u.engine {
-                EngineInUse::Release(r) => crate::version::shown(r),
-                EngineInUse::Local(_) => "local build".into(),
-            },
-            kind: "program".into(),
-            channel: None,
-            overridden_by: None,
-            notes: vec![why.clone()],
-            problem: Some(why.clone()),
-            details: Vec::new(),
-            children: Vec::new(),
-        },
+        EnginePart::Missing(why) => missing(why.clone()),
     };
     match &u.engine {
         EngineInUse::Release(r) => {

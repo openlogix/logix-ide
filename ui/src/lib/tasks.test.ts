@@ -143,7 +143,6 @@ describe("build report in the status", () => {
         testbenches: [],
         cancelled: false,
         report: {
-          family: "ice40",
           resources: [],
           clocks: [],
           text: "",

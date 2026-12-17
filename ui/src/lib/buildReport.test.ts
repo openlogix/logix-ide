@@ -4,7 +4,6 @@ import { percentText, reportRows, reportText, unusedCount } from "./buildReport"
 
 // As Logix Engine's build gives them (resources sorted by name).
 const ice40: BuildReport = {
-  family: "ice40",
   resources: [
     { name: "ICESTORM_LC", description: "Logic cell: a 4-input LUT, a flip-flop and carry logic", used: 27, available: 7680, percent: 0.4, displayPercent: "1%" },
     { name: "ICESTORM_RAM", description: "Block RAM, 4 Kbit", used: 0, available: 32, percent: 0, displayPercent: "0%" },

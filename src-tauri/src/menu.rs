@@ -143,8 +143,7 @@ pub struct MenuState {
     /// A project is open (not the start screen).
     pub project: bool,
     /// The open tab can be formatted (Auto Format): Verilog or
-    /// SystemVerilog (.v .sv .vh .svh), or the project's custom-boards.json.
-    /// Pin files have no formatter.
+    /// SystemVerilog (.v .sv .vh .svh). Pin files have no formatter.
     pub formattable: bool,
     /// The open tab has line comments: Verilog (`//`) or a pin file (`#`,
     /// or `//` for .cst): Comment/Uncomment.
