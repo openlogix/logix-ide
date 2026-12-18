@@ -584,10 +584,19 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
     padding: 4px 0;
   }
+  /* Each group a gray band, as the page's groups, its Wizards indented
+     under it, so the hierarchy shows (the user's request, 2026-12-18). */
   .add-group {
-    padding: 4px 12px;
+    margin: 6px 6px 2px;
+    padding: 3px 8px;
     font-size: 12px;
-    color: var(--muted);
+    font-weight: 600;
+    background: var(--group-bg);
+    color: var(--group-fg);
+    border-radius: 4px;
+  }
+  .add-group:first-child {
+    margin-top: 2px;
   }
   .add-menu button {
     display: block;
@@ -596,7 +605,7 @@
     border: none;
     background: none;
     color: var(--fg);
-    padding: 4px 20px;
+    padding: 4px 20px 4px 28px;
   }
   .add-menu button:hover:not(:disabled) {
     background: var(--tabs-bg);
