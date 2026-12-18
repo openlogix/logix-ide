@@ -70,6 +70,30 @@ pub struct WizardParameter {
     /// dialog's arrows go to the next power of 2.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub power_of_2: bool,
+    /// A number's usual values (the board's clocks, a UART's baud rates),
+    /// each with its label: the dialog offers them in a menu.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<WizardSuggestion>,
+    /// False for a number whose steps of 1 mean nothing (a frequency, a
+    /// time): the dialog shows no arrows. Left out when true.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub arrows: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_true(b: &bool) -> bool {
+    *b
+}
+
+/// One of a number's suggestions, as get_wizards gives it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardSuggestion {
+    pub value: f64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
 }
 
 /// One entry of a number's unit_when.
@@ -384,7 +408,8 @@ mod tests {
                     "choices": [{"value": "bypass", "label": "Bypass"}]},
                     {"id": "divisor", "label": "Number", "type": "number",
                     "default": 1000, "shown_when": {"divide_by": ["number"]},
-                    "unit": "words", "power_of_2": true,
+                    "unit": "words", "power_of_2": true, "arrows": false,
+                    "suggestions": [{"value": 12.0, "label": "clk"}, {"value": 25.0}],
                     "unit_when": [{"when": {"width": [8]}, "unit": "bytes"}]},
                    {"id": "width_mode", "label": "Width as", "type": "choice",
                     "default": "hard_coded", "mode_for": "width",
@@ -419,6 +444,18 @@ mod tests {
         assert_eq!(to_ui["wizards"][0]["parameters"][1]["power_of_2"], true);
         assert!(to_ui["wizards"][0]["parameters"][0]
             .get("power_of_2")
+            .is_none());
+        // And a number's suggestions and arrows, for its menu (every field
+        // the engine gives must reach the UI: the e2e tests' fake backend
+        // skips this code, found 2026-12-18).
+        assert_eq!(
+            to_ui["wizards"][0]["parameters"][1]["suggestions"],
+            json!([{"value": 12.0, "label": "clk"}, {"value": 25.0}])
+        );
+        assert_eq!(to_ui["wizards"][0]["parameters"][1]["arrows"], false);
+        assert!(to_ui["wizards"][0]["parameters"][0].get("arrows").is_none());
+        assert!(to_ui["wizards"][0]["parameters"][0]
+            .get("suggestions")
             .is_none());
         assert_eq!(
             list.wizards[0].reason.as_deref(),
