@@ -3572,7 +3572,11 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await row.locator(".name").dblclick();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
+  // Close once the Wizard's code is in: the dialog grows when it comes,
+  // and a click before that missed the moving Close on a slow machine.
+  await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 
   // A right-click on a row opens its menu, with the row's operations.
   await row.locator(".summary").click({ button: "right" });
