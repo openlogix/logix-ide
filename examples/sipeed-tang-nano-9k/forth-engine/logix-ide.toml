@@ -4,6 +4,3 @@ summary = "A small computer made in the FPGA, running Forth: type at it over the
 notes = [
   "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU.",
 ]
-
-[serial]
-baud = 9600

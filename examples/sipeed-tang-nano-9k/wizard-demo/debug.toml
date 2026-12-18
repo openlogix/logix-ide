@@ -4,7 +4,7 @@
 # layout here (the rows' order, formats and colors, the read rate and the
 # chart span), so it opens the same way next time.
 clock = "clk"
-uplink = { kind = "uart", resource = "uart", baud = 9600 }
+uplink = { kind = "uart", resource = "uart" }
 
 # The sine's phase, 0 to 255.
 [[watch]]
