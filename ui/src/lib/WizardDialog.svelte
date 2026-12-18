@@ -799,14 +799,14 @@
     gap: 10px;
     padding: 40px 20px 18px;
   }
-  /* The module's name in the accent color, the old one muted (the user's
-     request, 2026-12-17). */
+  /* The module's name, and its old one, in the accent color (the user's
+     requests, 2026-12-17). */
   .title-name {
     margin-left: 0.35em;
     color: var(--accent);
   }
   .title-was {
-    color: var(--muted);
+    color: var(--accent);
     font-weight: normal;
   }
   .status-warning {
