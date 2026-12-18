@@ -895,6 +895,11 @@ export interface WizardParameter {
    * otherwise unit does. A hidden or empty field holds for none.
    */
   unit_when?: { when: Record<string, (string | number)[]>; unit: string }[];
+  /**
+   * A number that must be a power of 2, such as a FIFO's depth: the
+   * dialog's arrows go to the next power of 2, stopping at min and max.
+   */
+  power_of_2?: boolean;
 }
 
 /** One Wizard for the board, available or not (with the reason). */

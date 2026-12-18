@@ -66,6 +66,10 @@ pub struct WizardParameter {
     /// the unit, otherwise unit does.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unit_when: Vec<WizardUnitWhen>,
+    /// A number that must be a power of 2 (such as a FIFO's depth): the
+    /// dialog's arrows go to the next power of 2.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub power_of_2: bool,
 }
 
 /// One entry of a number's unit_when.
@@ -380,7 +384,7 @@ mod tests {
                     "choices": [{"value": "bypass", "label": "Bypass"}]},
                     {"id": "divisor", "label": "Number", "type": "number",
                     "default": 1000, "shown_when": {"divide_by": ["number"]},
-                    "unit": "words",
+                    "unit": "words", "power_of_2": true,
                     "unit_when": [{"when": {"width": [8]}, "unit": "bytes"}]},
                    {"id": "width_mode", "label": "Width as", "type": "choice",
                     "default": "hard_coded", "mode_for": "width",
@@ -410,6 +414,11 @@ mod tests {
         );
         assert!(to_ui["wizards"][0]["parameters"][0]
             .get("unit_when")
+            .is_none());
+        // And a number that must be a power of 2, for the dialog's arrows.
+        assert_eq!(to_ui["wizards"][0]["parameters"][1]["power_of_2"], true);
+        assert!(to_ui["wizards"][0]["parameters"][0]
+            .get("power_of_2")
             .is_none());
         assert_eq!(
             list.wizards[0].reason.as_deref(),

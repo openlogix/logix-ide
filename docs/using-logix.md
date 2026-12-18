@@ -164,6 +164,14 @@ from the one you asked for, and any warnings. A Wizard the selected board
 can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
 greyed out.
 
+The Wizard shows the module as a block, its inputs on the left and its
+outputs on the right (buses drawn thicker, with their bits), next to its
+values; hover over a port to read what it's for. The code is below.
+Hover over a value to see what it's for and the numbers it can take. The
+arrows of a number, its own or the Up and Down keys, go to the next value
+it can take and stop at the highest and lowest: the next power of 2 for a
+value that must be one, such as a FIFO's depth.
+
 The code follows your values as you type. It's a module of its own:
 **Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
 that holds all its Wizard modules, and you use the module in your design

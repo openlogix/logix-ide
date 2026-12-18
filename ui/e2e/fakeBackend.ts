@@ -1733,6 +1733,9 @@ function fakeWizards(board: string) {
             ...(fake.wizardModes
               ? {
                   shown_when: { output_mode: ["hard_coded", "optional"] },
+                  // Only to test the arrows' limits.
+                  min: 1,
+                  max: 500,
                   // Only to test unit_when: kHz while the input is 10.
                   unit_when: [{ when: { input_mhz: [10] }, unit: "kHz" }],
                 }
@@ -1749,6 +1752,20 @@ function fakeWizards(board: string) {
               { value: "SB_PLL40_PAD", label: "SB_PLL40_PAD" },
             ],
           },
+          // Only to test power_of_2: the arrows step through powers of 2.
+          ...(fake.wizardModes
+            ? [
+                {
+                  id: "taps",
+                  label: "Taps",
+                  type: "number" as const,
+                  default: 16,
+                  min: 4,
+                  max: 64,
+                  power_of_2: true,
+                },
+              ]
+            : []),
         ],
       },
     ],
