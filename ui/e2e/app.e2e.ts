@@ -3369,6 +3369,10 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog).not.toContainText("Board:");
+  // A click outside the dialog leaves it open: only Close, ✕ or Escape
+  // close it, so a stray click doesn't lose its values.
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeVisible();
   // Results and the code come as soon as it opens, and follow the values.
   // A row per result: its label, then its value with its unit right after it.
   const results = dialog.getByRole("table", { name: "Results" }).getByRole("row");
