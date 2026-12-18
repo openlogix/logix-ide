@@ -101,7 +101,7 @@
 
   /** View code's Copy that was just pressed, and what it says next to it
    * ("Copied.", or why it failed), for 2 seconds. */
-  let copyNote = $state<{ part: "instantiation" | "module"; text: string } | null>(null);
+  let copyNote = $state<{ part: "instantiation" | "module"; text: string; failed?: boolean } | null>(null);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   async function copyPart(part: "instantiation" | "module", text: string) {
     clearTimeout(copyTimer);
@@ -109,7 +109,7 @@
       await backend.copyText(text);
       copyNote = { part, text: "Copied." };
     } catch (e) {
-      copyNote = { part, text: toUserError(e).message };
+      copyNote = { part, text: toUserError(e).message, failed: true };
     }
     copyTimer = setTimeout(() => (copyNote = null), 2000);
   }
@@ -485,7 +485,7 @@
         <h3>Instantiation</h3>
         {#if instantiation && "text" in instantiation}
           {@const t = instantiation.text}
-          {#if copyNote?.part === "instantiation"}<span class="muted copied" role="status">{copyNote.text}</span>{/if}
+          {#if copyNote?.part === "instantiation"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
           <button class="secondary" onclick={() => copyPart("instantiation", t)}>Copy</button>
         {/if}
       </div>
@@ -498,7 +498,7 @@
       {/if}
       <div class="part">
         <h3>Module</h3>
-        {#if copyNote?.part === "module"}<span class="muted copied" role="status">{copyNote.text}</span>{/if}
+        {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
         <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
       </div>
       <pre class="code" aria-label="Module">{codeOf(v)}</pre>
@@ -865,10 +865,21 @@
     margin: 4px 0 6px;
   }
   /* "Copied." just before the Copy pressed. */
+  /* In the status bar's colors for done, so it's seen (the user's
+     request, 2026-12-18); red when it failed. */
   .part .copied {
     margin-left: auto;
     margin-right: 8px;
+    padding: 1px 8px;
+    border-radius: 10px;
     font-size: 12px;
+    font-weight: 600;
+    background: var(--status-ok-bg);
+    color: var(--status-ok-fg);
+  }
+  .part .copied.failed {
+    background: none;
+    color: var(--error-mark);
   }
   .part h3 {
     margin: 0;
