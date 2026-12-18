@@ -310,25 +310,25 @@
 
 <div class="page" aria-label="Wizards" bind:this={page}>
   <header>
-    <!-- On the left, so a group's Wizards open to the right, where its
-         arrow points (the user's request, 2026-12-18). -->
-    <div class="add-wrap">
-      <button
-        class="primary"
-        aria-expanded={adding}
-        onclick={() => (adding = !adding)}>Add Wizard Module</button
-      >
-      {#if adding}
-        <WizardMenu {wizards} {onAdd} onClose={() => (adding = false)} />
-      {/if}
-    </div>
     <div class="title">
       <h2>Wizards</h2>
       <span class="muted"
         >wizards.sv · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
       >
     </div>
+    <!-- Below the title, on the left, so a group's Wizards open to the
+         right, where its arrow points (the user's requests, 2026-12-18). -->
     <div class="actions">
+      <div class="add-wrap">
+        <button
+          class="primary"
+          aria-expanded={adding}
+          onclick={() => (adding = !adding)}>Add Wizard Module</button
+        >
+        {#if adding}
+          <WizardMenu {wizards} {onAdd} onClose={() => (adding = false)} />
+        {/if}
+      </div>
       {#if outdatedModules.length}
         <button
           class="secondary"
@@ -524,13 +524,12 @@
   }
   header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
     margin-bottom: 12px;
   }
   .title {
-    flex: 1;
     display: flex;
     align-items: baseline;
     gap: 12px;

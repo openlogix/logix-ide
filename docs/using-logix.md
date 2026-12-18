@@ -156,18 +156,29 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ### Wizards
 
-**Project > Add Wizard Module**, the **Add Wizard Module** button
-![Add Wizard Module button](images/icon-wizard.png){ .toolbar-icon } or the editor's right-click
-menu adds design code to your project, made from a few values by a Wizard. Wizards are grouped by what they're for, such as **Clocks > PLL…**: give it your
-board's clock and the frequency you want, and it gives the PLL code for the
-selected board's FPGA, with the frequency you actually get, how far it is
-from the one you asked for, and any warnings. A Wizard the selected board
-can't use, such as the PLL Wizard on a board whose FPGA has no PLL, is
-greyed out.
+A Wizard adds design code to your project, made from a few values. Click
+the **Add Wizard Module** button
+![Add Wizard Module button](images/icon-wizard.png){ .toolbar-icon } in the
+toolbar, or choose **Project > Add Wizard Module**, the editor's right-click
+menu, or **Add Wizard Module** on the Wizards page. Wizards are grouped by
+what they're for: point at a group to see its Wizards, such as
+**Communication > UART…**. A Wizard the selected board can't use, such as
+the PLL Wizard on a board whose FPGA has no PLL, is greyed out.
+
+![The toolbar's Add Wizard Module menu, its Communication group open: I2C Controller, SPI Controller and UART](images/wizards-menu.png)
+
+The PLL Wizard, for example, takes your board's clock and the frequency
+you want, and gives the PLL code for the selected board's FPGA, with the
+frequency you actually get, how far it is from the one you asked for, and
+any warnings.
+
+![The UART Wizard: the module's block with its ports, its values, its results and its code](images/wizard.png)
 
 The Wizard shows the module as a block, its inputs on the left and its
 outputs on the right (buses drawn thicker, with their bits), next to its
-values; hover over a port to read what it's for. The code is below.
+values; hover over a port to read what it's for. The code is below:
+right-click it and choose **Select All** to select it all, then copy it
+with **Edit > Copy**.
 Hover over a value to see what it's for and the numbers it can take. The
 arrows of a number, its own or the Up and Down keys, go to the next value
 it can take and stop at the highest and lowest: the next power of 2 for a
@@ -184,7 +195,10 @@ passes the input clock through.
 
 `wizards.sv`'s tab shows the **Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
-module's arrow to see its values. Its buttons:
+module's arrow to see its values. A module you've just added or updated is
+highlighted. Its buttons:
+
+![The Wizards page with a UART module: its switch, its name and what it makes, and its buttons](images/wizards-page.png)
 
 - **Edit** opens its Wizard with its values; **Update** puts the new
   code in place of the old. The Wizard's title names the module, and
@@ -195,6 +209,7 @@ module's arrow to see its values. Its buttons:
   says so too when the project has a module of that name.
 - **View code** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
+  Right-click either and choose **Select All** to select just that part.
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 
