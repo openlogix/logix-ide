@@ -377,11 +377,10 @@
     onclick={(e) => e.stopPropagation()}
   >
     <header>
-      <!-- The module's name a bit apart from the Wizard's (the user's request, 2026-12-17). -->
+      <!-- The module's name a bit apart from the Wizard's, in color (the user's requests, 2026-12-17). -->
       <h2>
-        {#if formName}{wizard.name}:<span class="title-name"
-            >{" "}{formName}{renamed ? ` (was ${editedName})` : ""}</span
-          >{:else}{wizard.name}{/if}
+        {#if formName}{wizard.name}:<span class="title-name">{" "}{formName}</span
+          >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
       </h2>
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
@@ -800,8 +799,15 @@
     gap: 10px;
     padding: 40px 20px 18px;
   }
+  /* The module's name in the accent color, the old one muted (the user's
+     request, 2026-12-17). */
   .title-name {
     margin-left: 0.35em;
+    color: var(--accent);
+  }
+  .title-was {
+    color: var(--muted);
+    font-weight: normal;
   }
   .status-warning {
     color: var(--warning-mark);
