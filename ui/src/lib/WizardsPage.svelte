@@ -605,7 +605,7 @@
     border: none;
     background: none;
     color: var(--fg);
-    padding: 4px 20px 4px 28px;
+    padding: 4px 20px 4px 22px;
   }
   .add-menu button:hover:not(:disabled) {
     background: var(--tabs-bg);
