@@ -99,7 +99,23 @@
   /** View's instantiation: null while it's asked for, or the reason there's none. */
   let instantiation = $state<{ text: string } | { error: string } | null>(null);
 
+  /** View code's Copy that was just pressed, and what it says next to it
+   * ("Copied.", or why it failed), for 2 seconds. */
+  let copyNote = $state<{ part: "instantiation" | "module"; text: string } | null>(null);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  async function copyPart(part: "instantiation" | "module", text: string) {
+    clearTimeout(copyTimer);
+    try {
+      await backend.copyText(text);
+      copyNote = { part, text: "Copied." };
+    } catch (e) {
+      copyNote = { part, text: toUserError(e).message };
+    }
+    copyTimer = setTimeout(() => (copyNote = null), 2000);
+  }
+
   async function view(m: WizardModule) {
+    copyNote = null;
     viewing = m;
     instantiation = null;
     try {
@@ -469,7 +485,8 @@
         <h3>Instantiation</h3>
         {#if instantiation && "text" in instantiation}
           {@const t = instantiation.text}
-          <button class="secondary" onclick={() => backend.copyText(t)}>Copy</button>
+          {#if copyNote?.part === "instantiation"}<span class="muted copied" role="status">{copyNote.text}</span>{/if}
+          <button class="secondary" onclick={() => copyPart("instantiation", t)}>Copy</button>
         {/if}
       </div>
       {#if instantiation === null}
@@ -481,7 +498,8 @@
       {/if}
       <div class="part">
         <h3>Module</h3>
-        <button class="secondary" onclick={() => backend.copyText(codeOf(v))}>Copy</button>
+        {#if copyNote?.part === "module"}<span class="muted copied" role="status">{copyNote.text}</span>{/if}
+        <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
       </div>
       <pre class="code" aria-label="Module">{codeOf(v)}</pre>
       <footer>
@@ -845,6 +863,12 @@
     align-items: center;
     justify-content: space-between;
     margin: 4px 0 6px;
+  }
+  /* "Copied." just before the Copy pressed. */
+  .part .copied {
+    margin-left: auto;
+    margin-right: 8px;
+    font-size: 12px;
   }
   .part h3 {
     margin: 0;
