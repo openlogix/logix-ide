@@ -2061,6 +2061,39 @@
     wizardOpen = wizard;
     wizardOpened++;
   }
+  /**
+   * The Wizards file's modules other than the one being edited, for the
+   * Wizard dialog's warning that Add or Update turns off a module of the
+   * same name. Listed again when the dialog opens or the file changes.
+   */
+  let wizardOthers = $state<{ name: string; on: boolean }[]>([]);
+  /** Whether the module being edited is on: Update keeps it on or off. */
+  let wizardEditedOn = $state(true);
+  $effect(() => {
+    const text = wizardOpen ? wizardsText : null;
+    const editingLine = wizardEditing?.code.first_line;
+    if (text === null) {
+      wizardOthers = [];
+      return;
+    }
+    let current = true;
+    backend
+      .editWizardsFile(text, "list")
+      .then((list) => {
+        if (!current) return;
+        wizardOthers = list.modules
+          .filter((m) => m.code.first_line !== editingLine)
+          .map((m) => ({ name: m.module_name, on: m.on }));
+        wizardEditedOn = list.modules.find((m) => m.code.first_line === editingLine)?.on ?? true;
+      })
+      .catch(() => {
+        // The Wizards page shows the file's problem; the dialog just doesn't warn.
+        if (current) wizardOthers = [];
+      });
+    return () => {
+      current = false;
+    };
+  });
   /** Closes the Wizard dialog (also when another project opens or this one closes). */
   function closeWizard() {
     wizardOpen = null;
@@ -3289,6 +3322,8 @@
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onAdd={addToWizardsFile}
     editing={wizardEditing?.code ?? null}
+    others={wizardOthers}
+    editedOn={wizardEditedOn}
     onReplace={replaceWizardCode}
     onClose={closeWizard}
   />

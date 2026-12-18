@@ -27,6 +27,8 @@
     onRun,
     onAdd,
     editing = null,
+    others = [],
+    editedOn = true,
     onReplace,
     onClose,
   }: {
@@ -40,6 +42,13 @@
     onAdd: (text: string) => Promise<Status | null>;
     /** The Wizards page's Edit: the code it replaces, with the values it was made with. */
     editing?: WizardCode | null;
+    /**
+     * The Wizards file's other modules (all of them when adding): Add or
+     * Update turns off one on of the same name, which the dialog warns of.
+     */
+    others?: { name: string; on: boolean }[];
+    /** Whether the module being edited is on: Update keeps it on or off. */
+    editedOn?: boolean;
     /**
      * Replaces that code; resolves with null when it's done and the dialog
      * closes, or with the status line to show: why it didn't (`error` for a
@@ -228,6 +237,45 @@
   /** The code shown: the last that worked while a value is refused. */
   const code = $derived((output ?? shown)?.module_text ?? "");
   const ports = $derived(modulePorts(code));
+  /**
+   * The module's name as the form has it now, and when editing, the name
+   * the code had: the title shows both when they differ, "UART Wizard:
+   * uart_b (was uart_a)", so it always says what Add or Update writes, and
+   * what it replaces (the user's request, 2026-12-17).
+   */
+  const formName = $derived(String(values.module_name ?? "").trim());
+  // svelte-ignore state_referenced_locally
+  const editedName = editing
+    ? String(
+        editing.parameters.module_name ??
+          /\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(editing.module_text)?.[1] ??
+          "",
+      )
+    : "";
+  const renamed = $derived(editing !== null && editedName !== "" && formName !== editedName);
+  const title = $derived(
+    formName ? `${wizard.name}: ${formName}${renamed ? ` (was ${editedName})` : ""}` : wizard.name,
+  );
+  /**
+   * What Add or Update does beyond writing this module: a rename leaves the
+   * code that uses the old name to change, and another module of the new
+   * name, on, is turned off (only one module of a name is on). Update keeps
+   * the module on or off as it was, so an off one turns nothing off.
+   */
+  const nameWarning = $derived.by(() => {
+    if (!formName) return "";
+    const turnsOn = editing ? editedOn && renamed : true;
+    const clash = turnsOn && others.some((m) => m.on && m.name === formName);
+    const action = editing ? "Update" : "Add";
+    const parts: string[] = [];
+    if (renamed) {
+      parts.push(`${action} renames ${editedName} to ${formName}: code that uses ${editedName} needs the new name.`);
+    }
+    if (clash) {
+      parts.push(`wizards.sv already has a module named ${formName}, on: ${action} turns it off.`);
+    }
+    return parts.join(" ");
+  });
   const moduleName = $derived(/\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(code)?.[1] ?? "");
 
   /**
@@ -324,12 +372,16 @@
     use:wordHighlight={"pre"}
     role="dialog"
     aria-modal="true"
-    aria-label={wizard.name}
+    aria-label={title}
     tabindex="-1"
     onclick={(e) => e.stopPropagation()}
   >
     <header>
-      <h2>{wizard.name}</h2>
+      <!-- The module's name a bit apart from the Wizard's, in color (the user's requests, 2026-12-17). -->
+      <h2>
+        {#if formName}{wizard.name}:<span class="title-name">{" "}{formName}</span
+          >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
+      </h2>
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description}</p>
@@ -466,8 +518,12 @@
     </div>
 
     <footer>
-      <span class="status" class:status-error={status?.error} role="status"
-        >{status?.text ?? ""}</span
+      <!-- An action's status, else the name warning, next to the button it's about. -->
+      <span
+        class="status"
+        class:status-error={status?.error}
+        class:status-warning={!status && nameWarning !== ""}
+        role="status">{status?.text ?? nameWarning}</span
       >
       <button class="secondary" onclick={onClose}>Close</button>
       {#if output?.file && !editing}
@@ -742,6 +798,19 @@
     justify-content: flex-end;
     gap: 10px;
     padding: 40px 20px 18px;
+  }
+  /* The module's name, and its old one, in the accent color (the user's
+     requests, 2026-12-17). */
+  .title-name {
+    margin-left: 0.35em;
+    color: var(--accent);
+  }
+  .title-was {
+    color: var(--accent);
+    font-weight: normal;
+  }
+  .status-warning {
+    color: var(--warning-mark);
   }
   .status {
     flex: 1;
