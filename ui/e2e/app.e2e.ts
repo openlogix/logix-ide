@@ -3378,9 +3378,11 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   const wizardsButton = page.getByRole("button", { name: "Add a Wizard module" });
   await expect(wizardsButton).toBeEnabled();
   await wizardsButton.click();
-  const toolbarMenu = page.locator(".toolbar").getByRole("menu");
-  await expect(toolbarMenu.locator(".add-group")).toHaveText(["Clocks"]);
-  await expect(toolbarMenu.getByRole("menuitem")).toHaveText(["PLL"]);
+  const toolbarMenu = page.locator(".toolbar .add-menu");
+  // A group's Wizards open to its side, as in the Project menu.
+  await expect(toolbarMenu.first().getByRole("menuitem")).toHaveText(["Clocks▸"]);
+  await toolbarMenu.first().getByRole("menuitem", { name: "Clocks" }).hover();
+  await expect(page.getByRole("menu", { name: "Clocks" }).getByRole("menuitem")).toHaveText(["PLL…"]);
   const buttonBox = await wizardsButton.boundingBox();
   const menuBox = await toolbarMenu.boundingBox();
   expect(menuBox!.y).toBeGreaterThanOrEqual(buttonBox!.y + buttonBox!.height);
