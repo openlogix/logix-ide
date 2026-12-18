@@ -14,7 +14,6 @@
   let {
     wizards,
     loading = false,
-    align = "left",
     extra = null,
     onAdd,
     onClose,
@@ -22,8 +21,6 @@
     wizards: WizardList;
     /** The Wizards are still being listed: says so until they come. */
     loading?: boolean;
-    /** Which edge of the button the menu lines up with. */
-    align?: "left" | "right";
     /** A last item after a line, such as Show wizards.sv. */
     extra?: { label: string; onclick: () => void } | null;
     onAdd: (wizard: WizardInfo) => void;
@@ -53,7 +50,7 @@
   }}
 />
 
-<div class="add-menu" class:right={align === "right"} role="menu" bind:this={menu}>
+<div class="add-menu" role="menu" bind:this={menu}>
   {#if groups.length === 0}
     <div class="note">{loading ? "Listing the Wizards…" : "No Wizards for this board."}</div>
   {/if}
@@ -117,22 +114,13 @@
     left: 0;
     top: calc(100% + 4px);
   }
-  .add-menu.right {
-    left: auto;
-    right: 0;
-  }
   .group {
     position: relative;
   }
-  /* A group's Wizards open to its side: to the right, or to the left for
-     a menu at the right edge (the Wizards page's). */
+  /* A group's Wizards open to its right, where its arrow points. */
   .submenu {
     top: -5px;
     left: 100%;
-  }
-  .add-menu.right .submenu {
-    left: auto;
-    right: 100%;
   }
   button {
     display: flex;

@@ -25,6 +25,7 @@
   } from "./backend";
   import { arrowNav } from "./arrowNav";
   import WizardMenu from "./WizardMenu.svelte";
+  import CodeMenu from "./CodeMenu.svelte";
   import { wordHighlight } from "./wordHighlight";
 
   let {
@@ -81,6 +82,8 @@
   let selected = $state<string | null>(null);
   /** The row's right-click menu: its module and where it opened. */
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
+  /** View code's right-click menu on a part's code (Select All). */
+  let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 
   /** A right-click on a row highlights it and opens its menu: Edit, View,
    * Duplicate and Delete, as its buttons. */
@@ -307,6 +310,18 @@
 
 <div class="page" aria-label="Wizards" bind:this={page}>
   <header>
+    <!-- On the left, so a group's Wizards open to the right, where its
+         arrow points (the user's request, 2026-12-18). -->
+    <div class="add-wrap">
+      <button
+        class="primary"
+        aria-expanded={adding}
+        onclick={() => (adding = !adding)}>Add Wizard Module</button
+      >
+      {#if adding}
+        <WizardMenu {wizards} {onAdd} onClose={() => (adding = false)} />
+      {/if}
+    </div>
     <div class="title">
       <h2>Wizards</h2>
       <span class="muted"
@@ -321,16 +336,6 @@
           onclick={() => update(outdatedModules)}>Update all ({outdatedModules.length})</button
         >
       {/if}
-      <div class="add-wrap">
-        <button
-          class="primary"
-          aria-expanded={adding}
-          onclick={() => (adding = !adding)}>Add Wizard Module</button
-        >
-        {#if adding}
-          <WizardMenu {wizards} align="right" {onAdd} onClose={() => (adding = false)} />
-        {/if}
-      </div>
     </div>
   </header>
 
@@ -477,20 +482,36 @@
       {:else if "error" in instantiation}
         <p class="muted">{instantiation.error}</p>
       {:else}
-        <pre class="code short" aria-label="Instantiation">{instantiation.text}</pre>
+        <pre
+          class="code short"
+          aria-label="Instantiation"
+          oncontextmenu={(e) => {
+            e.preventDefault();
+            codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
+          }}>{instantiation.text}</pre
+        >
       {/if}
       <div class="part">
         <h3>Module</h3>
         {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
         <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
       </div>
-      <pre class="code" aria-label="Module">{codeOf(v)}</pre>
+      <pre
+        class="code"
+        aria-label="Module"
+        oncontextmenu={(e) => {
+          e.preventDefault();
+          codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
+        }}>{codeOf(v)}</pre
+      >
       <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
       </footer>
     </div>
   </div>
 {/if}
+
+<CodeMenu menu={codeMenu} onClose={() => (codeMenu = null)} />
 
 <style>
   .page {
@@ -509,6 +530,7 @@
     margin-bottom: 12px;
   }
   .title {
+    flex: 1;
     display: flex;
     align-items: baseline;
     gap: 12px;

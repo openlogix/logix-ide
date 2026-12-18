@@ -3198,6 +3198,20 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 24 MHz");
   await expect(name).toHaveValue("my_pll");
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
+  // The code's right-click menu: Select All selects the code alone;
+  // Escape closes the menu, not the dialog.
+  const generated = dialog.getByLabel("Generated code");
+  const codeMenu = page.getByRole("menu", { name: "Code menu" });
+  await generated.click({ button: "right" });
+  await expect(codeMenu.getByRole("menuitem")).toHaveText(["Select All"]);
+  await codeMenu.getByRole("menuitem", { name: "Select All" }).click();
+  await expect(codeMenu).toHaveCount(0);
+  const code = await generated.textContent();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(code);
+  await generated.click({ button: "right" });
+  await page.keyboard.press("Escape");
+  await expect(codeMenu).toHaveCount(0);
+  await expect(dialog).toBeVisible();
 });
 
 test("The Wizard dialog shows a number's mode as a menu in its row, and Required param hides the number but not its unit", async ({ page }) => {
@@ -3571,6 +3585,13 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(code.getByRole("status")).toHaveCount(1);
   await expect(code.locator(".part").nth(1).getByRole("status")).toHaveText("Copied.");
   await expect(code.getByRole("status")).toHaveCount(0, { timeout: 4000 });
+  // Right-click > Select All selects one part's code alone.
+  await code.getByLabel("Instantiation").click({ button: "right" });
+  await page.getByRole("menu", { name: "Code menu" }).getByRole("menuitem", { name: "Select All" }).click();
+  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(
+    await code.getByLabel("Instantiation").textContent(),
+  );
+  await page.evaluate(() => window.getSelection()!.removeAllRanges());
   // Selecting a word highlights it everywhere in both parts, ignoring case,
   // and only whole words; an empty selection clears it.
   const highlighted = () => page.evaluate(() => CSS.highlights.get("wizard-word")?.size ?? 0);
