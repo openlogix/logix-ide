@@ -901,6 +901,17 @@ export interface WizardParameter {
    * dialog's arrows go to the next power of 2, stopping at min and max.
    */
   power_of_2?: boolean;
+  /**
+   * A number's usual values, offered in a menu next to its field (any
+   * value can still be typed), such as a UART's baud rates or the board's
+   * clocks, each with what to show next to it (such as "1 MHz" or "clk").
+   */
+  suggestions?: { value: number; label?: string }[];
+  /**
+   * False for a number whose steps of 1 mean nothing (a frequency, a
+   * time): no arrows, and Up and Down don't change it. True when left out.
+   */
+  arrows?: boolean;
 }
 
 /** One Wizard for the board, available or not (with the reason). */
