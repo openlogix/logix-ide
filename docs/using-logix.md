@@ -186,7 +186,12 @@ makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Cli
 module's arrow to see its values. Its buttons:
 
 - **Edit** opens its Wizard with its values; **Update** puts the new
-  code in place of the old.
+  code in place of the old. The Wizard's title names the module, and
+  what it was named when you change its name, such as
+  **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Wizard
+  says what else happens: code that uses the old name needs the new one,
+  and another module of the new name is turned off. **Add to wizards.sv**
+  says so too when the project has a module of that name.
 - **View** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
 - **Duplicate** adds a copy, turned off, to try other values.
