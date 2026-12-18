@@ -3420,6 +3420,9 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await expect(rows.first()).toContainText("pll");
   await expect(rows.first()).toContainText("12 MHz → 36 MHz");
   await expect(rows.first()).toContainText("OK");
+  // The module just added is highlighted, and in view.
+  await expect(rows.first()).toHaveClass(/selected/);
+  await expect(rows.first()).toBeInViewport();
 
   // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
   await chooseBoard(page, "Alhambra II");
@@ -3451,6 +3454,9 @@ test("Wizards page: switches, Duplicate and Delete", async ({ page }) => {
   await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   await expect(page.locator(".status-text")).toContainText("off now");
   await expect(wizardsPage).toContainText("2 modules, 1 on");
+  // The new one is highlighted, not the first.
+  await expect(rows.nth(1)).toHaveClass(/selected/);
+  await expect(rows.nth(0)).not.toHaveClass(/selected/);
   await expect(page.getByRole("switch", { name: "pll on" }).first()).not.toBeChecked();
   await expect(page.getByRole("switch", { name: "pll on" }).nth(1)).toBeChecked();
   // The switch turns the first back on, and the second off.
@@ -3498,7 +3504,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(row.locator(".details")).not.toContainText("clock_out");
 
   // View: the instantiation (the Wizard run again) and the module without its marks, each with Copy.
-  await row.getByRole("button", { name: "View", exact: true }).click();
+  await row.getByRole("button", { name: "View code", exact: true }).click();
   const code = page.getByRole("dialog", { name: "pll's code" });
   await expect(code.getByLabel("Instantiation")).toHaveText("pll pll(.clock_in(clk), .clock_out(), .locked());");
   await expect(code.getByLabel("Module")).toContainText("module pll (");
@@ -3558,7 +3564,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   // A right-click on a row opens its menu, with the row's operations.
   await row.locator(".summary").click({ button: "right" });
   const rowMenu = page.getByRole("menu", { name: "pll menu" });
-  await expect(rowMenu.getByRole("menuitem")).toHaveText(["Edit", "View", "Duplicate", "Delete"]);
+  await expect(rowMenu.getByRole("menuitem")).toHaveText(["Edit", "View code", "Duplicate", "Delete"]);
   await page.keyboard.press("Escape");
   await expect(rowMenu).toHaveCount(0);
   await row.locator(".name").click({ button: "right" });
@@ -3582,6 +3588,8 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(page.locator(".status-text")).toHaveText("Updated pll in wizards.sv.");
   expect((await fake()).wizardsEdits.at(-1)).toMatchObject({ operation: "replace", index: 0 });
   await expect(row).toContainText("12 MHz → 60 MHz");
+  // The module just updated is highlighted.
+  await expect(row).toHaveClass(/selected/);
 });
 
 test("The Wizard dialog's title has the module name, and it warns of a rename and of a module it turns off", async ({ page }) => {
@@ -3670,6 +3678,7 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   // Update: that module alone, made again.
   await rows.nth(0).getByRole("button", { name: "Update", exact: true }).click();
   await expect(page.locator(".status-text")).toHaveText("Updated pll with its Wizard's current code.");
+  await expect(rows.nth(0)).toHaveClass(/selected/);
   expect((await fake()).wizardUpdates.filter((u) => u.length)).toEqual([[0]]);
   await expect(rows.nth(0).locator(".pill")).toHaveText("OK");
 

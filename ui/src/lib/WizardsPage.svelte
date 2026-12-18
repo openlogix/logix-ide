@@ -14,6 +14,7 @@
   when the user asks.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
   import {
     backend,
     toUserError,
@@ -35,6 +36,7 @@
     instantiationOf,
     checkUpdates,
     onUpdate,
+    changed = null,
   }: {
     /** The Wizards file's text, as the editor has it now. */
     text: string;
@@ -58,6 +60,13 @@
     checkUpdates: (text: string) => Promise<BlockUpdate[]>;
     /** Makes the blocks (their indexes, update_wizard_code's) again and puts the text in the editor. */
     onUpdate: (blocks: number[], names: string[]) => Promise<void>;
+    /**
+     * The module just added or updated (Add to wizards.sv, a Wizard's
+     * Update, Update and Update all), by its place in the file, with a
+     * count that goes up each time: its row is highlighted and scrolled
+     * into view, to point to the change (the user's request, 2026-12-18).
+     */
+    changed?: { index: number; seq: number } | null;
   } = $props();
 
   let modules = $state<WizardModule[]>([]);
@@ -126,6 +135,22 @@
         if (run !== lists) return;
         error = toUserError(e).message;
       });
+  });
+
+  // Points to the module just added or updated, once the list has it:
+  // highlights its row and scrolls it into view, once per change.
+  let page = $state<HTMLDivElement | null>(null);
+  let pointed = -1;
+  $effect(() => {
+    const c = changed;
+    if (!c || c.seq === pointed) return;
+    const m = modules.find((x) => x.index === c.index);
+    if (!m) return;
+    pointed = c.seq;
+    selected = key(m);
+    tick().then(() =>
+      page?.querySelector(`[data-key="${CSS.escape(key(m))}"]`)?.scrollIntoView({ block: "nearest" }),
+    );
   });
 
   const onCount = $derived(modules.filter((m) => m.on).length);
@@ -263,7 +288,7 @@
   }
 </script>
 
-<div class="page" aria-label="Wizards">
+<div class="page" aria-label="Wizards" bind:this={page}>
   <header>
     <div class="title">
       <h2>Wizards</h2>
@@ -330,6 +355,7 @@
           class="row"
           class:off={!m.on}
           class:selected={selected === key(m)}
+          data-key={key(m)}
           onclick={() => (selected = key(m))}
           ondblclick={(e) => rowDoubleClick(e, m)}
           oncontextmenu={(e) => openRowMenu(e, m)}
@@ -363,7 +389,7 @@
                 >
               {/if}
               <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
-              <button onclick={() => view(m)}>View</button>
+              <button onclick={() => view(m)}>View code</button>
               <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
               <button onclick={() => remove(m)}>Delete</button>
             </span>
@@ -414,7 +440,7 @@
     style:top="{rowMenu.y}px"
   >
     <button role="menuitem" disabled={!editable(rm)} onclick={() => fromRowMenu(onOpen)}>Edit</button>
-    <button role="menuitem" onclick={() => fromRowMenu(view)}>View</button>
+    <button role="menuitem" onclick={() => fromRowMenu(view)}>View code</button>
     <button role="menuitem" onclick={() => fromRowMenu((m) => onEdit("duplicate", m))}>Duplicate</button>
     <button role="menuitem" onclick={() => fromRowMenu(remove)}>Delete</button>
   </div>
