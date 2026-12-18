@@ -21,6 +21,7 @@
   import { wordHighlight } from "./wordHighlight";
   import ModuleSymbol from "./ModuleSymbol.svelte";
   import ComboField from "./ComboField.svelte";
+  import CodeMenu from "./CodeMenu.svelte";
   import { modulePorts } from "./modulePorts";
 
   let {
@@ -389,6 +390,9 @@
       onClose();
     }
   }
+
+  /** The code's right-click menu (Select All). */
+  let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -575,7 +579,13 @@
         <p class="warning">{w}</p>
       {/each}
       <!-- Empty while a value is refused, at the last code's size. -->
-      <pre class="text" aria-label="Generated code">{#if output}{output.module_text}{:else if shown}<span
+      <pre
+        class="text"
+        aria-label="Generated code"
+        oncontextmenu={(e) => {
+          e.preventDefault();
+          codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
+        }}>{#if output}{output.module_text}{:else if shown}<span
             class="hidden"
             aria-hidden="true">{shown.module_text}</span
           >{/if}</pre>
@@ -608,6 +618,8 @@
     </footer>
   </div>
 </div>
+
+<CodeMenu menu={codeMenu} onClose={() => (codeMenu = null)} />
 
 <style>
   .overlay {
