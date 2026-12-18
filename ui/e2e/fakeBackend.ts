@@ -32,6 +32,7 @@ import { boardsProblemLines } from "../src/lib/boards";
 import verifyOutput from "./fixtures/verify.json";
 import verifyErrorOutput from "./fixtures/verify-error.json";
 import testOutput from "./fixtures/test.json";
+import realWizards from "./fixtures/wizards.json";
 import diagramOutput from "./fixtures/diagram.json";
 import verifyReport from "./fixtures/verify-report.json";
 // The iCESugar v1.5's Blinky and Bare Minimum, as Logix IDE ships them
@@ -1580,9 +1581,13 @@ export const backend: typeof Real.backend = {
   },
   // One PLL Wizard, as Logix Engine's: unavailable on boards without a PLL
   // (here the Alhambra II, as a stand-in).
-  getWizards: async (board) => fakeWizards(board),
+  // With `?wizards=real`, for the docs' screenshots: Logix Engine's real
+  // Wizards and the UART Wizard's code (see e2e/fixtures/README.md).
+  getWizards: async (board) =>
+    useRealWizards() ? (realWizards.wizards as Real.WizardList) : fakeWizards(board),
   runWizard: async (wizard, board, _variant, _folder, _saved, parameters) => {
     fake.wizardRuns.push({ wizard, board, parameters });
+    if (useRealWizards() && wizard === "uart") return realWizards.uart as Real.WizardOutput;
     // As Logix Engine: defaults for the rest, and a field its shown_when
     // hides left out of the values (and so of the marks).
     const all = fakeWizards(board).wizards[0].parameters;
@@ -1632,6 +1637,10 @@ export const backend: typeof Real.backend = {
   // fake's marks (fakeFindWizardCode's).
   editWizardsFile: async (text, operation, options = {}) => {
     if (operation !== "list") fake.wizardsEdits.push({ operation, ...options });
+    // The real file with the UART module, for the docs' screenshots.
+    if (useRealWizards() && (operation === "add" || text !== "")) {
+      return realWizards.wizards_file as Real.WizardsFile;
+    }
     return fakeEditWizardsFile(text, operation, options);
   },
   // Logix Engine's update_wizard_code, on the fake's marks: a block with
@@ -1688,6 +1697,10 @@ export const backend: typeof Real.backend = {
 };
 
 /** The fake engine's Wizards for a board: one PLL Wizard in Clocks. */
+function useRealWizards(): boolean {
+  return new URLSearchParams(location.search).get("wizards") === "real";
+}
+
 function fakeWizards(board: string) {
   const available = board !== "alhambra-ii";
   return {

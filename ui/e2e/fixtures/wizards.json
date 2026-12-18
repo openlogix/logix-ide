@@ -1,0 +1,3793 @@
+{
+ "wizards": {
+  "groups": [
+   {
+    "id": "clocks",
+    "name": "Clocks",
+    "description": "Make and manage clocks: other frequencies, clock enables."
+   },
+   {
+    "id": "memory",
+    "name": "Memory",
+    "description": "RAMs, ROMs and FIFOs built from the FPGA's memory blocks, and the board's flash."
+   },
+   {
+    "id": "io",
+    "name": "I/O",
+    "description": "Inputs and outputs: buttons, LEDs, displays and the FPGA's I/O cells."
+   },
+   {
+    "id": "communication",
+    "name": "Communication",
+    "description": "Talk to other chips and computers: UART, SPI, I2C and more."
+   },
+   {
+    "id": "math",
+    "name": "Math",
+    "description": "Counters, multipliers and other arithmetic."
+   },
+   {
+    "id": "debug",
+    "name": "Debug",
+    "description": "Help with seeing what a design does on the board."
+   }
+  ],
+  "wizards": [
+   {
+    "id": "clock_divider",
+    "name": "Clock Divider Wizard",
+    "description": "A slower clock enable, or a divided clock, from a faster clock.",
+    "group": "clocks",
+    "version": 5,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "clock_divider",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as clock_divider_1khz, or clock_divider when the divisor or the frequency is a parameter (a .sv file)."
+     },
+     {
+      "id": "divide_by",
+      "label": "Divide by",
+      "type": "choice",
+      "default": "frequency",
+      "choices": [
+       {
+        "value": "frequency",
+        "label": "Frequency",
+        "help": "Give the frequency wanted: the Wizard finds the nearest whole number to divide by."
+       },
+       {
+        "value": "number",
+        "label": "Number",
+        "help": "Give the whole number to divide the clock by."
+       }
+      ]
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "shown_when": {
+       "divide_by": [
+        "frequency"
+       ]
+      },
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ],
+       "divide_by": [
+        "frequency"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "frequency_hz_mode",
+      "label": "Frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: FREQUENCY_HZ, a parameter with this default. Required param: FREQUENCY_HZ, which each instantiation sets.",
+      "shown_when": {
+       "divide_by": [
+        "frequency"
+       ]
+      },
+      "mode_for": "frequency_hz"
+     },
+     {
+      "id": "frequency_hz",
+      "label": "Frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 0.001,
+      "max": 500000000.0,
+      "default": 1000,
+      "help": "The frequency wanted: the clock divided by a whole number, as close as it can.",
+      "shown_when": {
+       "divide_by": [
+        "frequency"
+       ],
+       "frequency_hz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "divisor_mode",
+      "label": "Number as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: DIVISOR, a parameter with this default. Required param: DIVISOR, which each instantiation sets.",
+      "shown_when": {
+       "divide_by": [
+        "number"
+       ]
+      },
+      "mode_for": "divisor"
+     },
+     {
+      "id": "divisor",
+      "label": "Number",
+      "type": "number",
+      "min": 2.0,
+      "max": 4294967296.0,
+      "default": 1000,
+      "help": "The whole number the clock is divided by, such as 1000 for 12 kHz from a 12 MHz clock.",
+      "shown_when": {
+       "divide_by": [
+        "number"
+       ],
+       "divisor_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "output",
+      "label": "Output",
+      "type": "choice",
+      "default": "enable",
+      "choices": [
+       {
+        "value": "enable",
+        "label": "Tick (clock enable)",
+        "help": "tick, a one-cycle pulse at that frequency: logic stays on the fast clock. The safe choice."
+       },
+       {
+        "value": "clock",
+        "label": "Divided clock",
+        "help": "A square wave, such as to drive a pin or a slow part of the design."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "Prefer the tick (a clock enable): logic stays on clk, slow work only when tick is 1.",
+     "The divided clock is made by logic: fine for a pin or slow logic, not for precise timing.",
+     "For a faster clock, or exact frequencies, use the PLL Wizard instead.",
+     "A parameter (CLOCK_HZ, FREQUENCY_HZ, DIVISOR) makes one module for several dividers.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "pll",
+    "name": "PLL Wizard",
+    "description": "Makes a clock of the frequency you want from the board's clock, with the FPGA's PLL (phase-locked loop).",
+    "group": "clocks",
+    "version": 4,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "pll",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its output, such as pll_48mhz. Give each PLL of a project its own."
+     },
+     {
+      "id": "input_mhz",
+      "label": "Input",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the PLL starts from, such as the board's clock.",
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "output_mhz",
+      "label": "Output",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 48,
+      "help": "The frequency you want. The Wizard finds the closest the PLL can make.",
+      "suggestions": [
+       {
+        "value": 24.0
+       },
+       {
+        "value": 25.0
+       },
+       {
+        "value": 48.0
+       },
+       {
+        "value": 50.0
+       },
+       {
+        "value": 60.0
+       },
+       {
+        "value": 100.0
+       },
+       {
+        "value": 125.0
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "pll_cell",
+      "label": "PLL cell",
+      "type": "choice",
+      "default": "SB_PLL40_PAD",
+      "choices": [
+       {
+        "value": "SB_PLL40_CORE",
+        "label": "SB_PLL40_CORE",
+        "help": "Takes the input clock from the clock network: for a clock on any pin but the PLL's own, or one the design makes."
+       },
+       {
+        "value": "SB_PLL40_PAD",
+        "label": "SB_PLL40_PAD",
+        "help": "Takes the input clock straight from the PLL's own pin: only for a clock on that pin."
+       }
+      ],
+      "help": "The iCE40's PLL cell. Each builds only for its kind of pin, so the form starts on SB_PLL40_PAD when the board's clock is wired to the PLL's own pin, and on SB_PLL40_CORE otherwise."
+     },
+     {
+      "id": "simulation",
+      "label": "In simulation",
+      "type": "choice",
+      "default": "bypass",
+      "choices": [
+       {
+        "value": "bypass",
+        "label": "Pass through",
+        "help": "The output clock is the input clock, and the PLL is locked from the start."
+       },
+       {
+        "value": "exact",
+        "label": "Make the exact clock",
+        "help": "An ideal clock of the PLL's frequency, locked after 8 input clocks."
+       },
+       {
+        "value": "none",
+        "label": "Nothing",
+        "help": "Only the FPGA's PLL cell, which most simulators don't have."
+       }
+      ],
+      "help": "What the module does when it's simulated, where the FPGA's PLL isn't there."
+     }
+    ],
+    "ai_hints": [
+     "Prefer it to a hand-written PLL cell: it keeps within the FPGA's divider and VCO limits.",
+     "The output is the nearest frequency the PLL can make: results give it and its error.",
+     "Clock the logic with <module_name>_clk_out; <module_name>_locked can reset it.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used.",
+     "For a second PLL in a project, give it another module_name, such as pll_video.",
+     "Simulation bypass, the default, runs tests at the input clock; exact, at the output's."
+    ]
+   },
+   {
+    "id": "reset_gen",
+    "name": "Reset Generator Wizard",
+    "description": "A reset, 1 for a number of clock cycles when the FPGA starts, from a register in step with the clock.",
+    "group": "clocks",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "reset_gen",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as reset_gen_16; with the period as a parameter, reset_gen."
+     },
+     {
+      "id": "period_mode",
+      "label": "Period as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: PERIOD, a parameter with this default. Required param: PERIOD, which each instantiation sets.",
+      "mode_for": "period"
+     },
+     {
+      "id": "period",
+      "label": "Period",
+      "type": "number",
+      "unit": "clocks",
+      "min": 1.0,
+      "max": 100000000.0,
+      "default": 16,
+      "help": "The cycles of the clock the reset lasts when the FPGA starts.",
+      "shown_when": {
+       "period_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     }
+    ],
+    "ai_hints": [
+     "Wizard modules have a reset input; tie it to 0, or to this Wizard's reset when needed.",
+     "reset comes from a register: it rises at the first clock edge after the FPGA starts.",
+     "Give each clock its own reset generator, on that clock.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "fifo",
+    "name": "FIFO Wizard",
+    "description": "A FIFO on one clock: words come out in the order they went in, such as between a UART and the design.",
+    "group": "memory",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "fifo",
+      "help": "The module's name, and its file's (fifo.v, or fifo.sv with a parameter)."
+     },
+     {
+      "id": "width_mode",
+      "label": "Width as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH, a parameter with this default. Required param: WIDTH, which each instantiation sets.",
+      "mode_for": "width"
+     },
+     {
+      "id": "width",
+      "label": "Width",
+      "type": "number",
+      "unit": "bits",
+      "min": 1.0,
+      "max": 128.0,
+      "default": 8,
+      "help": "The bits in each word.",
+      "shown_when": {
+       "width_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "depth_mode",
+      "label": "Depth as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: DEPTH, a parameter with this default. Required param: DEPTH, which each instantiation sets.",
+      "mode_for": "depth"
+     },
+     {
+      "id": "depth",
+      "label": "Depth",
+      "type": "number",
+      "unit": "words",
+      "min": 2.0,
+      "max": 65536.0,
+      "default": 16,
+      "help": "How many words it holds: a power of 2.",
+      "shown_when": {
+       "depth_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "power_of_2": true
+     }
+    ],
+    "ai_hints": [
+     "First-word fall-through: read_data is the oldest word while empty is 0; read takes it.",
+     "write is ignored while full, read while empty.",
+     "For two clocks, use the FIFO Dual-Clock Wizard (fifo_dual_clock) instead.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "fifo_dual_clock",
+    "name": "FIFO Dual-Clock Wizard",
+    "description": "A FIFO between two clock domains: words written on one clock come out on the other, in order.",
+    "group": "memory",
+    "version": 1,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "fifo_dual_clock",
+      "help": "The module's name, and its file's (fifo_dual_clock.v, or fifo_dual_clock.sv with a parameter)."
+     },
+     {
+      "id": "width_mode",
+      "label": "Width as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH, a parameter with this default. Required param: WIDTH, which each instantiation sets.",
+      "mode_for": "width"
+     },
+     {
+      "id": "width",
+      "label": "Width",
+      "type": "number",
+      "unit": "bits",
+      "min": 1.0,
+      "max": 128.0,
+      "default": 8,
+      "help": "The bits in each word.",
+      "shown_when": {
+       "width_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "depth_mode",
+      "label": "Depth as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: DEPTH, a parameter with this default. Required param: DEPTH, which each instantiation sets.",
+      "mode_for": "depth"
+     },
+     {
+      "id": "depth",
+      "label": "Depth",
+      "type": "number",
+      "unit": "words",
+      "min": 4.0,
+      "max": 65536.0,
+      "default": 16,
+      "help": "How many words it holds: a power of 2.",
+      "shown_when": {
+       "depth_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "power_of_2": true
+     }
+    ],
+    "ai_hints": [
+     "Each side uses its own clock's ports: write, write_data and full; read, read_data, empty.",
+     "Positions cross in Gray code through two flip-flops: safe at any clock ratio.",
+     "full and empty clear a few cycles late, never early; for one clock use the FIFO Wizard.",
+     "To empty it, hold both resets at 1 for two slow-clock cycles, with no write or read.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "ram",
+    "name": "RAM Wizard",
+    "description": "A RAM in the FPGA's block RAM, with one port or a write port and a read port, empty or filled from a file.",
+    "group": "memory",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "ram",
+      "help": "The module's name, and its file's (ram.v, or ram.sv with a parameter)."
+     },
+     {
+      "id": "width_mode",
+      "label": "Width as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH, a parameter with this default. Required param: WIDTH, which each instantiation sets.",
+      "mode_for": "width"
+     },
+     {
+      "id": "width",
+      "label": "Width",
+      "type": "number",
+      "unit": "bits",
+      "min": 1.0,
+      "max": 128.0,
+      "default": 8,
+      "help": "The bits in each word.",
+      "shown_when": {
+       "width_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "depth_mode",
+      "label": "Depth as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: DEPTH, a parameter with this default. Required param: DEPTH, which each instantiation sets.",
+      "mode_for": "depth"
+     },
+     {
+      "id": "depth",
+      "label": "Depth",
+      "type": "number",
+      "unit": "words",
+      "min": 2.0,
+      "max": 16777216.0,
+      "default": 256,
+      "help": "How many words it holds.",
+      "shown_when": {
+       "depth_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 256.0
+       },
+       {
+        "value": 512.0
+       },
+       {
+        "value": 1024.0
+       },
+       {
+        "value": 2048.0
+       },
+       {
+        "value": 4096.0
+       },
+       {
+        "value": 8192.0
+       },
+       {
+        "value": 16384.0
+       },
+       {
+        "value": 32768.0
+       },
+       {
+        "value": 65536.0
+       }
+      ]
+     },
+     {
+      "id": "ports",
+      "label": "Ports",
+      "type": "choice",
+      "default": "single",
+      "choices": [
+       {
+        "value": "single",
+        "label": "One port",
+        "help": "One address, to write or read a word each clock cycle."
+       },
+       {
+        "value": "dual",
+        "label": "Write port and read port",
+        "help": "Writes at one address while it reads another, such as for a buffer between two parts of a design."
+       }
+      ],
+      "help": "How the design reaches the words."
+     },
+     {
+      "id": "clocks",
+      "label": "Clocks",
+      "type": "choice",
+      "default": "one",
+      "choices": [
+       {
+        "value": "one",
+        "label": "One clock",
+        "help": "Both ports run on the same clock."
+       },
+       {
+        "value": "two",
+        "label": "A clock per port",
+        "help": "The read port runs on a clock of its own, to pass data between clock domains."
+       }
+      ],
+      "help": "Whether the read port has a clock of its own.",
+      "shown_when": {
+       "ports": [
+        "dual"
+       ]
+      }
+     },
+     {
+      "id": "init_file",
+      "label": "Start file",
+      "type": "text",
+      "default": "",
+      "help": "Optional: a file in the project, such as data.hex, with the words the RAM starts with. Empty: every word starts at 0."
+     },
+     {
+      "id": "file_format",
+      "label": "File format",
+      "type": "choice",
+      "default": "hex",
+      "choices": [
+       {
+        "value": "hex",
+        "label": "Hexadecimal",
+        "help": "One word per line in hexadecimal, read with $readmemh."
+       },
+       {
+        "value": "binary",
+        "label": "Binary",
+        "help": "One word per line in binary, read with $readmemb."
+       }
+      ],
+      "help": "How the file writes its words."
+     }
+    ],
+    "ai_hints": [
+     "A read gives its word one clock cycle after the address, as block RAM does.",
+     "A start file is read from the project folder, one word per line; missing words start at 0.",
+     "Warns when it won't fit in the FPGA's block RAM (iCE40 UltraPlus SPRAM isn't counted).",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "rom",
+    "name": "ROM Wizard",
+    "description": "A ROM in the FPGA's block RAM, its words read from a file in the project, such as a table or a font.",
+    "group": "memory",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "rom",
+      "help": "The module's name, and its file's (rom.v, or rom.sv with a parameter)."
+     },
+     {
+      "id": "width_mode",
+      "label": "Width as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH, a parameter with this default. Required param: WIDTH, which each instantiation sets.",
+      "mode_for": "width"
+     },
+     {
+      "id": "width",
+      "label": "Width",
+      "type": "number",
+      "unit": "bits",
+      "min": 1.0,
+      "max": 128.0,
+      "default": 8,
+      "help": "The bits in each word.",
+      "shown_when": {
+       "width_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "depth_mode",
+      "label": "Depth as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: DEPTH, a parameter with this default. Required param: DEPTH, which each instantiation sets.",
+      "mode_for": "depth"
+     },
+     {
+      "id": "depth",
+      "label": "Depth",
+      "type": "number",
+      "unit": "words",
+      "min": 2.0,
+      "max": 16777216.0,
+      "default": 256,
+      "help": "How many words it holds.",
+      "shown_when": {
+       "depth_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 256.0
+       },
+       {
+        "value": 512.0
+       },
+       {
+        "value": 1024.0
+       },
+       {
+        "value": 2048.0
+       },
+       {
+        "value": 4096.0
+       },
+       {
+        "value": 8192.0
+       },
+       {
+        "value": 16384.0
+       },
+       {
+        "value": 32768.0
+       },
+       {
+        "value": 65536.0
+       }
+      ]
+     },
+     {
+      "id": "data_file",
+      "label": "Data file",
+      "type": "text",
+      "default": "rom.hex",
+      "help": "The file in the project with the ROM's words, one per line."
+     },
+     {
+      "id": "file_format",
+      "label": "File format",
+      "type": "choice",
+      "default": "hex",
+      "choices": [
+       {
+        "value": "hex",
+        "label": "Hexadecimal",
+        "help": "One word per line in hexadecimal, read with $readmemh."
+       },
+       {
+        "value": "binary",
+        "label": "Binary",
+        "help": "One word per line in binary, read with $readmemb."
+       }
+      ],
+      "help": "How the file writes its words."
+     }
+    ],
+    "ai_hints": [
+     "A read gives its word one clock cycle after the address, as block RAM does.",
+     "The data file is read from the project folder, one word per line; write every word.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "spi_flash",
+    "name": "SPI Flash Wizard",
+    "description": "Reads, programs and erases the board's SPI flash, the memory the FPGA loads its design from, in the space the design leaves free.",
+    "group": "memory",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "spi_flash",
+      "help": "The module's name, and its file's. The Wizard suggests one that says SCK's frequency, such as spi_flash_6mhz, or spi_flash when it's a parameter."
+     },
+     {
+      "id": "clock_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock. As a parameter, CLOCK_HZ is in Hz.",
+      "shown_when": {
+       "clock_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "sck_mode",
+      "label": "SCK frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: SCK_HZ, a parameter with this default. Required param: SCK_HZ, which each instantiation sets.",
+      "mode_for": "sck_hz"
+     },
+     {
+      "id": "sck_hz",
+      "label": "SCK frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 1.0,
+      "max": 50000000.0,
+      "default": 6000000,
+      "help": "The flash's clock: up to 20 MHz suits every SPI flash. The frequency made is never higher.",
+      "shown_when": {
+       "sck_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 1000000.0
+       },
+       {
+        "value": 6000000.0
+       },
+       {
+        "value": 12000000.0
+       },
+       {
+        "value": 25000000.0
+       },
+       {
+        "value": 50000000.0
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "erase_size",
+      "label": "Erase",
+      "type": "choice",
+      "default": "sector_4k",
+      "choices": [
+       {
+        "value": "sector_4k",
+        "label": "4 KB sectors",
+        "help": "The smallest a flash erases, at once."
+       },
+       {
+        "value": "block_64k",
+        "label": "64 KB blocks",
+        "help": "Faster for large areas."
+       }
+      ],
+      "help": "What one erase sets to 1s."
+     }
+    ],
+    "ai_hints": [
+     "When ready is 1, pulse start with op, address and length.",
+     "A read gives length bytes on rd_data, each with a pulse on rd_valid.",
+     "A program takes wr_data at start, then the next byte after each wr_taken pulse.",
+     "Reset stops an op at once: a program or an erase may be left half done.",
+     "Program and erase only from the Free from address on: the FPGA's design is before it.",
+     "Erase before programming: programming only turns 1s into 0s.",
+     "A program op stays in one 256-byte page; ready waits for the flash to finish.",
+     "CLOCK_HZ and SCK_HZ may be parameters: SCK is never faster than SCK_HZ.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "debounce",
+    "name": "Button Debounce Wizard",
+    "description": "Turns buttons' bouncing pins into a clean pressed state, pulses when a button is pressed or released, or both.",
+    "group": "io",
+    "version": 4,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "debounce",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its time, such as debounce_10ms; with the time as a parameter, one module serves every time: debounce."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "inputs_mode",
+      "label": "Buttons as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: INPUTS, a parameter with this default. Required param: INPUTS, which each instantiation sets.",
+      "mode_for": "inputs"
+     },
+     {
+      "id": "inputs",
+      "label": "Buttons",
+      "type": "number",
+      "min": 1.0,
+      "max": 32.0,
+      "default": 4,
+      "help": "How many buttons (or switches) the module debounces, each on its own.",
+      "shown_when": {
+       "inputs_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "active",
+      "label": "Pressed level",
+      "type": "choice",
+      "default": "low",
+      "choices": [
+       {
+        "value": "high",
+        "label": "High",
+        "help": "A pin is 1 while its button is pressed."
+       },
+       {
+        "value": "low",
+        "label": "Low",
+        "help": "A pin is 0 while its button is pressed, as with a pull-up."
+       }
+      ],
+      "help": "The pins' level while a button is pressed, as the board wires them."
+     },
+     {
+      "id": "time_ms_mode",
+      "label": "Debounce time as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: TIME_US, a parameter with this default. Required param: TIME_US, which each instantiation sets.",
+      "mode_for": "time_ms"
+     },
+     {
+      "id": "time_ms",
+      "label": "Debounce time",
+      "type": "number",
+      "unit": "ms",
+      "min": 0.1,
+      "max": 100.0,
+      "default": 10,
+      "help": "How long a pin must keep its new level before the state changes. 5 to 20 ms suits most buttons.",
+      "shown_when": {
+       "time_ms_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "pressed",
+      "label": "Pressed state",
+      "type": "boolean",
+      "default": true,
+      "help": "Adds pressed, 1 while a button is pressed. At least one of the three outputs is needed."
+     },
+     {
+      "id": "on_press",
+      "label": "Pressed event",
+      "type": "boolean",
+      "default": false,
+      "help": "Adds on_press, 1 for one clock cycle when a button is pressed. At least one of the three outputs is needed."
+     },
+     {
+      "id": "on_release",
+      "label": "Released event",
+      "type": "boolean",
+      "default": false,
+      "help": "Adds on_release, 1 for one clock cycle when a button is released. At least one of the three outputs is needed."
+     }
+    ],
+    "ai_hints": [
+     "pressed (optional) is 1 while a button is pressed, whatever its pins' level.",
+     "on_press and on_release (optional) are 1 for one clock cycle: use them to count presses.",
+     "At least one of pressed, on_press and on_release is an output.",
+     "With CLOCK_HZ, INPUTS or TIME_US as a parameter, one module serves several designs.",
+     "Defaults come from the board's buttons (or switches): their count and level.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "lcd",
+    "name": "Character LCD Wizard",
+    "description": "Shows text on a character LCD with an HD44780 controller, such as a 16x2 or 20x4 module, through 4 data pins, asking for each character by its position.",
+    "group": "io",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "lcd",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its size, such as lcd_16x2."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "size",
+      "label": "Size",
+      "type": "choice",
+      "default": "c16x2",
+      "choices": [
+       {
+        "value": "c8x2",
+        "label": "8 x 2"
+       },
+       {
+        "value": "c16x2",
+        "label": "16 x 2"
+       },
+       {
+        "value": "c20x2",
+        "label": "20 x 2"
+       },
+       {
+        "value": "c40x2",
+        "label": "40 x 2"
+       },
+       {
+        "value": "c16x4",
+        "label": "16 x 4"
+       },
+       {
+        "value": "c20x4",
+        "label": "20 x 4"
+       }
+      ],
+      "help": "Characters per row, and rows."
+     }
+    ],
+    "ai_hints": [
+     "Wire the LCD's RW to ground; D0 to D3 stay unconnected.",
+     "Give the character from position, such as a ROM of the text or logic that shows numbers.",
+     "Most such LCDs run on 5 V but read 3.3 V inputs; check the module's data sheet.",
+     "With CLOCK_HZ as a parameter, one module serves several clocks.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "pwm",
+    "name": "PWM Wizard",
+    "description": "Pulse-width modulation, such as to dim LEDs or drive a motor: channels that are on for a set share of each period, each with its own duty.",
+    "group": "io",
+    "version": 5,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "pwm",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as pwm_8bit_1khz, with _low when it's active low; values that are parameters are left out, such as pwm_8bit when the frequency is one (a .sv file)."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "frequency_khz_mode",
+      "label": "Frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: FREQUENCY_HZ, a parameter with this default. Required param: FREQUENCY_HZ, which each instantiation sets.",
+      "mode_for": "frequency_khz"
+     },
+     {
+      "id": "frequency_khz",
+      "label": "Frequency",
+      "type": "number",
+      "unit": "kHz",
+      "min": 0.001,
+      "max": 10000.0,
+      "default": 1,
+      "help": "How many periods a second. 1 kHz suits LEDs; motors often use 20 kHz.",
+      "shown_when": {
+       "frequency_khz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "bits_mode",
+      "label": "Resolution as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: BITS, a parameter with this default. Required param: BITS, which each instantiation sets.",
+      "mode_for": "bits"
+     },
+     {
+      "id": "bits",
+      "label": "Resolution",
+      "type": "number",
+      "unit": "bits",
+      "min": 1.0,
+      "max": 16.0,
+      "default": 8,
+      "help": "The duty's bits: 8 bits gives 256 steps per period.",
+      "shown_when": {
+       "bits_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "dimming",
+      "label": "Dimming",
+      "type": "choice",
+      "default": "none",
+      "choices": [
+       {
+        "value": "none",
+        "label": "None",
+        "help": "The largest duty is on all but one step of the period."
+       },
+       {
+        "value": "half",
+        "label": "1/2",
+        "help": "Half as bright at the most: the period has twice the steps."
+       },
+       {
+        "value": "quarter",
+        "label": "1/4",
+        "help": "A quarter as bright at the most: the period has 4 times the steps."
+       },
+       {
+        "value": "eighth",
+        "label": "1/8",
+        "help": "An eighth as bright at the most: the period has 8 times the steps."
+       },
+       {
+        "value": "sixteenth",
+        "label": "1/16",
+        "help": "A sixteenth as bright at the most: the period has 16 times the steps."
+       },
+       {
+        "value": "thirtysecond",
+        "label": "1/32",
+        "help": "A thirty-second as bright at the most: the period has 32 times the steps."
+       }
+      ],
+      "help": "Lowers the brightest point without losing the dim end's steps. For very bright LEDs."
+     },
+     {
+      "id": "channels",
+      "label": "Channels",
+      "type": "number",
+      "min": 1.0,
+      "max": 32.0,
+      "default": 1,
+      "help": "How many channels, all with the same period. Each has its own duty input (duty, or duty0, duty1, … for several) and its own bit of out."
+     },
+     {
+      "id": "active",
+      "label": "Active",
+      "type": "choice",
+      "default": "high",
+      "choices": [
+       {
+        "value": "high",
+        "label": "High",
+        "help": "out is 1 for the duty, 0 for the rest of the period."
+       },
+       {
+        "value": "low",
+        "label": "Low",
+        "help": "out is 0 for the duty, 1 for the rest: for an LED lit by a 0."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "out is on for duty steps of 2^bits: 0 is off, the largest duty is one step short of on.",
+     "Dimming adds k bits to the count (2^k = 1/Dimming).",
+     "With dimming, out is on for duty steps of 2^(bits+k).",
+     "Dimming keeps the frequency with fewer clock cycles a step, until a step is one cycle.",
+     "With several channels, channel i has its own input duty<i> and drives out[i].",
+     "A parameter (CLOCK_HZ, FREQUENCY_HZ, BITS) makes one module for several PWMs.",
+     "DIVIDE, the clock cycles of a step, follows from the clock, frequency and bits.",
+     "The frequency is clock / DIVIDE / 2^bits, or / 2^(bits+k) with dimming.",
+     "For an LED lit by a 0, choose Active Low: out is then 0 while on.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "rgb_led",
+    "name": "RGB LED Wizard",
+    "description": "Lights an RGB LED in any color, with a brightness for each of red, green and blue, through the FPGA's RGB LED driver where the board has one.",
+    "group": "io",
+    "version": 2,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "rgb_led_driver",
+      "help": "The module's name, and its file's (rgb_led_driver.v)."
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "bits",
+      "label": "Brightness bits",
+      "type": "number",
+      "min": 1.0,
+      "max": 8.0,
+      "default": 8,
+      "help": "The bits of each color's brightness: 8 gives 0 to 255, 1 only on and off."
+     },
+     {
+      "id": "dimming",
+      "label": "Dimming",
+      "type": "choice",
+      "default": "none",
+      "choices": [
+       {
+        "value": "none",
+        "label": "None",
+        "help": "Full brightness at the most."
+       },
+       {
+        "value": "half",
+        "label": "1/2",
+        "help": "Half as bright at the most."
+       },
+       {
+        "value": "quarter",
+        "label": "1/4",
+        "help": "A quarter as bright at the most."
+       },
+       {
+        "value": "eighth",
+        "label": "1/8",
+        "help": "An eighth as bright at the most."
+       },
+       {
+        "value": "sixteenth",
+        "label": "1/16",
+        "help": "A sixteenth as bright at the most."
+       },
+       {
+        "value": "thirtysecond",
+        "label": "1/32",
+        "help": "A thirty-second as bright at the most."
+       }
+      ],
+      "help": "Lowers the brightest point without losing the dim end's steps. For very bright LEDs."
+     },
+     {
+      "id": "current",
+      "label": "Current limit",
+      "type": "choice",
+      "default": "ma2",
+      "choices": [
+       {
+        "value": "ma2",
+        "label": "2 mA",
+        "help": "The dimmest, bright enough for very bright LEDs."
+       },
+       {
+        "value": "ma4",
+        "label": "4 mA"
+       },
+       {
+        "value": "ma6",
+        "label": "6 mA"
+       },
+       {
+        "value": "ma8",
+        "label": "8 mA"
+       },
+       {
+        "value": "ma12",
+        "label": "12 mA"
+       },
+       {
+        "value": "ma24",
+        "label": "24 mA",
+        "help": "The brightest: check the LED can take it."
+       }
+      ],
+      "help": "The most current the driver lets through each color, for an LED on the iCE40's RGB LED driver pads; ignored elsewhere."
+     },
+     {
+      "id": "active",
+      "label": "Colors",
+      "type": "choice",
+      "default": "low",
+      "choices": [
+       {
+        "value": "high",
+        "label": "Active high",
+        "help": "A color is lit when its pin is 1."
+       },
+       {
+        "value": "low",
+        "label": "Active low",
+        "help": "A color is lit when its pin is 0."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "On the board's RGB LED, the code follows its wiring: the iCE40 driver, or plain pins.",
+     "Lit at applies only to an LED that isn't one of the board's.",
+     "Run it once per LED on boards with several; the module is the same for each.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "rotary_encoder",
+    "name": "Rotary Encoder Wizard",
+    "description": "Reads a rotary encoder's two pins and gives a pulse for each step with its direction, and a count if wanted.",
+    "group": "io",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "rotary_encoder",
+      "help": "The module's name, and its file's (rotary_encoder.v, or rotary_encoder.sv with a parameter)."
+     },
+     {
+      "id": "steps_per_detent",
+      "label": "Changes per click",
+      "type": "choice",
+      "default": "four",
+      "choices": [
+       {
+        "value": "four",
+        "label": "4 (most encoders)",
+        "help": "A and B both go through a whole cycle between clicks."
+       },
+       {
+        "value": "two",
+        "label": "2",
+        "help": "A and B each change once between clicks."
+       },
+       {
+        "value": "one",
+        "label": "1, or no clicks",
+        "help": "A step for every change of A or B."
+       }
+      ],
+      "help": "How many times A or B changes from one click (detent) of the knob to the next."
+     },
+     {
+      "id": "count_bits_mode",
+      "label": "Count bits as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: COUNT_BITS, a parameter with this default. Required param: COUNT_BITS, which each instantiation sets.",
+      "mode_for": "count_bits"
+     },
+     {
+      "id": "count_bits",
+      "label": "Count bits",
+      "type": "number",
+      "min": 0.0,
+      "max": 32.0,
+      "default": 8,
+      "help": "The width of a step counter, going up and down with the knob; 0 for none (hard-coded only).",
+      "shown_when": {
+       "count_bits_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "reverse",
+      "label": "Reverse",
+      "type": "boolean",
+      "default": false,
+      "help": "Swap A and B, if turning clockwise counts down."
+     }
+    ],
+    "ai_hints": [
+     "For mechanical or optical quadrature encoders; no debounce is needed on A and B.",
+     "Mechanical encoders need pull-ups on A and B: on the module, or the FPGA's own.",
+     "An encoder's push button is a plain button: use the Button Debounce Wizard for it.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "seven_segment",
+    "name": "Seven-Segment Display Wizard",
+    "description": "Shows hex digits on a multiplexed seven-segment display, lighting its digits one at a time fast enough not to flicker.",
+    "group": "io",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "seven_segment",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its digits, such as seven_segment_4digit."
+     },
+     {
+      "id": "digits",
+      "label": "Digits",
+      "type": "number",
+      "min": 1.0,
+      "max": 8.0,
+      "default": 4,
+      "help": "How many digits the display has."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "refresh_hz_mode",
+      "label": "Refresh rate as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: REFRESH_HZ, a parameter with this default. Required param: REFRESH_HZ, which each instantiation sets.",
+      "mode_for": "refresh_hz"
+     },
+     {
+      "id": "refresh_hz",
+      "label": "Refresh rate",
+      "type": "number",
+      "unit": "Hz",
+      "min": 30.0,
+      "max": 10000.0,
+      "default": 250,
+      "help": "How many times a second the whole display is drawn: from 60 it doesn't flicker.",
+      "shown_when": {
+       "refresh_hz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "decimal_points",
+      "label": "Decimal points",
+      "type": "boolean",
+      "default": true,
+      "help": "Drive each digit's decimal point too, as an eighth segment."
+     },
+     {
+      "id": "segments_active",
+      "label": "Segments",
+      "type": "choice",
+      "default": "low",
+      "choices": [
+       {
+        "value": "high",
+        "label": "Active high",
+        "help": "A segment lights when its pin is 1."
+       },
+       {
+        "value": "low",
+        "label": "Active low",
+        "help": "A segment lights when its pin is 0."
+       }
+      ]
+     },
+     {
+      "id": "digits_active",
+      "label": "Digits",
+      "type": "choice",
+      "default": "low",
+      "choices": [
+       {
+        "value": "high",
+        "label": "Active high",
+        "help": "A digit is on when its pin is 1."
+       },
+       {
+        "value": "low",
+        "label": "Active low",
+        "help": "A digit is on when its pin is 0."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "For displays wired with a pin per segment and per digit (common anode or cathode).",
+     "Check the board's schematic for the active levels: transistors often invert digits.",
+     "value holds a hex digit per display digit, digit 0 (the rightmost) in bits 3:0.",
+     "With CLOCK_HZ or REFRESH_HZ as a parameter, one module serves several clocks or rates.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "ws2812",
+    "name": "WS2812 LED Wizard",
+    "description": "Sends colors to a chain of WS2812 LEDs (NeoPixels) over one data pin, again and again, asking for each LED's color by its index.",
+    "group": "io",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "ws2812",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its LEDs, such as ws2812_8leds, or ws2812 with the LEDs as a parameter."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "leds_mode",
+      "label": "LEDs as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: LEDS, a parameter with this default. Required param: LEDS, which each instantiation sets.",
+      "mode_for": "leds"
+     },
+     {
+      "id": "leds",
+      "label": "LEDs",
+      "type": "number",
+      "min": 1.0,
+      "max": 4096.0,
+      "default": 8,
+      "help": "How many LEDs are on the chain.",
+      "shown_when": {
+       "leds_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "order",
+      "label": "Color order",
+      "type": "choice",
+      "default": "grb",
+      "choices": [
+       {
+        "value": "grb",
+        "label": "Green, red, blue",
+        "help": "WS2812 and WS2812B LEDs."
+       },
+       {
+        "value": "rgb",
+        "label": "Red, green, blue",
+        "help": "Some other LEDs of the kind, such as some WS2811 strips."
+       }
+      ],
+      "help": "The order the LEDs take the colors in."
+     }
+    ],
+    "ai_hints": [
+     "Give color from index, such as a RAM or ROM read: a few cycles of delay are fine.",
+     "WS2812 LEDs run on 5 V; a 3.3 V data line often works, a level shifter always does.",
+     "With CLOCK_HZ or LEDS as a parameter, one module serves several clocks or chains.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "i2c",
+    "name": "I2C Controller Wizard",
+    "description": "Talks to chips over I2C, such as sensors, clocks and memories: start, write a byte, read a byte, stop, one command at a time.",
+    "group": "communication",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "i2c",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as i2c_100khz or i2c_400khz; with SCL's frequency as a parameter, one module serves every speed: i2c."
+     },
+     {
+      "id": "clock_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock. As a parameter, CLOCK_HZ is in Hz.",
+      "shown_when": {
+       "clock_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "scl_mode",
+      "label": "SCL frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: SCL_HZ, a parameter with this default. Required param: SCL_HZ, which each instantiation sets.",
+      "mode_for": "scl_hz"
+     },
+     {
+      "id": "scl_hz",
+      "label": "SCL frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 1.0,
+      "max": 5000000.0,
+      "default": 100000,
+      "help": "I2C's clock, at most what every chip on the bus allows: 100000 (standard), 400000 (fast) or 1000000 (fast plus). The frequency made is never higher.",
+      "shown_when": {
+       "scl_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 100000.0
+       },
+       {
+        "value": 400000.0
+       },
+       {
+        "value": 1000000.0
+       }
+      ],
+      "arrows": false
+     }
+    ],
+    "ai_hints": [
+     "A transfer: start, write the address byte (address * 2, + 1 to read), then bytes, stop.",
+     "Check acked after each write: 0 means no chip answered (wrong address, no pull-ups).",
+     "Read bytes with ack_read 1, the last with 0, then stop.",
+     "Run each command by waiting for ready, then go 1 for a cycle; done pulses when it ends.",
+     "CLOCK_HZ and SCL_HZ may be parameters: SCL is never faster than SCL_HZ.",
+     "SCL and SDA need pull-ups (a few kOhm), on the board or the FPGA pins' own.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "spi",
+    "name": "SPI Controller Wizard",
+    "description": "Talks to a chip over SPI, such as a sensor, a display or a converter: sends and receives a word at a time.",
+    "group": "communication",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "spi",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as spi_1mhz_mode0 or spi_mode3_16bit_lsb (without SCK's frequency or the bits, when they're parameters)."
+     },
+     {
+      "id": "clock_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock. As a parameter, CLOCK_HZ is in Hz.",
+      "shown_when": {
+       "clock_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "sck_mode",
+      "label": "SCK frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: SCK_HZ, a parameter with this default. Required param: SCK_HZ, which each instantiation sets.",
+      "mode_for": "sck_hz"
+     },
+     {
+      "id": "sck_hz",
+      "label": "SCK frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 1.0,
+      "max": 500000000.0,
+      "default": 1000000,
+      "help": "SPI's clock, at most what the chip allows: the frequency made is never higher.",
+      "shown_when": {
+       "sck_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 100000.0
+       },
+       {
+        "value": 400000.0
+       },
+       {
+        "value": 1000000.0
+       },
+       {
+        "value": 2000000.0
+       },
+       {
+        "value": 4000000.0
+       },
+       {
+        "value": 5000000.0
+       },
+       {
+        "value": 8000000.0
+       },
+       {
+        "value": 10000000.0
+       },
+       {
+        "value": 20000000.0
+       },
+       {
+        "value": 25000000.0
+       },
+       {
+        "value": 50000000.0
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "mode",
+      "label": "Mode",
+      "type": "choice",
+      "default": "mode0",
+      "choices": [
+       {
+        "value": "mode0",
+        "label": "Mode 0",
+        "help": "SCK rests at 0; data read on its rising edge. The most common."
+       },
+       {
+        "value": "mode1",
+        "label": "Mode 1",
+        "help": "SCK rests at 0; data read on its falling edge."
+       },
+       {
+        "value": "mode2",
+        "label": "Mode 2",
+        "help": "SCK rests at 1; data read on its falling edge."
+       },
+       {
+        "value": "mode3",
+        "label": "Mode 3",
+        "help": "SCK rests at 1; data read on its rising edge."
+       }
+      ],
+      "help": "The chip's datasheet gives it, or its CPOL and CPHA (mode = 2 CPOL + CPHA)."
+     },
+     {
+      "id": "bits_mode",
+      "label": "Bits per transfer as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: BITS, a parameter with this default. Required param: BITS, which each instantiation sets.",
+      "mode_for": "bits"
+     },
+     {
+      "id": "bits",
+      "label": "Bits per transfer",
+      "type": "number",
+      "min": 2.0,
+      "max": 64.0,
+      "default": 8,
+      "help": "The bits sent and received in each transfer.",
+      "shown_when": {
+       "bits_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "order",
+      "label": "Bit order",
+      "type": "choice",
+      "default": "msb_first",
+      "choices": [
+       {
+        "value": "msb_first",
+        "label": "Top bit first",
+        "help": "As most chips send them."
+       },
+       {
+        "value": "lsb_first",
+        "label": "Bit 0 first",
+        "help": "For the few chips that send bit 0 first."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "Wait for ready, then pulse start for a cycle; rx_valid pulses when rx_data is in.",
+     "For a command then its data, set hold on every transfer but the last: cs_n stays low.",
+     "For a chip that only receives, assign 0 to <module_name>_miso.",
+     "CLOCK_HZ, SCK_HZ and BITS (2 or more) may be parameters: SCK is never faster than SCK_HZ.",
+     "Reset stops a transfer at once, sets cs_n high and rx_data to 0.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "uart",
+    "name": "UART Wizard",
+    "description": "Sends and receives bytes over a serial line, such as the board's USB serial port, at the baud rate you choose.",
+    "group": "communication",
+    "version": 4,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "uart",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as uart_115200 or uart_tx_9600 (uart.sv, without the baud rate, when it's a parameter)."
+     },
+     {
+      "id": "clock_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the UART runs on, such as the board's clock. As a parameter, CLOCK_HZ is in Hz.",
+      "shown_when": {
+       "clock_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "baud_mode",
+      "label": "Baud rate as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: BAUD, a parameter with this default. Required param: BAUD, which each instantiation sets.",
+      "mode_for": "baud"
+     },
+     {
+      "id": "baud",
+      "label": "Baud rate",
+      "type": "number",
+      "unit": "baud",
+      "min": 300.0,
+      "max": 12000000.0,
+      "default": 115200,
+      "help": "The bits per second, the same at both ends of the line. 115200 is the most common.",
+      "shown_when": {
+       "baud_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 9600.0
+       },
+       {
+        "value": 19200.0
+       },
+       {
+        "value": 38400.0
+       },
+       {
+        "value": 57600.0
+       },
+       {
+        "value": 115200.0
+       },
+       {
+        "value": 230400.0
+       },
+       {
+        "value": 460800.0
+       },
+       {
+        "value": 921600.0
+       },
+       {
+        "value": 1000000.0
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "parts",
+      "label": "Parts",
+      "type": "choice",
+      "default": "both",
+      "choices": [
+       {
+        "value": "both",
+        "label": "Transmitter and receiver",
+        "help": "Sends and receives."
+       },
+       {
+        "value": "tx",
+        "label": "Transmitter only",
+        "help": "Only sends, such as messages to the computer."
+       },
+       {
+        "value": "rx",
+        "label": "Receiver only",
+        "help": "Only receives, such as commands from the computer."
+       }
+      ],
+      "help": "What the module does."
+     },
+     {
+      "id": "tx_fifo",
+      "label": "TX FIFO",
+      "type": "choice",
+      "default": "none",
+      "choices": [
+       {
+        "value": "none",
+        "label": "None",
+        "help": "One byte at a time: the design waits for tx_ready before each byte."
+       },
+       {
+        "value": "depth4",
+        "label": "4 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth8",
+        "label": "8 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth16",
+        "label": "16 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth32",
+        "label": "32 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth64",
+        "label": "64 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth128",
+        "label": "128 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth256",
+        "label": "256 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other."
+       },
+       {
+        "value": "depth512",
+        "label": "512 bytes",
+        "help": "The design can put several bytes in at once, and they're sent one after the other. In block RAM on most FPGAs."
+       }
+      ],
+      "help": "Bytes waiting to be sent wait in a FIFO of their own. It suits designs that send messages or bursts.",
+      "shown_when": {
+       "parts": [
+        "both",
+        "tx"
+       ]
+      }
+     },
+     {
+      "id": "rx_fifo",
+      "label": "RX FIFO",
+      "type": "choice",
+      "default": "none",
+      "choices": [
+       {
+        "value": "none",
+        "label": "None",
+        "help": "Each byte received shows for one cycle: the design takes it at once."
+       },
+       {
+        "value": "depth4",
+        "label": "4 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth8",
+        "label": "8 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth16",
+        "label": "16 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth32",
+        "label": "32 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth64",
+        "label": "64 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth128",
+        "label": "128 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth256",
+        "label": "256 bytes",
+        "help": "Bytes received wait until the design takes them."
+       },
+       {
+        "value": "depth512",
+        "label": "512 bytes",
+        "help": "Bytes received wait until the design takes them. In block RAM on most FPGAs."
+       }
+      ],
+      "help": "Bytes received but not yet taken wait in a FIFO of their own. It suits designs that read lines or commands.",
+      "shown_when": {
+       "parts": [
+        "both",
+        "rx"
+       ]
+      }
+     }
+    ],
+    "ai_hints": [
+     "8N1 bytes at one baud rate; the board's USB serial port is its uart resource.",
+     "Results give the real baud rate and its error: keep the error within 2%.",
+     "CLOCK_HZ and BAUD may be parameters: the clock must be 8 or more times the baud rate.",
+     "tx_valid sends tx_data in a cycle when tx_ready is 1, and is ignored otherwise.",
+     "Without a FIFO, rx_valid is 1 for a cycle per byte, and the next byte replaces rx_data.",
+     "With a FIFO, rx_valid stays 1 while bytes wait; rx_read takes rx_data.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "counter",
+    "name": "Counter Wizard",
+    "description": "Counts up, down, or up then down, through a chosen number of values, with optional enable and load.",
+    "group": "math",
+    "version": 4,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "counter",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as counter_256_up or counter_256_bounce; with the values as a parameter: counter."
+     },
+     {
+      "id": "modulus_mode",
+      "label": "Values as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: MODULUS, a parameter with this default. Required param: MODULUS, which each instantiation sets.",
+      "mode_for": "modulus"
+     },
+     {
+      "id": "modulus",
+      "label": "Values",
+      "type": "number",
+      "min": 2.0,
+      "max": 4294967296.0,
+      "default": 256,
+      "help": "How many values it counts through, 0 to this number less 1, before it wraps around: 10 for a decade counter.",
+      "shown_when": {
+       "modulus_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "direction",
+      "label": "Direction",
+      "type": "choice",
+      "default": "up",
+      "choices": [
+       {
+        "value": "up",
+        "label": "Up",
+        "help": "Counts up."
+       },
+       {
+        "value": "down",
+        "label": "Down",
+        "help": "Counts down."
+       },
+       {
+        "value": "up_down",
+        "label": "Up or down",
+        "help": "An input chooses."
+       },
+       {
+        "value": "bounce",
+        "label": "Up, then down",
+        "help": "Counts up to the top value, then down to Lowest, then up again, without stopping. The down output is 1 while it counts down. It has no wrap output."
+       }
+      ]
+     },
+     {
+      "id": "lowest_mode",
+      "label": "Lowest as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: LOWEST, a parameter with this default. Required param: LOWEST, which each instantiation sets.",
+      "shown_when": {
+       "direction": [
+        "bounce"
+       ]
+      },
+      "mode_for": "lowest"
+     },
+     {
+      "id": "lowest",
+      "label": "Lowest",
+      "type": "number",
+      "min": 0.0,
+      "max": 4294967294.0,
+      "default": 0,
+      "help": "The value it turns at on its way down, below the top value. Reset sets the count to it.",
+      "shown_when": {
+       "direction": [
+        "bounce"
+       ],
+       "lowest_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "enable",
+      "label": "Enable input",
+      "type": "boolean",
+      "default": false,
+      "help": "Count only while enable is 1, such as a clock enable."
+     },
+     {
+      "id": "load",
+      "label": "Load input",
+      "type": "boolean",
+      "default": false,
+      "help": "Inputs that set the count to a given value."
+     }
+    ],
+    "ai_hints": [
+     "wrap is 1 in the cycle the count wraps: chain counters with it as the next enable.",
+     "Up, then down (an LED fading in and out) has no wrap; its down output is 1 going down.",
+     "A required MODULUS or LOWEST is set by each instantiation.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "dds",
+    "name": "DDS Sine Wizard",
+    "description": "Makes a sine of the frequency you choose, one sample a clock cycle, by direct digital synthesis.",
+    "group": "math",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "dds",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its frequency, such as dds_1khz; with the frequency a parameter, one module serves every frequency: dds (a .sv file)."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "frequency_mode",
+      "label": "Frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: FREQUENCY_HZ, a parameter with this default. Required param: FREQUENCY_HZ, which each instantiation sets.",
+      "mode_for": "frequency"
+     },
+     {
+      "id": "frequency",
+      "label": "Frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 1e-06,
+      "max": 1000000000.0,
+      "default": 1000,
+      "help": "The sine's frequency. It gets the nearest one its phase bits allow, and says how far off it is. A whole number of Hz when it's a parameter.",
+      "shown_when": {
+       "frequency_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "bits",
+      "label": "Sample bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 16.0,
+      "default": 8,
+      "help": "Bits of each sample."
+     },
+     {
+      "id": "table",
+      "label": "Table samples",
+      "type": "choice",
+      "default": "t8",
+      "choices": [
+       {
+        "value": "t4",
+        "label": "16"
+       },
+       {
+        "value": "t5",
+        "label": "32"
+       },
+       {
+        "value": "t6",
+        "label": "64"
+       },
+       {
+        "value": "t7",
+        "label": "128"
+       },
+       {
+        "value": "t8",
+        "label": "256"
+       },
+       {
+        "value": "t9",
+        "label": "512"
+       },
+       {
+        "value": "t10",
+        "label": "1024"
+       }
+      ],
+      "help": "Samples of the sine's table, for a whole period. More gives a cleaner sine and uses more memory."
+     },
+     {
+      "id": "phase_bits",
+      "label": "Phase bits",
+      "type": "number",
+      "min": 8.0,
+      "max": 48.0,
+      "default": 32,
+      "help": "Bits of the phase that grows each cycle. More gives finer frequency steps. At most 32 when the clock or the frequency is a parameter."
+     },
+     {
+      "id": "output",
+      "label": "Output",
+      "type": "choice",
+      "default": "unsigned",
+      "choices": [
+       {
+        "value": "unsigned",
+        "label": "Unsigned",
+        "help": "The middle at half the range, such as for a PWM or a DAC."
+       },
+       {
+        "value": "signed",
+        "label": "Signed",
+        "help": "The middle at 0, such as for more math."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "Feed the samples to a PWM or a DAC, with a low-pass filter, to hear or see the sine.",
+     "A parameter (CLOCK_HZ, FREQUENCY_HZ, whole Hz) makes one module for several sines.",
+     "STEP, the phase step, follows from the clock and the frequency: see the comment above it.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "lookup_table",
+    "name": "Lookup Table Wizard",
+    "description": "Makes a table that gives a function of its input, such as gamma correction for an LED's brightness or a sine, worked out when the code is made.",
+    "group": "math",
+    "version": 1,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "gamma_8bit",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as gamma_8bit or sine_8_to_12."
+     },
+     {
+      "id": "function",
+      "label": "Function",
+      "type": "choice",
+      "default": "gamma",
+      "choices": [
+       {
+        "value": "gamma",
+        "label": "Gamma",
+        "help": "x to the power of an exponent, scaled: makes a brightness that rises evenly look even to the eye."
+       },
+       {
+        "value": "sine",
+        "label": "Sine",
+        "help": "One period of a sine over every value of x."
+       },
+       {
+        "value": "cosine",
+        "label": "Cosine",
+        "help": "One period of a cosine over every value of x."
+       },
+       {
+        "value": "log",
+        "label": "Log",
+        "help": "A logarithm, scaled: rises fast, then slowly."
+       },
+       {
+        "value": "exp",
+        "label": "Exp",
+        "help": "An exponential, scaled, the inverse of Log: rises slowly, then fast."
+       }
+      ]
+     },
+     {
+      "id": "gamma",
+      "label": "Exponent",
+      "type": "number",
+      "min": 0.1,
+      "max": 10.0,
+      "default": 2.2,
+      "help": "2.2 suits most LEDs and screens; 1 gives a straight line.",
+      "shown_when": {
+       "function": [
+        "gamma"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "input_bits",
+      "label": "Input",
+      "type": "number",
+      "unit": "bits",
+      "min": 2.0,
+      "max": 10.0,
+      "default": 8,
+      "help": "The bits of x: the table has a value for each of its 2^bits values."
+     },
+     {
+      "id": "output_bits",
+      "label": "Output",
+      "type": "number",
+      "unit": "bits",
+      "min": 2.0,
+      "max": 16.0,
+      "default": 8,
+      "help": "The bits of y. More bits keep small values apart, such as a gamma curve's dim end."
+     },
+     {
+      "id": "output",
+      "label": "Numbers",
+      "type": "choice",
+      "default": "unsigned",
+      "choices": [
+       {
+        "value": "unsigned",
+        "label": "Unsigned",
+        "help": "0 and up, with the middle of the range at 0 of the sine."
+       },
+       {
+        "value": "signed",
+        "label": "Signed",
+        "help": "Negative and positive, 0 at 0 of the sine."
+       }
+      ],
+      "shown_when": {
+       "function": [
+        "sine",
+        "cosine"
+       ]
+      }
+     }
+    ],
+    "ai_hints": [
+     "Prefer it to computing a curve in logic: the table is worked out once, when it's made.",
+     "y follows x one clock cycle later: delay other signals that go with x by one cycle.",
+     "Gamma maps the first few values of x to 0: more output bits keep the dim end smooth.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "dsp",
+    "name": "Multiplier Wizard",
+    "description": "Multiplies two numbers each clock cycle in the FPGA's DSP blocks, with the registers they hold, the way each family needs.",
+    "group": "math",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "multiplier",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its sizes, such as multiplier_16x16; with a size as a parameter, multiplier."
+     },
+     {
+      "id": "width_a_mode",
+      "label": "A bits as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH_A, a parameter with this default. Required param: WIDTH_A, which each instantiation sets.",
+      "mode_for": "width_a"
+     },
+     {
+      "id": "width_a",
+      "label": "A bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 18.0,
+      "default": 16,
+      "help": "Bits of the first number. The DSP blocks take up to 18 (16 on iCE40).",
+      "shown_when": {
+       "width_a_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "width_b_mode",
+      "label": "B bits as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: WIDTH_B, a parameter with this default. Required param: WIDTH_B, which each instantiation sets.",
+      "mode_for": "width_b"
+     },
+     {
+      "id": "width_b",
+      "label": "B bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 18.0,
+      "default": 16,
+      "help": "Bits of the second number.",
+      "shown_when": {
+       "width_b_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "numbers",
+      "label": "Numbers",
+      "type": "choice",
+      "default": "unsigned",
+      "choices": [
+       {
+        "value": "unsigned",
+        "label": "Unsigned",
+        "help": "0 and up."
+       },
+       {
+        "value": "signed",
+        "label": "Signed",
+        "help": "Two's complement."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "Write a * b in plain code for other uses: this Wizard is for a multiply in a DSP block.",
+     "On iCE40 it places SB_MAC16 by hand (the build doesn't infer it); yosys does elsewhere.",
+     "The product comes 2 cycles after A and B; a new multiply can start every cycle.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "shift_register",
+    "name": "Shift Register Wizard",
+    "description": "Shifts bits in one at a time and shows them all, or loads them all and shifts them out.",
+    "group": "math",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "shift_register",
+      "help": "The module's name, and its file's (shift_register.v, or shift_register.sv with a parameter)."
+     },
+     {
+      "id": "bits_mode",
+      "label": "Bits as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: BITS, a parameter with this default. Required param: BITS, which each instantiation sets.",
+      "mode_for": "bits"
+     },
+     {
+      "id": "bits",
+      "label": "Bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 1024.0,
+      "default": 8,
+      "help": "How many bits it holds.",
+      "shown_when": {
+       "bits_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "order",
+      "label": "Bit order",
+      "type": "choice",
+      "default": "msb_first",
+      "choices": [
+       {
+        "value": "msb_first",
+        "label": "Top bit first",
+        "help": "Bits move toward the top bit, as SPI and most chips send them."
+       },
+       {
+        "value": "lsb_first",
+        "label": "Bit 0 first",
+        "help": "Bits move toward bit 0, as a UART sends them."
+       }
+      ]
+     },
+     {
+      "id": "enable",
+      "label": "Shift input",
+      "type": "boolean",
+      "default": false,
+      "help": "Shift only while shift is 1."
+     },
+     {
+      "id": "load",
+      "label": "Load input",
+      "type": "boolean",
+      "default": false,
+      "help": "Inputs that load all the bits at once."
+     }
+    ],
+    "ai_hints": [
+     "Serial to parallel: shift bits in, read data. Parallel to serial: load, then shift out.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "heartbeat",
+    "name": "Heartbeat LED Wizard",
+    "description": "Blinks an LED, to show that the design is loaded and its clock runs.",
+    "group": "debug",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "heartbeat",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as heartbeat_1hz, heartbeat_beat_1hz, or heartbeat_1hz_low for an LED lit by a 0; a rate that's a parameter is left out: heartbeat (a .sv file)."
+     },
+     {
+      "id": "clock_mhz_mode",
+      "label": "Clock as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "mode_for": "clock_mhz"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "type": "number",
+      "unit": "MHz",
+      "min": 1.0,
+      "max": 1000.0,
+      "default": 12,
+      "help": "The frequency of the clock the module runs on, such as the board's clock.",
+      "shown_when": {
+       "clock_mhz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "suggestions": [
+       {
+        "value": 12.0,
+        "label": "clk"
+       }
+      ],
+      "arrows": false
+     },
+     {
+      "id": "style",
+      "label": "Style",
+      "type": "choice",
+      "default": "blink",
+      "choices": [
+       {
+        "value": "blink",
+        "label": "Blink",
+        "help": "On half the time."
+       },
+       {
+        "value": "beat",
+        "label": "Heartbeat",
+        "help": "Two short flashes, like a heartbeat."
+       }
+      ]
+     },
+     {
+      "id": "rate_hz_mode",
+      "label": "Rate as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: RATE_HZ, a parameter with this default. Required param: RATE_HZ, which each instantiation sets.",
+      "mode_for": "rate_hz"
+     },
+     {
+      "id": "rate_hz",
+      "label": "Rate",
+      "type": "number",
+      "unit": "Hz",
+      "min": 0.01,
+      "max": 1000.0,
+      "default": 1,
+      "help": "How many blinks or beats a second; a whole number when it's a parameter.",
+      "shown_when": {
+       "rate_hz_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
+     },
+     {
+      "id": "active",
+      "label": "LED",
+      "type": "choice",
+      "default": "high",
+      "choices": [
+       {
+        "value": "high",
+        "label": "Active high",
+        "help": "The LED lights when its pin is 1."
+       },
+       {
+        "value": "low",
+        "label": "Active low",
+        "help": "The LED lights when its pin is 0."
+       }
+      ],
+      "help": "Set from the board's LEDs."
+     }
+    ],
+    "ai_hints": [
+     "A parameter (CLOCK_HZ, RATE_HZ, whole Hz) makes one module for several heartbeats.",
+     "For an LED in a vector of LEDs, assign <module_name>_led to one bit.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "test_pattern",
+    "name": "Test Pattern Wizard",
+    "description": "Makes a pattern of values, pseudo-random or counting, and checks that the values it gets follow it.",
+    "group": "debug",
+    "version": 2,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "test_lfsr_8bit",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as test_lfsr_8bit or test_count_16bit_check."
+     },
+     {
+      "id": "bits",
+      "label": "Bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 64.0,
+      "default": 8,
+      "help": "The bits of each value."
+     },
+     {
+      "id": "pattern",
+      "label": "Pattern",
+      "type": "choice",
+      "default": "lfsr",
+      "choices": [
+       {
+        "value": "lfsr",
+        "label": "Pseudo-random (LFSR)",
+        "help": "Values that look random, every value but all 1s before it repeats: finds more faults."
+       },
+       {
+        "value": "count",
+        "label": "Counting",
+        "help": "0, 1, 2 and so on: easy to read in a waveform or on the debugger."
+       }
+      ]
+     },
+     {
+      "id": "parts",
+      "label": "Parts",
+      "type": "choice",
+      "default": "both",
+      "choices": [
+       {
+        "value": "both",
+        "label": "Generator and checker",
+        "help": "Both, such as at the two ends of a link in the same FPGA."
+       },
+       {
+        "value": "generator",
+        "label": "Generator only",
+        "help": "Makes the pattern."
+       },
+       {
+        "value": "checker",
+        "label": "Checker only",
+        "help": "Checks values that should follow the pattern."
+       }
+      ]
+     }
+    ],
+    "ai_hints": [
+     "Use it to test a link, a FIFO or a memory.",
+     "Send pattern through what's tested; feed what comes out to check_data with check_valid.",
+     "The checker follows the values it gets, so it needs no start signal or common start.",
+     "A generator and a checker made with the same bits and pattern work together.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   }
+  ]
+ },
+ "uart": {
+  "text": "// ---- Begin Open Logix Wizard ----\n// To change this code, open it in its Wizard again, with the values below.\n// {\n//   \"wizard\": \"uart\",\n//   \"version\": 4,\n//   \"parameters\": {\n//     \"module_name\": \"uart_115200\",\n//     \"clock_mode\": \"hard_coded\",\n//     \"clock_mhz\": 12,\n//     \"baud_mode\": \"hard_coded\",\n//     \"baud\": 115200,\n//     \"parts\": \"both\",\n//     \"tx_fifo\": \"none\",\n//     \"rx_fifo\": \"none\"\n//   }\n// }\n// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule\n// ---- End Open Logix Wizard (#3703) ----\n",
+  "file": "uart_115200.v",
+  "instantiation": "wire uart_115200_reset = 1'b0;  // 1 resets uart_115200\nwire [7:0] uart_115200_tx_data;\nwire uart_115200_tx_valid;\nwire uart_115200_tx_ready;\nwire uart_115200_tx;\nwire uart_115200_rx;\nwire [7:0] uart_115200_rx_data;\nwire uart_115200_rx_valid;\nwire uart_115200_rx_error;\nuart_115200 uart_115200_i (\n    .clk     (clk),\n    .reset   (uart_115200_reset),\n    .tx_data (uart_115200_tx_data),\n    .tx_valid(uart_115200_tx_valid),\n    .tx_ready(uart_115200_tx_ready),\n    .tx      (uart_115200_tx),\n    .rx      (uart_115200_rx),\n    .rx_data (uart_115200_rx_data),\n    .rx_valid(uart_115200_rx_valid),\n    .rx_error(uart_115200_rx_error)\n);\n",
+  "results": [
+   {
+    "id": "cycles",
+    "label": "Clock cycles per bit",
+    "value": 104
+   },
+   {
+    "id": "baud",
+    "label": "Baud rate",
+    "value": 115384.6,
+    "unit": "baud"
+   },
+   {
+    "id": "error",
+    "label": "Error",
+    "value": 0.16,
+    "unit": "%"
+   }
+  ],
+  "module_name": "uart_115200",
+  "module_text": "// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule"
+ },
+ "wizards_file": {
+  "text": "// This project's Wizard modules, each made by its Wizard (Open Logix Wizards).\n// To change a module, open it in its Wizard; a module that is off isn't built.\n\n// ---- Begin Open Logix Wizard ----\n// To change this code, open it in its Wizard again, with the values below.\n// {\n//   \"wizard\": \"uart\",\n//   \"version\": 4,\n//   \"parameters\": {\n//     \"module_name\": \"uart_115200\",\n//     \"clock_mode\": \"hard_coded\",\n//     \"clock_mhz\": 12,\n//     \"baud_mode\": \"hard_coded\",\n//     \"baud\": 115200,\n//     \"parts\": \"both\",\n//     \"tx_fifo\": \"none\",\n//     \"rx_fifo\": \"none\"\n//   }\n// }\n// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule\n// ---- End Open Logix Wizard (#3703) ----\n",
+  "modules": [
+   {
+    "index": 0,
+    "on": true,
+    "module_name": "uart_115200",
+    "code": {
+     "wizard": "uart",
+     "name": "UART Wizard",
+     "version": 4,
+     "parameters": {
+      "module_name": "uart_115200",
+      "clock_mode": "hard_coded",
+      "clock_mhz": 12,
+      "baud_mode": "hard_coded",
+      "baud": 115200,
+      "parts": "both",
+      "tx_fifo": "none",
+      "rx_fifo": "none"
+     },
+     "first_line": 4,
+     "last_line": 123,
+     "indent": "",
+     "edited": false,
+     "module_text": "// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule"
+    },
+    "group": "communication",
+    "values": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "text": "uart_115200"
+     },
+     {
+      "id": "clock_mhz",
+      "label": "Clock",
+      "text": "12 MHz"
+     },
+     {
+      "id": "baud",
+      "label": "Baud rate",
+      "text": "115200 baud"
+     },
+     {
+      "id": "parts",
+      "label": "Parts",
+      "text": "Transmitter and receiver"
+     },
+     {
+      "id": "tx_fifo",
+      "label": "TX FIFO",
+      "text": "None"
+     },
+     {
+      "id": "rx_fifo",
+      "label": "RX FIFO",
+      "text": "None"
+     }
+    ],
+    "summary": "115200 baud, Transmitter and receiver, TX FIFO None, RX FIFO None",
+    "ports": [
+     {
+      "name": "clk",
+      "direction": "input",
+      "width": 1,
+      "comment": "12 MHz"
+     },
+     {
+      "name": "reset",
+      "direction": "input",
+      "width": 1,
+      "comment": "1: stop, drop what it holds"
+     },
+     {
+      "name": "tx_data",
+      "direction": "input",
+      "width": 8,
+      "range": "[7:0]",
+      "comment": "The byte to send"
+     },
+     {
+      "name": "tx_valid",
+      "direction": "input",
+      "width": 1,
+      "comment": "1: send tx_data, if tx_ready"
+     },
+     {
+      "name": "tx_ready",
+      "direction": "output",
+      "width": 1,
+      "comment": "1: it can take a byte"
+     },
+     {
+      "name": "tx",
+      "direction": "output",
+      "width": 1,
+      "comment": "The serial line out"
+     },
+     {
+      "name": "rx",
+      "direction": "input",
+      "width": 1,
+      "comment": "The serial line in"
+     },
+     {
+      "name": "rx_data",
+      "direction": "output",
+      "width": 8,
+      "range": "[7:0]",
+      "comment": "The last byte received"
+     },
+     {
+      "name": "rx_valid",
+      "direction": "output",
+      "width": 1,
+      "comment": "1 for a cycle when a byte arrives"
+     },
+     {
+      "name": "rx_error",
+      "direction": "output",
+      "width": 1,
+      "comment": "1 for a cycle: no stop bit"
+     }
+    ]
+   }
+  ]
+ }
+}

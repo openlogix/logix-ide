@@ -12,8 +12,8 @@ const menu = (page: Page, id: string) =>
   );
 
 /** Starts Logix IDE with the Alhambra II blinky, as after "choose your board". */
-async function startWithBoard(page: Page) {
-  await page.goto("/");
+async function startWithBoard(page: Page, query = "") {
+  await page.goto(`/${query}`);
   await expect(page.locator(".console")).toContainText("Ready.");
   // Open the iCESugar v1.5 blinky from the start screen's Examples….
   await expect(page.locator(".board-button")).toHaveText(/iCESugar v1\.5/);
@@ -165,7 +165,8 @@ test("serial monitor", async ({ page }) => {
     f.serialReceive("Hello from your FPGA board\r\nHello from your FPGA board\r\nhi\r\nHello from your FPGA board\r\n");
   });
   await expect(monitor.locator(".line").nth(-2)).toHaveText("Hello from your FPGA board");
-  await page.getByRole("textbox", { name: "Message to send" }).fill("hello");
+  // In its default mode, each key sent as it's typed.
+  await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeVisible();
   await shot(page, "serial-monitor");
 });
 
@@ -184,6 +185,29 @@ test("board explorer", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Board Explorer" });
   await expect(dialog.getByLabel("Details")).toContainText("ICE40UP5K-SG48");
   await shot(page, "board-explorer");
+});
+
+test("wizards", async ({ page }) => {
+  // Logix Engine's real Wizards and UART code (fixtures/wizards.json).
+  await startWithBoard(page, "?wizards=real");
+  // The toolbar's Wizards menu, its Communication group open.
+  await page.getByRole("button", { name: "Add a Wizard module" }).click();
+  const menu = page.locator(".toolbar .add-menu");
+  await menu.getByRole("menuitem", { name: "Communication" }).hover();
+  await expect(page.getByRole("menu", { name: "Communication" })).toBeVisible();
+  await shot(page, "wizards-menu");
+  // The UART Wizard with its default values.
+  await page.getByRole("menu", { name: "Communication" }).getByRole("menuitem", { name: "UART…" }).click();
+  const dialog = page.getByRole("dialog", { name: /^UART Wizard/ });
+  await expect(dialog.getByLabel("Generated code")).toContainText("module uart");
+  await page.mouse.move(0, 0);
+  await shot(page, "wizard");
+  // Added to wizards.sv: its Wizards page.
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
+  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  await expect(wizardsPage.locator(".row")).toHaveCount(1);
+  await page.mouse.move(0, 0);
+  await shot(page, "wizards-page");
 });
 
 test("toolbar icons", async ({ page }) => {
