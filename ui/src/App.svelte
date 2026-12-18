@@ -2195,6 +2195,12 @@
     onEdit(WIZARDS_FILE, text);
   }
 
+  /** The Wizards page's pointer to the module just added or updated (its place in the file). */
+  let wizardsChanged = $state<{ index: number; seq: number } | null>(null);
+  function pointToWizardsModule(index: number) {
+    wizardsChanged = { index, seq: (wizardsChanged?.seq ?? 0) + 1 };
+  }
+
   /** The status line's end for modules an edit turned off: the others of a name. */
   function turnedOffNote(file: { modules: WizardModule[]; turned_off?: number[] }): string {
     const off = (file.turned_off ?? []).map((i) => file.modules[i]).filter(Boolean);
@@ -2227,6 +2233,7 @@
       editor?.add(WIZARDS_FILE, result.text);
     }
     const added = result.modules[result.modules.length - 1];
+    if (added) pointToWizardsModule(added.index);
     selectFile(WIZARDS_FILE);
     closeWizard();
     status = {
@@ -2261,6 +2268,7 @@
       });
       setWizardsText(result.text);
       const after = result.modules[module.index];
+      pointToWizardsModule(module.index);
       // Done: the dialog closes, as after Add (the user's request,
       // 2026-12-15), and the status line says what was updated.
       closeWizard();
@@ -2333,7 +2341,10 @@
       );
       const done = result.blocks.filter((b) => b.updated);
       const failed = result.blocks.find((b) => blocks.includes(b.index) && !b.updated && b.problem);
-      if (done.length) setWizardsText(result.text);
+      if (done.length) {
+        setWizardsText(result.text);
+        pointToWizardsModule(done[0].index);
+      }
       const warning = done.flatMap((b) => b.warnings ?? [])[0];
       status = failed
         ? { text: failed.problem ?? "", kind: "error" }
@@ -3821,6 +3832,7 @@
               instantiationOf={wizardsInstantiation}
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}
+              changed={wizardsChanged}
             />
           </div>
       {/if}
