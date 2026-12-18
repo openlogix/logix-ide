@@ -31,6 +31,11 @@
   }
 
   const label = (p: ModulePort) => p.name + p.range;
+  /** A port's hover text, such as "input tx_data[7:0]: The byte to send".
+   * One string: Svelte drops the space between two {expressions} in SVG. */
+  function tip(p: ModulePort): string {
+    return `${p.direction} ${label(p)}${p.comment ? `: ${p.comment}` : ""}`;
+  }
   const left = $derived(ports.filter((p) => p.direction === "input"));
   const right = $derived(ports.filter((p) => p.direction !== "input"));
   const leftW = $derived(Math.max(0, ...left.map((p) => width(label(p)))));
@@ -62,14 +67,14 @@
   <text class="name" x={STUB + box / 2} y="20" text-anchor="middle">{name}</text>
   {#each left as p, i (p.name)}
     <g>
-      <title>{p.direction} {label(p)}{p.comment ? `: ${p.comment}` : ""}</title>
+      <title>{tip(p)}</title>
       <line class="pin" class:bus={!!p.range} x1="0" x2={STUB} y1={y(i)} y2={y(i)} />
       <text x={STUB + PAD} y={y(i) + 4}>{p.name}<tspan class="range">{p.range}</tspan></text>
     </g>
   {/each}
   {#each right as p, i (p.name)}
     <g>
-      <title>{p.direction} {label(p)}{p.comment ? `: ${p.comment}` : ""}</title>
+      <title>{tip(p)}</title>
       <line class="pin" class:bus={!!p.range} x1={STUB + box} x2={svgW} y1={y(i)} y2={y(i)} />
       <text x={STUB + box - PAD} y={y(i) + 4} text-anchor="end"
         >{p.name}<tspan class="range">{p.range}</tspan></text

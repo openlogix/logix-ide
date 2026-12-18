@@ -3346,6 +3346,10 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   expect(new Set(starts).size).toBe(1);
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 48 MHz");
   await expect(dialog.locator(".result .whole.emphasize")).toHaveCount(0);
+  // A port's hover text: its direction, a space, its name (2026-12: the space was lost).
+  const tips = await dialog.getByRole("img", { name: "The module's ports" }).locator("title").allTextContents();
+  expect(tips.length).toBeGreaterThan(0);
+  for (const t of tips) expect(t).toMatch(/^(input|output|inout) [A-Za-z_]/);
   // A frequency other than the one asked for stands out.
   await dialog.getByLabel("Output:", { exact: true }).fill("100");
   await expect(results).toHaveText([/^Frequency\s*100\.5\s*MHz$/, /^Error\s*0\.5\s*%$/]);
