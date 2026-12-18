@@ -3529,8 +3529,13 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await page.evaluate(() => document.documentElement.style.removeProperty("--editor-font-size"));
   await code.getByRole("button", { name: "Copy" }).first().click();
   await expect.poll(async () => (await fake()).copiedText).toContain("pll pll(.clock_in(clk)");
+  // Each Copy says it copied, next to it, for a moment.
+  await expect(code.getByRole("status")).toHaveText("Copied.");
   await code.getByRole("button", { name: "Copy" }).nth(1).click();
   await expect.poll(async () => (await fake()).copiedText).toContain("module pll (");
+  await expect(code.getByRole("status")).toHaveCount(1);
+  await expect(code.locator(".part").nth(1).getByRole("status")).toHaveText("Copied.");
+  await expect(code.getByRole("status")).toHaveCount(0, { timeout: 4000 });
   // Selecting a word highlights it everywhere in both parts, ignoring case,
   // and only whole words; an empty selection clears it.
   const highlighted = () => page.evaluate(() => CSS.highlights.get("wizard-word")?.size ?? 0);
