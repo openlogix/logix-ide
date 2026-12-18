@@ -298,8 +298,11 @@
     typedText[p.id] = t;
     values[p.id] = t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : t;
   }
+  // The menu shows each number with the field's unit (such as "12 MHz"),
+  // never get_wizards' labels (such as a board clock's name), which read
+  // as part of the value (the user's decisions, 2026-12-18).
   const suggestionChoices = (p: WizardParameter) =>
-    (p.suggestions ?? []).map((s) => ({ value: String(s.value), label: s.label ?? "" }));
+    (p.suggestions ?? []).map((s) => ({ value: String(s.value), label: unitOf(p) ?? "" }));
 
   /**
    * The arrows of a number (the Up and Down keys and the field's own
@@ -520,7 +523,7 @@
                 >
                   <option value="" disabled hidden></option>
                   {#each p.suggestions as sg (sg.value)}
-                    <option value={String(sg.value)}>{sg.value}{sg.label ? ` (${sg.label})` : ""}</option>
+                    <option value={String(sg.value)}>{sg.value}{unitOf(p) ? ` ${unitOf(p)}` : ""}</option>
                   {/each}
                 </select>
                 </span>
