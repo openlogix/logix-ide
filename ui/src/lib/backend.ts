@@ -890,11 +890,17 @@ export interface WizardParameter {
    */
   mode_for?: string;
   /**
-   * A number's unit by other values (such as the FIFO's depth in bytes when
-   * its width is 8): the first entry whose values all hold gives the unit,
-   * otherwise unit does. A hidden or empty field holds for none.
+   * A number's unit by other values (such as a count in bytes when another
+   * value makes each item 8 bits): the first entry whose values all hold
+   * gives the unit, otherwise unit does. A hidden or empty field holds for
+   * none.
    */
   unit_when?: { when: Record<string, (string | number)[]>; unit: string }[];
+  /**
+   * A number that must be a power of 2, such as a FIFO's depth: the
+   * dialog's arrows go to the next power of 2, stopping at min and max.
+   */
+  power_of_2?: boolean;
 }
 
 /** One Wizard for the board, available or not (with the reason). */

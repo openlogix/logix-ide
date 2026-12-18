@@ -4,7 +4,8 @@
   makes (run_wizard), run again as the values change. Logix Engine only
   returns text: this dialog adds the module to the project's Wizards file,
   wizards.sv (App.svelte's addToWizardsFile, through Logix Engine's
-  edit_wizards_file). Laid out like Settings (PreferencesDialog.svelte).
+  edit_wizards_file). On top, the module's symbol (its ports, from the code)
+  on the left and the form on the right; the code across the bottom.
   With the Wizards page's Edit it starts from the values the code in a file was
   made with, and Update puts the new code in its place. The code pane
   shows the module alone, without the marks and values around it.
@@ -18,6 +19,8 @@
     type WizardParameter,
   } from "./backend";
   import { wordHighlight } from "./wordHighlight";
+  import ModuleSymbol from "./ModuleSymbol.svelte";
+  import { modulePorts } from "./modulePorts";
 
   let {
     wizard,
@@ -218,8 +221,75 @@
    */
   function hoverText(p: WizardParameter): string | undefined {
     const c = p.choices?.find((c) => c.value === values[p.id]);
-    const parts = [p.help, c?.help && `${c.label}: ${c.help}`].filter(Boolean);
+    const parts = [p.help, rangeOf(p), c?.help && `${c.label}: ${c.help}`].filter(Boolean);
     return parts.length ? parts.join("\n\n") : undefined;
+  }
+
+  /** The code shown: the last that worked while a value is refused. */
+  const code = $derived((output ?? shown)?.module_text ?? "");
+  const ports = $derived(modulePorts(code));
+  const moduleName = $derived(/\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(code)?.[1] ?? "");
+
+  /**
+   * The arrows of a number (the Up and Down keys and the field's own
+   * arrows) go to the next valid value up or down and stop at the highest
+   * or lowest one (the user's rule, 2026-12-17): the next whole number, or
+   * with power_of_2 (such as a FIFO's depth) the next power of 2, such as
+   * 16 to 32 or 8, within min and max. A value below min goes up to the
+   * lowest. Typed values are left as they are: the Wizard says when one
+   * isn't valid.
+   */
+  const lastNumber: Record<string, number> = {};
+  function nextValue(p: WizardParameter, v: number, up: boolean): number {
+    let lowest: number, highest: number, n: number;
+    if (p.power_of_2) {
+      lowest = 2 ** Math.ceil(Math.log2(Math.max(p.min ?? 1, 1)));
+      highest = 2 ** Math.floor(Math.log2(p.max ?? 2 ** 52));
+      if (!Number.isFinite(v) || v < lowest) return lowest;
+      n = up ? 2 ** (Math.floor(Math.log2(v)) + 1) : 2 ** (Math.ceil(Math.log2(v)) - 1);
+    } else {
+      lowest = p.min ?? -Infinity;
+      highest = p.max ?? Infinity;
+      if (!Number.isFinite(v)) return Number.isFinite(lowest) ? lowest : 0;
+      if (v < lowest) return lowest;
+      if (v > highest) return highest;
+      n = up ? Math.floor(v) + 1 : Math.ceil(v) - 1;
+    }
+    return Math.min(Math.max(n, lowest), highest);
+  }
+  function setNext(input: HTMLInputElement, p: WizardParameter, up: boolean, from: number) {
+    const n = nextValue(p, from, up);
+    input.value = String(n);
+    values[p.id] = n;
+    lastNumber[p.id] = n;
+  }
+  function arrowKey(e: KeyboardEvent & { currentTarget: HTMLInputElement }, p: WizardParameter) {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    setNext(e.currentTarget, p, e.key === "ArrowUp", e.currentTarget.valueAsNumber);
+  }
+  // The field's own arrows step it by 1 and fire an input that isn't
+  // typing (no inputType): its direction says which value comes next.
+  function arrowSpin(e: Event & { currentTarget: HTMLInputElement }, p: WizardParameter) {
+    const input = e.currentTarget;
+    const before = lastNumber[p.id];
+    lastNumber[p.id] = input.valueAsNumber;
+    if ((e as unknown as InputEvent).inputType || !Number.isFinite(before)) return;
+    if (!Number.isFinite(input.valueAsNumber) || input.valueAsNumber === before) return;
+    setNext(input, p, input.valueAsNumber > before, before);
+  }
+
+  /**
+   * A number's range, for its hover text: "From 1 to 128 bits.", "At least
+   * 1 MHz." or "At most 8."; none without one.
+   */
+  function rangeOf(p: WizardParameter): string | null {
+    if (p.type !== "number") return null;
+    const unit = unitOf(p) ? ` ${unitOf(p)}` : "";
+    if (p.min !== undefined && p.max !== undefined) return `From ${p.min} to ${p.max}${unit}.`;
+    if (p.min !== undefined) return `At least ${p.min}${unit}.`;
+    if (p.max !== undefined) return `At most ${p.max}${unit}.`;
+    return null;
   }
 
   function formatValue(v: unknown): string {
@@ -281,6 +351,12 @@
     {/if}
 
     <div class="body">
+      <div class="top">
+      <div class="symbol-pane" class:faded={!output}>
+        {#if ports.length}
+          <ModuleSymbol name={moduleName} {ports} />
+        {/if}
+      </div>
       <div class="rows">
         {#each rows as p (p.id)}
           {@const mode = modeOf(p)}
@@ -307,12 +383,15 @@
                    so its unit stays where it was. -->
               <span class="number number-gap" aria-hidden="true"></span>
             {:else if p.type === "boolean"}
-              <input
-                id="wizard-{p.id}"
-                type="checkbox"
-                bind:checked={values[p.id] as boolean}
-                title={hoverText(p)}
-              />
+              <label class="switch" title={hoverText(p)}>
+                <input
+                  id="wizard-{p.id}"
+                  type="checkbox"
+                  role="switch"
+                  bind:checked={values[p.id] as boolean}
+                />
+                <span class="slider"></span>
+              </label>
             {:else if p.type === "choice"}
               <select id="wizard-{p.id}" bind:value={values[p.id]} title={hoverText(p)}>
                 {#each p.choices ?? [] as c (c.value)}
@@ -329,6 +408,9 @@
                 max={p.max}
                 bind:value={values[p.id]}
                 title={hoverText(p)}
+                onfocus={(e) => (lastNumber[p.id] = e.currentTarget.valueAsNumber)}
+                onkeydown={(e) => arrowKey(e, p)}
+                oninput={(e) => arrowSpin(e, p)}
               />
             {:else}
               <input
@@ -371,6 +453,7 @@
             {/each}
           </div>
         {/if}
+      </div>
       </div>
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
@@ -420,7 +503,7 @@
   .dialog {
     display: flex;
     flex-direction: column;
-    width: min(720px, 100%);
+    width: min(980px, 100%);
     max-height: 100%;
     background: var(--bg);
     color: var(--fg);
@@ -455,13 +538,77 @@
     min-height: 0;
     overflow: auto;
   }
+  /* The symbol on the left, the form on the right. */
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    align-items: start;
+    gap: 0;
+    /* Room between the description above and the code below. */
+    padding: 36px 20px 28px;
+  }
+  .symbol-pane {
+    display: flex;
+    justify-content: center;
+    padding: 8px 16px 8px 0;
+    border-right: 1px solid var(--border);
+    min-height: 120px;
+  }
+  /* While a value is refused: the last symbol, faded. */
+  .symbol-pane.faded {
+    opacity: 0.4;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 30px;
+    height: 16px;
+    flex: none;
+  }
+  .switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+  .slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch input:checked + .slider {
+    background: var(--accent);
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(14px);
+  }
+  .switch input:focus-visible + .slider {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .rows {
     display: grid;
     grid-template-columns: max-content 1fr;
     align-items: center;
     gap: 10px 16px;
-    /* Space between the description and the first field. */
-    padding: 28px 20px 14px;
+    padding: 8px 0 14px 20px;
   }
   .rows > label {
     font-size: 13px;
@@ -582,7 +729,7 @@
     min-height: 8em;
     /* Its full height: the dialog's body is the one thing that scrolls. */
     overflow-x: auto;
-    padding: 10px 12px;
+    padding: 20px 16px 20px 20px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     border: 1px solid var(--border);
@@ -594,7 +741,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    padding: 12px 20px 18px;
+    padding: 40px 20px 18px;
   }
   .status {
     flex: 1;

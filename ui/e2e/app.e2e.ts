@@ -3208,6 +3208,54 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await output.fill("50");
   await expect(dialog.getByRole("alert")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Add to wizards.sv" })).toBeVisible();
+  // The arrows go to the next valid value: the next whole number, within
+  // min (1) and max (500), and stop there.
+  await output.press("ArrowUp");
+  await expect(output).toHaveValue("51");
+  await output.fill("50.5");
+  await output.press("ArrowDown");
+  await expect(output).toHaveValue("50");
+  await output.fill("499");
+  await output.press("ArrowUp");
+  await output.press("ArrowUp");
+  await expect(output).toHaveValue("500");
+  await output.fill("0");
+  await output.press("ArrowUp");
+  await expect(output).toHaveValue("1");
+  await output.press("ArrowDown");
+  await expect(output).toHaveValue("1");
+  // A power of 2 (power_of_2): Up and Down go to the next power of 2 and
+  // stop at min (4) and max (64); a typed value stays as typed.
+  const taps = dialog.getByLabel("Taps:", { exact: true });
+  await expect(taps).toHaveValue("16");
+  await taps.press("ArrowUp");
+  await expect(taps).toHaveValue("32");
+  await taps.press("ArrowUp");
+  await taps.press("ArrowUp");
+  await expect(taps).toHaveValue("64");
+  await taps.press("ArrowDown");
+  await expect(taps).toHaveValue("32");
+  for (let i = 0; i < 4; i++) await taps.press("ArrowDown");
+  await expect(taps).toHaveValue("4");
+  await taps.fill("20");
+  await expect(taps).toHaveValue("20");
+  await taps.press("ArrowUp");
+  await expect(taps).toHaveValue("32");
+  // The field's own arrows: a step of 1 that isn't typing, as the browser
+  // fires it, goes to the next power too.
+  await taps.evaluate((el: HTMLInputElement) => {
+    el.value = String(el.valueAsNumber + 1);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(taps).toHaveValue("64");
+  await taps.evaluate((el: HTMLInputElement) => {
+    el.value = String(el.valueAsNumber - 1);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(taps).toHaveValue("32");
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1)?.parameters)
+    .toMatchObject({ taps: 32 });
 });
 
 test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {
