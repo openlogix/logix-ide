@@ -3367,6 +3367,9 @@ test("Wizards page: switches, Duplicate and Delete", async ({ page }) => {
 });
 
 test("The Wizards page's Edit opens the Wizard with the module's values and replaces it", async ({ page }) => {
+  // A long test (the Wizard, View and the row menus, opened several times):
+  // past 30 seconds on busy CI runners (Ubuntu and Windows, 2026-12), 4 on a Mac.
+  test.slow();
   type Fake = {
     copiedText: string | null;
     wizardsEdits: { operation: string; index?: number }[];
