@@ -202,6 +202,7 @@ test("toolbar icons", async ({ page }) => {
     ["verify", /^Verify/],
     ["upload", /^Upload/],
     ["debug", /^Debug:/],
+    ["wizard", /^Add a Wizard module/],
     ["test", /^Run tests/],
     ["simulate", /^Simulate/],
     ["stop", /^Stop/],

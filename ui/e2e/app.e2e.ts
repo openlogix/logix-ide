@@ -3366,6 +3366,7 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
     menuState: { wizardMenus: { label: string; items: { id: string; label: string; enabled: boolean }[] }[] } | null;
     wizardRuns: { wizard: string; board: string; parameters: Record<string, unknown> }[];
     wizardsEdits: { operation: string; index?: number; on?: boolean }[];
+    wizardsMenu: { groups: unknown[]; wizardsFile: boolean } | null;
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await start(page);
@@ -3373,6 +3374,17 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await expect
     .poll(async () => (await fake()).menuState?.wizardMenus)
     .toEqual([{ label: "Clocks", items: [{ id: "pll", label: "PLL", enabled: true }] }]);
+  // The toolbar's Wizards button shows the same groups, and no Show
+  // wizards.sv while the project has none.
+  const wizardsButton = page.getByRole("button", { name: "Add a Wizard module" });
+  await expect(wizardsButton).toBeEnabled();
+  await wizardsButton.click();
+  await expect
+    .poll(async () => (await fake()).wizardsMenu)
+    .toEqual({
+      groups: [{ label: "Clocks", items: [{ id: "pll", label: "PLL", enabled: true }] }],
+      wizardsFile: false,
+    });
 
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
@@ -3431,6 +3443,13 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   // The module just added is highlighted, and in view.
   await expect(rows.first()).toHaveClass(/selected/);
   await expect(rows.first()).toBeInViewport();
+  // Now the toolbar's menu has Show wizards.sv, which goes back to its tab.
+  await wizardsButton.click();
+  await expect.poll(async () => (await fake()).wizardsMenu?.wizardsFile).toBe(true);
+  await tab(page, "main.v").click();
+  await expect(wizardsPage).toBeHidden();
+  await menu(page, "show-wizards-file");
+  await expect(wizardsPage).toBeVisible();
 
   // The Alhambra II's FPGA has no PLL (in the fake engine): grayed out.
   await chooseBoard(page, "Alhambra II");

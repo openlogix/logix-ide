@@ -69,6 +69,8 @@ pub const RUN_THIS_TEST: &str = "run-this-test";
 /// The editor's right-click menu: the diagram of the module at the cursor.
 pub const SHOW_MODULE_DIAGRAM: &str = "show-module-diagram";
 pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
+/// The toolbar's Wizards menu: the project's Wizards file, its Wizards page.
+pub const SHOW_WIZARDS_FILE: &str = "show-wizards-file";
 /// Sent to the UI (as a `menu` event) when File > Open Recent > Clear Menu
 /// emptied the list, so the start screen reloads its recent projects.
 pub const RECENTS_CHANGED: &str = "recents-changed";
@@ -266,6 +268,8 @@ const TOOLS_MENU: &str = "tools-menu";
 const PROJECT_MENU: &str = "project-menu";
 /// Project > Add Wizard Module, replaced in place by `refresh`.
 const WIZARDS_MENU: &str = "wizards-menu";
+/// The editor's right-click Add Wizard Module (its own ID: the menu bar has one too).
+const EDITOR_WIZARDS_MENU: &str = "editor-wizards-menu";
 const VIEW_MENU: &str = "view-menu";
 const QUIT: &str = "quit";
 
@@ -430,8 +434,22 @@ fn wizards_entry<R: Runtime>(
 ) -> tauri::Result<MenuItemKind<R>> {
     let mut wizards = SubmenuBuilder::with_id(app, WIZARDS_MENU, "Add Wizard Module")
         .enabled(!state.wizard_menus.is_empty());
+    for group in wizard_groups(app, state)? {
+        wizards = wizards.item(&group);
+    }
+    Ok(wizards.build()?.kind())
+}
+
+/// A submenu per Wizard group, each Wizard's item ending in "…" since it
+/// opens a dialog: Project > Add Wizard Module's, the editor's right-click
+/// one's and the toolbar's Wizards menu's (the user's request, 2026-12-18).
+fn wizard_groups<R: Runtime, M: Manager<R>>(
+    manager: &M,
+    state: &MenuState,
+) -> tauri::Result<Vec<Submenu<R>>> {
+    let mut groups = Vec::new();
     for group in &state.wizard_menus {
-        let mut sub = SubmenuBuilder::new(app, &group.label);
+        let mut sub = SubmenuBuilder::new(manager, &group.label);
         for w in &group.items {
             sub = sub.item(
                 &MenuItemBuilder::with_id(
@@ -439,12 +457,36 @@ fn wizards_entry<R: Runtime>(
                     format!("{}…", w.label),
                 )
                 .enabled(w.enabled)
-                .build(app)?,
+                .build(manager)?,
             );
         }
-        wizards = wizards.item(&sub.build()?);
+        groups.push(sub.build()?);
     }
-    Ok(wizards.build()?.kind())
+    Ok(groups)
+}
+
+/// The toolbar's Wizards button's menu, just under the button (`x`, `y`,
+/// in the window's logical pixels; the user's request, 2026-12-18): a
+/// submenu per Wizard group, as Project > Add Wizard Module, then Show
+/// wizards.sv when the project has one.
+pub fn show_wizards_menu<R: Runtime>(
+    window: &WebviewWindow<R>,
+    state: &MenuState,
+    x: f64,
+    y: f64,
+    wizards_file: bool,
+) -> tauri::Result<()> {
+    let mut menu = MenuBuilder::new(window);
+    for group in wizard_groups(window, state)? {
+        menu = menu.item(&group);
+    }
+    if wizards_file {
+        menu = menu
+            .separator()
+            .item(&MenuItemBuilder::with_id(SHOW_WIZARDS_FILE, "Show wizards.sv").build(window)?);
+    }
+    let menu = menu.build()?;
+    menu.popup_at(window.as_ref().window(), tauri::LogicalPosition::new(x, y))
 }
 
 /// Borrows items for the builders' `items`.
@@ -751,7 +793,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
         | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
         | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER
-        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
+        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT | SHOW_WIZARDS_FILE => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -836,6 +878,17 @@ pub fn show_editor_menu<R: Runtime>(
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(AUTO_FORMAT, "Auto Format", "CmdOrCtrl+T")?);
+    // Add Wizard Module, as in the Project menu, where people write code
+    // (the user's request, 2026-12-18).
+    let menu = if state.project && !state.wizard_menus.is_empty() {
+        let mut wizards = SubmenuBuilder::with_id(window, EDITOR_WIZARDS_MENU, "Add Wizard Module");
+        for group in wizard_groups(window, state)? {
+            wizards = wizards.item(&group);
+        }
+        menu.separator().item(&wizards.build()?)
+    } else {
+        menu
+    };
     // As on the tab's right-click menu: run or simulate this testbench.
     let menu = if state.project && state.testbench_open {
         menu.separator()

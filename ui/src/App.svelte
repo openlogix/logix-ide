@@ -1685,6 +1685,12 @@
   }
 
   /** The editor's right-click menu, with Module Diagram of the module at the cursor. */
+  /** The toolbar's Wizards button: its menu just under it. */
+  function openWizardsMenu(e: MouseEvent) {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    backend.showWizardsMenu(r.left, r.bottom + 4, !!(project && findFile(project, WIZARDS_FILE)));
+  }
+
   function openEditorMenu() {
     backend.showEditorMenu(cursorModule(null));
   }
@@ -3021,6 +3027,10 @@
       setVariant(variantChoice.dim, variantChoice.value);
       return;
     }
+    if (id === "show-wizards-file") {
+      if (project && findFile(project, WIZARDS_FILE)) selectFile(WIZARDS_FILE);
+      return;
+    }
     if (id.startsWith("wizard:")) {
       const wizard = wizards.wizards.find((w) => `wizard:${w.id}` === id);
       if (wizard && project) openWizard(wizard, null);
@@ -3163,6 +3173,7 @@
         | "run-this-test"
         | "simulate-this-test"
         | "show-module-diagram"
+        | "show-wizards-file"
       >,
       () => Promise<unknown>
     > = {
@@ -3544,6 +3555,14 @@
       onclick={() => toolbarWait(() => startDebug())}><Icon name="debug" /></button
     >
     <span class="toolbar-gap"></span>
+    <!-- Add Wizard Module, where everyone sees it (the user's request,
+         2026-12-18): the same groups as the Project menu's. -->
+    <button
+      title={toolbarTitle("Add a Wizard module: a PLL, a UART, a FIFO and more")}
+      aria-label="Add a Wizard module"
+      disabled={!downloading && wizardMenus(wizards).length === 0}
+      onclick={(e) => toolbarWait(() => openWizardsMenu(e))}><Icon name="wizard" /></button
+    >
     <button
       title={toolbarTitle("Run tests: run all the testbenches")}
       class:busy={running === "test"}
