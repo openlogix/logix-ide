@@ -397,6 +397,9 @@ test("Help > System Info shows the version tree and copies the text", async ({ p
   await expect(row("Logix Engine")).toContainText("2026.11.14");
   await expect(row("logix-core")).toBeVisible();
   await expect(row("OSS CAD Suite")).toBeVisible();
+  // It says that entries have details on click, on the dialog and on hover.
+  await expect(dialog.locator(".hint")).toContainText("Click an entry for its details");
+  await expect(row("Logix Engine")).toHaveAttribute("title", "Click for the details");
   // Details on click, under the entry; a second click hides them, and
   // hovering shows nothing.
   const details = (name: string) => dialog.getByRole("region", { name: `${name} details` });
@@ -405,6 +408,7 @@ test("Help > System Info shows the version tree and copies the text", async ({ p
   await row("Logix Engine").click();
   await expect(details("Logix Engine")).toContainText("Logix IDE's remote config 003, prod-channel.jsonc");
   await expect(row("Logix Engine")).toHaveAttribute("aria-expanded", "true");
+  await expect(row("Logix Engine")).toHaveAttribute("title", "Click to hide the details");
   await row("Logix Engine").click();
   await expect(details("Logix Engine")).toHaveCount(0);
   // Up and Down move between the entries; Enter shows the details.
