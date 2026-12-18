@@ -68,6 +68,7 @@
       class="row"
       class:selected={shown}
       aria-expanded={shown}
+      title={shown ? "Click to hide the details" : "Click for the details"}
       onclick={() => (selected = shown ? null : path)}
     >
       <span class="name">{e.name}</span>
@@ -130,6 +131,10 @@
           </dl>
         {/if}
         <h3>Versions</h3>
+        <!-- Clicking isn't obvious (the user, 2026-12-12): say so. -->
+        <p class="hint">
+          Click an entry for its details, such as its release, its file and, for a program, its remote config.
+        </p>
         <ul class="tree" use:arrowNav={{ items: "button.row" }}>{@render entry(info.versions, "")}</ul>
       {/if}
     </div>
@@ -193,6 +198,11 @@
   }
   .spacer {
     flex: 1;
+  }
+  .hint {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--muted);
   }
   button {
     padding: 3px 12px;
