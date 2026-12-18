@@ -154,15 +154,15 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ![The Board Explorer showing the iCESugar v1.5](images/board-explorer.png)
 
-### Wizards
+### Code Wizards
 
-A Wizard adds design code to your project, made from a few values. Click
+A Code Wizard adds design code to your project, made from a few values. Click
 the **Add Wizard Module** button
 ![Add Wizard Module button](images/icon-wizard.png){ .toolbar-icon } in the
 toolbar, or choose **Project > Add Wizard Module**, the editor's right-click
-menu, or **Add Wizard Module** on the Wizards page. Wizards are grouped by
-what they're for: point at a group to see its Wizards, such as
-**Communication > UART…**. A Wizard the selected board can't use, such as
+menu, or **Add Wizard Module** on the Wizards page. Code Wizards are grouped by
+what they're for: point at a group to see its Code Wizards, such as
+**Communication > UART…**. A Code Wizard the selected board can't use, such as
 the PLL Wizard on a board whose FPGA has no PLL, is greyed out.
 
 ![The toolbar's Add Wizard Module menu, its Communication group open: I2C Controller, SPI Controller and UART](images/wizards-menu.png)
@@ -174,7 +174,7 @@ any warnings.
 
 ![The UART Wizard: the module's block with its ports, its values, its results and its code](images/wizard.png)
 
-The Wizard shows the module as a block, its inputs on the left and its
+The Code Wizard shows the module as a block, its inputs on the left and its
 outputs on the right (buses drawn thicker, with their bits), next to its
 values; hover over a port to read what it's for. The code is below:
 right-click it and choose **Select All** to select it all, then copy it
@@ -188,7 +188,7 @@ The code follows your values as you type. It's a module of its own:
 **Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
 that holds all its Wizard modules, and you use the module in your design
 by its ports. **Module name** names it, so a project can have several
-PLLs, such as `pll` and `pll_video`. Some Wizards fill it in with a name
+PLLs, such as `pll` and `pll_video`. Some Code Wizards fill it in with a name
 that says the values, such as `clock_divider_1khz`, until you type your own. **In simulation** says what the code
 does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
@@ -200,10 +200,10 @@ highlighted. Its buttons:
 
 ![The Wizards page with a UART module: its switch, its name and what it makes, and its buttons](images/wizards-page.png)
 
-- **Edit** opens its Wizard with its values; **Update** puts the new
-  code in place of the old. The Wizard's title names the module, and
+- **Edit** opens its Code Wizard with its values; **Update** puts the new
+  code in place of the old. The Code Wizard's title names the module, and
   what it was named when you change its name, such as
-  **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Wizard
+  **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Code Wizard
   says what else happens: code that uses the old name needs the new one,
   and another module of the new name is turned off. **Add to wizards.sv**
   says so too when the project has a module of that name.
@@ -213,9 +213,9 @@ highlighted. Its buttons:
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 
-When a newer Logix Catalog makes a Wizard's code better, the modules it
+When a newer Logix Catalog makes a Code Wizard's code better, the modules it
 made earlier show **Update available**. A module's **Update** button, or
-**Update all** at the top, makes its code again with the Wizard as it is
+**Update all** at the top, makes its code again with the Code Wizard as it is
 now and the module's own values. Nothing changes until you ask, and a
 module you changed by hand is replaced only after you agree.
 
@@ -224,13 +224,13 @@ built. Only one module of a name is on, so turning one on turns off the
 others of its name: an easy way to try two versions of a PLL. **Edit >
 Undo** undoes any change.
 
-The code a Wizard makes starts and ends with comment lines naming the
-Wizard, and keeps the values it was made with. Logix IDE recognizes
-Wizard code only in `wizards.sv`: code copied from it into another file
-is that file's own code, which Logix IDE doesn't open in a Wizard.
+The code a Code Wizard makes starts and ends with comment lines naming the
+Code Wizard, and keeps the values it was made with. Logix IDE recognizes
+that code only in `wizards.sv`: code copied from it into another file
+is that file's own code, which Logix IDE doesn't open in a Code Wizard.
 Logix IDE shows `wizards.sv` only as the Wizards page: to read the file
 itself, open it in another editor or viewer. If you changed a module's
-code by hand there, its row says so (**Edited by hand**), its Wizard does
+code by hand there, its row says so (**Edited by hand**), its Code Wizard does
 too, and Update asks before dropping your changes.
 
 ### Board options
