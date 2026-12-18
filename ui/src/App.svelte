@@ -300,8 +300,8 @@
   const ready = $derived(stage === "ready");
   /** Logix IDE or the FPGA tools are downloading (a first start, or a large
    * update): the board and example lists come after, so the start screen's
-   * Examples… is greyed out meanwhile. Not while setup only checks, so it
-   * doesn't flicker grey at every start. */
+   * three buttons wait meanwhile (startWhenReady). Not while setup only
+   * checks, so they don't wait at every start. */
   const downloading = $derived(
     !setupError && (stage === "downloadingEngine" || stage === "downloadingEnginePackages"),
   );
@@ -2907,6 +2907,29 @@
   }
 
   /** Runs one file operation at a time, ignoring repeats while busy. */
+  /**
+   * The start screen's buttons while the download runs: they look and
+   * respond as usual, but a click starts nothing and highlights the line
+   * that says the FPGA tools are on their way (the user's decision,
+   * 2026-12-12: nothing greyed out, and all three wait for the download).
+   */
+  let readyNudge = $state(false);
+  let readyNudgeTimer: ReturnType<typeof setTimeout> | undefined;
+  const WAIT_HINT = "Available once the FPGA tools are ready.";
+  function startWhenReady(action: () => unknown) {
+    if (!downloading) {
+      action();
+      return;
+    }
+    // Off, then on again, so a second click restarts the highlight.
+    readyNudge = false;
+    clearTimeout(readyNudgeTimer);
+    requestAnimationFrame(() => {
+      readyNudge = true;
+      readyNudgeTimer = setTimeout(() => (readyNudge = false), 1200);
+    });
+  }
+
   async function exclusive(action: () => Promise<unknown>) {
     if (busy) return;
     busy = true;
@@ -3545,26 +3568,32 @@
               try again.
             </p>
           {:else if !ready}
-            <p>
+            <p class="getting-ready" class:nudge={readyNudge}>
               Getting the FPGA tools ready… The first start takes several
               minutes.
             </p>
           {/if}
           <div class="start-actions">
-            <button onclick={() => exclusive(newProject)}>
+            <button
+              title={downloading ? WAIT_HINT : undefined}
+              onclick={() => startWhenReady(() => exclusive(newProject))}
+            >
               <span class="start-icon"><Icon name="new" size={36} /></span>
               <span class="start-title">New Project</span>
               <span class="start-hint">An empty design for your board</span>
             </button>
-            <button onclick={() => exclusive(openProject)}>
+            <button
+              title={downloading ? WAIT_HINT : undefined}
+              onclick={() => startWhenReady(() => exclusive(openProject))}
+            >
               <span class="start-icon"><Icon name="open" size={36} /></span>
               <span class="start-title">Open Project…</span>
               <span class="start-hint">A project folder on this computer</span>
             </button>
             <button
-              disabled={downloading || (examplesLoaded && examples.length === 0)}
-              title={downloading ? "The examples are available once the FPGA tools are ready." : undefined}
-              onclick={showExamples}
+              disabled={!downloading && examplesLoaded && examples.length === 0}
+              title={downloading ? WAIT_HINT : undefined}
+              onclick={() => startWhenReady(showExamples)}
             >
               <span class="start-icon"><Icon name="example" size={36} /></span>
               <span class="start-title">Examples…</span>
@@ -4200,6 +4229,16 @@
     max-width: 460px;
     margin: 16px 0 0;
     line-height: 1.5;
+  }
+  /* A click on a start button during the download: the line saying why
+     nothing opened lights up for a moment. */
+  .getting-ready {
+    border-radius: 6px;
+    padding: 2px 8px;
+    transition: background-color 0.3s, color 0.3s;
+  }
+  .getting-ready.nudge {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
   .start-actions {
     display: flex;

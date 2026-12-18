@@ -72,9 +72,25 @@ test("shows the engine's package download progress", async ({ page }) => {
   await expect(bar).toContainText("Downloading oss-cad-suite 42%");
   await expect(bar.locator("progress")).toHaveJSProperty("value", 0.42);
   await expect(output(page)).toContainText("Downloading oss-cad-suite...");
-  // The examples come after the FPGA tools: greyed out meanwhile.
+  // The examples and boards come after the FPGA tools: the start screen's
+  // three buttons wait meanwhile, not greyed out, and a click opens nothing
+  // but lights up the line that says why.
   const examples = page.getByRole("button", { name: "Examples…" });
-  await expect(examples).toBeDisabled();
+  const start = page.getByLabel("Start");
+  const gettingReady = start.locator(".getting-ready");
+  await expect(gettingReady).toContainText("Getting the FPGA tools ready");
+  for (const name of ["New Project", "Open Project…", "Examples…"]) {
+    const button = start.getByRole("button", { name });
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveAttribute("title", "Available once the FPGA tools are ready.");
+    await button.click();
+    await expect(gettingReady).toHaveClass(/nudge/);
+    await expect(gettingReady).not.toHaveClass(/nudge/);
+  }
+  // Nothing opened: no dialog, no project.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(tab(page, "pinout.pcf")).toHaveCount(0);
+  await expect(start).toBeVisible();
   await page.evaluate(() =>
     (
       window as unknown as { __fake: { finishSetup: () => void } }
@@ -83,6 +99,7 @@ test("shows the engine's package download progress", async ({ page }) => {
   await expect(output(page)).toContainText("Ready.");
   await expect(bar.locator("progress")).toHaveCount(0);
   await expect(examples).toBeEnabled();
+  await expect(examples).not.toHaveAttribute("title");
   await examples.click();
   await expect(page.getByRole("dialog", { name: "Examples" })).toBeVisible();
 });
