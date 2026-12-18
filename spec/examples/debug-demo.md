@@ -144,8 +144,7 @@ in parentheses):
   a driver) isn't in this spec yet: say so, and fix the spec first.
 - **Baud,** when the UART's `ai_hints` set it: `debug.toml`'s `uplink`
   gets `baud = <speed>`, with a comment line above it giving the hints'
-  reason in short ("# On macOS, the board's USB serial bridge runs at 9600
-  baud only.").
+  reason in short ("# <reason>."). No board's hints set one today.
 - **Pin file:** COMMON.md's rules: the clock (`<clock>: <MHz> MHz clock.`,
   with COMMON.md's frequency line for ECP5 and Xilinx), then the LED
   resource (`<name>: LEDs 0 to <n-1> (active <level>).`, `<name>: LED
