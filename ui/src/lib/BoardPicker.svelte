@@ -23,6 +23,8 @@
     recent,
     value,
     disabled = false,
+    waitHint = null,
+    onWait,
     placeholder,
     problemNote = null,
     onPick,
@@ -33,6 +35,12 @@
     /** The selected board's id. */
     value: string | null;
     disabled?: boolean;
+    /**
+     * While the FPGA tools download: the button looks as usual, says this
+     * on hover, and a click calls onWait instead of opening the list.
+     */
+    waitHint?: string | null;
+    onWait?: () => void;
     /** The button's text when there's no board (e.g. "Loading boards…"). */
     placeholder: string;
     /** A line at the top of the list, e.g. that boards folder has problems (null for none). */
@@ -183,7 +191,9 @@
     bind:this={button}
     class="board-button"
     {disabled}
-    title={selected?.custom
+    title={waitHint
+      ? `Board: ${label}\n${waitHint}`
+      : selected?.custom
       ? `Board: ${label}\n${customNote(selected)}`
       : !selected && value
         ? (problemNote ??
@@ -191,7 +201,7 @@
         : `Board: ${label}`}
     aria-haspopup="listbox"
     aria-expanded={open}
-    onclick={() => (open ? hide() : show())}
+    onclick={() => (waitHint ? onWait?.() : open ? hide() : show())}
   >
     <span class="name">{label}</span>
     {#if selected?.custom}<span class="custom">(custom)</span>{/if}
