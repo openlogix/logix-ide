@@ -69,8 +69,6 @@ pub const RUN_THIS_TEST: &str = "run-this-test";
 /// The editor's right-click menu: the diagram of the module at the cursor.
 pub const SHOW_MODULE_DIAGRAM: &str = "show-module-diagram";
 pub const SIMULATE_THIS_TEST: &str = "simulate-this-test";
-/// The toolbar's Wizards menu: the project's Wizards file, its Wizards page.
-pub const SHOW_WIZARDS_FILE: &str = "show-wizards-file";
 /// Sent to the UI (as a `menu` event) when File > Open Recent > Clear Menu
 /// emptied the list, so the start screen reloads its recent projects.
 pub const RECENTS_CHANGED: &str = "recents-changed";
@@ -424,9 +422,9 @@ fn variant_entries<R: Runtime>(
     Ok(out)
 }
 
-/// Project > Add Wizard Module (in a group of its own, above Show Diagram; the user's
-/// requests, 2026-12-14, moving it from Tools, and 2026-12-16, the separator after it): a submenu per
-/// group, each Wizard's item ending in "…" since it opens a dialog. Greyed
+/// Project > Add Wizard Module (moved from Tools, the user's request,
+/// 2026-12-14; before Run Tests in their group, as on the toolbar, the
+/// user's request, 2026-12-18): a submenu per group, each Wizard's item ending in "…" since it opens a dialog. Greyed
 /// out when there are none (no project).
 fn wizards_entry<R: Runtime>(
     app: &AppHandle<R>,
@@ -441,8 +439,8 @@ fn wizards_entry<R: Runtime>(
 }
 
 /// A submenu per Wizard group, each Wizard's item ending in "…" since it
-/// opens a dialog: Project > Add Wizard Module's, the editor's right-click
-/// one's and the toolbar's Wizards menu's (the user's request, 2026-12-18).
+/// opens a dialog: Project > Add Wizard Module's and the editor's right-click
+/// one's (the user's request, 2026-12-18).
 fn wizard_groups<R: Runtime, M: Manager<R>>(
     manager: &M,
     state: &MenuState,
@@ -463,30 +461,6 @@ fn wizard_groups<R: Runtime, M: Manager<R>>(
         groups.push(sub.build()?);
     }
     Ok(groups)
-}
-
-/// The toolbar's Wizards button's menu, just under the button (`x`, `y`,
-/// in the window's logical pixels; the user's request, 2026-12-18): a
-/// submenu per Wizard group, as Project > Add Wizard Module, then Show
-/// wizards.sv when the project has one.
-pub fn show_wizards_menu<R: Runtime>(
-    window: &WebviewWindow<R>,
-    state: &MenuState,
-    x: f64,
-    y: f64,
-    wizards_file: bool,
-) -> tauri::Result<()> {
-    let mut menu = MenuBuilder::new(window);
-    for group in wizard_groups(window, state)? {
-        menu = menu.item(&group);
-    }
-    if wizards_file {
-        menu = menu
-            .separator()
-            .item(&MenuItemBuilder::with_id(SHOW_WIZARDS_FILE, "Show wizards.sv").build(window)?);
-    }
-    let menu = menu.build()?;
-    menu.popup_at(window.as_ref().window(), tauri::LogicalPosition::new(x, y))
 }
 
 /// Borrows items for the builders' `items`.
@@ -583,6 +557,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(UPLOAD, "Upload", "CmdOrCtrl+U")?)
         .item(&item(DEBUG, "Debug…", NO_KEY)?)
         .separator()
+        // Before Run Tests, as on the toolbar (the user's request, 2026-12-18).
+        .item(&wizards_entry(app, &state)?)
         .item(&item(RUN_TESTS, "Run Tests", "CmdOrCtrl+Shift+T")?)
         .item(&item(SIMULATE, "Simulate", NO_KEY)?)
         // The file commands for the open tab, under their project commands
@@ -591,8 +567,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         // had them).
         .item(&item(RUN_THIS_TEST, "Run Test", NO_KEY)?)
         .item(&item(SIMULATE_THIS_TEST, "Simulate Test", NO_KEY)?)
-        .separator()
-        .item(&wizards_entry(app, &state)?)
         .separator()
         .item(&item(SHOW_DIAGRAM, "Show Diagram", "CmdOrCtrl+Shift+D")?)
         .item(&item(SHOW_MODULE_DIAGRAM, "Module Diagram", NO_KEY)?)
@@ -793,7 +767,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
         | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
         | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER
-        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT | SHOW_WIZARDS_FILE => {
+        | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }

@@ -92,6 +92,7 @@
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
   import WizardsPage from "./lib/WizardsPage.svelte";
+  import WizardMenu from "./lib/WizardMenu.svelte";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
   import {
     type ConfirmContent,
@@ -1685,11 +1686,10 @@
   }
 
   /** The editor's right-click menu, with Module Diagram of the module at the cursor. */
-  /** The toolbar's Wizards button: its menu just under it. */
-  function openWizardsMenu(e: MouseEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    backend.showWizardsMenu(r.left, r.bottom + 4, !!(project && findFile(project, WIZARDS_FILE)));
-  }
+  /** The toolbar's Wizards menu is open (the Wizards page's own menu, under the button). */
+  let wizardsMenuOpen = $state(false);
+  /** The Wizards of the board are still being listed. */
+  let wizardsLoading = $state(false);
 
   function openEditorMenu() {
     backend.showEditorMenu(cursorModule(null));
@@ -2130,9 +2130,11 @@
     void boardsSeen?.stamp; // The project's own boards changed.
     if (!ready || !project || !board) {
       wizards = { groups: [], wizards: [] };
+      wizardsLoading = false;
       return;
     }
     let current = true;
+    wizardsLoading = true;
     backend
       .getWizards(board, variant, folder, saved)
       .then((found) => {
@@ -2142,6 +2144,9 @@
         if (!current) return;
         wizards = { groups: [], wizards: [] };
         notice(`Couldn't list the Wizards: ${toUserError(e).message}`);
+      })
+      .finally(() => {
+        if (current) wizardsLoading = false;
       });
     return () => {
       current = false;
@@ -3027,10 +3032,6 @@
       setVariant(variantChoice.dim, variantChoice.value);
       return;
     }
-    if (id === "show-wizards-file") {
-      if (project && findFile(project, WIZARDS_FILE)) selectFile(WIZARDS_FILE);
-      return;
-    }
     if (id.startsWith("wizard:")) {
       const wizard = wizards.wizards.find((w) => `wizard:${w.id}` === id);
       if (wizard && project) openWizard(wizard, null);
@@ -3173,7 +3174,6 @@
         | "run-this-test"
         | "simulate-this-test"
         | "show-module-diagram"
-        | "show-wizards-file"
       >,
       () => Promise<unknown>
     > = {
@@ -3557,12 +3557,27 @@
     <span class="toolbar-gap"></span>
     <!-- Add Wizard Module, where everyone sees it (the user's request,
          2026-12-18): the same groups as the Project menu's. -->
-    <button
-      title={toolbarTitle("Add a Wizard module: a PLL, a UART, a FIFO and more")}
-      aria-label="Add a Wizard module"
-      disabled={!downloading && wizardMenus(wizards).length === 0}
-      onclick={(e) => toolbarWait(() => openWizardsMenu(e))}><Icon name="wizard" /></button
-    >
+    <span class="toolbar-menu-wrap">
+      <button
+        title={toolbarTitle("Add a Wizard module: a PLL, a UART, a FIFO and more")}
+        aria-label="Add a Wizard module"
+        aria-expanded={wizardsMenuOpen}
+        disabled={!toolbarOn}
+        onclick={() => toolbarWait(() => (wizardsMenuOpen = !wizardsMenuOpen))}
+        ><Icon name="wizard" /></button
+      >
+      {#if wizardsMenuOpen && project}
+        <WizardMenu
+          {wizards}
+          loading={wizardsLoading}
+          extra={findFile(project, WIZARDS_FILE)
+            ? { label: "Show wizards.sv", onclick: () => selectFile(WIZARDS_FILE) }
+            : null}
+          onAdd={(w) => openWizard(w, null)}
+          onClose={() => (wizardsMenuOpen = false)}
+        />
+      {/if}
+    </span>
     <button
       title={toolbarTitle("Run tests: run all the testbenches")}
       class:busy={running === "test"}
@@ -4274,6 +4289,11 @@
     margin: 4px 0;
     border: none;
     border-top: 1px solid var(--border);
+  }
+  /* The toolbar's Wizards menu opens under its button. */
+  .toolbar-menu-wrap {
+    position: relative;
+    display: inline-flex;
   }
   .toolbar-gap {
     width: 8px;
