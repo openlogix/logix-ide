@@ -1,6 +1,8 @@
 <!--
-  The Add Wizard Module menu: a gray band per Wizard group, its Wizards
-  indented under it, greyed out where the board can't use them. The
+  The Add Wizard Module menu: an item per Wizard group, whose Wizards open
+  to its side, as in Project > Add Wizard Module (the user's request,
+  2026-12-18: easier than the whole list), greyed out where the board
+  can't use them. The
   Wizards page's Add Wizard Module button and the toolbar's Wizards button
   show the same one (the user's request, 2026-12-18), placed under their
   button inside a `position: relative` wrapper. A click outside the
@@ -29,6 +31,8 @@
   } = $props();
 
   let menu: HTMLDivElement | undefined = $state();
+  /** The group whose Wizards show, by its ID. */
+  let open: string | null = $state(null);
 
   const groups = $derived(
     wizards.groups
@@ -54,24 +58,38 @@
     <div class="note">{loading ? "Listing the Wizards…" : "No Wizards for this board."}</div>
   {/if}
   {#each groups as g (g.id)}
-    <div class="add-group">{g.name}</div>
-    {#each g.items as w (w.id)}
+    <div class="group" role="none" onmouseenter={() => (open = g.id)}>
       <button
         role="menuitem"
-        disabled={!w.available}
-        title={w.available ? w.description : w.reason}
-        onclick={() => {
-          onClose();
-          onAdd(w);
-        }}>{w.name.replace(/ Wizard$/, "")}</button
+        class="group-item"
+        class:open={open === g.id}
+        aria-haspopup="menu"
+        aria-expanded={open === g.id}
+        onclick={() => (open = open === g.id ? null : g.id)}
+        >{g.name}<span class="arrow" aria-hidden="true">▸</span></button
       >
-    {/each}
+      {#if open === g.id}
+        <div class="submenu" role="menu" aria-label={g.name}>
+          {#each g.items as w (w.id)}
+            <button
+              role="menuitem"
+              disabled={!w.available}
+              title={w.available ? w.description : w.reason}
+              onclick={() => {
+                onClose();
+                onAdd(w);
+              }}>{w.name.replace(/ Wizard$/, "")}…</button
+            >
+          {/each}
+        </div>
+      {/if}
+    </div>
   {/each}
   {#if extra}
     <div class="line"></div>
     <button
       role="menuitem"
-      class="extra"
+      onmouseenter={() => (open = null)}
       onclick={() => {
         onClose();
         extra.onclick();
@@ -81,14 +99,11 @@
 </div>
 
 <style>
-  .add-menu {
+  .add-menu,
+  .submenu {
     position: absolute;
-    left: 0;
-    top: calc(100% + 4px);
     z-index: 30;
-    min-width: 200px;
-    max-height: 60vh;
-    overflow: auto;
+    min-width: 170px;
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
@@ -98,39 +113,46 @@
     font-size: 13px;
     text-align: left;
   }
+  .add-menu {
+    left: 0;
+    top: calc(100% + 4px);
+  }
   .add-menu.right {
     left: auto;
     right: 0;
   }
-  /* Each group a gray band, as the Wizards page's groups, its Wizards
-     indented under it, so the hierarchy shows (the user's request, 2026-12-18). */
-  .add-group {
-    margin: 6px 6px 2px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    background: var(--group-bg);
-    color: var(--group-fg);
-    border-radius: 4px;
+  .group {
+    position: relative;
   }
-  .add-group:first-child {
-    margin-top: 2px;
+  /* A group's Wizards open to its side: to the right, or to the left for
+     a menu at the right edge (the Wizards page's). */
+  .submenu {
+    top: -5px;
+    left: 100%;
+  }
+  .add-menu.right .submenu {
+    left: auto;
+    right: 100%;
   }
   button {
-    display: block;
+    display: flex;
+    align-items: center;
     width: 100%;
     text-align: left;
     border: none;
     background: none;
     color: var(--fg);
     font: inherit;
-    padding: 4px 20px 4px 22px;
+    padding: 4px 14px;
     white-space: nowrap;
   }
-  button.extra {
-    padding-left: 14px;
+  .arrow {
+    margin-left: auto;
+    padding-left: 16px;
+    color: var(--muted);
   }
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled),
+  button.open {
     background: var(--tabs-bg);
   }
   button:disabled {
