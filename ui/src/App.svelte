@@ -838,6 +838,7 @@
   /** The status bar text: what's running, else the last result or Ready. */
   const statusText = $derived.by(() => {
     if (activity) return activity;
+    if (waitNote && downloading) return waitNote;
     if (stage && stage !== "ready" && !setupError && !running)
       return stageText[stage];
     // A diagram's status is its phase: "(large)" when the engine says so.
@@ -2005,6 +2006,36 @@
   const canRun = $derived(
     ready && project !== null && running === null && activity === null,
   );
+  /**
+   * The toolbar's task buttons: off as canRun says, except during a
+   * download, when they look as usual and wait (toolbarWait): the menus
+   * stay greyed out, but nothing on the main screen does (the user's
+   * decision, 2026-12-17).
+   */
+  const toolbarOn = $derived(
+    downloading ? project !== null && running === null && activity === null : canRun,
+  );
+  /** A toolbar button's hover text: its own, or during a download, that it waits. */
+  function toolbarTitle(title: string): string {
+    return downloading ? `${title.split(":")[0]}: a${WAIT_HINT.slice(1)}` : title;
+  }
+  /**
+   * A toolbar button or the board picker clicked during a download: starts
+   * nothing and says why in the status line; else does its action.
+   */
+  function toolbarWait(action: () => unknown) {
+    if (!downloading) {
+      action();
+      return;
+    }
+    // For a moment, in place of the download's line, which then shows again.
+    waitNote = WAIT_HINT;
+    clearTimeout(waitNoteTimer);
+    waitNoteTimer = setTimeout(() => (waitNote = null), 3000);
+  }
+  /** The status line's text for a moment after such a click (toolbarWait). */
+  let waitNote = $state<string | null>(null);
+  let waitNoteTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * What the menus can act on now: Auto Format only in Verilog tabs (pin
@@ -3444,38 +3475,40 @@
 <div class="layout">
   <header class="toolbar">
     <button
-      title="Verify: build the design"
+      title={toolbarTitle("Verify: build the design")}
       class:busy={running === "build"}
-      disabled={!canRun}
-      onclick={() => runTask("build")}><Icon name="verify" /></button
+      disabled={!toolbarOn}
+      onclick={() => toolbarWait(() => runTask("build"))}><Icon name="verify" /></button
     >
     <button
-      title="Upload: build the design and program the board"
+      title={toolbarTitle("Upload: build the design and program the board")}
       class:busy={running === "upload"}
-      disabled={!canRun}
-      onclick={() => runTask("upload")}><Icon name="upload" /></button
+      disabled={!toolbarOn}
+      onclick={() => toolbarWait(() => runTask("upload"))}><Icon name="upload" /></button
     >
     <button
-      title={debugging
-        ? "Debug: build, program the board and debug again (a session is open)"
-        : "Debug: build with the debugger, program the board and watch and drive nets"}
+      title={toolbarTitle(
+        debugging
+          ? "Debug: build, program the board and debug again (a session is open)"
+          : "Debug: build with the debugger, program the board and watch and drive nets",
+      )}
       class:busy={running === "debug"}
       class:on={debugging && running !== "debug"}
-      disabled={!canRun}
-      onclick={() => startDebug()}><Icon name="debug" /></button
+      disabled={!toolbarOn}
+      onclick={() => toolbarWait(() => startDebug())}><Icon name="debug" /></button
     >
     <span class="toolbar-gap"></span>
     <button
-      title="Run tests: run all the testbenches"
+      title={toolbarTitle("Run tests: run all the testbenches")}
       class:busy={running === "test"}
-      disabled={!canRun || !menuState.testbenches}
-      onclick={() => runTask("test")}><Icon name="test" /></button
+      disabled={!toolbarOn || !menuState.testbenches}
+      onclick={() => toolbarWait(() => runTask("test"))}><Icon name="test" /></button
     >
     <button
-      title={simulateTitle(simulation ?? { kind: "none" })}
+      title={toolbarTitle(simulateTitle(simulation ?? { kind: "none" }))}
       class:busy={running === "simulate"}
-      disabled={!canRun || !menuState.simulate}
-      onclick={() => runTask("simulate")}><Icon name="simulate" /></button
+      disabled={!toolbarOn || !menuState.simulate}
+      onclick={() => toolbarWait(() => runTask("simulate"))}><Icon name="simulate" /></button
     >
     <button
       class="secondary"
@@ -3489,7 +3522,9 @@
       {boards}
       recent={recentBoards}
       value={currentBoard}
-      disabled={boards.length === 0}
+      disabled={!downloading && boards.length === 0}
+      waitHint={downloading ? WAIT_HINT : null}
+      onWait={() => toolbarWait(() => {})}
       problemNote={boardsProblem
         ? `This project's ${BOARDS_FOLDER_NAME} has problems (see the output). Its boards are left out until they're fixed.`
         : null}
@@ -3607,7 +3642,11 @@
                 {#each recents.slice(0, 5) as dir (dir)}
                   {@const name = dir.split(/[\\/]/).pop() ?? dir}
                   <li>
-                    <button class="recent" title={dir} onclick={() => openRecent(dir)}>
+                    <button
+                      class="recent"
+                      title={downloading ? `${dir}\n${WAIT_HINT}` : dir}
+                      onclick={() => startWhenReady(() => openRecent(dir))}
+                    >
                       <Icon name="folder" size={16} />
                       <span class="recent-name">{name}</span>
                       <span class="recent-path">{dir.slice(0, -name.length - 1)}</span>

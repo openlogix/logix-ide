@@ -1141,7 +1141,12 @@ export const backend: typeof Real.backend = {
     return outcome;
   },
 
-  openLastProject: async () => null,
+  // With `/?lastProject`, Logix IDE starts with a project (the UPduino
+  // v3.1 project openProjectAt gives), as it does before its setup ends.
+  openLastProject: async () =>
+    new URLSearchParams(location.search).has("lastProject")
+      ? backend.openProjectAt("/Users/you/Documents/OpenLogix/IDE/counter")
+      : null,
 
   formatFile: async (name, text) => {
     handlers.output?.(
