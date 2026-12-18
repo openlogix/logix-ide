@@ -4295,6 +4295,11 @@
     position: relative;
     display: inline-flex;
   }
+  /* Just below the toolbar, not over its bottom edge (the user's request,
+     2026-12-18): the toolbar's padding (8px) and a small gap. */
+  .toolbar-menu-wrap :global(.add-menu) {
+    top: calc(100% + 14px);
+  }
   .toolbar-gap {
     width: 8px;
   }
