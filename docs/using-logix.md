@@ -3,7 +3,7 @@
 ## The window
 
 - **Toolbar**: **Verify** ![](images/icon-verify.png){ .toolbar-icon }, **Upload** ![](images/icon-upload.png){ .toolbar-icon },
-  **Run Tests** ![](images/icon-test.png){ .toolbar-icon }, **Simulate** ![](images/icon-simulate.png){ .toolbar-icon },
+  **Add Wizard Module** ![](images/icon-wizard.png){ .toolbar-icon }, **Run Tests** ![](images/icon-test.png){ .toolbar-icon }, **Simulate** ![](images/icon-simulate.png){ .toolbar-icon },
   **Stop** ![](images/icon-stop.png){ .toolbar-icon }, and the board list.
 - **Tabs**: one per file of the project. A dot marks unsaved changes
   (with auto save, only when saving failed). A
@@ -156,8 +156,9 @@ the board list's search, such as `up5k` or `xc7a35t`.
 
 ### Wizards
 
-**Project > Add Wizard Module** adds design code to your project, made
-from a few values by a Wizard. Wizards are grouped by what they're for, such as **Clocks > PLL…**: give it your
+**Project > Add Wizard Module**, the **Add Wizard Module** button
+![Add Wizard Module button](images/icon-wizard.png){ .toolbar-icon } or the editor's right-click
+menu adds design code to your project, made from a few values by a Wizard. Wizards are grouped by what they're for, such as **Clocks > PLL…**: give it your
 board's clock and the frequency you want, and it gives the PLL code for the
 selected board's FPGA, with the frequency you actually get, how far it is
 from the one you asked for, and any warnings. A Wizard the selected board

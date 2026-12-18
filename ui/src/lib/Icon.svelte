@@ -6,6 +6,7 @@
     | "debug"
     | "test"
     | "simulate"
+    | "wizard"
     | "stop"
     | "new"
     | "open"
@@ -53,6 +54,11 @@
   {:else if name === "stop"}
     <!-- Solid square -->
     <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
+  {:else if name === "wizard"}
+    <!-- A magic wand and its sparks -->
+    <line x1="4" y1="20" x2="15" y2="9" />
+    <line x1="13" y1="7" x2="17" y2="11" />
+    <path d="M18 2.5v3M16.5 4h3M20.5 8.5v2M19.5 9.5h2M9.5 3.5v2M8.5 4.5h2" />
   {:else if name === "simulate"}
     <!-- Digital waveform -->
     <polyline points="2 17 6 17 6 7 11 7 11 17 15 17 15 7 19 7 19 17 22 17" />

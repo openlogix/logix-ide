@@ -1048,6 +1048,7 @@ export type MenuId =
   | "stop"
   | "show-diagram"
   | "build-report"
+  | "show-wizards-file"
   | "devices"
   | "serial-monitor"
   | "board-explorer"
@@ -1680,6 +1681,14 @@ export const backend = {
    */
   showEditorMenu: (module: string | null): Promise<void> =>
     invoke<void>("show_editor_menu", { module }),
+
+  /**
+   * Shows the toolbar's Wizards menu at (`x`, `y`), the button's bottom
+   * left: the Wizard groups as in `setMenuState`, then Show wizards.sv when
+   * the project has one. Its items come back as `menu` events.
+   */
+  showWizardsMenu: (x: number, y: number, wizardsFile: boolean): Promise<void> =>
+    invoke<void>("show_wizards_menu", { x, y, wizardsFile }),
 
   /**
    * What the menu items can act on now; the others are greyed out, in the
