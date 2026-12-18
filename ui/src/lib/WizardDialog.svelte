@@ -377,7 +377,12 @@
     onclick={(e) => e.stopPropagation()}
   >
     <header>
-      <h2>{title}</h2>
+      <!-- The module's name a bit apart from the Wizard's (the user's request, 2026-12-17). -->
+      <h2>
+        {#if formName}{wizard.name}:<span class="title-name"
+            >{" "}{formName}{renamed ? ` (was ${editedName})` : ""}</span
+          >{:else}{wizard.name}{/if}
+      </h2>
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description}</p>
@@ -794,6 +799,9 @@
     justify-content: flex-end;
     gap: 10px;
     padding: 40px 20px 18px;
+  }
+  .title-name {
+    margin-left: 0.35em;
   }
   .status-warning {
     color: var(--warning-mark);
