@@ -393,9 +393,10 @@
 
 <svelte:window onkeydown={onKey} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="overlay" onclick={onClose}>
+<!-- A click outside the dialog does nothing: only Close, ✕ or Escape
+     closes it, so a stray click doesn't lose its values (the user's
+     request, 2026-12-18, as the net picker's). -->
+<div class="overlay">
   <div
     class="dialog"
     use:wordHighlight={"pre"}
