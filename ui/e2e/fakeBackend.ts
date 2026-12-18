@@ -1709,7 +1709,16 @@ function fakeWizards(board: string) {
             default: "pll",
             help: "Give each PLL of a project its own name.",
           },
-          { id: "input_mhz", label: "Input", type: "number" as const, default: 12, unit: "MHz" },
+          // The board's clocks as get_wizards gives them (board_clocks), no arrows.
+          {
+            id: "input_mhz",
+            label: "Input",
+            type: "number" as const,
+            default: 12,
+            unit: "MHz",
+            suggestions: [{ value: 12, label: "clk" }, { value: 25, label: "clk_b" }],
+            arrows: false,
+          },
           ...(fake.wizardModes
             ? [
                 {
@@ -1768,6 +1777,19 @@ function fakeWizards(board: string) {
                   min: 4,
                   max: 64,
                   power_of_2: true,
+                  // Only to test arrows with suggestions: a menu next to them.
+                  suggestions: [{ value: 4 }, { value: 8, label: "usual" }, { value: 64 }],
+                },
+                // Only to test a number without arrows or suggestions.
+                {
+                  id: "settle_ms",
+                  label: "Settle",
+                  type: "number" as const,
+                  default: 2.5,
+                  unit: "ms",
+                  min: 0.1,
+                  max: 100,
+                  arrows: false,
                 },
               ]
             : []),

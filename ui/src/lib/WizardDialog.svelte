@@ -20,6 +20,7 @@
   } from "./backend";
   import { wordHighlight } from "./wordHighlight";
   import ModuleSymbol from "./ModuleSymbol.svelte";
+  import ComboField from "./ComboField.svelte";
   import { modulePorts } from "./modulePorts";
 
   let {
@@ -279,9 +280,32 @@
   const moduleName = $derived(/\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(code)?.[1] ?? "");
 
   /**
+   * A number with suggestions and no arrows (the user's decision,
+   * 2026-12-18): a field like the debugger's baud rate, its menu offering
+   * the Wizard's usual values (the board's clocks, standard baud rates),
+   * any value still typed. Its text is kept as typed ("25." while typing
+   * 25.175) while it is the value's; a number goes to the Wizard as a
+   * number, other text as it is (the Wizard says it isn't valid).
+   */
+  const typedText: Record<string, string> = {};
+  function numberText(p: WizardParameter): string {
+    const t = typedText[p.id];
+    const v = values[p.id];
+    if (t !== undefined && (t === v || (t.trim() !== "" && Number(t) === v))) return t;
+    return v === null || v === undefined ? "" : String(v);
+  }
+  function setNumberText(p: WizardParameter, t: string) {
+    typedText[p.id] = t;
+    values[p.id] = t.trim() !== "" && Number.isFinite(Number(t)) ? Number(t) : t;
+  }
+  const suggestionChoices = (p: WizardParameter) =>
+    (p.suggestions ?? []).map((s) => ({ value: String(s.value), label: s.label ?? "" }));
+
+  /**
    * The arrows of a number (the Up and Down keys and the field's own
    * arrows) go to the next valid value up or down and stop at the highest
-   * or lowest one (the user's rule, 2026-12-17): the next whole number, or
+   * or lowest one, never past it (the user's rules, 2026-12-17 and
+   * 2026-12-18): the next whole number, or
    * with power_of_2 (such as a FIFO's depth) the next power of 2, such as
    * 16 to 32 or 8, within min and max. A value below min goes up to the
    * lowest. Typed values are left as they are: the Wizard says when one
@@ -314,6 +338,8 @@
   function arrowKey(e: KeyboardEvent & { currentTarget: HTMLInputElement }, p: WizardParameter) {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
+    // A number without arrows (a frequency, a time): Up and Down do nothing.
+    if (p.arrows === false) return;
     setNext(e.currentTarget, p, e.key === "ArrowUp", e.currentTarget.valueAsNumber);
   }
   // The field's own arrows step it by 1 and fire an input that isn't
@@ -450,6 +476,16 @@
                   <option value={c.value}>{c.label}</option>
                 {/each}
               </select>
+            {:else if p.type === "number" && p.arrows === false && p.suggestions?.length}
+              <span class="combo-number" title={hoverText(p)}>
+                <ComboField
+                  id="wizard-{p.id}"
+                  label={p.label}
+                  width="calc(9ch + 54px)"
+                  choices={suggestionChoices(p)}
+                  bind:value={() => numberText(p), (t) => setNumberText(p, t)}
+                />
+              </span>
             {:else if p.type === "number"}
               <input
                 id="wizard-{p.id}"
@@ -460,10 +496,35 @@
                 max={p.max}
                 bind:value={values[p.id]}
                 title={hoverText(p)}
+                class:no-arrows={p.arrows === false}
                 onfocus={(e) => (lastNumber[p.id] = e.currentTarget.valueAsNumber)}
                 onkeydown={(e) => arrowKey(e, p)}
                 oninput={(e) => arrowSpin(e, p)}
               />
+              {#if p.suggestions?.length}
+                <!-- Arrows and suggestions (such as a RAM's depth): the
+                     usual values in a menu next to the field. -->
+                <span class="suggest-box">
+                <span class="suggest" aria-hidden="true">▾</span>
+                <select
+                  class="suggest-menu"
+                  aria-label="{p.label}: usual values"
+                  title="Usual values"
+                  value=""
+                  onchange={(e) => {
+                    const v = Number(e.currentTarget.value);
+                    e.currentTarget.value = "";
+                    values[p.id] = v;
+                    lastNumber[p.id] = v;
+                  }}
+                >
+                  <option value="" disabled hidden></option>
+                  {#each p.suggestions as sg (sg.value)}
+                    <option value={String(sg.value)}>{sg.value}{sg.label ? ` (${sg.label})` : ""}</option>
+                  {/each}
+                </select>
+                </span>
+              {/if}
             {:else}
               <input
                 id="wizard-{p.id}"
@@ -741,6 +802,57 @@
   }
   .number {
     width: calc(9ch + 54px);
+  }
+  /* A number without arrows: the field alone. */
+  input.no-arrows {
+    appearance: textfield;
+  }
+  input.no-arrows::-webkit-inner-spin-button,
+  input.no-arrows::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  /* A number with suggestions: the menu's field looks like the others. */
+  .combo-number :global(.combo input) {
+    box-sizing: border-box;
+    height: 30px;
+    min-width: calc(9ch + 54px);
+    margin: 0;
+    padding: 0 6px;
+    font: inherit;
+    font-size: 13px;
+  }
+  .combo-number :global(.combo input:focus) {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  /* The usual values' menu next to a number with arrows: a ▾ in a box,
+     the system's menu over it, unseen, so a click opens it. */
+  .suggest-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 26px;
+    height: 30px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .suggest-box:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  select.suggest-menu {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
   }
   .number-gap {
     display: inline-block;

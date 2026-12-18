@@ -3227,7 +3227,7 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   // The menu and the number are as wide, and every value without a menu
   // starts where the menu does.
   expect(Math.abs(m!.width - o!.width)).toBeLessThan(1);
-  const input = await dialog.getByLabel("Input:", { exact: true }).boundingBox();
+  const input = await dialog.getByRole("combobox", { name: "Input" }).boundingBox();
   expect(Math.abs(input!.x - m!.x)).toBeLessThan(1);
   const unitX = (await dialog.locator("#wizard-output_mhz ~ .muted").boundingBox())!.x;
   // Required param: the number is hidden and not sent; the row stays, with
@@ -3253,7 +3253,7 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await mode.selectOption("optional");
   await expect(output).toHaveValue("48");
   // A unit by another value (unit_when): kHz while the input is 10.
-  const input10 = dialog.getByLabel("Input:", { exact: true });
+  const input10 = dialog.getByRole("combobox", { name: "Input" });
   await input10.fill("10");
   await expect(dialog.locator("#wizard-output_mhz ~ .muted")).toHaveText("kHz");
   await input10.fill("12");
@@ -3317,6 +3317,34 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await expect
     .poll(async () => (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1)?.parameters)
     .toMatchObject({ taps: 32 });
+  // Arrows and suggestions: the usual values in a menu next to the field.
+  await dialog.getByLabel("Taps: usual values").selectOption("8");
+  await expect(taps).toHaveValue("8");
+  await taps.press("ArrowUp");
+  await expect(taps).toHaveValue("16");
+  // Suggestions without arrows (the board's clocks): a field like the
+  // debugger's baud rate, its menu with every value at first, the current
+  // one included; any value can be typed, kept as typed.
+  const clock = dialog.getByRole("combobox", { name: "Input" });
+  await clock.click();
+  const options = dialog.locator("#wizard-input_mhz-list").getByRole("option");
+  await expect(options).toHaveText([/^12\s*clk$/, /^25\s*clk_b$/]);
+  await options.nth(1).click();
+  await expect(clock).toHaveValue("25");
+  await clock.press("ArrowUp");
+  await clock.press("Escape");
+  await expect(clock).toHaveValue("25");
+  await clock.fill("25.");
+  await expect(clock).toHaveValue("25.");
+  await clock.fill("25.175");
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1)?.parameters)
+    .toMatchObject({ input_mhz: 25.175 });
+  // No arrows (a time): Up and Down leave it as it is.
+  const settle = dialog.getByLabel("Settle:", { exact: true });
+  await expect(settle).toHaveClass(/no-arrows/);
+  await settle.press("ArrowUp");
+  await expect(settle).toHaveValue("2.5");
 });
 
 test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv", async ({ page }) => {

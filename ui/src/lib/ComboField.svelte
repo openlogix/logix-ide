@@ -2,8 +2,9 @@
   A text field with a menu of suggestions (the debugger's TX and RX pins
   and its test points' pins,
   with the board resources on each, and its baud rate in the net picker):
-  typing filters the menu to the values, or the labels' parts, that start
-  with what's typed; ↓ and ↑ move in it, Enter or a click picks, Escape
+  the menu opens with every value, and typing filters it to the values,
+  or the labels' parts, that start with what's typed (the Wizard dialog's
+  numbers with suggestions use it too); ↓ and ↑ move in it, Enter or a click picks, Escape
   closes it. Any text can still be typed, so it works without a list (an
   engine without get_fpga_pins) and with values the list doesn't have.
 -->
@@ -46,10 +47,16 @@
   let active = $state(-1);
   let list: HTMLUListElement | null = $state(null);
 
-  /** The choices whose value, or a part of their label, starts with the text. */
+  /** True once something is typed since the menu opened: until then the
+   *  menu has every choice, the current one highlighted, so a field with a
+   *  value still offers the others. */
+  let typed = $state(false);
+
+  /** The choices whose value, or a part of their label, starts with the
+   *  typed text; every choice until something is typed. */
   const shown = $derived.by(() => {
     const q = value.trim().toLowerCase();
-    if (!q) return choices;
+    if (!q || !typed) return choices;
     return choices.filter(
       (c) =>
         c.value.toLowerCase().startsWith(q) ||
@@ -86,10 +93,12 @@
   function pick(c: Choice) {
     value = c.value;
     open = false;
+    typed = false;
   }
 
   function show() {
     if (!choices.length) return;
+    if (!open) typed = false;
     open = true;
     active = shown.findIndex((c) => c.value === value.trim());
   }
@@ -139,11 +148,15 @@
     bind:value
     oninput={() => {
       show();
+      typed = true;
       active = shown.length ? 0 : -1;
     }}
     onfocus={show}
     onclick={show}
-    onblur={() => (open = false)}
+    onblur={() => {
+      open = false;
+      typed = false;
+    }}
     onkeydown={onKey}
   />
   {#if open && shown.length}
