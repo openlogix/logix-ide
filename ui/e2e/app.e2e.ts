@@ -3327,13 +3327,14 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await taps.press("ArrowUp");
   await expect(taps).toHaveValue("16");
   // Suggestions without arrows (the board's clocks): a field like the
-  // debugger's baud rate, its menu with every value at first (with the unit), the current
+  // debugger's baud rate, its menu with every value at first (the numbers alone), the current
   // one included; any value can be typed, kept as typed.
   const clock = dialog.getByRole("combobox", { name: "Input" });
   await clock.click();
   const options = dialog.locator("#wizard-input_mhz-list").getByRole("option");
-  // Each number with the field's unit, not its label (a board clock's name).
-  await expect(options).toHaveText([/^12\s*MHz$/, /^25\s*MHz$/]);
+  // The numbers alone: no unit (it's next to the field) and no label (a
+  // board clock's name).
+  await expect(options).toHaveText(["12", "25"]);
   await options.nth(1).click();
   await expect(clock).toHaveValue("25");
   await clock.press("ArrowUp");
