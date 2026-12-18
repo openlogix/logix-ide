@@ -3262,6 +3262,14 @@ test("The Wizard dialog shows a number's mode as a menu in its row, and Required
   await expect(dialog.locator("#wizard-output_mhz ~ .muted")).toHaveText("kHz");
   await input10.fill("12");
   await expect(dialog.locator("#wizard-output_mhz ~ .muted")).toHaveText("MHz");
+  // The run for Input 12 lands first (it waits a moment after typing), so
+  // the count below starts after it: on a slow machine it came later.
+  await expect
+    .poll(async () =>
+      (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).at(-1)?.parameters.input_mhz,
+    )
+    .toBe(12);
+  await page.waitForTimeout(400);
   // An empty number is the form's problem, never its default: no run, and
   // no Add.
   const runsBefore = (await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.wizardRuns)).length;
