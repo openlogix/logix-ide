@@ -5,6 +5,3 @@ notes = [
   "Not yet tried on the board.",
   "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU.",
 ]
-
-[serial]
-baud = 9600

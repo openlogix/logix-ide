@@ -3,9 +3,8 @@
 //
 // Forth is a programming language you type at, one line at a time: each word
 // runs as soon as you press Enter, and you make new words out of old ones.
-// To try it: upload it, open Tools > Serial Monitor (9600 baud: this board's
-// USB chip runs its serial port at 9600 on macOS, whatever speed the computer
-// asks for, so 9600 works everywhere), press Enter, and type, for example:
+// To try it: upload it, open Tools > Serial Monitor (115200 baud), press
+// Enter, and type, for example:
 //
 //   2 3 + .          prints 5
 //   1 LED!           lights the LED (0 off)
@@ -49,7 +48,7 @@
 
 module main #(
   parameter CLK_HZ = 27_000_000,      // The clock's frequency.
-  parameter BAUD = 9_600,             // Serial speed, in bits per second.
+  parameter BAUD = 115_200,           // Serial speed, in bits per second.
   parameter CYCLES_PER_MS = CLK_HZ / 1000  // Clock cycles in a millisecond.
 ) (
   input clk,              // 27 MHz clock.

@@ -6,7 +6,7 @@ you talk to over the USB serial port. `main.v` says what's inside.
 ## Try it
 
 1. Upload it.
-2. Open Tools > Serial Monitor at 9600 baud (`main.v` says why), and press Enter.
+2. Open Tools > Serial Monitor at 115200 baud, and press Enter.
    The board may show two serial ports: `main.v` says which one to use.
 3. Type `2 3 + .` and press Enter: it prints 5. `HELP` lists what you can
    type, and `HELP <word>` explains one.
