@@ -454,8 +454,6 @@ const fake = {
   editorMenu: null as Real.MenuState | null,
   /** How often the output pane's right-click menu was shown. */
   outputMenu: 0,
-  /** The toolbar's Wizards menu when it was shown last: its groups, and whether it had Show wizards.sv. */
-  wizardsMenu: null as { groups: Real.MenuState["wizardMenus"]; wizardsFile: boolean } | null,
   /** The boards chosen most recently, newest first (`setLastBoard`). */
   recentBoards: [] as string[],
   /**
@@ -1669,9 +1667,6 @@ export const backend: typeof Real.backend = {
   },
   showOutputMenu: async () => {
     fake.outputMenu += 1;
-  },
-  showWizardsMenu: async (_x, _y, wizardsFile) => {
-    fake.wizardsMenu = { groups: fake.menuState?.wizardMenus ?? [], wizardsFile };
   },
   showEditorMenu: async (module) => {
     fake.editorMenu = fake.menuState && { ...fake.menuState };

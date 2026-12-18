@@ -24,6 +24,7 @@
     type WizardModule,
   } from "./backend";
   import { arrowNav } from "./arrowNav";
+  import WizardMenu from "./WizardMenu.svelte";
   import { wordHighlight } from "./wordHighlight";
 
   let {
@@ -327,25 +328,7 @@
           onclick={() => (adding = !adding)}>Add Wizard Module</button
         >
         {#if adding}
-          <div class="add-menu" role="menu">
-            {#each wizards.groups as g (g.id)}
-              {@const ws = wizards.wizards.filter((w) => w.group === g.id)}
-              {#if ws.length}
-                <div class="add-group">{g.name}</div>
-                {#each ws as w (w.id)}
-                  <button
-                    role="menuitem"
-                    disabled={!w.available}
-                    title={w.available ? w.description : w.reason}
-                    onclick={() => {
-                      adding = false;
-                      onAdd(w);
-                    }}>{w.name.replace(/ Wizard$/, "")}</button
-                  >
-                {/each}
-              {/if}
-            {/each}
-          </div>
+          <WizardMenu {wizards} align="right" {onAdd} onClose={() => (adding = false)} />
         {/if}
       </div>
     </div>
@@ -569,50 +552,6 @@
   }
   .add-wrap {
     position: relative;
-  }
-  .add-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 10;
-    min-width: 200px;
-    max-height: 60vh;
-    overflow: auto;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    padding: 4px 0;
-  }
-  /* Each group a gray band, as the page's groups, its Wizards indented
-     under it, so the hierarchy shows (the user's request, 2026-12-18). */
-  .add-group {
-    margin: 6px 6px 2px;
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 600;
-    background: var(--group-bg);
-    color: var(--group-fg);
-    border-radius: 4px;
-  }
-  .add-group:first-child {
-    margin-top: 2px;
-  }
-  .add-menu button {
-    display: block;
-    width: 100%;
-    text-align: left;
-    border: none;
-    background: none;
-    color: var(--fg);
-    padding: 4px 20px 4px 22px;
-  }
-  .add-menu button:hover:not(:disabled) {
-    background: var(--tabs-bg);
-  }
-  .add-menu button:disabled {
-    color: var(--muted);
-    cursor: default;
   }
   section {
     margin-bottom: 12px;

@@ -2353,22 +2353,6 @@ pub fn show_output_menu(window: tauri::WebviewWindow) -> Result<(), UserError> {
     Ok(())
 }
 
-/// Shows the toolbar's Wizards menu under its button (see
-/// `menu::show_wizards_menu`), with the Wizards the menu state lists.
-#[tauri::command]
-pub fn show_wizards_menu(
-    window: tauri::WebviewWindow,
-    state: State<'_, AppState>,
-    x: f64,
-    y: f64,
-    wizards_file: bool,
-) -> Result<(), UserError> {
-    let menu_state = state.menu_state.lock().unwrap().clone();
-    crate::menu::show_wizards_menu(&window, &menu_state, x, y, wizards_file)
-        .context("Can't show the Wizards menu")?;
-    Ok(())
-}
-
 /// Shows the editor's right-click menu (see `menu::show_editor_menu`),
 /// with the items the menu state allows.
 #[tauri::command]
