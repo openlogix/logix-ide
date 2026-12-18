@@ -404,7 +404,6 @@
     aria-modal="true"
     aria-label={title}
     tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
   >
     <header>
       <!-- The module's name a bit apart from the Wizard's, in color (the user's requests, 2026-12-17). -->
