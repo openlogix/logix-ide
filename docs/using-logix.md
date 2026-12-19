@@ -267,8 +267,7 @@ The boards are grouped by FPGA family in the same way.
 
 ![The Examples window: boards on the left, the selected board's examples on the right](images/examples.png)
 
-Every board's list starts with **bare-minimum**, like the Arduino IDE's BareMinimum: the
-board's pins and a design that does nothing yet: its LEDs are off. It leaves
+Every board's list starts with **bare-minimum**: the board's pins and a design that does nothing yet: its LEDs are off. It leaves
 the board's serial port out, so Debug can use it (the **serial** example shows
 how a design uses it). Your design goes where its comment says.
 
@@ -536,8 +535,7 @@ Rule…** and then **Add udev Rule…** in **Tools > Connected Devices…**.
 ## Serial Monitor
 
 Many boards have a serial port to the computer over their USB cable: the
-design sends text to it, and you can type back, as with Arduino's Serial
-Monitor. Try it with the **serial** example of a board that has one (in
+design sends text to it, and you can type back. Try it with the **serial** example of a board that has one (in
 **Examples…**).
 
 **Tools > Serial Monitor** (or the **Serial Monitor** tab of the bottom

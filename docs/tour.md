@@ -6,10 +6,10 @@ with the details.
 
 ## What Logix IDE is
 
-**FPGA design, made easy.** If you've used the Arduino IDE,
+**FPGA design, made easy.** If you've used a simple microcontroller IDE,
 Logix IDE will feel familiar: you write code, click **Verify** to check it, and
 click **Upload** to put it on your board. The difference is the language:
-you write **Verilog**, which describes hardware, instead of C++.
+you write **Verilog**, which describes hardware, instead of C or C++.
 
 ![The Logix IDE window after Verify: the design in the editor, and the build's usage report below](images/main.png)
 

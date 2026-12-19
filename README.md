@@ -19,9 +19,9 @@
 
 **FPGA design, made easy.**
 
-Logix IDE is a simple, friendly app for programming FPGA boards. If you've used the
-Arduino IDE, you already know how it works: write your design, click
-**Verify** to check it, and click **Upload** to put it on your board. No
+Logix IDE is a simple, friendly app for programming FPGA boards: write your
+design, click **Verify** to check it, and click **Upload** to put it on your
+board. No
 command line, no complicated setup.
 
 ![The Logix IDE window: a design in the editor, and the build results below](docs/images/main.png)
@@ -143,11 +143,6 @@ Verilog, Verilator, Verible and more. Thank you!
 ## For developers
 
 Want to change Logix IDE itself? See [DEVELOPERS.md](DEVELOPERS.md).
-
-## Trademarks
-
-Logix IDE is not affiliated with or endorsed by Arduino. Arduino is a trademark of Arduino SA.
-Logix IDE only compares itself to the Arduino IDE to describe how it feels.
 
 ## License
 

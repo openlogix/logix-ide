@@ -4,7 +4,6 @@
 site_name: Logix IDE Docs
 site_description: 'FPGA design, made easy. A simple IDE for FPGAs, powered by Logix Engine.'
 # Shown at the bottom of every page.
-copyright: Logix IDE is not affiliated with or endorsed by Arduino. Arduino is a trademark of Arduino SA.
 site_url: https://openlogix.github.io/logix-ide/
 repo_url: https://github.com/openlogix/logix-ide
 repo_name: openlogix/logix-ide
