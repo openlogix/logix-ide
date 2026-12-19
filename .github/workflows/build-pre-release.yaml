@@ -65,7 +65,7 @@ jobs:
         with:
           package-name: logix-ide
           extra-fields: '{"config-version": "${{ steps.config.outputs.version }}"}'
-          description: The Arduino experience, for FPGAs.
+          description: FPGA design, made easy.
 
   # ----- Per-platform builds, each on its own runner.
 
@@ -217,7 +217,7 @@ jobs:
       - name: Publish the pre-release
         uses: openlogix/.github/actions/publish-pre-release@main
         with:
-          title: "Logix IDE: The Arduino experience, for FPGAs."
+          title: "Logix IDE: FPGA design, made easy."
           links: "[Main page](https://www.openlogix.org/ide/) · [Docs](https://www.openlogix.org/logix-ide/) · [Install guide](https://www.openlogix.org/logix-ide/installing/) · [Tutorial](https://www.openlogix.org/logix-ide/tutorial/)"
           content-file: CONTENT.md
           files: |

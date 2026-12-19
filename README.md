@@ -17,7 +17,7 @@
 
 **[Main page](https://www.openlogix.org/ide/)** · [Docs](https://www.openlogix.org/logix-ide/) · [Download](https://github.com/openlogix/logix-ide/releases/latest) · GitHub (here)
 
-**The Arduino experience, for FPGAs.**
+**FPGA design, made easy.**
 
 Logix IDE is a simple, friendly app for programming FPGA boards. If you've used the
 Arduino IDE, you already know how it works: write your design, click
