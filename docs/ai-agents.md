@@ -267,7 +267,7 @@ IDE project, follow these.
   the `text` it returns as `wizards.sv`; then put `run_wizard`'s
   `instantiation` in the module that uses it. To change a module's
   values, run its Code Wizard again and `replace` it. Keep the comment lines
-  around the code: Logix IDE's Wizards page reads them.
+  around the code: Logix IDE's Code Wizards page reads them.
 - **Waveform views** are named `<testbench>.view`, next to the testbench,
   such as `main_tb.view`. Logix IDE's Waveforms window writes them; leave
   them as they are.

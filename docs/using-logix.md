@@ -160,7 +160,7 @@ A Code Wizard adds design code to your project, made from a few values. Click
 the **Add Wizard Module** button
 ![Add Wizard Module button](images/icon-wizard.png){ .toolbar-icon } in the
 toolbar, or choose **Project > Add Wizard Module**, the editor's right-click
-menu, or **Add Wizard Module** on the Wizards page. Code Wizards are grouped by
+menu, or **Add Wizard Module** on the Code Wizards page. Code Wizards are grouped by
 what they're for: point at a group to see its Code Wizards, such as
 **Communication > UART…**. A Code Wizard the selected board can't use, such as
 the PLL Wizard on a board whose FPGA has no PLL, is greyed out.
@@ -193,12 +193,12 @@ that says the values, such as `clock_divider_1khz`, until you type your own. **I
 does when it's simulated, where the FPGA's PLL isn't there: by default it
 passes the input clock through.
 
-`wizards.sv`'s tab shows the **Wizards page**: each module with what it
+`wizards.sv`'s tab shows the **Code Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
 module's arrow to see its values. A module you've just added or updated is
 highlighted. Its buttons:
 
-![The Wizards page with a UART module: its switch, its name and what it makes, and its buttons](images/wizards-page.png)
+![The Code Wizards page with a UART module: its switch, its name and what it makes, and its buttons](images/wizards-page.png)
 
 - **Edit** opens its Code Wizard with its values; **Update** puts the new
   code in place of the old. The Code Wizard's title names the module, and
@@ -228,7 +228,7 @@ The code a Code Wizard makes starts and ends with comment lines naming the
 Code Wizard, and keeps the values it was made with. Logix IDE recognizes
 that code only in `wizards.sv`: code copied from it into another file
 is that file's own code, which Logix IDE doesn't open in a Code Wizard.
-Logix IDE shows `wizards.sv` only as the Wizards page: to read the file
+Logix IDE shows `wizards.sv` only as the Code Wizards page: to read the file
 itself, open it in another editor or viewer. If you changed a module's
 code by hand there, its row says so (**Edited by hand**), its Code Wizard does
 too, and Update asks before dropping your changes.
