@@ -3449,7 +3449,7 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   await expect(dialog).toBeHidden();
   await expect(tab(page, "wizards.sv")).toBeVisible();
-  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   await expect(wizardsPage).toContainText("wizards.sv · 1 module, 1 on · iCESugar v1.5");
   await expect(wizardsPage.locator(".group")).toHaveText("Clocks 1");
   const rows = wizardsPage.locator(".row");
@@ -3488,7 +3488,7 @@ test("Wizards page: switches, Duplicate and Delete", async ({ page }) => {
   await start(page);
   await chooseBoard(page);
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   const rows = wizardsPage.locator(".row");
   await menu(page, "wizard:pll");
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
@@ -3543,7 +3543,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   await expect(dialog.getByLabel("Generated code")).not.toContainText("Open Logix Wizard");
   await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
-  const row = page.getByLabel("Wizards", { exact: true }).locator(".row").first();
+  const row = page.getByLabel("Code Wizards", { exact: true }).locator(".row").first();
   await expect(row.locator(".summary")).toHaveText("12 MHz → 36 MHz");
   await expect(row.getByRole("button", { name: "Copy instantiation" })).toHaveCount(0);
 
@@ -3660,7 +3660,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
 test("The Wizard dialog's title has the module name, and it warns of a rename and of a module it turns off", async ({ page }) => {
   await start(page);
   await chooseBoard(page);
-  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   const rows = wizardsPage.locator(".row");
   // Two modules: pll, then pll_b.
   await menu(page, "wizard:pll");
@@ -3718,7 +3718,7 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await start(page);
   await chooseBoard(page);
   const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   const rows = wizardsPage.locator(".row");
   // Two modules made by an older Wizard (the fake's "old code" line), the
   // second also changed by hand, and one made by the Wizard as it is now.

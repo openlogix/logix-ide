@@ -204,7 +204,7 @@ test("wizards", async ({ page }) => {
   await shot(page, "wizard");
   // Added to wizards.sv: its Wizards page.
   await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
-  const wizardsPage = page.getByLabel("Wizards", { exact: true });
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   await expect(wizardsPage.locator(".row")).toHaveCount(1);
   await page.mouse.move(0, 0);
   await shot(page, "wizards-page");

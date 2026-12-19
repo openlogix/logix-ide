@@ -2143,7 +2143,7 @@
       .catch((e) => {
         if (!current) return;
         wizards = { groups: [], wizards: [] };
-        notice(`Couldn't list the Wizards: ${toUserError(e).message}`);
+        notice(`Couldn't list the Code Wizards: ${toUserError(e).message}`);
       })
       .finally(() => {
         if (current) wizardsLoading = false;

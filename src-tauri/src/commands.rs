@@ -635,7 +635,7 @@ pub async fn get_wizards(
     Ok(
         engine::get_wizards(&engine, &board, &variant, file.as_ref())
             .await
-            .context("Couldn't list the Wizards.")?,
+            .context("Couldn't list the Code Wizards.")?,
     )
 }
 
@@ -683,7 +683,7 @@ pub async fn edit_wizards_file(
     Ok(
         engine::edit_wizards_file(&engine, &text, &operation, index, on, block.as_deref())
             .await
-            .context("Couldn't edit the Wizards file.")?,
+            .context("Couldn't edit wizards.sv.")?,
     )
 }
 

@@ -308,10 +308,10 @@
   }
 </script>
 
-<div class="page" aria-label="Wizards" bind:this={page}>
+<div class="page" aria-label="Code Wizards" bind:this={page}>
   <header>
     <div class="title">
-      <h2>Wizards</h2>
+      <h2>Code Wizards</h2>
       <span class="muted"
         >wizards.sv · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
       >

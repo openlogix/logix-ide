@@ -52,7 +52,7 @@
 
 <div class="add-menu" role="menu" bind:this={menu}>
   {#if groups.length === 0}
-    <div class="note">{loading ? "Listing the Wizards…" : "No Wizards for this board."}</div>
+    <div class="note">{loading ? "Listing the Code Wizards…" : "No Code Wizards for this board."}</div>
   {/if}
   {#each groups as g (g.id)}
     <div class="group" role="none" onmouseenter={() => (open = g.id)}>
