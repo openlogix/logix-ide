@@ -6,7 +6,7 @@ on [GitHub](https://github.com/openlogix/logix-ide).
 
 **FPGA design, made easy.**
 
-Logix IDE is a simple IDE for FPGAs, in the spirit of the Arduino IDE. Write your
+Logix IDE is a simple IDE for FPGAs, made for beginners. Write your
 design in Verilog, click **Verify** to check it and **Upload** to program your
 board.
 
