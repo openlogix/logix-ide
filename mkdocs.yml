@@ -2,7 +2,7 @@
 # .github/workflows/publish-docs.yaml. Pages are in docs/.
 # "Docs" in the name: this is the docs, not the product's main page.
 site_name: Logix IDE Docs
-site_description: 'The Arduino experience, for FPGAs. A simple IDE for FPGAs, powered by Logix Engine.'
+site_description: 'FPGA design, made easy. A simple IDE for FPGAs, powered by Logix Engine.'
 # Shown at the bottom of every page.
 copyright: Logix IDE is not affiliated with or endorsed by Arduino. Arduino is a trademark of Arduino SA.
 site_url: https://openlogix.github.io/logix-ide/

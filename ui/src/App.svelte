@@ -3676,7 +3676,7 @@
       {#if welcome}
         <div class="welcome" aria-label="Start">
           <h2>Welcome to Logix IDE</h2>
-          <p class="motto">The Arduino experience, for FPGAs</p>
+          <p class="motto">FPGA design, made easy</p>
           {#if setupError}
             <p>
               Logix IDE needs its FPGA tools to work. See the message above, and

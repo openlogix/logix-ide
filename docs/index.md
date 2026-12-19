@@ -4,7 +4,7 @@ These are Logix IDE's docs. Its **main page**, what it is and how to get
 it, is [www.openlogix.org/ide](https://www.openlogix.org/ide/); the code is
 on [GitHub](https://github.com/openlogix/logix-ide).
 
-**The Arduino experience, for FPGAs.**
+**FPGA design, made easy.**
 
 Logix IDE is a simple IDE for FPGAs, in the spirit of the Arduino IDE. Write your
 design in Verilog, click **Verify** to check it and **Upload** to program your

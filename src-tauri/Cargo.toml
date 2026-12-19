@@ -1,7 +1,7 @@
 [package]
 name = "logix-ide"
 version = "0.0.0"
-description = "The Arduino experience, for FPGAs: a simple IDE for FPGAs, powered by Logix Engine"
+description = "FPGA design, made easy: a simple IDE for FPGAs, powered by Logix Engine"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 
