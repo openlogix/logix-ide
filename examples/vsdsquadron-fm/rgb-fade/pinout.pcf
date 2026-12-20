@@ -4,6 +4,6 @@
 set_io hw_clk 20
 
 # rgb_led: RGB LED (active low).
-set_io rgb_led[0] 41  # red
-set_io rgb_led[1] 39  # green
+set_io rgb_led[0] 39  # red
+set_io rgb_led[1] 41  # green
 set_io rgb_led[2] 40  # blue
