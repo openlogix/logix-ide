@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { isCtrlC, LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
+  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
 
   interface Props {
     /** The toolbar's board: its UART is the port opened by itself. */
@@ -279,7 +279,7 @@
     sendLines(list);
   }
   function onKey(e: KeyboardEvent) {
-    if (sendCtrlC(e)) return;
+    if (sendControl(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       sendLine();
@@ -297,19 +297,20 @@
   // Without Line buffer. What Enter sends: the chosen ending, or a carriage
   // return with Nothing, since Enter must send something.
   const enterText = () => ending || "\r";
-  /** Ctrl+C: byte 3 to the board at once, in either mode (isCtrlC); the
-   * message bar keeps what's typed in it. */
-  function sendCtrlC(e: KeyboardEvent): boolean {
+  /** Ctrl+C and Ctrl+D: bytes 3 and 4 to the board at once, in either
+   * mode (controlByte); the message bar keeps what's typed in it. */
+  function sendControl(e: KeyboardEvent): boolean {
     const bar = e.currentTarget === inputEl && inputEl != null && inputEl.selectionStart !== inputEl.selectionEnd;
     const selected = bar || !(window.getSelection()?.isCollapsed ?? true);
-    if (e.isComposing || !isCtrlC(e, selected, navigator.platform)) return false;
+    const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform);
+    if (!byte) return false;
     e.preventDefault();
-    send("\x03", "^C");
+    send(byte, byte === "\x03" ? "^C" : "^D");
     return true;
   }
-  /** Ctrl+C, Enter and Backspace, from the hidden text area or the output. */
+  /** Ctrl+C, Ctrl+D, Enter and Backspace, from the hidden text area or the output. */
   function liveKey(e: KeyboardEvent): boolean {
-    if (sendCtrlC(e)) return true;
+    if (sendControl(e)) return true;
     if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false;
     if (e.key === "Enter") {
       e.preventDefault();

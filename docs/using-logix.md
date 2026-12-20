@@ -565,6 +565,8 @@ shows as it arrives.
 - **Ctrl+C** sends byte 3 to the board at once, in either mode, such as
   to stop a running word in the Forth example. On Windows and Linux, with
   text selected, it copies the text instead.
+- **Ctrl+D** sends byte 4 to the board at once, in either mode, for a
+  design that waits for it.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.

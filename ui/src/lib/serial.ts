@@ -260,12 +260,15 @@ export class LineHistory {
 }
 
 /**
- * Whether a key is Ctrl+C for the board (byte 3, which stops a running
- * program, such as a word in the Forth example), as in a terminal. On
- * Windows and Linux, Ctrl+C with text selected still copies it (as Windows
- * Terminal does); on macOS, ⌘C copies, so Ctrl+C always goes to the board.
+ * The control byte a key sends to the board, as in a terminal, or null:
+ * Ctrl+C is byte 3, which stops a running program (such as a word in the
+ * Forth example), and Ctrl+D byte 4, end of transmission (the user's
+ * request, 2026-12-20). On Windows and Linux, Ctrl+C with text selected
+ * still copies it (as Windows Terminal does); on macOS, ⌘C copies, so
+ * Ctrl+C always goes to the board. Ctrl+D always goes to the board, also
+ * in place of macOS's forward delete in the message bar.
  */
-export function isCtrlC(
+export function controlByte(
   e: {
     key: string;
     ctrlKey: boolean;
@@ -275,14 +278,10 @@ export function isCtrlC(
   },
   hasSelection: boolean,
   platform: string,
-): boolean {
-  if (
-    !e.ctrlKey ||
-    e.metaKey ||
-    e.altKey ||
-    e.shiftKey ||
-    e.key.toLowerCase() !== "c"
-  )
-    return false;
-  return /^Mac/i.test(platform) || !hasSelection;
+): "\x03" | "\x04" | null {
+  if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return null;
+  const key = e.key.toLowerCase();
+  if (key === "d") return "\x04";
+  if (key !== "c") return null;
+  return /^Mac/i.test(platform) || !hasSelection ? "\x03" : null;
 }
