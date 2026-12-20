@@ -93,6 +93,10 @@ for bid in ids:
     if b is None:
         sys.exit(f"{bid!r} isn't a board in the engine's catalog (--list lists them)")
     fpga = catalog["fpgas"][b["fpga_id"]]
-    out["boards"][bid] = {"board": b, "fpga": fpga, "family": catalog["families"][fpga["family"]]}
+    # The family's libraries are paths into this machine's engine folder:
+    # left out, so the output (spec/examples/CATALOG.json) is the same on
+    # every machine and holds no local paths.
+    family = {k: v for k, v in catalog["families"][fpga["family"]].items() if k != "libraries"}
+    out["boards"][bid] = {"board": b, "fpga": fpga, "family": family}
 print(json.dumps(out, indent=2, ensure_ascii=False))
 EOF
