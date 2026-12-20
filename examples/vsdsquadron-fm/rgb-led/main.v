@@ -59,12 +59,12 @@ module main #(
   ) led_driver (
       .CURREN  (1'b1),  // turn the driver's current source on
       .RGBLEDEN(1'b1),  // and its outputs
-      .RGB0PWM (green_on),
+      .RGB0PWM (red_on),
       .RGB1PWM (blue_on),
-      .RGB2PWM (red_on),
-      .RGB0    (rgb_led[1]),  // pad RGB0: green
+      .RGB2PWM (green_on),
+      .RGB0    (rgb_led[0]),  // pad RGB0: red
       .RGB1    (rgb_led[2]),  // pad RGB1: blue
-      .RGB2    (rgb_led[0])   // pad RGB2: red
+      .RGB2    (rgb_led[1])   // pad RGB2: green
   );
 `else
   // Simulation only: the simulator has no model of the driver. It pulls a
