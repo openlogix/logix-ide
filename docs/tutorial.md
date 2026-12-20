@@ -155,7 +155,7 @@ Try it:
 
 - **Hover** over a block or a wire to see its details, such as a signal's
   name and width.
-- **Double-click** the counter to see its line in `main.v`.
+- **Hover** over the counter to see its line in `main.v`.
 - **Drag** to move the drawing, **scroll** to zoom, and click **Fit** to see
   all of it again.
 
