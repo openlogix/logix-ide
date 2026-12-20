@@ -17,9 +17,10 @@
 //   port's pins, with the USB core it uses (ulixxe's usb_cdc).
 //
 // The build report gives the 48 MHz clock a max clock of about 25 MHz,
-// below the 48 MHz it runs at, and it still works: most of usb_cdc's
-// registers change only every fourth cycle of it, which the timing
-// analysis doesn't know.
+// below the 48 MHz it runs at, and it still works. usb_cdc updates its
+// protocol logic only once every 4 cycles of that clock (its clk_gate), so
+// its slowest path, about 39 ns, has 4 cycles (83 ns) to settle. The timing
+// analysis doesn't know that and counts it as one cycle.
 
 module main (
     input        clk,          // 12 MHz clock
