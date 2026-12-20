@@ -4,6 +4,6 @@
 set_io clk 35
 
 # rgb_led: RGB LED (active low).
-set_io rgb_led[0] 39  # red
-set_io rgb_led[1] 40  # green
-set_io rgb_led[2] 41  # blue
+set_io rgb_led[0] 40  # red
+set_io rgb_led[1] 41  # green
+set_io rgb_led[2] 39  # blue
