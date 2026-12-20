@@ -449,6 +449,8 @@ Every module of the design is in it:
 - **Double-click a module** to open it; the bar at the top goes back.
 - **Go to source** shows the module's source in the editor; a block's
   hover box says where it is.
+- **Right-click a block**: Open a module, or Go to source to show a
+  module's or a block's line in the editor.
 - **Hover** a block, a port, a wire or a pin for its details, such as a
   signal's name and width.
 - **Drag** to move the drawing, and **scroll** to zoom. **Fit** shows all of
