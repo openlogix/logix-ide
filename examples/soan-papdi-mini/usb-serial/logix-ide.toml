@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "soan-papdi-mini"
+summary = "A USB serial port made by your design, on the board's USB-C port: what you type comes back in upper case."
+notes = [
+  "Not yet tried on the board.",
+  "Pick the board's port in the Serial Monitor's menu: the design makes it, so Logix IDE doesn't find it by itself.",
+  "To upload again, put the board back in its bootloader mode first.",
+  "Uses the shared test USB ID 1209:0002: get your own before you give a design to others.",
+]
