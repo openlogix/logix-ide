@@ -8,13 +8,17 @@
 // speed: the port is USB, not a real UART). What you type comes back in
 // upper case, and r, g and b switch the LED's red, green and blue. The LED
 // shows blue until the computer has recognized the port. To upload again,
-// put the board back in its bootloader mode first.
+// type Ctrl-D in the Serial Monitor: the board restarts in its bootloader,
+// and Upload works without the button. (A design without this, such as
+// blinky, needs the board's bootloader mode again.)
 //
 // Write your design in app.v. This file connects it to the board:
 // - pll_48mhz (wizards.sv, made by the PLL Wizard) makes 48 MHz from the
 //   board's 12 MHz clock, for the USB.
 // - usb_serial (usb_serial.v) is the USB serial port, on the USB-C port's
 //   pins, with the USB core it uses (ulixxe's usb_cdc).
+// - SB_WARMBOOT restarts the FPGA from another image in the flash: the
+//   board's DFU bootloader is image 1.
 //
 // The build report gives the 48 MHz clock a max clock of about 25 MHz,
 // below the 48 MHz it runs at, and it still works. usb_cdc updates its
@@ -78,6 +82,7 @@ module main (
 
   // Your design.
   wire [2:0] led;
+  wire restart;
   app app_i (
       .clk     (app_clk),
       .reset   (app_reset),
@@ -87,8 +92,25 @@ module main (
       .tx_data (tx_data),
       .tx_valid(tx_valid),
       .tx_ready(tx_ready),
-      .led     (led)
+      .led     (led),
+      .restart (restart)
   );
+
+  // Restart in the bootloader, about 22 ms after Ctrl-D (2^18 cycles of
+  // app_clk), so the computer has taken everything sent before it.
+  reg [18:0] restart_count = 19'd0;
+  always @(posedge app_clk) begin
+    if (restart && !restart_count[18]) restart_count <= restart_count + 19'd1;
+  end
+  wire boot = restart_count[18];
+
+`ifdef SYNTHESIZE
+  SB_WARMBOOT warmboot (
+      .BOOT(boot),  // 1: restart now
+      .S1  (1'b0),  // From image 1, the board's DFU bootloader.
+      .S0  (1'b1)
+  );
+`endif
 
   // Which colors are lit. Blue also shows "not recognized yet".
   wire red_on = led[0];

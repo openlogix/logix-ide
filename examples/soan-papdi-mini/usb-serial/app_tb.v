@@ -24,6 +24,7 @@ module app_tb;
   wire [7:0] tx_data;
   wire tx_valid;
   wire [2:0] led;
+  wire restart;
 
   app dut (
       .clk     (clk),
@@ -34,7 +35,8 @@ module app_tb;
       .tx_data (tx_data),
       .tx_valid(tx_valid),
       .tx_ready(tx_ready),
-      .led     (led)
+      .led     (led),
+      .restart (restart)
   );
 
   // The computer sends one character, and checks the answer.
@@ -60,6 +62,7 @@ module app_tb;
     @(negedge clk);
     `EXPECT_EQ(tx_valid, 1'b0)
     `EXPECT_EQ(led, 3'b000)
+    `EXPECT_EQ(restart, 1'b0)
 
     // Letters come back in upper case, the rest as it is.
     send("a", "A");
@@ -86,6 +89,17 @@ module app_tb;
     `EXPECT_EQ(rx_ready, 1'b0)
     tx_ready = 1'b1;
     repeat (2) @(negedge clk);
+    `EXPECT_EQ(tx_valid, 1'b0)
+
+    // Other keys don't restart; Ctrl-D (byte 4) does, with no answer.
+    `EXPECT_EQ(restart, 1'b0)
+    @(negedge clk);
+    rx_data  = 8'h04;
+    rx_valid = 1'b1;
+    @(negedge clk);
+    rx_valid = 1'b0;
+    repeat (3) @(negedge clk);
+    `EXPECT_EQ(restart, 1'b1)
     `EXPECT_EQ(tx_valid, 1'b0)
 
     // Add your own checks here.

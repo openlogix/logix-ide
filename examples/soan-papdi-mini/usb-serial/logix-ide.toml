@@ -4,6 +4,6 @@ summary = "A USB serial port made by your design, on the board's USB-C port: wha
 notes = [
   "Not yet tried on the board.",
   "Pick the board's port in the Serial Monitor's menu: the design makes it, so Logix IDE doesn't find it by itself.",
-  "To upload again, put the board back in its bootloader mode first.",
+  "To upload again, type Ctrl-D in the Serial Monitor: the board restarts in its bootloader. The first upload needs the bootloader mode.",
   "Uses the shared test USB ID 1209:0002: get your own before you give a design to others.",
 ]
