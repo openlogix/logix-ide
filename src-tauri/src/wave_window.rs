@@ -121,11 +121,17 @@ pub fn show(
         return Ok(());
     }
     let url = page_url(&label).parse().expect("a valid URL");
-    let window = crate::web_view::configure(WebviewWindowBuilder::new(
-        app,
-        &label,
-        WebviewUrl::CustomProtocol(url),
-    ))
+    // Over the main window, sticking out past it (window_place.rs).
+    let place =
+        crate::window_place::beside_main(app, 1100.0, 700.0, crate::window_place::WAVEFORMS);
+    let window = crate::window_place::at(
+        place,
+        crate::web_view::configure(WebviewWindowBuilder::new(
+            app,
+            &label,
+            WebviewUrl::CustomProtocol(url),
+        )),
+    )
     .title(title)
     .inner_size(1100.0, 700.0)
     .min_inner_size(520.0, 320.0)

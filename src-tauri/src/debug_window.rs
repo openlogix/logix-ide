@@ -181,11 +181,16 @@ pub fn show(app: &AppHandle, key: &str, title: &str, url: &str) -> tauri::Result
     }
     let p = panel.clone();
     let (app2, key2) = (app.clone(), key.to_string());
-    let window = crate::web_view::configure(WebviewWindowBuilder::new(
-        app,
-        &label,
-        WebviewUrl::External(panel),
-    ))
+    // Over the main window, sticking out past it (window_place.rs).
+    let place = crate::window_place::beside_main(app, 820.0, 640.0, crate::window_place::DEBUGGER);
+    let window = crate::window_place::at(
+        place,
+        crate::web_view::configure(WebviewWindowBuilder::new(
+            app,
+            &label,
+            WebviewUrl::External(panel),
+        )),
+    )
     .title(title)
     .inner_size(820.0, 640.0)
     .min_inner_size(420.0, 320.0)
