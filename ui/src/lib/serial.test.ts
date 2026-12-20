@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  isCtrlC,
+  controlByte,
   LineHistory,
   MAX_LINES,
   sendPaced,
@@ -217,7 +217,7 @@ describe("LineHistory", () => {
   });
 });
 
-describe("isCtrlC", () => {
+describe("controlByte", () => {
   const key = (
     k: string,
     mods: Partial<
@@ -231,24 +231,27 @@ describe("isCtrlC", () => {
     shiftKey: false,
     ...mods,
   });
-  it("is Ctrl+C alone", () => {
-    expect(isCtrlC(key("c", { ctrlKey: true }), false, "Win32")).toBe(true);
-    expect(isCtrlC(key("c"), false, "Win32")).toBe(false);
-    expect(isCtrlC(key("c", { metaKey: true }), false, "MacIntel")).toBe(false);
+  it("is byte 3 for Ctrl+C alone", () => {
+    expect(controlByte(key("c", { ctrlKey: true }), false, "Win32")).toBe("\x03");
+    expect(controlByte(key("c"), false, "Win32")).toBe(null);
+    expect(controlByte(key("c", { metaKey: true }), false, "MacIntel")).toBe(null);
     expect(
-      isCtrlC(
-        key("c", { ctrlKey: true, shiftKey: true }),
-        false,
-        "Linux x86_64",
-      ),
-    ).toBe(false);
-    expect(isCtrlC(key("v", { ctrlKey: true }), false, "Win32")).toBe(false);
+      controlByte(key("c", { ctrlKey: true, shiftKey: true }), false, "Linux x86_64"),
+    ).toBe(null);
+    expect(controlByte(key("v", { ctrlKey: true }), false, "Win32")).toBe(null);
   });
   it("copies a selection on Windows and Linux, never on macOS", () => {
-    expect(isCtrlC(key("c", { ctrlKey: true }), true, "Win32")).toBe(false);
-    expect(isCtrlC(key("c", { ctrlKey: true }), true, "Linux x86_64")).toBe(
-      false,
-    );
-    expect(isCtrlC(key("c", { ctrlKey: true }), true, "MacIntel")).toBe(true);
+    expect(controlByte(key("c", { ctrlKey: true }), true, "Win32")).toBe(null);
+    expect(controlByte(key("c", { ctrlKey: true }), true, "Linux x86_64")).toBe(null);
+    expect(controlByte(key("c", { ctrlKey: true }), true, "MacIntel")).toBe("\x03");
+  });
+  it("is byte 4 for Ctrl+D alone, with or without a selection", () => {
+    for (const p of ["Win32", "Linux x86_64", "MacIntel"]) {
+      expect(controlByte(key("d", { ctrlKey: true }), false, p)).toBe("\x04");
+      expect(controlByte(key("D", { ctrlKey: true }), true, p)).toBe("\x04");
+    }
+    expect(controlByte(key("d"), false, "Win32")).toBe(null);
+    expect(controlByte(key("d", { metaKey: true }), false, "MacIntel")).toBe(null);
+    expect(controlByte(key("d", { ctrlKey: true, shiftKey: true }), false, "Win32")).toBe(null);
   });
 });
