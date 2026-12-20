@@ -1,0 +1,15 @@
+# Pins of Soan-Papdi-Mini used by main.v.
+
+# clk: 12 MHz clock.
+set_io clk 35
+
+# usb: the board's USB-C port, wired to the FPGA, which its DFU bootloader
+# also uses.
+set_io usb_dp 42
+set_io usb_dn 38
+set_io usb_pull_up 43
+
+# rgb_led: RGB LED (active low).
+set_io rgb_led[0] 40  # red
+set_io rgb_led[1] 41  # green
+set_io rgb_led[2] 39  # blue
