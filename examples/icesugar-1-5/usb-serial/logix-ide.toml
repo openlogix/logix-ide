@@ -1,0 +1,8 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "A USB serial port made by your design, on the board's micro-USB port: what you type comes back in upper case."
+notes = [
+  "Plug the micro-USB port into the computer too, and pick its port in the Serial Monitor's menu: the design makes it, so Logix IDE doesn't find it by itself.",
+  "Leave PMOD1 empty: the micro-USB port's D+ and D- are also on it.",
+  "Uses the shared test USB ID 1209:0002: get your own before you give a design to others.",
+]
