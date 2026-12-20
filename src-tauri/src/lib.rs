@@ -25,6 +25,7 @@ mod version;
 mod watch;
 mod wave_window;
 mod web_view;
+mod window_place;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
