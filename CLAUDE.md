@@ -128,7 +128,7 @@ Run from the repo root unless noted. On the dev Mac, Rust comes from Homebrew's 
 | Single Rust test | `cd src-tauri && cargo test <name_substring>` (e.g. `cargo test platform::tests::maps_target_platforms`) |
 | Rust lint | `cd src-tauri && cargo clippy --all-targets -- -D warnings` |
 | Rust format | `cd src-tauri && cargo fmt` (check only: `cargo fmt --check`) |
-| Write the standard examples | Run the prompt in [`spec/examples/README.md`](spec/examples/README.md) in Claude Code (or another agent), with a local engine: an AI writes each board's `blinky` and `bare-minimum` from the spec and the board's entry, printed by `scripts/board-info.sh <board id>...` (the engine's `get_catalog`; `--list` lists the boards), then `real_examples_build` and `real_examples_language_server` (see Tests) |
+| Write the standard examples | Run the prompt in [`spec/examples/README.md`](spec/examples/README.md) in Claude Code (or another agent), with a local engine: an AI writes each board's `blinky` and `bare-minimum` from the spec and the board's entry, printed by `scripts/board-info.sh <board id>...` (the engine's `get_catalog`, without each family's `libraries`, paths into the local engine folder, so `spec/examples/CATALOG.json` is the same on every machine; `--list` lists the boards), then `real_examples_build` and `real_examples_language_server` (see Tests) |
 
 Don't run `npm run tauri build` locally; installers come from the GitHub workflow (see "Where builds happen").
 
