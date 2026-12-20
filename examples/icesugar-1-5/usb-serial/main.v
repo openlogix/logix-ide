@@ -14,7 +14,7 @@
 // - pll_48mhz (wizards.sv, made by the PLL Wizard) makes 48 MHz from the
 //   board's 12 MHz clock, for the USB.
 // - usb_serial (usb_serial.v) is the USB serial port, on the micro-USB
-//   port's pins.
+//   port's pins, with the USB core it uses (ulixxe's usb_cdc).
 //
 // The build report gives the 48 MHz clock a max clock of about 25 MHz,
 // below the 48 MHz it runs at, and it still works: most of usb_cdc's
