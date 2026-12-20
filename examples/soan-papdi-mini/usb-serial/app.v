@@ -3,6 +3,8 @@
 //
 // As it stands, it sends back each character you type, letters in upper
 // case, and r, g and b switch the LED's red, green and blue on and off.
+// Ctrl-D (byte 4) sets restart, which main.v uses to restart the board in
+// its bootloader, ready for the next upload.
 //
 // The serial port is two byte streams. A byte moves in a clock cycle in which
 // valid and ready are both 1:
@@ -20,7 +22,8 @@ module app (
     output reg [7:0] tx_data  = 8'd0,
     output reg       tx_valid = 1'b0,
     input            tx_ready,
-    output reg [2:0] led      = 3'd0     // [0] red, [1] green, [2] blue, lit when 1
+    output reg [2:0] led      = 3'd0,    // [0] red, [1] green, [2] blue, lit when 1
+    output reg       restart  = 1'b0     // 1 after Ctrl-D: restart in the bootloader
 );
 
   // Take a new byte only once the last answer has gone.
@@ -33,11 +36,17 @@ module app (
       tx_data  <= 8'd0;
       tx_valid <= 1'b0;
       led      <= 3'd0;
+      restart  <= 1'b0;
     end else begin
       if (tx_valid && tx_ready) tx_valid <= 1'b0;
       if (rx_valid && rx_ready) begin
-        tx_data  <= lower ? rx_data - 8'h20 : rx_data;
-        tx_valid <= 1'b1;
+        if (rx_data == 8'h04) begin
+          // Ctrl-D: no answer, just restart.
+          restart <= 1'b1;
+        end else begin
+          tx_data  <= lower ? rx_data - 8'h20 : rx_data;
+          tx_valid <= 1'b1;
+        end
         case (rx_data)
           "r": led[0] <= !led[0];
           "g": led[1] <= !led[1];
