@@ -3533,6 +3533,15 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
     wizardsEdits: { operation: string; index?: number }[];
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  // Closes the Wizard dialog once the Wizard's code is in: the dialog grows
+  // when it comes (about 200 ms after it opens), and a click while it grew
+  // missed the moving Close on a busy runner, leaving the dialog open.
+  const closeWizard = async () => {
+    const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+    await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  };
   await start(page);
   await chooseBoard(page);
   await menu(page, "wizard:pll");
@@ -3620,11 +3629,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await row.locator(".name").dblclick();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
-  // Close once the Wizard's code is in: the dialog grows when it comes,
-  // and a click before that missed the moving Close on a slow machine.
-  await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  await closeWizard();
 
   // A right-click on a row opens its menu, with the row's operations.
   await row.locator(".summary").click({ button: "right" });
@@ -3636,7 +3641,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await rowMenu.getByRole("menuitem", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
   await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("36");
-  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await closeWizard();
 
   // Edit starts from the module's values; Update puts the new code in place
   // and closes the dialog.
