@@ -3763,7 +3763,7 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await expect(wizardsPage.getByRole("button", { name: /^Update/ })).toHaveCount(0);
 });
 
-test("a menu bar command closes an open list, and so does leaving the window", async ({ page }) => {
+test("a menu opening or its command closes an open list, and so does leaving the window", async ({ page }) => {
   await start(page);
   const list = page.getByRole("listbox", { name: "Boards" });
   const search = page.getByPlaceholder("Search boards", { exact: true });
@@ -3771,6 +3771,13 @@ test("a menu bar command closes an open list, and so does leaving the window", a
   await boardButton(page).click();
   await search.fill("ice");
   await menu(page, "select-all");
+  await expect(list).toBeVisible();
+  // Opening a menu closes it, before anything is chosen.
+  await page.evaluate(() =>
+    (window as unknown as { __fake: { menuOpened: () => void } }).__fake.menuOpened(),
+  );
+  await expect(list).toHaveCount(0);
+  await boardButton(page).click();
   await expect(list).toBeVisible();
   // File > Examples: the list no longer covers the dialog.
   await menu(page, "examples");

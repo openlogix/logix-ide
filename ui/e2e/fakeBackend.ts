@@ -323,6 +323,7 @@ let preferences: Real.Preferences = {
 
 const handlers: {
   menu?: (id: MenuId) => void;
+  menuOpened?: () => void;
   output?: (event: TaskEvent) => void;
   finishSetup?: () => void;
   finishUpdates?: () => void;
@@ -341,6 +342,8 @@ const handlers: {
 /** Test hooks, reachable from Playwright via `page.evaluate`. */
 const fake = {
   menu: (id: MenuId) => handlers.menu?.(id),
+  /** A menu of the menu bar opens. */
+  menuOpened: () => handlers.menuOpened?.(),
   /** The Serial Monitor: the ports opened (with their speed) and what was sent. */
   serialOpened: [] as { port: string; baud: number; device: string | null }[],
   serialSent: [] as string[],
@@ -1687,6 +1690,10 @@ export const backend: typeof Real.backend = {
 
   onMenu: async (handler) => {
     handlers.menu = handler;
+    return () => {};
+  },
+  onMenuOpened: async (handler) => {
+    handlers.menuOpened = handler;
     return () => {};
   },
   onToolOutput: async (handler) => {

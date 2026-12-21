@@ -1632,6 +1632,10 @@ export const backend = {
   onDebugPort: (handler: (event: { key: string; port: string }) => void): Promise<UnlistenFn> =>
     listen<{ key: string; port: string }>("debug-port", (e) => handler(e.payload)),
 
+  /** A menu of the native menu bar opened (`menu_open.rs`). */
+  onMenuOpened: (handler: () => void): Promise<UnlistenFn> =>
+    listen("menu-opened", () => handler()),
+
   /** File > Open Recent: the folder of the project to open. */
   onOpenRecent: (handler: (dir: string) => void): Promise<UnlistenFn> =>
     listen<string>("open-recent", (e) => handler(e.payload)),
