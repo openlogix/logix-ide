@@ -1057,6 +1057,7 @@ export type MenuId =
   | "toggle-comment"
   | "select-all"
   | "text-select-all"
+  | "text-copy"
   | "clear-output"
   | "run-this-test"
   | "show-module-diagram"
@@ -1674,8 +1675,8 @@ export const backend = {
   /**
    * Shows the right-click menu of the output pane, the Serial Monitor or
    * Wizard code (`textMenu.ts`) at the mouse: Copy (greyed out unless
-   * `copy`), Select All and, with `clear`, Clear Output. The last two come
-   * back as `menu` events.
+   * `copy`), Select All and, with `clear`, Clear Output. All come back as
+   * `menu` events.
    */
   showTextMenu: (copy: boolean, clear: boolean): Promise<void> =>
     invoke<void>("show_text_menu", { copy, clear }),

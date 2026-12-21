@@ -1019,6 +1019,18 @@ test("the output can be selected, copied and cleared", async ({ page }) => {
   expect(
     await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.textMenus),
   ).toMatchObject([{ clear: true }]);
+  // Select All, then Copy, both from the menu: all of the output, a line each.
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("text-select-all"));
+  const all = await selected();
+  await output(page).dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
+  expect(await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.textMenus.at(-1))).toEqual({
+    copy: true,
+    clear: true,
+  });
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("text-copy"));
+  const copied = await page.evaluate(() => (window as unknown as { __fake: { copiedText: string } }).__fake.copiedText);
+  expect(copied).toBe(all);
+  expect(copied.trim().split("\n").length).toBe(await output(page).locator(".line").count());
   await page.evaluate(() =>
     (window as unknown as { __fake: Fake }).__fake.menu("clear-output"),
   );
@@ -3318,6 +3330,11 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   });
   expect(await openMenu()).toEqual({ copy: true, clear: false });
   expect(await selection()).toBe("module my_pll");
+  // Copy puts it on the clipboard itself, not by a made-up key press.
+  await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("text-copy"));
+  expect(await page.evaluate(() => (window as unknown as { __fake: { copiedText: string } }).__fake.copiedText)).toBe(
+    "module my_pll",
+  );
   // A selection that goes past the code is cut to it.
   await generated.evaluate((el) => {
     const range = document.createRange();

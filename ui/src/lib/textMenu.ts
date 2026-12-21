@@ -11,6 +11,8 @@ import { backend } from "./backend";
 const texts = new WeakMap<Element, () => HTMLElement | null | undefined>();
 /** The text whose menu was shown last: Select All in it is for this one. */
 let menuText: HTMLElement | null = null;
+/** What was selected in it when the menu opened: what its Copy copies. */
+let menuSelection = "";
 
 /** Selects all of a text, and gives it the focus. */
 export function selectText(el: HTMLElement) {
@@ -37,6 +39,11 @@ export function selectFocusedText(): boolean {
 /** The right-click menu's Select All. */
 export function selectMenuText() {
   if (menuText?.isConnected) selectText(menuText);
+}
+
+/** The right-click menu's Copy. */
+export async function copyMenuText() {
+  if (menuSelection) await backend.copyText(menuSelection);
 }
 
 /**
@@ -87,7 +94,9 @@ export function textMenu(
     e.preventDefault();
     menuText = node;
     node.focus({ preventScroll: true });
-    backend.showTextMenu(selectionWithin(node), options.clear ?? false);
+    const copy = selectionWithin(node);
+    menuSelection = copy ? (window.getSelection()?.toString() ?? "") : "";
+    backend.showTextMenu(copy, options.clear ?? false);
   }
   node.addEventListener("keydown", onKey);
   if (!options.text) node.addEventListener("contextmenu", onMenu);
