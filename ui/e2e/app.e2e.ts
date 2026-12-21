@@ -3762,3 +3762,30 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await expect(rows.nth(1).locator(".pill")).toHaveText("OK");
   await expect(wizardsPage.getByRole("button", { name: /^Update/ })).toHaveCount(0);
 });
+
+test("a menu bar command closes an open list, and so does leaving the window", async ({ page }) => {
+  await start(page);
+  const list = page.getByRole("listbox", { name: "Boards" });
+  const search = page.getByPlaceholder("Search boards", { exact: true });
+  // Select All is for the list's search field: the list stays.
+  await boardButton(page).click();
+  await search.fill("ice");
+  await menu(page, "select-all");
+  await expect(list).toBeVisible();
+  // File > Examples: the list no longer covers the dialog.
+  await menu(page, "examples");
+  await expect(page.getByPlaceholder("Search boards and examples")).toBeVisible();
+  await expect(list).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // The variant panel too.
+  await page.locator(".variant .summary").click();
+  const panel = page.locator(".variant").getByRole("dialog");
+  await expect(panel).toBeVisible();
+  await menu(page, "save");
+  await expect(panel).toHaveCount(0);
+  // A click in another window.
+  await boardButton(page).click();
+  await expect(list).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(list).toHaveCount(0);
+});

@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
   import type { WizardInfo, WizardList } from "./backend";
+  import { onClosePopups } from "./popups";
 
   let {
     wizards,
@@ -41,6 +42,7 @@
     const wrap = menu?.parentElement;
     if (wrap && !wrap.contains(e.target as Node)) onClose();
   }
+  $effect(() => onClosePopups(() => onClose()));
 </script>
 
 <svelte:window

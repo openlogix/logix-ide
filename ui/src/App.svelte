@@ -141,6 +141,7 @@
   import { BARE_MINIMUM, examplesSummary, type ExampleEntry } from "./lib/examples";
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
+  import { closePopups, onClosePopups } from "./lib/popups";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
     byFile,
@@ -2670,6 +2671,7 @@
 
   // Right-click menu on a tab.
   let tabMenu = $state<{ file: string; x: number; y: number } | null>(null);
+  $effect(() => onClosePopups(() => (tabMenu = null)));
 
   function openTabMenu(e: MouseEvent, file: string) {
     e.preventDefault();
@@ -2746,6 +2748,7 @@
 
   /** File > Open Recent. */
   function openRecent(dir: string) {
+    closePopups();
     exclusive(async () => {
       if (!(await confirmLeave())) return;
       try {
@@ -3027,6 +3030,10 @@
   }
 
   function onMenu(id: MenuId) {
+    // A command closes an open list or menu, which would cover what it
+    // opens: the page gets no click for the menu bar. Not Select All, which
+    // may be for a list's search field, nor recents-changed, no command.
+    if (id !== "select-all" && id !== "recents-changed") closePopups();
     const variantChoice = parseMenuId(id);
     if (variantChoice) {
       setVariant(variantChoice.dim, variantChoice.value);
