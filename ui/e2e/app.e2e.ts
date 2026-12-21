@@ -2131,6 +2131,8 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   // menu, selects the monitor's text alone, and typing goes on after it.
   type Menus = { textMenus: unknown[]; menu: (id: string) => void };
   const selected = () => page.evaluate(() => window.getSelection()!.toString());
+  // The unfinished last line, with the caret, included.
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("last, open"));
   for (const select of [
     () => page.keyboard.press("Meta+a"),
     () => page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("select-all")),
@@ -2147,6 +2149,7 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
     await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
     await select();
     expect(await selected()).toContain("Hello from your FPGA board");
+    expect(await selected()).toContain("last, open");
     expect(await selected()).not.toContain("module main");
   }
   await page.keyboard.type("z");

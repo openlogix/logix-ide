@@ -5,6 +5,7 @@
 // Select All (that text only, not the whole page as the web view's own
 // would) and, with `clear`, Clear Output.
 
+import { flushSync } from "svelte";
 import { backend } from "./backend";
 
 /** What takes the focus for a text, and the text. */
@@ -17,6 +18,9 @@ let menuSelection = "";
 /** Selects all of a text, and gives it the focus. */
 export function selectText(el: HTMLElement) {
   el.focus({ preventScroll: true });
+  // The Serial Monitor draws its last line again when the focus moves (its
+  // caret goes): before selecting, or that line would drop out.
+  flushSync();
   const range = document.createRange();
   range.selectNodeContents(el);
   select(range);
