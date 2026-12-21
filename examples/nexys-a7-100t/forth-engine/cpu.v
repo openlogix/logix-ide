@@ -18,6 +18,11 @@
 // runs it. A read from memory (@ and C@) takes a third, LOAD, to wait for the
 // value. At 12 MHz that's about 6 million instructions a second.
 //
+// EXEC doesn't change the stacks itself: it saves the change, and the stacks
+// make it in the next FETCH, which has nothing else to do. That lets the clock
+// run faster: the slowest path, from the instruction in memory through its
+// decoding, ends at a few registers, not at every bit of both stacks.
+//
 // The instructions, 16 bits each:
 //
 //   1vvv vvvv vvvv vvvv  Literal: pushes v (0 to 32767).
@@ -75,20 +80,20 @@ module cpu (
   // The CPU's steps.
   localparam FETCH = 2'd0;  // Reading the instruction at pc.
   localparam EXEC  = 2'd1;  // Running it.
-  localparam LOAD  = 2'd2;  // A memory read: running it with the value read.
+  localparam LOAD  = 2'd2;  // A memory read: T gets the value read.
 
   reg [1:0] step = FETCH;
   reg [12:0] pc = 13'd0;        // Starts at cell 0, where the image starts.
   reg [15:0] T = 16'd0;         // The data stack's top.
-  reg [15:0] insn = 16'd0;      // The instruction, kept for LOAD.
+  reg load_byte = 1'b0;         // For LOAD: 1 for C@ (a byte), 0 for @.
 
   // ---------------------------------------------------------------------
   // Decoding the instruction
   // ---------------------------------------------------------------------
 
-  // In EXEC the instruction is arriving from memory (rdata); LOAD uses the
-  // copy kept in insn, since rdata then holds the value read.
-  wire [15:0] ir = (step == EXEC) ? rdata : insn;
+  // The instruction, arriving from memory in EXEC. In the other steps rdata is
+  // something else, so what's decoded from it is used only in EXEC.
+  wire [15:0] ir = rdata;
 
   wire is_literal = ir[15];
   wire [2:0] kind = ir[15:13];
@@ -123,18 +128,36 @@ module cpu (
   reg [1:0] r_move;
   reg [15:0] r_value;
 
-  // The stacks change only when an instruction finishes.
-  wire finish = (step == EXEC && !reads_memory) || step == LOAD;
+  // EXEC saves the change here; the stacks make it in the next FETCH, before
+  // the next instruction needs them.
+  reg [1:0] saved_d_move = 2'b00;
+  reg saved_d_replace = 1'b0;
+  reg [15:0] saved_d_value = 16'd0;
+  reg [1:0] saved_r_move = 2'b00;
+  reg [15:0] saved_r_value = 16'd0;
+  always @(posedge clk) begin
+    if (restart) begin
+      saved_d_move <= 2'b00;
+      saved_d_replace <= 1'b0;
+      saved_r_move <= 2'b00;
+    end else if (step == EXEC) begin
+      saved_d_move <= d_move;
+      saved_d_replace <= d_replace;
+      saved_d_value <= d_value;
+      saved_r_move <= r_move;
+      saved_r_value <= r_value;
+    end
+  end
 
   stack #(.DEPTH(16)) data_stack (
-    .clk(clk), .clear(restart), .enable(finish),
-    .move(d_move), .replace(d_replace), .value(d_value),
+    .clk(clk), .clear(restart), .enable(step == FETCH),
+    .move(saved_d_move), .replace(saved_d_replace), .value(saved_d_value),
     .top(N), .second(NN), .count(d_count)
   );
 
   stack #(.DEPTH(32)) return_stack (
-    .clk(clk), .clear(restart), .enable(finish),
-    .move(r_move), .replace(1'b0), .value(r_value),
+    .clk(clk), .clear(restart), .enable(step == FETCH),
+    .move(saved_r_move), .replace(1'b0), .value(saved_r_value),
     .top(R), .second(), .count()
   );
 
@@ -144,7 +167,7 @@ module cpu (
 
   // A read's value, from the cell read: for C@ the byte T points to (the
   // low byte at even addresses, the high byte at odd ones).
-  wire [15:0] loaded = (op == OP_CFETCH)
+  wire [15:0] loaded = load_byte
     ? {8'd0, T[0] ? rdata[15:8] : rdata[7:0]}
     : rdata;
 
@@ -166,11 +189,9 @@ module cpu (
       OP_SHL:    alu = {T[14:0], 1'b0};
       OP_SHR:    alu = {T[15], T[15:1]};
       OP_R:      alu = R;
-      OP_FETCH:  alu = loaded;
-      OP_CFETCH: alu = loaded;
       OP_NN:     alu = NN;
       OP_DEPTH:  alu = {10'd0, d_count};
-      default:   alu = T;
+      default:   alu = T;        // OP_FETCH and OP_CFETCH: LOAD sets T.
     endcase
   end
 
@@ -243,18 +264,17 @@ module cpu (
         step <= EXEC;
       end
       EXEC: begin
-        insn <= rdata;
+        load_byte <= (op == OP_CFETCH);
+        pc <= new_pc;
         if (reads_memory) begin
           step <= LOAD;
         end else begin
           T <= new_T;
-          pc <= new_pc;
           step <= FETCH;
         end
       end
       LOAD: begin
-        T <= new_T;
-        pc <= new_pc;
+        T <= loaded;
         step <= FETCH;
       end
       default: step <= FETCH;
