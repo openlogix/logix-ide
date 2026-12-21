@@ -2253,6 +2253,25 @@ test("the Serial Monitor waits for a board that's away, and opens its port when 
   expect(await opened()).toBe(2);
 });
 
+test("the Serial Monitor shows control characters in a small box each, sent ones with Local echo too", async ({ page }) => {
+  type Fake = { serialReceive: (text: string) => void; serialSent: string[] };
+  await start(page);
+  await menu(page, "serial-monitor");
+  const monitor = page.getByRole("log", { name: "Serial Monitor output" });
+  await expect(monitor).toContainText("Opened");
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("Bye\x04 ^D\x1b[31mred\r\nend"));
+  // In the board's text, what Copy gives: as characters.
+  await expect(monitor.locator(".line").nth(-2)).toHaveText("Bye^D ^D^[[31mred");
+  const marks = monitor.locator(".control");
+  await expect(marks).toHaveText(["^D", "^["]);
+  await expect(marks.first()).toHaveAttribute("title", "Ctrl+D, byte 4 (0x04): end of transmission");
+  // Sent with Local echo: the echo and the board's own, as the fake sends it back.
+  await page.getByRole("checkbox", { name: "Local echo" }).check();
+  await monitor.click();
+  await page.keyboard.press("Control+d");
+  await expect(marks).toHaveText(["^D", "^[", "^D", "^D"]);
+});
+
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {
   type Fake = { useAlhambra: () => void; serialOpened: { port: string }[] };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);

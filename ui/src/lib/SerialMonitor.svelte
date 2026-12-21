@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
+  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, textParts, type SerialLine } from "./serial";
   import { textMenu } from "./textMenu";
 
   interface Props {
@@ -368,7 +368,7 @@
     const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform);
     if (!byte) return false;
     e.preventDefault();
-    send(byte, byte === "\x03" ? "^C" : "^D");
+    send(byte);
     return true;
   }
   /** Ctrl+C, Ctrl+D, Enter and Backspace, from the hidden text area or the output. */
@@ -504,6 +504,10 @@
   }
 </script>
 
+<!-- Control characters in a small box each (textParts). No line breaks
+     inside: the output keeps white space. -->
+{#snippet shown(text: string)}{#each textParts(text) as p, i (i)}{#if p.title}<span class="control" title={p.title}>{p.text}</span>{:else}{p.text}{/if}{/each}{/snippet}
+
 <div class="monitor">
   <div class="bar">
     <!-- The port once: a menu when there's a choice, else its name. -->
@@ -612,7 +616,7 @@
         <div class="line" class:system={l.kind === "note"}>
           {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, after] = caretParts(
               l,
-            )}{before}<span class="caret"></span>{after}{:else}{l.text}{/if}
+            )}{@render shown(before)}<span class="caret"></span>{@render shown(after)}{:else}{@render shown(l.text)}{/if}
         </div>
       {/each}
       {#if typing && !(lines.length && lines[lines.length - 1].kind === "rx" && !lines[lines.length - 1].done)}
@@ -762,6 +766,14 @@
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     outline: none;
+  }
+  .control {
+    color: var(--serial-control);
+    border: 1px solid;
+    border-radius: 3px;
+    padding: 0 2px;
+    margin: 0 1px;
+    font-size: 11px;
   }
   .out.live {
     cursor: text;

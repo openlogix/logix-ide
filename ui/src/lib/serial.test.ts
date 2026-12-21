@@ -8,6 +8,7 @@ import {
   splitPaste,
   type PacedIo,
   type SerialLine,
+  textParts,
 } from "./serial";
 
 const texts = (lines: SerialLine[]) => lines.map((l) => `${l.kind}:${l.text}`);
@@ -253,5 +254,25 @@ describe("controlByte", () => {
     expect(controlByte(key("d"), false, "Win32")).toBe(null);
     expect(controlByte(key("d", { metaKey: true }), false, "MacIntel")).toBe(null);
     expect(controlByte(key("d", { ctrlKey: true, shiftKey: true }), false, "Win32")).toBe(null);
+  });
+});
+
+describe("textParts", () => {
+  it("keeps plain text whole, tabs, invalid bytes and ^D as typed included", () => {
+    expect(textParts("")).toEqual([]);
+    expect(textParts("a\tb é\ufffd ^D")).toEqual([{ text: "a\tb é\ufffd ^D" }]);
+  });
+  it("sets each control character apart, with its byte and name", () => {
+    expect(textParts("Bye\x04!\x00\x1b[31m\x7f\x85")).toEqual([
+      { text: "Bye" },
+      { text: "^D", title: "Ctrl+D, byte 4 (0x04): end of transmission" },
+      { text: "!" },
+      { text: "^@", title: "Ctrl+@, byte 0 (0x00): null" },
+      { text: "^[", title: "Ctrl+[, byte 27 (0x1b): escape" },
+      { text: "[31m" },
+      { text: "^?", title: "byte 127 (0x7f): delete" },
+      { text: "\\x85", title: "Control character U+0085" },
+    ]);
+    expect(textParts("\x1f")[0].title).toBe("Ctrl+_, byte 31 (0x1f): unit separator");
   });
 });

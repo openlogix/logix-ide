@@ -146,6 +146,59 @@ export function serialLines(
   return out.length > MAX_LINES ? out.slice(out.length - MAX_LINES) : out;
 }
 
+/** The ASCII control characters' names, by code. */
+const CONTROL_NAMES = [
+  "null", "start of heading", "start of text", "end of text", "end of transmission", "enquiry",
+  "acknowledge", "bell", "backspace", "tab", "line feed", "vertical tab", "form feed", "carriage return",
+  "shift out", "shift in", "data link escape", "device control 1 (XON)", "device control 2",
+  "device control 3 (XOFF)", "device control 4", "negative acknowledge", "synchronous idle",
+  "end of transmission block", "cancel", "end of medium", "substitute", "escape", "file separator",
+  "group separator", "record separator", "unit separator",
+];
+
+/** A stretch of a line's text, or one control character: `title`, its
+ * hover text, is set for those only. */
+export interface TextPart {
+  text: string;
+  title?: string;
+}
+
+const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/;
+
+/**
+ * A line's text split for showing: the control characters the monitor
+ * doesn't act on (all but line feed, carriage return, backspace and tab)
+ * are parts of their own, shown in a small box, so nothing the board sends
+ * is invisible and Ctrl+D doesn't look like the characters ^ and D (the
+ * user's decision, 2026-12-21). ^ and a character for 0 to 31 and 127, as
+ * terminals write them; \x and two hex digits for 128 to 159.
+ */
+export function textParts(text: string): TextPart[] {
+  if (!CONTROL.test(text)) return text ? [{ text }] : [];
+  const parts: TextPart[] = [];
+  let plain = "";
+  for (const c of text) {
+    if (!CONTROL.test(c)) {
+      plain += c;
+      continue;
+    }
+    if (plain) parts.push({ text: plain });
+    plain = "";
+    const code = c.charCodeAt(0);
+    const hex = code.toString(16).padStart(2, "0");
+    if (code >= 0x80) {
+      parts.push({ text: `\\x${hex}`, title: `Control character U+00${hex.toUpperCase()}` });
+    } else {
+      const key = String.fromCharCode(code ^ 0x40);
+      const name = code === 0x7f ? "delete" : CONTROL_NAMES[code];
+      const ctrl = code === 0x7f ? "" : `Ctrl+${key}, `;
+      parts.push({ text: `^${key}`, title: `${ctrl}byte ${code} (0x${hex}): ${name}` });
+    }
+  }
+  if (plain) parts.push({ text: plain });
+  return parts;
+}
+
 // Pasted text, a line at a time (the user's decision, 2026-12-07). A board
 // reads what arrives at its own pace, and a paste comes at the port's full
 // speed: a design that echoes each character and answers each line (the
