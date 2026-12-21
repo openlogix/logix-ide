@@ -32,6 +32,7 @@
      fix it in another editor);
      Debug waits until they're dealt with, then writes a clean file. -->
 <script lang="ts">
+  import { onClosePopups } from "./popups";
   import { arrowNav } from "./arrowNav";
   import ComboField, { type Choice } from "./ComboField.svelte";
   import type {
@@ -347,6 +348,7 @@
       .some((n) => n instanceof Element && n.matches(".tp-pop, .tp-button"));
     if (!inside) pinsOpen = null;
   }
+  $effect(() => onClosePopups(() => (pinsOpen = null)));
   function setTestPin(net: string, bit: number, pin: string) {
     const next = new Map(testPoints);
     const pins = [...(next.get(net) ?? [])];

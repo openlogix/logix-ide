@@ -14,6 +14,7 @@
   when the user asks.
 -->
 <script lang="ts">
+  import { onClosePopups } from "./popups";
   import { tick } from "svelte";
   import {
     backend,
@@ -82,6 +83,7 @@
   let selected = $state<string | null>(null);
   /** The row's right-click menu: its module and where it opened. */
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
+  $effect(() => onClosePopups(() => (rowMenu = null)));
   /** View code's right-click menu on a part's code (Select All). */
   let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 

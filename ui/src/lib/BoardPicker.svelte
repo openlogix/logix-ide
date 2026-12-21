@@ -17,6 +17,7 @@
   import type { Board } from "./backend";
   import { boardGroups, customNote, type BoardGroup } from "./boards";
   import { expandGroup, expanded, toggleGroup } from "./expandedGroups.svelte";
+  import { onClosePopups } from "./popups";
 
   let {
     boards,
@@ -182,6 +183,7 @@
   function onWindowDown(e: MouseEvent) {
     if (open && !root.contains(e.target as Node)) hide(false);
   }
+  $effect(() => onClosePopups(() => (open = false)));
 </script>
 
 <svelte:window onmousedown={onWindowDown} />

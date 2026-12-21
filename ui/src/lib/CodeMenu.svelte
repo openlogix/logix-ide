@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { arrowNav } from "./arrowNav";
+  import { onClosePopups } from "./popups";
 
   let {
     menu,
@@ -16,6 +17,8 @@
     menu: { el: HTMLElement; x: number; y: number } | null;
     onClose: () => void;
   } = $props();
+
+  $effect(() => onClosePopups(() => menu && onClose()));
 
   function selectAll(el: HTMLElement) {
     const range = document.createRange();

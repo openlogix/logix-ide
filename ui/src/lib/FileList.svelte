@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { focusOnMount } from "./focus";
+  import { onClosePopups } from "./popups";
   import { fileGroups, shortcutLabel } from "./fileList";
 
   type Props = {
@@ -44,6 +45,8 @@
     void selected;
     listEl?.querySelector(".chosen")?.scrollIntoView({ block: "nearest" });
   });
+
+  $effect(() => onClosePopups(() => onClose()));
 
   function onKey(e: KeyboardEvent) {
     if (e.key === "ArrowDown") {

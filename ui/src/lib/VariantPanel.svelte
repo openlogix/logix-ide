@@ -9,6 +9,7 @@
   // the others too (`choose` in variants.ts). The same choices are in
   // Tools > <dimension>.
   import type { Board, Variant } from "./backend";
+  import { onClosePopups } from "./popups";
   import { configurationOf, isAvailable, resolve, summary } from "./variants";
 
   let {
@@ -38,6 +39,7 @@
   function onWindowPointer(e: PointerEvent) {
     if (open && root && !root.contains(e.target as Node)) open = false;
   }
+  $effect(() => onClosePopups(() => (open = false)));
   function onKey(e: KeyboardEvent) {
     if (open && e.key === "Escape") {
       e.stopPropagation();
