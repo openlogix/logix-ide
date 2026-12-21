@@ -8,8 +8,11 @@
 //! would. The keys themselves (Ctrl+C) never go through the menu: the web
 //! view handles them, and the Serial Monitor sends Ctrl+C to the board.
 
-use tauri::menu::{MenuItemKind, PredefinedMenuItem};
-use tauri::{Manager, Runtime};
+#[cfg(not(target_os = "linux"))]
+use tauri::{
+    menu::{MenuItemKind, PredefinedMenuItem},
+    Manager, Runtime,
+};
 
 /// Cut, Copy and Paste, in this order.
 #[cfg(not(target_os = "linux"))]
