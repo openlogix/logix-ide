@@ -179,6 +179,10 @@
             // Settings > Editor font size (see app.css).
             fontSize: "var(--editor-font-size, 13px)",
           },
+          // Selected text as elsewhere (app.css), over the themes' own.
+          "&.cm-editor.cm-editor > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
+            backgroundColor: "var(--selection-bg)",
+          },
           // The problem markers' column, narrower than CodeMirror's 1.4em.
           ".cm-gutter-lint": { width: "1em" },
           ".cm-gutter-lint .cm-gutterElement": { padding: "0 1px" },

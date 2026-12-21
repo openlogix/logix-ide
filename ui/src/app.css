@@ -15,6 +15,7 @@
   --console-bg: #f3f8f8;
   --console-fg: #1f2328;
   --serial-control: #0b6b75;
+  --selection-bg: #b3d7fffe;
   /* The 16 terminal colors tools print in (lib/ansi.ts), deep enough to
      read on the light console. "White" is a mid gray, so it shows. */
   --ansi-0: #24292f; /* black */
@@ -53,6 +54,14 @@
   background: var(--bg);
 }
 
+/* Selected text: one blue everywhere and on every system (the user's
+   request, 2026-12-21; Linux's own was reddish, and the editor's another
+   one). The editor's is set in Editor.svelte. Not quite opaque: WebKit
+   lightens an opaque selection color. */
+::selection {
+  background-color: var(--selection-bg);
+}
+
 /* Dark colors: for the "dark" theme, and for "system" when the OS is dark.
    (The two rules must stay identical.) */
 :root[data-theme="dark"] {
@@ -66,6 +75,7 @@
   --console-bg: #101316;
   --console-fg: #d4d4d4;
   --serial-control: #5fc9d4;
+  --selection-bg: #264f78fe;
   --ansi-0: #666666;
   --ansi-1: #f14c4c;
   --ansi-2: #23d18b;
@@ -103,6 +113,7 @@
     --console-bg: #101316;
     --console-fg: #d4d4d4;
     --serial-control: #5fc9d4;
+    --selection-bg: #264f78fe;
     --ansi-0: #666666;
     --ansi-1: #f14c4c;
     --ansi-2: #23d18b;

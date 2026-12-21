@@ -5,16 +5,22 @@
 // Select All (that text only, not the whole page as the web view's own
 // would) and, with `clear`, Clear Output.
 
+import { flushSync } from "svelte";
 import { backend } from "./backend";
 
 /** What takes the focus for a text, and the text. */
 const texts = new WeakMap<Element, () => HTMLElement | null | undefined>();
 /** The text whose menu was shown last: Select All in it is for this one. */
 let menuText: HTMLElement | null = null;
+/** What was selected in it when the menu opened: what its Copy copies. */
+let menuSelection = "";
 
 /** Selects all of a text, and gives it the focus. */
 export function selectText(el: HTMLElement) {
   el.focus({ preventScroll: true });
+  // The Serial Monitor draws its last line again when the focus moves (its
+  // caret goes): before selecting, or that line would drop out.
+  flushSync();
   const range = document.createRange();
   range.selectNodeContents(el);
   select(range);
@@ -37,6 +43,11 @@ export function selectFocusedText(): boolean {
 /** The right-click menu's Select All. */
 export function selectMenuText() {
   if (menuText?.isConnected) selectText(menuText);
+}
+
+/** The right-click menu's Copy. */
+export async function copyMenuText() {
+  if (menuSelection) await backend.copyText(menuSelection);
 }
 
 /**
@@ -87,7 +98,9 @@ export function textMenu(
     e.preventDefault();
     menuText = node;
     node.focus({ preventScroll: true });
-    backend.showTextMenu(selectionWithin(node), options.clear ?? false);
+    const copy = selectionWithin(node);
+    menuSelection = copy ? (window.getSelection()?.toString() ?? "") : "";
+    backend.showTextMenu(copy, options.clear ?? false);
   }
   node.addEventListener("keydown", onKey);
   if (!options.text) node.addEventListener("contextmenu", onMenu);

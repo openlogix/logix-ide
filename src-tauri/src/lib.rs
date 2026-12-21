@@ -6,6 +6,7 @@ mod debug_file;
 mod debug_window;
 mod diagram_window;
 mod download;
+mod edit_commands;
 mod engine;
 mod examples;
 mod formats;
@@ -166,6 +167,8 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 commands::apply_stored_window_preferences(&window);
                 menu_open::watch(&window);
+                #[cfg(target_os = "linux")]
+                edit_commands::show_shortcuts();
             }
             Ok(())
         })
