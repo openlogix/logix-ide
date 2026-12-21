@@ -884,6 +884,8 @@ pub fn show_editor_menu<R: Runtime>(
         None => menu,
     };
     let menu = menu.build()?;
+    #[cfg(target_os = "linux")]
+    edit_commands::show_shortcuts_soon();
     menu.popup(window.as_ref().window())
 }
 
@@ -916,6 +918,8 @@ pub fn show_text_menu<R: Runtime>(
     } else {
         menu
     };
+    #[cfg(target_os = "linux")]
+    edit_commands::show_shortcuts_soon();
     menu.build()?.popup(window.as_ref().window())
 }
 
@@ -1046,9 +1050,7 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
         Ok(menu) => {
             let _ = app.set_menu(menu);
             #[cfg(target_os = "linux")]
-            if let Some(window) = app.get_webview_window("main") {
-                edit_commands::show_shortcuts(&window);
-            }
+            edit_commands::show_shortcuts();
         }
         Err(e) => crate::log!("Can't rebuild the menu: {e}"),
     }

@@ -168,7 +168,7 @@ pub fn run() {
                 commands::apply_stored_window_preferences(&window);
                 menu_open::watch(&window);
                 #[cfg(target_os = "linux")]
-                edit_commands::show_shortcuts(&window);
+                edit_commands::show_shortcuts();
             }
             Ok(())
         })

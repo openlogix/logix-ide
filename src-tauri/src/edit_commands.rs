@@ -25,14 +25,14 @@ pub fn items<R: Runtime, M: Manager<R>>(app: &M) -> tauri::Result<[MenuItemKind<
 }
 
 #[cfg(target_os = "linux")]
-pub use linux::{items, run, show_shortcuts};
+pub use linux::{items, run, show_shortcuts, show_shortcuts_soon};
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use gtk::gdk::{keys::constants as key, ModifierType};
+    use gtk::gdk::{keys::constants as key, keys::Key, ModifierType};
     use gtk::prelude::*;
     use tauri::menu::{MenuItemBuilder, MenuItemKind};
-    use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
+    use tauri::{AppHandle, Manager, Runtime};
     use webkit2gtk::WebViewExt;
 
     /// Each item's ID, its text, and WebKit's name for the command.
@@ -70,36 +70,48 @@ mod linux {
         true
     }
 
-    /// Shows the three items' shortcuts in the window's menu bar, for the
-    /// eye only. Call it on the main thread once the menu bar is there.
-    pub fn show_shortcuts<R: Runtime>(window: &WebviewWindow<R>) {
-        let Some(bar) = window
-            .gtk_window()
-            .ok()
-            .and_then(|w| crate::menu_open::find_bar(w.upcast_ref()))
-        else {
-            return;
-        };
-        let keys = [("Cut", key::x), ("Copy", key::c), ("Paste", key::v)];
-        for menu in bar.children() {
-            let menu = menu
-                .downcast_ref::<gtk::MenuItem>()
-                .filter(|m| m.label().as_deref() == Some("Edit"))
-                .and_then(|m| m.submenu())
-                .and_then(|m| m.downcast::<gtk::Menu>().ok());
+    /// The items' texts and their shortcuts.
+    const SHORTCUTS: [(&str, Key, ModifierType); 7] = [
+        ("Go to Definition", key::F12, ModifierType::empty()),
+        ("Cut", key::x, ModifierType::CONTROL_MASK),
+        ("Copy", key::c, ModifierType::CONTROL_MASK),
+        ("Paste", key::v, ModifierType::CONTROL_MASK),
+        ("Select All", key::a, ModifierType::CONTROL_MASK),
+        ("Comment/Uncomment", key::slash, ModifierType::CONTROL_MASK),
+        ("Auto Format", key::t, ModifierType::CONTROL_MASK),
+    ];
+
+    /// Shows these items' shortcuts in the menu bar and the open right-click
+    /// menu, for the eye only: Cut, Copy and Paste have none of their own,
+    /// and the menu library shows none in right-click menus. Call it on the
+    /// main thread once the menu is there (each menu is a window of GTK's).
+    pub fn show_shortcuts() {
+        for window in gtk::Window::list_toplevels() {
+            let menu = window
+                .downcast_ref::<gtk::Bin>()
+                .and_then(|w| w.child())
+                .and_then(|c| c.downcast::<gtk::Menu>().ok());
             for item in menu.iter().flat_map(|m| m.children()) {
                 let Some(item) = item.downcast_ref::<gtk::MenuItem>() else {
                     continue;
                 };
                 let text = item.label();
-                let shortcut = keys.iter().find(|(t, _)| text.as_deref() == Some(*t));
+                let shortcut = SHORTCUTS
+                    .iter()
+                    .find(|(t, _, _)| text.as_deref() == Some(*t));
                 let label = item
                     .child()
                     .and_then(|c| c.downcast::<gtk::AccelLabel>().ok());
-                if let (Some((_, key)), Some(label)) = (shortcut, label) {
-                    label.set_accel(**key, ModifierType::CONTROL_MASK);
+                if let (Some((_, key, mods)), Some(label)) = (shortcut, label) {
+                    label.set_accel(**key, *mods);
                 }
             }
         }
+    }
+
+    /// `show_shortcuts` for a right-click menu about to be shown: showing it
+    /// waits for the choice, with GTK running.
+    pub fn show_shortcuts_soon() {
+        gtk::glib::idle_add_once(show_shortcuts);
     }
 }
