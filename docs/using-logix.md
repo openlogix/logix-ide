@@ -587,7 +587,9 @@ shows as it arrives.
   again goes back to it.
 - **Connected** or **Disconnected**, next to Baud, says whether the port
   is open; click it to change that. Disconnecting frees the port for
-  another program.
+  another program. **Waiting…** means the board isn't there, or is being
+  programmed: the port opens by itself when it's ready, and a click stops
+  waiting.
 - **Lines** work as in a terminal: a line feed starts a new line, and a
   carriage return without one goes back to the line's start: what comes
   next overwrites it in place, and when that new line ends, whatever is

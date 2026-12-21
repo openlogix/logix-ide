@@ -2209,6 +2209,50 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect.poll(async () => (await fake()).savedBaud).toBe(9600);
 });
 
+test("the Serial Monitor waits for a board that's away, and opens its port when it's back", async ({ page }) => {
+  type Fake = {
+    usb: unknown;
+    serialOpened: { port: string }[];
+    serialReceive: (text: string, events?: string[]) => void;
+  };
+  const unplug = (away: boolean) =>
+    page.evaluate((away) => ((window as unknown as { __fake: Fake }).__fake.usb = away ? [] : null), away);
+  const opened = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialOpened.length);
+  await start(page);
+  // No board when the tab is first shown: its port opens once it's there.
+  await unplug(true);
+  await menu(page, "serial-monitor");
+  const connection = page.getByRole("switch", { name: "Connection" });
+  await expect(connection).toHaveText("Waiting…");
+  await expect(page.getByRole("status").filter({ hasText: "No serial port found" })).toBeVisible();
+  await unplug(false);
+  await expect(connection).toHaveText("Connected");
+  expect(await opened()).toBe(1);
+  // The board went away: Logix Engine's session waits, nothing is opened here.
+  await page.evaluate(() =>
+    (window as unknown as { __fake: Fake }).__fake.serialReceive("", ["The serial port went away: it's reopened when the board is back."]),
+  );
+  await expect(connection).toHaveText("Waiting…");
+  // A click stops waiting; another waits again, for the same port.
+  await unplug(true);
+  await connection.click();
+  await expect(connection).toHaveText("Disconnected");
+  await connection.click();
+  await expect(connection).toHaveText("Waiting…");
+  await expect(page.getByRole("status").filter({ hasText: "/dev/cu.usbmodem114202, isn't there" })).toBeVisible();
+  expect(await opened()).toBe(1);
+  await unplug(false);
+  await expect(connection).toHaveText("Connected");
+  expect(await opened()).toBe(2);
+  // Once disconnected, a board that comes back isn't connected to.
+  await unplug(true);
+  await connection.click();
+  await unplug(false);
+  await page.waitForTimeout(1500);
+  await expect(connection).toHaveText("Disconnected");
+  expect(await opened()).toBe(2);
+});
+
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {
   type Fake = { useAlhambra: () => void; serialOpened: { port: string }[] };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
