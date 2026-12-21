@@ -1217,6 +1217,11 @@
     refreshDevices();
   }
 
+  function closeDevices() {
+    devicesOpen = false;
+    if (!devicesBusy) driverWork = null;
+  }
+
   /**
    * Tools > Connected Devices > Install Driver… (Windows): WinUSB for a
    * device's board, after the user agrees; asks again when other devices
@@ -2749,6 +2754,7 @@
   /** File > Open Recent. */
   function openRecent(dir: string) {
     closePopups();
+    if (!makeRoom()) return;
     exclusive(async () => {
       if (!(await confirmLeave())) return;
       try {
@@ -3029,12 +3035,57 @@
     }
   }
 
+  // ---- One dialog at a time ----
+
+  /** The menu commands that open a dialog (or may, to ask something),
+   *  another project, or a field or list in the window. */
+  const OPENING: ReadonlySet<MenuId> = new Set<MenuId>([
+    "new",
+    "open",
+    "close-project",
+    "examples",
+    "new-file",
+    "go-to-file",
+    "settings",
+    "upload",
+    "debug",
+    "simulate",
+    "simulate-this-test",
+    "build-report",
+    "devices",
+    "board-explorer",
+    "system-info",
+  ]);
+
+  /**
+   * Makes room for what a menu command opens (the user's decision,
+   * 2026-12-20: Connected Devices stayed open over an example opened from
+   * the menu). A dialog that only shows or offers something closes, as on a
+   * click outside it. False, closing nothing, while one the user fills in
+   * is open (Settings, a Wizard, the net picker), a question waits for its
+   * answer, or a driver change runs in Connected Devices: the command then
+   * does nothing.
+   */
+  function makeRoom(): boolean {
+    const driverRuns = driverWork !== null && driverWork.result === null;
+    if (settingsOpen || wizardOpen || netPicker || question || driverRuns) return false;
+    if (devicesOpen) closeDevices();
+    if (examplesOpen) closeExamples(false);
+    explorer = null;
+    systemInfoOpen = false;
+    buildReportOpen = false;
+    testbenchPicker = null;
+    devicePicker = null;
+    return true;
+  }
+
   function onMenu(id: MenuId) {
     // A command closes an open list or menu, which would cover what it
     // opens: opening the menu bar closed it already (onMenuOpened), but not
     // a shortcut. Not Select All, which may be for a list's search field,
     // nor recents-changed, no command.
     if (id !== "select-all" && id !== "recents-changed") closePopups();
+    if ((OPENING.has(id) || id.startsWith("wizard:")) && !makeRoom()) return;
     const variantChoice = parseMenuId(id);
     if (variantChoice) {
       setVariant(variantChoice.dim, variantChoice.value);
@@ -3381,10 +3432,7 @@
       devicesOpen = false;
       setBoard(id);
     }}
-    onClose={() => {
-      devicesOpen = false;
-      if (!devicesBusy) driverWork = null;
-    }}
+    onClose={closeDevices}
   />
 {/if}
 

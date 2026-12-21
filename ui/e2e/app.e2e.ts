@@ -3796,3 +3796,35 @@ test("a menu opening or its command closes an open list, and so does leaving the
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(list).toHaveCount(0);
 });
+
+test("a menu command that opens something closes the dialog that's open, but not one being filled in", async ({
+  page,
+}) => {
+  await start(page);
+  const dialog = page.getByRole("dialog");
+  const examples = page.getByPlaceholder("Search boards and examples");
+  // Each dialog gives way to the next.
+  await menu(page, "devices");
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toContainText("Connected Devices");
+  // A command that opens nothing leaves it.
+  await menu(page, "save");
+  await expect(dialog).toContainText("Connected Devices");
+  for (const id of ["board-explorer", "system-info", "devices", "examples"]) {
+    await menu(page, id);
+    await expect(dialog).toHaveCount(1);
+  }
+  await expect(examples).toBeVisible();
+  // Another project closes it.
+  await menu(page, "new");
+  await expect(dialog).toHaveCount(0);
+  await expect(output(page)).toContainText("New project.");
+  // Settings stays, and nothing opens over it.
+  await menu(page, "settings");
+  await expect(dialog).toHaveCount(1);
+  await menu(page, "examples");
+  await menu(page, "devices");
+  await expect(dialog).toHaveCount(1);
+  await expect(examples).toHaveCount(0);
+  await expect(dialog).toContainText("Settings");
+});
