@@ -177,8 +177,8 @@ any warnings.
 The Code Wizard shows the module as a block, its inputs on the left and its
 outputs on the right (buses drawn thicker, with their bits), next to its
 values; hover over a port to read what it's for. The code is below:
-right-click it and choose **Select All** to select it all, then copy it
-with **Edit > Copy**.
+right-click it for **Select All**, which selects it all, and **Copy**, which
+copies what you've selected.
 Hover over a value to see what it's for and the numbers it can take. The
 arrows of a number, its own or the Up and Down keys, go to the next value
 it can take and stop at the highest and lowest: the next power of 2 for a
@@ -209,7 +209,8 @@ highlighted. Its buttons:
   says so too when the project has a module of that name.
 - **View code** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
-  Right-click either and choose **Select All** to select just that part.
+  Right-click either for **Select All**, which selects just that part, and
+  **Copy**, which copies what you've selected.
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 
