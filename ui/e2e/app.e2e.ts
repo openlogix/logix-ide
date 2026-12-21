@@ -998,7 +998,7 @@ test("file commands are enabled only where they work", async ({ page }) => {
 
 test("the output can be selected, copied and cleared", async ({ page }) => {
   await start(page);
-  type Fake = { outputMenu: number; menu: (id: string) => void };
+  type Fake = { textMenus: unknown[]; menu: (id: string) => void };
   const selected = () => page.evaluate(() => window.getSelection()?.toString() ?? "");
 
   // Cmd+A in the output selects only the output, not the editor.
@@ -1017,8 +1017,8 @@ test("the output can be selected, copied and cleared", async ({ page }) => {
   // Right-click shows the output's menu; Clear Output empties it.
   await output(page).click({ button: "right" });
   expect(
-    await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.outputMenu),
-  ).toBe(1);
+    await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.textMenus),
+  ).toMatchObject([{ clear: true }]);
   await page.evaluate(() =>
     (window as unknown as { __fake: Fake }).__fake.menu("clear-output"),
   );
@@ -2115,6 +2115,30 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect.poll(async () => (await fake()).serialSent.slice(2)).toEqual(["x", "y", "\b", "\n"]);
   // The board's echo of the backspace moved back, and the line ended there.
   await expect(monitor.locator(".line").nth(-2)).toHaveText("x");
+  // Select All, by its shortcut while typing there or in the right-click
+  // menu, selects the monitor's text alone, and typing goes on after it.
+  type Menus = { textMenus: unknown[]; menu: (id: string) => void };
+  const selected = () => page.evaluate(() => window.getSelection()!.toString());
+  for (const select of [
+    () => page.keyboard.press("Meta+a"),
+    () => page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("select-all")),
+    async () => {
+      await monitor.click({ button: "right" });
+      expect(await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.textMenus.at(-1))).toMatchObject({
+        clear: true,
+      });
+      await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("text-select-all"));
+    },
+  ]) {
+    await page.evaluate(() => window.getSelection()!.removeAllRanges());
+    await monitor.click();
+    await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
+    await select();
+    expect(await selected()).toContain("Hello from your FPGA board");
+    expect(await selected()).not.toContain("module main");
+  }
+  await page.keyboard.type("z");
+  await expect.poll(async () => (await fake()).serialSent.at(-1)).toBe("z");
   // Back from the Output tab, keys go to the board with no click first.
   await page.getByRole("tab", { name: "Output" }).click();
   await page.getByRole("tab", { name: "Serial Monitor" }).click();
@@ -2130,6 +2154,11 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   );
   await expect(monitor).toContainText("Closing the serial port while the board is programmed.");
   // Clear empties the tab shown: the Serial Monitor here, not the output.
+  // So does the right-click menu's Clear Output.
+  await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("clear-output"));
+  await expect(monitor.locator(".line")).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("again\r\n"));
+  await expect(monitor).toContainText("again");
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(monitor.locator(".line")).toHaveCount(0);
   await expect(output(page)).toBeHidden();
@@ -3198,26 +3227,24 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 24 MHz");
   await expect(name).toHaveValue("my_pll");
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
-  // The code's right-click menu: Copy, greyed out when nothing in the code
-  // is selected, copies the selected part; Select All selects the code alone;
-  // Escape closes the menu, not the dialog.
+  // The code's right-click menu (native, with its shortcuts): Copy, greyed
+  // out when nothing in the code is selected, copies the selected part;
+  // Select All, or its shortcut after a click in the code, selects the code
+  // alone; no Clear Output.
+  type Menus = { textMenus: { copy: boolean; clear: boolean }[]; menu: (id: string) => void };
   const generated = dialog.getByLabel("Generated code");
-  const codeMenu = page.getByRole("menu", { name: "Code menu" });
-  const copy = codeMenu.getByRole("menuitem", { name: "Copy" });
-  const copied = () => page.evaluate(() => (window as unknown as { __fake: { copiedText: string } }).__fake.copiedText);
   const selection = () => page.evaluate(() => window.getSelection()!.toString());
+  const code = (await generated.textContent())!;
   // Opened by its event, since a real right-click on a word selects it (macOS).
-  const openMenu = () => generated.dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
+  const openMenu = async () => {
+    await generated.dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
+    return page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.textMenus.at(-1));
+  };
   await page.evaluate(() => window.getSelection()!.removeAllRanges());
-  await openMenu();
-  await expect(codeMenu.getByRole("menuitem")).toHaveText(["Copy", "Select All"]);
-  await expect(copy).toBeDisabled();
-  await page.keyboard.press("Escape");
+  expect(await openMenu()).toEqual({ copy: false, clear: false });
   // Text selected elsewhere in the dialog doesn't count.
   await dialog.getByRole("heading").first().evaluate((el) => window.getSelection()!.selectAllChildren(el));
-  await openMenu();
-  await expect(copy).toBeDisabled();
-  await page.keyboard.press("Escape");
+  expect(await openMenu()).toEqual({ copy: false, clear: false });
   await generated.evaluate((el) => {
     const range = document.createRange();
     const at = el.textContent!.indexOf("module my_pll");
@@ -3226,23 +3253,24 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
   });
-  await openMenu();
-  await copy.click();
-  await expect(codeMenu).toHaveCount(0);
-  await expect.poll(copied).toBe("module my_pll");
-  await expect.poll(selection).toBe("module my_pll");
-  await openMenu();
-  await codeMenu.getByRole("menuitem", { name: "Select All" }).click();
-  await expect(codeMenu).toHaveCount(0);
-  const code = await generated.textContent();
-  await expect.poll(selection).toBe(code);
-  // A real right-click inside the selection keeps it.
-  await generated.click({ button: "right" });
-  await copy.click();
-  await expect.poll(copied).toBe(code);
-  await generated.click({ button: "right" });
-  await page.keyboard.press("Escape");
-  await expect(codeMenu).toHaveCount(0);
+  expect(await openMenu()).toEqual({ copy: true, clear: false });
+  expect(await selection()).toBe("module my_pll");
+  // A selection that goes past the code is cut to it.
+  await generated.evaluate((el) => {
+    const range = document.createRange();
+    range.setStart(el.closest("[role=dialog]")!.querySelector("h2")!, 0);
+    range.setEnd(el.firstChild!, 10);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+  });
+  expect(await openMenu()).toEqual({ copy: true, clear: false });
+  expect(await selection()).toBe(code.slice(0, 10));
+  await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("text-select-all"));
+  expect(await selection()).toBe(code);
+  await page.evaluate(() => window.getSelection()!.removeAllRanges());
+  await generated.click();
+  await page.keyboard.press("Meta+a");
+  expect(await selection()).toBe(code);
   await expect(dialog).toBeVisible();
 });
 
@@ -3627,16 +3655,15 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(code.locator(".part").nth(1).getByRole("status")).toHaveText("Copied.");
   await expect(code.getByRole("status")).toHaveCount(0, { timeout: 4000 });
   // Right-click > Select All selects one part's code alone.
-  await code.getByLabel("Instantiation").click({ button: "right" });
-  await page.getByRole("menu", { name: "Code menu" }).getByRole("menuitem", { name: "Select All" }).click();
-  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(
-    await code.getByLabel("Instantiation").textContent(),
-  );
-  // Its Copy copies it, and says so next to that part.
-  await code.getByLabel("Instantiation").click({ button: "right" });
-  await page.getByRole("menu", { name: "Code menu" }).getByRole("menuitem", { name: "Copy" }).click();
-  await expect.poll(async () => (await fake()).copiedText).toBe(await code.getByLabel("Instantiation").textContent());
-  await expect(code.locator(".part").first().getByRole("status")).toHaveText("Copied.");
+  for (const part of ["Module", "Instantiation"]) {
+    await code.getByLabel(part, { exact: true }).click({ button: "right" });
+    await page.evaluate(() =>
+      (window as unknown as { __fake: { menu: (id: string) => void } }).__fake.menu("text-select-all"),
+    );
+    expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(
+      await code.getByLabel(part, { exact: true }).textContent(),
+    );
+  }
   await page.evaluate(() => window.getSelection()!.removeAllRanges());
   // Selecting a word highlights it everywhere in both parts, ignoring case,
   // and only whole words; an empty selection clears it.

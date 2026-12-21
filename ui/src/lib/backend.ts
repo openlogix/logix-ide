@@ -1056,7 +1056,7 @@ export type MenuId =
   | "go-to-file"
   | "toggle-comment"
   | "select-all"
-  | "output-select-all"
+  | "text-select-all"
   | "clear-output"
   | "run-this-test"
   | "show-module-diagram"
@@ -1672,12 +1672,14 @@ export const backend = {
     invoke<void>("log_output", { lines }),
 
   /**
-   * Shows the editor's right-click menu at the mouse. Its items come back
-   * as `menu` events.
+   * Shows the right-click menu of the output pane, the Serial Monitor or
+   * Wizard code (`textMenu.ts`) at the mouse: Copy (greyed out unless
+   * `copy`), Select All and, with `clear`, Clear Output. The last two come
+   * back as `menu` events.
    */
-  showOutputMenu: (): Promise<void> => invoke<void>("show_output_menu"),
+  showTextMenu: (copy: boolean, clear: boolean): Promise<void> =>
+    invoke<void>("show_text_menu", { copy, clear }),
 
-  /** Shows the editor's right-click menu, its items as in `setMenuState`. */
   /**
    * Shows the editor's right-click menu; with a module, it offers Show
    * Diagram of that module.

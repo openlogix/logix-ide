@@ -142,6 +142,7 @@
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
   import { closePopups, onClosePopups } from "./lib/popups";
+  import { selectFocusedText, selectMenuText, textMenu } from "./lib/textMenu";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
     byFile,
@@ -3175,8 +3176,8 @@
       selectAll();
       return;
     }
-    if (id === "output-select-all") {
-      selectOutput();
+    if (id === "text-select-all") {
+      selectMenuText();
       return;
     }
     if (id === "clear-output") {
@@ -3227,7 +3228,7 @@
         | "go-to-file"
         | "toggle-comment"
         | "select-all"
-        | "output-select-all"
+        | "text-select-all"
         | "clear-output"
         | "recents-changed"
         | "run-this-test"
@@ -3248,48 +3249,21 @@
     exclusive(actions[id as keyof typeof actions]);
   }
 
-  // ---- Select All and the output pane's menu ----
-
-  /** Selects the text of the output pane (for Copy). */
-  function selectOutput() {
-    const el = consoleEl;
-    if (!el) return;
-    el.focus();
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-  }
+  // ---- Select All ----
 
   /**
    * Edit > Select All (Cmd+A): all of what has the focus, not the whole
-   * window: a text field, the output pane, or else the editor.
+   * window: the output pane, the Serial Monitor or Wizard code
+   * (textMenu.ts), a text field, or else the editor.
    */
   function selectAll() {
+    if (selectFocusedText()) return;
     const focused = document.activeElement;
     if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
       focused.select();
-    } else if (consoleEl && focused === consoleEl) {
-      selectOutput();
     } else {
       editor?.selectAll();
     }
-  }
-
-  function onOutputKey(e: KeyboardEvent) {
-    // Cmd+A also comes as the Edit menu's item; this covers keyboards
-    // without the menu (e.g. the end-to-end tests).
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
-      e.preventDefault();
-      selectOutput();
-    }
-  }
-
-  function onOutputMenu(e: MouseEvent) {
-    e.preventDefault();
-    consoleEl?.focus();
-    backend.showOutputMenu();
   }
 
   function onCloseRequested() {
@@ -3993,8 +3967,7 @@
         tabindex="0"
         role="log"
         aria-label="Output"
-        onkeydown={onOutputKey}
-        oncontextmenu={onOutputMenu}
+        use:textMenu={{ clear: true }}
       >
         {#each consoleLines as line, i (i)}
           <div class="line">

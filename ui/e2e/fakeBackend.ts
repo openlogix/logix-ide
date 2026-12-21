@@ -456,8 +456,10 @@ const fake = {
   menuState: null as Real.MenuState | null,
   /** The menu state when the editor's right-click menu was shown last. */
   editorMenu: null as Real.MenuState | null,
-  /** How often the output pane's right-click menu was shown. */
-  outputMenu: 0,
+  /** The right-click menus of texts shown (the output pane, the Serial
+   * Monitor, Wizard code), oldest first: whether Copy could be chosen, and
+   * whether they had Clear Output. */
+  textMenus: [] as { copy: boolean; clear: boolean }[],
   /** The boards chosen most recently, newest first (`setLastBoard`). */
   recentBoards: [] as string[],
   /**
@@ -1677,8 +1679,8 @@ export const backend: typeof Real.backend = {
     const files = boardsOnDisk(folder);
     return files === null ? null : JSON.stringify(files);
   },
-  showOutputMenu: async () => {
-    fake.outputMenu += 1;
+  showTextMenu: async (copy, clear) => {
+    fake.textMenus.push({ copy, clear });
   },
   showEditorMenu: async (module) => {
     fake.editorMenu = fake.menuState && { ...fake.menuState };

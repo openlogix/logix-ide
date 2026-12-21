@@ -245,7 +245,7 @@ pub fn run() {
             commands::lsp_stop,
             commands::show_editor_menu,
             commands::set_menu_state,
-            commands::show_output_menu,
+            commands::show_text_menu,
             commands::log_output,
             commands::get_preferences,
             commands::set_preferences,
