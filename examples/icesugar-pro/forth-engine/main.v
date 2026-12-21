@@ -72,7 +72,7 @@ module main #(
   wire ctrl_c;            // 1 for one cycle when Ctrl-C arrives.
 
   cpu cpu (
-    .clk(clk_25mhz), .restart(ctrl_c),
+    .clk(clk_25mhz), .reset(1'b0), .restart(ctrl_c),
     .addr(addr), .wdata(wdata), .write_cell(write_cell),
     .write_byte(write_byte), .read(read), .rdata(rdata)
   );

@@ -45,6 +45,8 @@
 
 module cpu (
   input clk,
+  input reset,              // 1: hold the CPU at its start (cell 0), such as
+                            // until a PLL's clock is steady. 0 if not needed.
   input restart,            // 1 for one cycle: empty the stacks, go to cell 1.
   // The memory and I/O bus. The address is valid for one cycle; a read's
   // value arrives in rdata in the next cycle.
@@ -136,7 +138,7 @@ module cpu (
   reg [1:0] saved_r_move = 2'b00;
   reg [15:0] saved_r_value = 16'd0;
   always @(posedge clk) begin
-    if (restart) begin
+    if (reset || restart) begin
       saved_d_move <= 2'b00;
       saved_d_replace <= 1'b0;
       saved_r_move <= 2'b00;
@@ -150,13 +152,13 @@ module cpu (
   end
 
   stack #(.DEPTH(16)) data_stack (
-    .clk(clk), .clear(restart), .enable(step == FETCH),
+    .clk(clk), .clear(reset || restart), .enable(step == FETCH),
     .move(saved_d_move), .replace(saved_d_replace), .value(saved_d_value),
     .top(N), .second(NN), .count(d_count)
   );
 
   stack #(.DEPTH(32)) return_stack (
-    .clk(clk), .clear(restart), .enable(step == FETCH),
+    .clk(clk), .clear(reset || restart), .enable(step == FETCH),
     .move(saved_r_move), .replace(1'b0), .value(saved_r_value),
     .top(R), .second(), .count()
   );
@@ -255,7 +257,11 @@ module cpu (
   // ---------------------------------------------------------------------
 
   always @(posedge clk) begin
-    if (restart) begin
+    if (reset) begin
+      // Start at cell 0, which jumps to the code that starts Forth.
+      pc <= 13'd0;
+      step <= FETCH;
+    end else if (restart) begin
       // Start over at cell 1, which jumps to the code that handles a break.
       pc <= 13'd1;
       step <= FETCH;
