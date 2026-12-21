@@ -11,6 +11,7 @@ mod formats;
 mod language_server;
 pub mod logging;
 mod menu;
+mod menu_open;
 mod newer;
 mod outcome;
 mod package;
@@ -163,6 +164,7 @@ pub fn run() {
             }
             if let Some(window) = app.get_webview_window("main") {
                 commands::apply_stored_window_preferences(&window);
+                menu_open::watch(&window);
             }
             Ok(())
         })

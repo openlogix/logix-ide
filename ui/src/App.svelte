@@ -3031,8 +3031,9 @@
 
   function onMenu(id: MenuId) {
     // A command closes an open list or menu, which would cover what it
-    // opens: the page gets no click for the menu bar. Not Select All, which
-    // may be for a list's search field, nor recents-changed, no command.
+    // opens: opening the menu bar closed it already (onMenuOpened), but not
+    // a shortcut. Not Select All, which may be for a list's search field,
+    // nor recents-changed, no command.
     if (id !== "select-all" && id !== "recents-changed") closePopups();
     const variantChoice = parseMenuId(id);
     if (variantChoice) {
@@ -3262,6 +3263,7 @@
       backend.onProjectFilesChanged(onProjectFilesChanged),
       backend.onDiagramOpenSource(onDiagramOpenSource),
       backend.onOpenRecent(openRecent),
+      backend.onMenuOpened(closePopups),
       backend.onMenu(onMenu),
       backend.onCloseRequested(onCloseRequested),
     ];

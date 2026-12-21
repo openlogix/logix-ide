@@ -45,20 +45,26 @@ notify = { version = "8", default-features = false, features = ["macos_fsevent"]
 [target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
 arboard = { version = "3", default-features = false }
 
-# Linux only (menu.rs): our own GTK About dialog. The same gtk that Tauri
+# Linux only: our own GTK About dialog (menu.rs) and when a menu of the menu
+# bar opens (menu_open.rs). The same gtk that Tauri
 # and muda use.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 
-# Windows only (platform.rs): the clipboard.
 # macOS only (web_view.rs): web view settings Tauri has no option for
 # (Writing Tools off), through WebKit's Objective-C API.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+# When a menu of the menu bar opens (menu_open.rs).
+block2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSMenu", "NSResponder"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSNotification", "NSOperation", "NSString"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKWebViewConfiguration"] }
 
+# Windows only: the clipboard (platform.rs) and when a menu of the menu bar
+# opens (menu_open.rs).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Ole", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 tempfile = "3"
