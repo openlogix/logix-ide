@@ -3198,16 +3198,48 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 24 MHz");
   await expect(name).toHaveValue("my_pll");
   await expect(dialog.getByLabel("Generated code")).toContainText("module my_pll (");
-  // The code's right-click menu: Select All selects the code alone;
+  // The code's right-click menu: Copy, greyed out when nothing in the code
+  // is selected, copies the selected part; Select All selects the code alone;
   // Escape closes the menu, not the dialog.
   const generated = dialog.getByLabel("Generated code");
   const codeMenu = page.getByRole("menu", { name: "Code menu" });
-  await generated.click({ button: "right" });
-  await expect(codeMenu.getByRole("menuitem")).toHaveText(["Select All"]);
+  const copy = codeMenu.getByRole("menuitem", { name: "Copy" });
+  const copied = () => page.evaluate(() => (window as unknown as { __fake: { copiedText: string } }).__fake.copiedText);
+  const selection = () => page.evaluate(() => window.getSelection()!.toString());
+  // Opened by its event, since a real right-click on a word selects it (macOS).
+  const openMenu = () => generated.dispatchEvent("contextmenu", { clientX: 300, clientY: 300 });
+  await page.evaluate(() => window.getSelection()!.removeAllRanges());
+  await openMenu();
+  await expect(codeMenu.getByRole("menuitem")).toHaveText(["Copy", "Select All"]);
+  await expect(copy).toBeDisabled();
+  await page.keyboard.press("Escape");
+  // Text selected elsewhere in the dialog doesn't count.
+  await dialog.getByRole("heading").first().evaluate((el) => window.getSelection()!.selectAllChildren(el));
+  await openMenu();
+  await expect(copy).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await generated.evaluate((el) => {
+    const range = document.createRange();
+    const at = el.textContent!.indexOf("module my_pll");
+    range.setStart(el.firstChild!, at);
+    range.setEnd(el.firstChild!, at + "module my_pll".length);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+  });
+  await openMenu();
+  await copy.click();
+  await expect(codeMenu).toHaveCount(0);
+  await expect.poll(copied).toBe("module my_pll");
+  await expect.poll(selection).toBe("module my_pll");
+  await openMenu();
   await codeMenu.getByRole("menuitem", { name: "Select All" }).click();
   await expect(codeMenu).toHaveCount(0);
   const code = await generated.textContent();
-  expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(code);
+  await expect.poll(selection).toBe(code);
+  // A real right-click inside the selection keeps it.
+  await generated.click({ button: "right" });
+  await copy.click();
+  await expect.poll(copied).toBe(code);
   await generated.click({ button: "right" });
   await page.keyboard.press("Escape");
   await expect(codeMenu).toHaveCount(0);
@@ -3600,6 +3632,11 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   expect(await page.evaluate(() => window.getSelection()!.toString())).toBe(
     await code.getByLabel("Instantiation").textContent(),
   );
+  // Its Copy copies it, and says so next to that part.
+  await code.getByLabel("Instantiation").click({ button: "right" });
+  await page.getByRole("menu", { name: "Code menu" }).getByRole("menuitem", { name: "Copy" }).click();
+  await expect.poll(async () => (await fake()).copiedText).toBe(await code.getByLabel("Instantiation").textContent());
+  await expect(code.locator(".part").first().getByRole("status")).toHaveText("Copied.");
   await page.evaluate(() => window.getSelection()!.removeAllRanges());
   // Selecting a word highlights it everywhere in both parts, ignoring case,
   // and only whole words; an empty selection clears it.

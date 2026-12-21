@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
   import {
+    backend,
     toUserError,
     type WizardCode,
     type WizardInfo,
@@ -391,7 +392,17 @@
     }
   }
 
-  /** The code's right-click menu (Select All). */
+  /** The code menu's Copy. As Copy elsewhere, it says something only when
+   * it fails. */
+  async function copyCode(text: string) {
+    try {
+      await backend.copyText(text);
+    } catch (e) {
+      status = { text: toUserError(e).message, error: true };
+    }
+  }
+
+  /** The code's right-click menu (Copy, Select All). */
   let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 </script>
 
@@ -619,7 +630,7 @@
   </div>
 </div>
 
-<CodeMenu menu={codeMenu} onClose={() => (codeMenu = null)} />
+<CodeMenu menu={codeMenu} onCopy={copyCode} onClose={() => (codeMenu = null)} />
 
 <style>
   .overlay {

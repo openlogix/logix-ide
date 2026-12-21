@@ -84,7 +84,8 @@
   /** The row's right-click menu: its module and where it opened. */
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
   $effect(() => onClosePopups(() => (rowMenu = null)));
-  /** View code's right-click menu on a part's code (Select All). */
+  /** View code's right-click menu on a part's code (Copy, Select All). */
+  let instantiationEl = $state<HTMLElement | null>(null);
   let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 
   /** A right-click on a row highlights it and opens its menu: Edit, View,
@@ -485,6 +486,7 @@
         <p class="muted">{instantiation.error}</p>
       {:else}
         <pre
+          bind:this={instantiationEl}
           class="code short"
           aria-label="Instantiation"
           oncontextmenu={(e) => {
@@ -513,7 +515,11 @@
   </div>
 {/if}
 
-<CodeMenu menu={codeMenu} onClose={() => (codeMenu = null)} />
+<CodeMenu
+  menu={codeMenu}
+  onCopy={(text, el) => copyPart(el === instantiationEl ? "instantiation" : "module", text)}
+  onClose={() => (codeMenu = null)}
+/>
 
 <style>
   .page {
