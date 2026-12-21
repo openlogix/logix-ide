@@ -8,7 +8,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
+  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, textParts, type SerialLine } from "./serial";
   import { textMenu } from "./textMenu";
 
   interface Props {
@@ -90,6 +90,20 @@
   let composing = false;
   /** What the user closed: nothing reopens it by itself until they connect. */
   let userClosed = $state(false);
+  /** The port is closed but Logix Engine's session waits to reopen it: the
+   * board is being programmed or is away. */
+  let held = $state(false);
+  /** The port to open isn't there and no session waits for it (a session
+   * needs an open port to start): looked for every second (look), so a
+   * board that's away, such as in its bootloader, needs no click when it's
+   * back (a contributor's report, 2026-12-21). */
+  let away = $state(false);
+  /** The port `away` is for; null for any port the board can have. */
+  let awayPort: SerialChoice | null = null;
+  /** Tries left to open a port that just came back: Linux may take a
+   * moment to give access to it. */
+  let awayTries = 0;
+  const waiting = $derived(!open && (held || away));
   /** The board and speed the last try to open a port was for: tried once
    * each, so a board whose port can't be chosen by itself isn't tried again
    * and again (only connecting or a choice tries again). */
@@ -159,14 +173,47 @@
   }
 
   /** Finds the ports, then opens the board's UART, if the engine knows it. */
+  function waitFor(port: SerialChoice | null) {
+    if (!away) awayTries = 5;
+    away = true;
+    awayPort = port;
+  }
+  const samePort = (a: SerialChoice, b: SerialChoice) =>
+    a.port === b.port || (a.device != null && a.device === b.device && a.interface === b.interface);
+
+  /** Whether the port waited for is there now: opens it. */
+  let looking = false;
+  async function look() {
+    if (looking || connecting) return;
+    looking = true;
+    try {
+      const found = await backend.serialPorts(boardsFolder, boardsSaved, board);
+      if (!away || connecting) return;
+      const wanted = awayPort;
+      const back = wanted ? found.find((c) => samePort(c, wanted)) : undefined;
+      if (back || (!wanted && found.length)) await connect(back);
+    } catch {
+      // Looked for again in a second.
+    } finally {
+      looking = false;
+    }
+  }
+  $effect(() => {
+    if (!away || !active) return;
+    const timer = setInterval(look, 1000);
+    return () => clearInterval(timer);
+  });
+
   async function connect(choice?: SerialChoice) {
     if (connecting) return;
     connecting = true;
     userClosed = false;
+    held = false;
+    let pick: SerialChoice | undefined;
     try {
       choices = await backend.serialPorts(boardsFolder, boardsSaved, board);
       const remembered = stored(chosenKey(board), "");
-      const pick =
+      pick =
         choice ??
         choices.find((c) => remembered !== "" && c.port === remembered) ??
         choices.find((c) => c.boardUart) ??
@@ -174,12 +221,14 @@
       if (!pick) {
         chosen = null;
         open = false;
+        if (choices.length) away = false;
+        else waitFor(null);
         note = choices.length
           ? { text: "Choose the board's serial port.", warn: false }
           : {
               text: board
-                ? "No serial port found: is the board plugged in? Its USB cable must carry data."
-                : "No serial port found: plug in a board.",
+                ? "No serial port found: is the board plugged in? Its USB cable must carry data. The port opens when it's there."
+                : "No serial port found: plug in a board. Its port opens when it's there.",
               warn: true,
             };
         return;
@@ -187,11 +236,22 @@
       await backend.serialOpen(pick.port, baud, pick.device);
       chosen = pick;
       open = true;
+      away = false;
       note = null;
       addNote(`Opened ${label(pick)} at ${baud} baud.`);
     } catch (e) {
       open = false;
-      note = { text: String((e as { message?: string })?.message ?? e), warn: true };
+      let text = String((e as { message?: string })?.message ?? e);
+      const wanted = pick;
+      const there = !wanted || choices.some((c) => samePort(c, wanted));
+      if (wanted && !there) {
+        chosen = wanted;
+        waitFor(wanted);
+        text = `Waiting for the board: its serial port, ${wanted.port}, isn't there. It opens when the board is back.`;
+      } else if (awayTries-- <= 0) {
+        away = false;
+      }
+      note = { text, warn: true };
     } finally {
       connecting = false;
       if (wantFocus) {
@@ -206,6 +266,8 @@
     stopPacing = true;
     userClosed = true;
     open = false;
+    held = false;
+    away = false;
     try {
       await backend.serialClose();
     } catch {
@@ -306,7 +368,7 @@
     const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform);
     if (!byte) return false;
     e.preventDefault();
-    send(byte, byte === "\x03" ? "^C" : "^D");
+    send(byte);
     return true;
   }
   /** Ctrl+C, Ctrl+D, Enter and Backspace, from the hidden text area or the output. */
@@ -397,6 +459,8 @@
       }
       for (const m of ev.events) addNote(m);
       open = ev.open;
+      held = !ev.open;
+      away = false;
       if (chosen && ev.port && ev.port !== chosen.port) chosen = { ...chosen, port: ev.port };
       if (ev.open) note = null;
       else if (ev.events.length) note = { text: ev.events[ev.events.length - 1], warn: true };
@@ -404,6 +468,7 @@
       // The session ended (such as the engine restarting for an update):
       // open it again, unless the user closed it.
       open = false;
+      held = false;
       addNote(ev.message);
       if (!userClosed) setTimeout(() => active && !open && connect(chosen ?? undefined), 2000);
     }
@@ -425,6 +490,7 @@
     if (!active || userClosed || key === triedFor) return;
     const sameBoard = triedFor?.startsWith(`${board}|`) ?? false;
     triedFor = key;
+    away = false;
     untrack(() => connect(sameBoard ? (chosen ?? undefined) : undefined));
   });
 
@@ -437,6 +503,10 @@
     connect(c);
   }
 </script>
+
+<!-- Control characters in a small box each (textParts). No line breaks
+     inside: the output keeps white space. -->
+{#snippet shown(text: string)}{#each textParts(text) as p, i (i)}{#if p.title}<span class="control" title={p.title}>{p.text}</span>{:else}{p.text}{/if}{/each}{/snippet}
 
 <div class="monitor">
   <div class="bar">
@@ -480,19 +550,24 @@
     </label>
     <!-- One switch for the connection: it says the state, in words and
          with its dot, and a click changes it (the user's requests,
-         2026-11-25, in place of a Connect/Disconnect button and a dot). -->
+         2026-11-25, in place of a Connect/Disconnect button and a dot).
+         Waiting: the port opens by itself; a click gives up. Connecting
+         again would end the session that waits (found 2026-12-21). -->
     <button
       class="state"
       class:on={open}
+      class:waiting
       role="switch"
-      aria-checked={open}
+      aria-checked={open || waiting}
       aria-label="Connection"
       disabled={connecting}
       title={open
         ? "Connected: click to disconnect, so other programs can open the port"
-        : "Disconnected: click to connect"}
-      onclick={() => (open ? disconnect() : connect(chosen ?? undefined))}
-      ><span class="dot"></span>{connecting ? "Connecting…" : open ? "Connected" : "Disconnected"}</button
+        : waiting
+          ? "Waiting for the board: the port opens when it's ready. Click to stop waiting"
+          : "Disconnected: click to connect"}
+      onclick={() => (open || waiting ? disconnect() : connect(chosen ?? undefined))}
+      ><span class="dot"></span>{connecting ? "Connecting…" : open ? "Connected" : waiting ? "Waiting…" : "Disconnected"}</button
     >
     <span class="spacer"></span>
     <label class="field"
@@ -541,7 +616,7 @@
         <div class="line" class:system={l.kind === "note"}>
           {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, after] = caretParts(
               l,
-            )}{before}<span class="caret"></span>{after}{:else}{l.text}{/if}
+            )}{@render shown(before)}<span class="caret"></span>{@render shown(after)}{:else}{@render shown(l.text)}{/if}
         </div>
       {/each}
       {#if typing && !(lines.length && lines[lines.length - 1].kind === "rx" && !lines[lines.length - 1].done)}
@@ -641,6 +716,9 @@
   .state.on {
     color: var(--status-ok-fg);
   }
+  .state.waiting {
+    color: var(--fg);
+  }
   .dot {
     width: 8px;
     height: 8px;
@@ -688,6 +766,14 @@
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     outline: none;
+  }
+  .control {
+    color: var(--serial-control);
+    border: 1px solid;
+    border-radius: 3px;
+    padding: 0 2px;
+    margin: 0 1px;
+    font-size: 11px;
   }
   .out.live {
     cursor: text;

@@ -587,12 +587,18 @@ shows as it arrives.
   again goes back to it.
 - **Connected** or **Disconnected**, next to Baud, says whether the port
   is open; click it to change that. Disconnecting frees the port for
-  another program.
+  another program. **Waiting…** means the board isn't there, or is being
+  programmed: the port opens by itself when it's ready, and a click stops
+  waiting.
 - **Lines** work as in a terminal: a line feed starts a new line, and a
   carriage return without one goes back to the line's start: what comes
   next overwrites it in place, and when that new line ends, whatever is
   left of the old one is erased (a value updated in place). Scrolled up to
   read, the monitor stays where you are; at the end, it follows new text.
+- **Control characters** the board sends show in a small box each, such
+  as `^D` for Ctrl+D or `^[` for Escape, so none is invisible; point at
+  one to see its byte and name. Line feed, carriage return, backspace and
+  tab act as in a terminal instead.
 - **Timestamps** shows when each line arrived. **Clear**, at the bottom
   right, empties the tab you're looking at: the Serial Monitor or the
   output.
