@@ -160,9 +160,9 @@
   }
 
   /**
-   * Keys count only once the dialog is open: the Enter that picked a board
-   * in the board list opens it and reaches it too, and with a choice
-   * selected by default it would act at once.
+   * Enter counts only once the dialog is open: the Enter that picked a
+   * board in the board list opens it and reaches it too, and with a choice
+   * selected by default it would act at once. Escape counts at once.
    */
   let armed = false;
   onMount(() => {
@@ -171,11 +171,10 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    if (!armed) return;
     if (e.key === "Escape") {
       e.preventDefault();
       onClose();
-    } else if (e.key === "Enter" && canOpen) {
+    } else if (e.key === "Enter" && armed && canOpen) {
       // Not from a family's open/close toggle, Cancel or ✕: their own
       // click is what Enter means there.
       const t = e.target as HTMLElement | null;
