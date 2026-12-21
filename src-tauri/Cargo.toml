@@ -48,10 +48,12 @@ arboard = { version = "3", default-features = false }
 # Linux only: our own GTK About dialog (menu.rs) and when a menu of the menu
 # bar opens (menu_open.rs). The same gtk that Tauri
 # and muda use. gdkx11: the X server's time, to bring a window forward
-# (bring_forward.rs).
+# (bring_forward.rs). webkit2gtk, as Tauri uses it: Cut, Copy and Paste
+# (edit_commands.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 gdkx11 = "0.18"
+webkit2gtk = "2.0"
 
 # macOS only (web_view.rs): web view settings Tauri has no option for
 # (Writing Tools off), through WebKit's Objective-C API.

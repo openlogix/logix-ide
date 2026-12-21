@@ -112,6 +112,9 @@ mod os {
 }
 
 #[cfg(target_os = "linux")]
+pub use os::find_bar;
+
+#[cfg(target_os = "linux")]
 mod os {
     use std::rc::Rc;
 
@@ -138,7 +141,8 @@ mod os {
         Ok(())
     }
 
-    fn find_bar(widget: &gtk::Widget) -> Option<gtk::MenuBar> {
+    /// The menu bar in a window.
+    pub fn find_bar(widget: &gtk::Widget) -> Option<gtk::MenuBar> {
         if let Some(bar) = widget.downcast_ref::<gtk::MenuBar>() {
             return Some(bar.clone());
         }

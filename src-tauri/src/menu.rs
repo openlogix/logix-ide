@@ -11,7 +11,7 @@ use tauri::menu::{
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
 
 use crate::bring_forward::bring_forward;
-use crate::{platform, settings};
+use crate::{edit_commands, platform, settings};
 
 /// Menu ids forwarded to the UI (see `onMenu` in `src/lib/backend.ts`).
 /// File > New Project.
@@ -526,13 +526,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     // Standard edit items; without them copy/paste shortcuts don't work in
     // the web view on macOS.
+    let [cut, copy, paste] = edit_commands::items(app)?;
     let edit = SubmenuBuilder::new(app, "Edit")
         .undo()
         .redo()
         .separator()
-        .cut()
-        .copy()
-        .paste()
+        .items(&[&cut, &copy, &paste])
         .item(&item(SELECT_ALL, "Select All", "CmdOrCtrl+A")?)
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
@@ -758,6 +757,10 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             return;
         }
     }
+    #[cfg(target_os = "linux")]
+    if edit_commands::run(app, id) {
+        return;
+    }
     match id {
         // Both go through CloseRequested, which checks for unsaved changes.
         // Closing the only window quits the app.
@@ -833,8 +836,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
 
 /// Shows the editor's right-click menu at the mouse, like the Arduino IDE's
 /// (a shorter one). Its items go to the UI as `menu` events, as in the menu
-/// bar; Cut, Copy, Paste and Select All are the system's, so pasting works
-/// as from the Edit menu. Go to Definition needs live checking.
+/// bar; Cut, Copy and Paste are the Edit menu's (edit_commands.rs). Go to Definition needs live checking.
 pub fn show_editor_menu<R: Runtime>(
     window: &WebviewWindow<R>,
     state: &MenuState,
@@ -846,13 +848,12 @@ pub fn show_editor_menu<R: Runtime>(
             .enabled(is_enabled(id, state))
             .build(window)
     };
+    let [cut, copy, paste] = edit_commands::items(window)?;
     let menu = MenuBuilder::new(window)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
         .separator()
-        .cut()
-        .copy()
-        .paste()
-        .select_all()
+        .items(&[&cut, &copy, &paste])
+        .item(&item(SELECT_ALL, "Select All", "CmdOrCtrl+A")?)
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(AUTO_FORMAT, "Auto Format", "CmdOrCtrl+T")?);
@@ -1044,6 +1045,10 @@ pub fn refresh<R: Runtime>(app: &AppHandle<R>) {
     match build(app) {
         Ok(menu) => {
             let _ = app.set_menu(menu);
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                edit_commands::show_shortcuts(&window);
+            }
         }
         Err(e) => crate::log!("Can't rebuild the menu: {e}"),
     }
