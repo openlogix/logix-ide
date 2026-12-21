@@ -61,8 +61,9 @@ pub const TOGGLE_COMMENT: &str = "toggle-comment";
 /// Edit > Select All: the UI selects all of what has the focus (editor,
 /// output pane, or a text field), not the whole window.
 pub const SELECT_ALL: &str = "select-all";
-/// The output pane's right-click menu.
-pub const OUTPUT_SELECT_ALL: &str = "output-select-all";
+/// The right-click menu of the output pane, the Serial Monitor and Wizard
+/// code (show_text_menu).
+pub const TEXT_SELECT_ALL: &str = "text-select-all";
 pub const CLEAR_OUTPUT: &str = "clear-output";
 /// Editor right-click menu, in a testbench: run or simulate that testbench.
 pub const RUN_THIS_TEST: &str = "run-this-test";
@@ -736,7 +737,7 @@ pub fn shows_in_main(id: &str) -> bool {
             | SELECT_ALL
             | TOGGLE_COMMENT
             | GO_TO_DEFINITION
-            | OUTPUT_SELECT_ALL
+            | TEXT_SELECT_ALL
             | SHOW_FOLDER
             | SHOW_DEBUGGER_WINDOW
             | SHOW_WAVEFORMS_WINDOW
@@ -765,7 +766,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
         | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
-        | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | OUTPUT_SELECT_ALL | CLEAR_OUTPUT
+        | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL | CLEAR_OUTPUT
         | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER
         | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
             if shows_in_main(id) {
@@ -882,21 +883,40 @@ pub fn show_editor_menu<R: Runtime>(
     menu.popup(window.as_ref().window())
 }
 
-/// Shows the output pane's right-click menu at the mouse: Copy (the
-/// system's, for the selected text), Select All (the output only) and
-/// Clear Output. The last two come back to the UI as `menu` events.
-pub fn show_output_menu<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
-    let menu = MenuBuilder::new(window)
-        .copy()
-        .item(
-            &MenuItemBuilder::with_id(OUTPUT_SELECT_ALL, "Select All")
-                .accelerator("CmdOrCtrl+A")
+/// Shows the right-click menu of a text people read and copy (the output
+/// pane, the Serial Monitor, Wizard code) at the mouse: Copy (the system's,
+/// for the selected text; greyed out unless `copy`, when nothing in that
+/// text is selected), Select All (that text only) and, with `clear`, Clear
+/// Output. The last two come back to the UI as `menu` events.
+pub fn show_text_menu<R: Runtime>(
+    window: &WebviewWindow<R>,
+    copy: bool,
+    clear: bool,
+) -> tauri::Result<()> {
+    let menu = MenuBuilder::new(window);
+    let menu = if copy {
+        menu.copy()
+    } else {
+        // The system's can't be greyed out: one that looks the same.
+        menu.item(
+            &MenuItemBuilder::with_id("text-copy", "Copy")
+                .accelerator("CmdOrCtrl+C")
+                .enabled(false)
                 .build(window)?,
         )
-        .separator()
-        .item(&MenuItemBuilder::with_id(CLEAR_OUTPUT, "Clear Output").build(window)?)
-        .build()?;
-    menu.popup(window.as_ref().window())
+    };
+    let menu = menu.item(
+        &MenuItemBuilder::with_id(TEXT_SELECT_ALL, "Select All")
+            .accelerator("CmdOrCtrl+A")
+            .build(window)?,
+    );
+    let menu = if clear {
+        menu.separator()
+            .item(&MenuItemBuilder::with_id(CLEAR_OUTPUT, "Clear Output").build(window)?)
+    } else {
+        menu
+    };
+    menu.build()?.popup(window.as_ref().window())
 }
 
 /// Whether two menu states give the menu bar the same items, so going from

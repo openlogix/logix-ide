@@ -2346,10 +2346,15 @@ pub fn set_document_state(
     let _ = window.set_title(&title);
 }
 
-/// Shows the output pane's right-click menu (see `menu::show_output_menu`).
+/// Shows the right-click menu of the output pane, the Serial Monitor or
+/// Wizard code (see `menu::show_text_menu`).
 #[tauri::command]
-pub fn show_output_menu(window: tauri::WebviewWindow) -> Result<(), UserError> {
-    crate::menu::show_output_menu(&window).context("Can't show the output menu")?;
+pub fn show_text_menu(
+    window: tauri::WebviewWindow,
+    copy: bool,
+    clear: bool,
+) -> Result<(), UserError> {
+    crate::menu::show_text_menu(&window, copy, clear).context("Can't show the text menu")?;
     Ok(())
 }
 

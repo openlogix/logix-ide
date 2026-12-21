@@ -22,7 +22,7 @@
   import { wordHighlight } from "./wordHighlight";
   import ModuleSymbol from "./ModuleSymbol.svelte";
   import ComboField from "./ComboField.svelte";
-  import CodeMenu from "./CodeMenu.svelte";
+  import { textMenu } from "./textMenu";
   import { modulePorts } from "./modulePorts";
 
   let {
@@ -391,19 +391,6 @@
       onClose();
     }
   }
-
-  /** The code menu's Copy. As Copy elsewhere, it says something only when
-   * it fails. */
-  async function copyCode(text: string) {
-    try {
-      await backend.copyText(text);
-    } catch (e) {
-      status = { text: toUserError(e).message, error: true };
-    }
-  }
-
-  /** The code's right-click menu (Copy, Select All). */
-  let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -593,10 +580,7 @@
       <pre
         class="text"
         aria-label="Generated code"
-        oncontextmenu={(e) => {
-          e.preventDefault();
-          codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
-        }}>{#if output}{output.module_text}{:else if shown}<span
+        use:textMenu>{#if output}{output.module_text}{:else if shown}<span
             class="hidden"
             aria-hidden="true">{shown.module_text}</span
           >{/if}</pre>
@@ -629,8 +613,6 @@
     </footer>
   </div>
 </div>
-
-<CodeMenu menu={codeMenu} onCopy={copyCode} onClose={() => (codeMenu = null)} />
 
 <style>
   .overlay {
@@ -917,6 +899,9 @@
   }
   .hidden {
     visibility: hidden;
+  }
+  .text:focus {
+    outline: none;
   }
   .text {
     margin: 0 20px;

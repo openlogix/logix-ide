@@ -596,6 +596,8 @@ shows as it arrives.
 - **Timestamps** shows when each line arrived. **Clear**, at the bottom
   right, empties the tab you're looking at: the Serial Monitor or the
   output.
+- **Right-click** the text for **Copy**, **Select All** and **Clear
+  Output**, as in the output.
 
 The Serial Monitor stays open while you look at the **Output** tab, so
 nothing the board sends is missed. When a command starts (Build, Upload,

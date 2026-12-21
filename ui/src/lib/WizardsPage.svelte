@@ -26,7 +26,7 @@
   } from "./backend";
   import { arrowNav } from "./arrowNav";
   import WizardMenu from "./WizardMenu.svelte";
-  import CodeMenu from "./CodeMenu.svelte";
+  import { textMenu } from "./textMenu";
   import { wordHighlight } from "./wordHighlight";
 
   let {
@@ -84,9 +84,6 @@
   /** The row's right-click menu: its module and where it opened. */
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
   $effect(() => onClosePopups(() => (rowMenu = null)));
-  /** View code's right-click menu on a part's code (Copy, Select All). */
-  let instantiationEl = $state<HTMLElement | null>(null);
-  let codeMenu = $state<{ el: HTMLElement; x: number; y: number } | null>(null);
 
   /** A right-click on a row highlights it and opens its menu: Edit, View,
    * Duplicate and Delete, as its buttons. */
@@ -486,13 +483,9 @@
         <p class="muted">{instantiation.error}</p>
       {:else}
         <pre
-          bind:this={instantiationEl}
           class="code short"
           aria-label="Instantiation"
-          oncontextmenu={(e) => {
-            e.preventDefault();
-            codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
-          }}>{instantiation.text}</pre
+          use:textMenu>{instantiation.text}</pre
         >
       {/if}
       <div class="part">
@@ -503,10 +496,7 @@
       <pre
         class="code"
         aria-label="Module"
-        oncontextmenu={(e) => {
-          e.preventDefault();
-          codeMenu = { el: e.currentTarget, x: e.clientX, y: e.clientY };
-        }}>{codeOf(v)}</pre
+        use:textMenu>{codeOf(v)}</pre
       >
       <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
@@ -514,12 +504,6 @@
     </div>
   </div>
 {/if}
-
-<CodeMenu
-  menu={codeMenu}
-  onCopy={(text, el) => copyPart(el === instantiationEl ? "instantiation" : "module", text)}
-  onClose={() => (codeMenu = null)}
-/>
 
 <style>
   .page {
@@ -830,6 +814,9 @@
     border-radius: 4px;
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: var(--editor-font-size, 13px);
+  }
+  .code:focus {
+    outline: none;
   }
   .code.short {
     flex: none;

@@ -9,6 +9,7 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
   import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, type SerialLine } from "./serial";
+  import { textMenu } from "./textMenu";
 
   interface Props {
     /** The toolbar's board: its UART is the port opened by itself. */
@@ -528,6 +529,7 @@
       class="out"
       class:live={liveKeys && open}
       bind:this={outEl}
+      use:textMenu={{ clear: true }}
       onscroll={onOutScroll}
       role="log"
       aria-label="Serial Monitor output"
@@ -552,6 +554,7 @@
         class="keys"
         aria-label="Keys to send"
         bind:this={keysEl}
+        use:textMenu={{ text: () => outEl }}
         disabled={!open || pacing != null}
         autocomplete="off"
         autocapitalize="off"
