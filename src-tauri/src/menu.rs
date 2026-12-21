@@ -10,6 +10,7 @@ use tauri::menu::{
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
 
+use crate::bring_forward::bring_forward;
 use crate::{platform, settings};
 
 /// Menu ids forwarded to the UI (see `onMenu` in `src/lib/backend.ts`).
@@ -672,7 +673,7 @@ fn other_window_in_front<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::Webvie
 pub(crate) fn bring_main_forward<R: Runtime>(app: &AppHandle<R>) {
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.unminimize();
-        let _ = main.set_focus();
+        let _ = bring_forward(&main);
     }
 }
 
@@ -780,7 +781,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             for window in kind_windows(app, id, None) {
                 let _ = window.unminimize();
                 let _ = window.show();
-                let _ = window.set_focus();
+                let _ = bring_forward(&window);
             }
         }
         SHOW_LOGS => {

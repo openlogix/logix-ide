@@ -22,6 +22,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::bring_forward::bring_forward;
 use crate::page_host::{self, Call, Request};
 
 /// The scheme the pages are served on.
@@ -116,7 +117,7 @@ pub fn show(
         window.navigate(page_url(&label).parse().expect("a valid URL"))?;
         if focus {
             window.unminimize()?;
-            window.set_focus()?;
+            bring_forward(&window)?;
         }
         return Ok(());
     }
@@ -205,7 +206,7 @@ pub fn serve(app: &AppHandle, path: &str, body: &[u8]) -> tauri::http::Response<
             crate::log!("Waveforms: open {file}:{line}");
             if let Some(main) = main {
                 let _ = main.emit("wave-open-source", OpenSource { key, file, line });
-                let _ = main.set_focus();
+                let _ = bring_forward(&main);
             }
         }
         Ok(Call::OpenSource { .. }) => {

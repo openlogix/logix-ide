@@ -28,6 +28,8 @@ use std::hash::{Hash, Hasher};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
+use crate::bring_forward::bring_forward;
+
 /// Window labels start with this.
 pub const LABEL_PREFIX: &str = "debug-";
 
@@ -136,7 +138,7 @@ fn pass_on(app: &AppHandle, key: &str, call: HostCall) {
     match call {
         HostCall::ChooseNets => {
             let _ = main.emit("debug-choose-nets", key.to_string());
-            let _ = main.set_focus();
+            let _ = bring_forward(&main);
         }
         HostCall::SaveLayout(layout) => {
             let _ = main.emit(
@@ -176,7 +178,7 @@ pub fn show(app: &AppHandle, key: &str, title: &str, url: &str) -> tauri::Result
         window.set_title(title)?;
         window.navigate(panel)?;
         window.unminimize()?;
-        window.set_focus()?;
+        bring_forward(&window)?;
         return Ok(());
     }
     let p = panel.clone();
@@ -221,7 +223,7 @@ pub fn close(app: &AppHandle, key: &str) {
 pub fn focus(app: &AppHandle, key: &str) {
     if let Some(window) = app.get_webview_window(&label(key)) {
         let _ = window.unminimize();
-        let _ = window.set_focus();
+        let _ = bring_forward(&window);
     }
 }
 
