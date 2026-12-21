@@ -1768,6 +1768,19 @@ mod tests {
         assert!(failed.is_empty(), "{} failed", failed.len());
     }
 
+    /// Old projects whose missed clock (Logix Engine's "Max frequency ...
+    /// (FAIL at ...)") real_old_projects_build prints and accepts, by label
+    /// (the user's decision, 2026-12-20). The first forth-engine had almost
+    /// no speed to spare at 100 MHz, and Logix Engine flattens Xilinx designs
+    /// since 2026-12-17 (openlogix/logix-engine#218), which made it a little
+    /// slower. Its cpu.v is faster since openlogix/logix-ide#339, so the
+    /// current example passes. Any other error in them still fails the test.
+    const OLD_MISSED_CLOCKS: &[&str] = &[
+        "2026-12-12/alchitry-au-plus/forth-engine",
+        "2026-12-12/arty-a7-35t/forth-engine",
+        "2026-12-12/nexys-a7-50t/forth-engine",
+    ];
+
     /// Old projects (backward compatibility, in the website repo's
     /// CLAUDE.md): every project of older `logix-ide-examples` packages,
     /// such as those of the stable releases users have, opens in this
@@ -1776,6 +1789,7 @@ mod tests {
     /// holds one unpacked package per subfolder (`<release>/<board>/<name>/`;
     /// the test-slow workflow's old-projects step). Warnings are printed,
     /// not failures: a newer tool may warn about old code that still works.
+    /// So is a missed clock in OLD_MISSED_CLOCKS.
     /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> LOGIX_IDE_TEST_OLD_EXAMPLES_FOLDER=<folder> cargo test real_old_projects_build -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
@@ -1807,7 +1821,13 @@ mod tests {
         for release in subdirs(&old) {
             for board in subdirs(&release) {
                 for example in subdirs(&board) {
-                    let label = example.strip_prefix(&old).unwrap().display().to_string();
+                    // With / on Windows too, as OLD_MISSED_CLOCKS has them.
+                    let label = example
+                        .strip_prefix(&old)
+                        .unwrap()
+                        .display()
+                        .to_string()
+                        .replace('\\', "/");
                     count += 1;
                     // A copy, as a user's project made from it: the build
                     // writes into the project folder.
@@ -1850,7 +1870,20 @@ mod tests {
                     let build = run(&engine, Task::Build, &input, |_| {}, &cancel)
                         .await
                         .unwrap();
-                    if !build.ok {
+                    let errors: Vec<_> = build
+                        .diagnostics
+                        .iter()
+                        .filter(|d| d.severity == Severity::Error)
+                        .collect();
+                    let only_missed_clock = !errors.is_empty()
+                        && errors.iter().all(|d| {
+                            d.message.starts_with("Max frequency for clock")
+                                && d.message.contains("(FAIL at")
+                        });
+                    if !build.ok && only_missed_clock && OLD_MISSED_CLOCKS.contains(&label.as_str())
+                    {
+                        println!("{label}: missed clock, accepted: {}", errors[0].message);
+                    } else if !build.ok {
                         problems.push(format!("build: {:?}", build.diagnostics));
                     }
                     for d in build

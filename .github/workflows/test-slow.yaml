@@ -60,7 +60,9 @@ jobs:
         os: [macos-15, macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
         channel: ${{ fromJSON(needs.channels.outputs.channels) }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    # Windows takes over 2 hours (stopped at 120 min, 2026-12-21), about half
+    # of it on the old projects, which grow with every stable release.
+    timeout-minutes: 240
     defaults:
       run:
         shell: bash

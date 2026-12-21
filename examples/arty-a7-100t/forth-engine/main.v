@@ -33,6 +33,7 @@
 //     make-image.py.
 //   - uart.v: the serial port, with a 256-byte queue for what you type.
 //   - The LEDs and a millisecond counter.
+//   - wizards.sv: the PLL, which makes the 80 MHz clock everything runs on.
 //
 // The CPU sees everything at byte addresses (hex):
 //
@@ -47,7 +48,7 @@
 //   F030       Milliseconds since the start (counts up, wraps around).
 
 module main #(
-  parameter CLK_HZ = 100_000_000,     // The clock's frequency.
+  parameter CLK_HZ = 80_000_000,      // The CPU's clock frequency.
   parameter BAUD = 115_200,           // Serial speed, in bits per second.
   parameter CYCLES_PER_MS = CLK_HZ / 1000  // Clock cycles in a millisecond.
 ) (
@@ -56,6 +57,18 @@ module main #(
   input uart_rx,           // Serial line from the computer.
   output [3:0] ld              // 4 LEDs, lit when 1.
 );
+
+  // The board's 100 MHz is close to the fastest the CPU can run, so the
+  // FPGA's PLL makes an 80 MHz clock from it, for a comfortable margin. The
+  // PLL is in wizards.sv, made by the PLL Wizard. To change the speed, change
+  // its frequency there, and CLK_HZ above to match.
+  wire cpu_clk;           // The 80 MHz clock everything below runs on.
+  wire pll_locked;        // 1 once the PLL's clock is steady.
+  pll pll_i (
+      .clk_in (clk100mhz),
+      .clk_out(cpu_clk),
+      .locked (pll_locked)
+  );
 
   // ---------------------------------------------------------------------
   // The CPU
@@ -70,7 +83,7 @@ module main #(
   wire ctrl_c;            // 1 for one cycle when Ctrl-C arrives.
 
   cpu cpu (
-    .clk(clk100mhz), .restart(ctrl_c),
+    .clk(cpu_clk), .reset(!pll_locked), .restart(ctrl_c),
     .addr(addr), .wdata(wdata), .write_cell(write_cell),
     .write_byte(write_byte), .read(read), .rdata(rdata)
   );
@@ -95,7 +108,7 @@ module main #(
   wire write_low = in_ram && (write_cell || (write_byte && !addr[0]));
   wire write_high = in_ram && (write_cell || (write_byte && addr[0]));
 
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     if (write_low) ram[ram_cell][7:0] <= wdata[7:0];
     if (write_high) ram[ram_cell][15:8] <= wdata[15:8];
     ram_out <= ram[ram_cell];
@@ -109,7 +122,7 @@ module main #(
   initial $readmemh("help.hex", help);
 
   reg [15:0] help_out = 16'd0;
-  always @(posedge clk100mhz) help_out <= help[addr[11:1]];
+  always @(posedge cpu_clk) help_out <= help[addr[11:1]];
 
   // ---------------------------------------------------------------------
   // The serial port
@@ -124,19 +137,19 @@ module main #(
   reg [7:0] tx_byte = 8'd0;
 
   uart_tx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) sender (
-    .clk(clk100mhz),
+    .clk(cpu_clk),
     .data(tx_byte), .valid(tx_waiting), .ready(tx_ready), .tx(uart_tx)
   );
 
   uart_rx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) receiver (
-    .clk(clk100mhz),
+    .clk(cpu_clk),
     .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
   );
 
   // 1 while a byte is waiting or being sent.
   wire tx_busy = tx_waiting || !tx_ready;
 
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     if (io_write && addr[11:0] == 12'h000) begin
       tx_waiting <= 1'b1;
       tx_byte <= wdata[7:0];
@@ -159,7 +172,7 @@ module main #(
   // over at once, whatever it was doing.
   assign ctrl_c = rx_valid && rx_data == 8'd3;
 
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     if (rx_valid && !ctrl_c && rx_in + 8'd1 != rx_out) begin
       rx_queue[rx_in] <= rx_data;
       rx_in <= rx_in + 8'd1;
@@ -174,7 +187,7 @@ module main #(
 
   reg [3:0] lit = 4'd0;   // 1 lights an LED: bit 0 is LED 0.
 
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     if (io_write && addr[11:0] == 12'h010) lit <= wdata[3:0];
   end
 
@@ -189,7 +202,7 @@ module main #(
   reg [16:0] ms_cycles = 17'd0;  // Clock cycles into the current millisecond.
   reg [15:0] ms = 16'd0;         // Milliseconds since the start.
 
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     if (ms_cycles == MS_LAST[16:0]) begin
       ms_cycles <= 17'd0;
       ms <= ms + 16'd1;
@@ -203,7 +216,7 @@ module main #(
   // ---------------------------------------------------------------------
 
   reg [15:0] io_out = 16'd0;
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     case (addr[11:0])
       12'h000: io_out <= {8'd0, rx_next};
       12'h002: io_out <= {14'd0, tx_busy, rx_any};
@@ -216,7 +229,7 @@ module main #(
   // Which part the last address was in, to pick its value.
   localparam PART_RAM = 2'd0, PART_HELP = 2'd1, PART_IO = 2'd2;
   reg [1:0] last_part = PART_RAM;
-  always @(posedge clk100mhz) begin
+  always @(posedge cpu_clk) begin
     last_part <= in_ram ? PART_RAM : in_io ? PART_IO : PART_HELP;
   end
 

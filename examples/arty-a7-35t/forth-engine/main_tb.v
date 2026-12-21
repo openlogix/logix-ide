@@ -8,9 +8,9 @@
 //   - Ctrl-C stops a word that runs forever;
 //   - SAVE says this board can't, and EMPTY forgets your words.
 //
-// To keep the run short, it uses a fast baud rate (1 Mbit/s) and a 12 MHz
-// clock (the board's is 100 MHz), so a bit is 12 clock cycles. Run Tests
-// checks it; Simulate shows the signals.
+// To keep the run short, it uses a fast baud rate (5 Mbit/s), so a bit is 20
+// cycles of the board's 100 MHz clock (16 of the CPU's 80 MHz), and a short
+// millisecond. Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
 
@@ -19,7 +19,7 @@
 
 module main_tb;
 
-  localparam CYCLES_PER_BIT = 12;   // 12 MHz / 1 Mbit/s.
+  localparam CYCLES_PER_BIT = 20;   // 100 MHz / 5 Mbit/s.
   localparam MAX_TEXT = 80;         // The longest text a check compares.
 
   reg clk100mhz = 1'b0;
@@ -28,12 +28,12 @@ module main_tb;
   wire uart_tx;
   wire [3:0] ld;
 
-  main #(.CLK_HZ(12_000_000), .BAUD(1_000_000), .CYCLES_PER_MS(12)) board (
+  main #(.BAUD(5_000_000), .CYCLES_PER_MS(12)) board (
     .clk100mhz(clk100mhz), .uart_tx(uart_tx), .uart_rx(uart_rx), .ld(ld)
   );
 
-  // The board's 12 MHz clock, and a count of its cycles.
-  always #41.667 clk100mhz = ~clk100mhz;
+  // The board's 100 MHz clock, and a count of its cycles.
+  always #5 clk100mhz = ~clk100mhz;
   integer cycle = 0;
   always @(posedge clk100mhz) cycle = cycle + 1;
 

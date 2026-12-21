@@ -91,7 +91,10 @@ module main #(
   // Simulation only: the simulator has no model of the PLL, so the design
   // runs on the board's clock (the testbench sets CLK_HZ to match).
   assign cpu_clk = clk;
-  assign pll_locked = 1'b1;
+  // It says it's locked after a few cycles, as a real PLL does after a while.
+  reg [2:0] lock_wait = 3'd0;
+  always @(posedge clk) if (!pll_locked) lock_wait <= lock_wait + 3'd1;
+  assign pll_locked = (lock_wait == 3'd7);
 `endif
 
   // ---------------------------------------------------------------------
@@ -107,7 +110,7 @@ module main #(
   wire ctrl_c;            // 1 for one cycle when Ctrl-C arrives.
 
   cpu cpu (
-    .clk(cpu_clk), .restart(ctrl_c || !pll_locked),
+    .clk(cpu_clk), .reset(!pll_locked), .restart(ctrl_c),
     .addr(addr), .wdata(wdata), .write_cell(write_cell),
     .write_byte(write_byte), .read(read), .rdata(rdata)
   );
