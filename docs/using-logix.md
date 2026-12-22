@@ -565,14 +565,13 @@ shows as it arrives.
   copy it. Turn it on to type a whole line in a bar under
   the output first, and send it with ++enter++. There, ++up++ and
   ++down++ bring back the lines you sent before, as in a shell.
-- **Ctrl+C** sends byte 3 to the board at once, in either mode, such as
-  to stop a running word in the Forth example. On Windows and Linux, with
-  text selected, it copies the text instead.
-- **Ctrl+D** sends byte 4 to the board at once, in either mode, for a
-  design that waits for it.
-- **Other Ctrl keys** and ++escape++ go to the board too while **Line
-  buffer** is off, such as Ctrl+G (byte 7). On Windows and Linux, the ones
-  Logix IDE uses, such as Ctrl+S and Ctrl+V, keep doing what they do.
+- **Ctrl keys** and ++escape++ are characters like any other, such as
+  Ctrl+C (byte 3), which stops a running word in the Forth example, or
+  Ctrl+D (byte 4). With **Line buffer** off they go to the board as you
+  press them. With it on they go in the line, each shown in a small box,
+  such as `^C`, and are sent with the line. On Windows and Linux, the ones
+  Logix IDE uses, such as Ctrl+S and Ctrl+V, keep doing what they do, and
+  Ctrl+C copies when text is selected.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.

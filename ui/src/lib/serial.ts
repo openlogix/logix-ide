@@ -166,6 +166,19 @@ export interface TextPart {
   copy?: string;
 }
 
+/** How one control character shows, on its own. */
+export function controlPart(c: string): TextPart {
+  const code = c.charCodeAt(0);
+  const hex = code.toString(16).padStart(2, "0");
+  if (code >= 0x80) {
+    return { text: `\\x${hex}`, title: `Control character U+00${hex.toUpperCase()}`, copy: c };
+  }
+  const key = String.fromCharCode(code ^ 0x40);
+  const name = code === 0x7f ? "delete" : CONTROL_NAMES[code];
+  const ctrl = code === 0x7f ? "" : `Ctrl+${key}, `;
+  return { text: `^${key}`, title: `${ctrl}byte ${code} (0x${hex}): ${name}`, ...(code && { copy: c }) };
+}
+
 const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/;
 
 /**
@@ -187,16 +200,7 @@ export function textParts(text: string): TextPart[] {
     }
     if (plain) parts.push({ text: plain });
     plain = "";
-    const code = c.charCodeAt(0);
-    const hex = code.toString(16).padStart(2, "0");
-    if (code >= 0x80) {
-      parts.push({ text: `\\x${hex}`, title: `Control character U+00${hex.toUpperCase()}`, copy: c });
-    } else {
-      const key = String.fromCharCode(code ^ 0x40);
-      const name = code === 0x7f ? "delete" : CONTROL_NAMES[code];
-      const ctrl = code === 0x7f ? "" : `Ctrl+${key}, `;
-      parts.push({ text: `^${key}`, title: `${ctrl}byte ${code} (0x${hex}): ${name}`, ...(code && { copy: c }) });
-    }
+    parts.push(controlPart(c));
   }
   if (plain) parts.push({ text: plain });
   return parts;
@@ -320,15 +324,14 @@ export class LineHistory {
 const APP_KEYS = "ajnopqrstuvwxyz";
 
 /**
- * The control byte a key sends to the board, as in a terminal, or null:
- * Ctrl+C is byte 3, which stops a running program (such as a word in the
- * Forth example), and Ctrl+D byte 4, end of transmission (the user's
- * request, 2026-12-20). On Windows and Linux, Ctrl+C with text selected
- * still copies it (as Windows Terminal does); on macOS, ⌘C copies, so
- * Ctrl+C always goes to the board. Ctrl+D always goes to the board, also
- * in place of macOS's forward delete in the message bar. With `all`
- * (without Line buffer), Escape and Ctrl with any other letter, [, \ or ]
- * go too, but APP_KEYS on Windows and Linux (the user's request, 2026-12-21).
+ * The control character a key gives, as in a terminal, or null: Escape,
+ * and Ctrl with a letter, [, \ or ], such as Ctrl+C (byte 3, which stops a
+ * word in the Forth example) and Ctrl+D (byte 4), but not APP_KEYS on
+ * Windows and Linux. Without Line buffer it goes to the board at once; with
+ * it, into the line, like any other character (the user's decision,
+ * 2026-12-21). On Windows and Linux, Ctrl+C with text selected still copies
+ * it (as Windows Terminal does); on macOS, ⌘C copies, so every Ctrl key is
+ * the board's, also in place of macOS's own editing keys (Ctrl+A, Ctrl+K).
  */
 export function controlByte(
   e: {
@@ -340,14 +343,12 @@ export function controlByte(
   },
   hasSelection: boolean,
   platform: string,
-  all = false,
 ): string | null {
   if (e.metaKey || e.altKey || e.shiftKey) return null;
-  if (!e.ctrlKey) return all && e.key === "Escape" ? "\x1b" : null;
+  if (!e.ctrlKey) return e.key === "Escape" ? "\x1b" : null;
   const mac = /^Mac/i.test(platform);
   const key = e.key.toLowerCase();
-  if (key === "d") return "\x04";
-  if (key === "c") return mac || !hasSelection ? "\x03" : null;
-  if (!all || !/^[a-z[\\\]]$/.test(key) || (!mac && APP_KEYS.includes(key))) return null;
+  if (key === "c" && !mac && hasSelection) return null;
+  if (!/^[a-z[\\\]]$/.test(key) || (!mac && APP_KEYS.includes(key))) return null;
   return String.fromCharCode(key.charCodeAt(0) & 0x1f);
 }

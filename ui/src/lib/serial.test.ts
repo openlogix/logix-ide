@@ -241,15 +241,11 @@ describe("controlByte", () => {
     ).toBe(null);
     expect(controlByte(key("v", { ctrlKey: true }), false, "Win32")).toBe(null);
   });
-  it("is only Ctrl+C and Ctrl+D with Line buffer", () => {
-    for (const k of ["a", "g", "["]) expect(controlByte(key(k, { ctrlKey: true }), false, "MacIntel")).toBe(null);
-    expect(controlByte(key("Escape"), false, "MacIntel")).toBe(null);
-  });
-  it("is every Ctrl key and Escape without it, but the app's own on Windows and Linux", () => {
+  it("is every Ctrl key and Escape, but the app's own on Windows and Linux", () => {
     const sent = (platform: string) =>
       [..."abcdefghijklmnopqrstuvwxyz[\\]"]
         .filter((k) => {
-          const byte = controlByte(key(k, { ctrlKey: true }), false, platform, true);
+          const byte = controlByte(key(k, { ctrlKey: true }), false, platform);
           if (byte !== null) expect(byte.charCodeAt(0)).toBe(k.toUpperCase().charCodeAt(0) - 64);
           return byte !== null;
         })
@@ -257,10 +253,10 @@ describe("controlByte", () => {
     expect(sent("MacIntel")).toBe("abcdefghijklmnopqrstuvwxyz[\\]");
     expect(sent("Win32")).toBe("bcdefghiklm[\\]");
     expect(sent("Linux x86_64")).toBe("bcdefghiklm[\\]");
-    expect(controlByte(key("Escape"), false, "Win32", true)).toBe("\x1b");
-    expect(controlByte(key("g"), false, "MacIntel", true)).toBe(null);
-    expect(controlByte(key("1", { ctrlKey: true }), false, "MacIntel", true)).toBe(null);
-    expect(controlByte(key("g", { ctrlKey: true, altKey: true }), false, "Win32", true)).toBe(null);
+    expect(controlByte(key("Escape"), false, "Win32")).toBe("\x1b");
+    expect(controlByte(key("g"), false, "MacIntel")).toBe(null);
+    expect(controlByte(key("1", { ctrlKey: true }), false, "MacIntel")).toBe(null);
+    expect(controlByte(key("g", { ctrlKey: true, altKey: true }), false, "Win32")).toBe(null);
   });
   it("copies a selection on Windows and Linux, never on macOS", () => {
     expect(controlByte(key("c", { ctrlKey: true }), true, "Win32")).toBe(null);

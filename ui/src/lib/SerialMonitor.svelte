@@ -9,6 +9,7 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
   import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, textParts, type SerialLine } from "./serial";
+  import MessageBar from "./MessageBar.svelte";
   import { textMenu } from "./textMenu";
 
   interface Props {
@@ -80,8 +81,8 @@
    * request, 2026-12-07). */
   const history = new LineHistory();
   let outEl: HTMLDivElement | undefined = $state();
-  /** The message bar's field. */
-  let inputEl: HTMLInputElement | undefined = $state();
+  /** The message bar. */
+  let bar: MessageBar | undefined = $state();
   /** Without Line buffer: a hidden text area takes the keys typed in the output
    * (as terminals in a web page do), so pasting and accented letters work. */
   let keysEl: HTMLTextAreaElement | undefined = $state();
@@ -330,43 +331,19 @@
   }
   /** Text with line breaks pasted in the message bar: its lines go at once,
    * paced; what follows the last break stays in the bar. */
-  function onPaste(e: ClipboardEvent) {
-    const text = e.clipboardData?.getData("text/plain") ?? "";
-    if (!/[\r\n]/.test(text) || !inputEl) return;
-    e.preventDefault();
-    const start = inputEl.selectionStart ?? input.length;
-    const end = inputEl.selectionEnd ?? input.length;
-    const { lines: list, rest } = splitPaste(input.slice(0, start) + text + input.slice(end));
-    input = rest;
+  function pasteLines(list: string[]) {
     for (const l of list) history.add(l);
     sendLines(list);
-  }
-  function onKey(e: KeyboardEvent) {
-    if (sendControl(e)) return;
-    if (e.key === "Enter") {
-      e.preventDefault();
-      sendLine();
-    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.isComposing) {
-      // Up and Down: the lines sent before, as in a shell.
-      e.preventDefault();
-      const line = e.key === "ArrowUp" ? history.up(input) : history.down();
-      if (line == null) return;
-      input = line;
-      // The cursor at the end of the line, as in a shell.
-      tick().then(() => inputEl?.setSelectionRange(line.length, line.length));
-    }
   }
 
   // Without Line buffer. What Enter sends: the chosen ending, or a carriage
   // return with Nothing, since Enter must send something.
   const enterText = () => ending || "\r";
-  /** Ctrl+C and Ctrl+D: bytes 3 and 4 to the board at once, in either
-   * mode, and without Line buffer the other Ctrl keys and Escape
-   * (controlByte); the message bar keeps what's typed in it. */
+  /** Ctrl keys and Escape: their byte, to the board at once. With Line
+   * buffer, they go in the line instead (MessageBar). */
   function sendControl(e: KeyboardEvent): boolean {
-    const bar = e.currentTarget === inputEl && inputEl != null && inputEl.selectionStart !== inputEl.selectionEnd;
-    const selected = bar || !(window.getSelection()?.isCollapsed ?? true);
-    const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform, liveKeys);
+    const selected = !(window.getSelection()?.isCollapsed ?? true);
+    const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform);
     if (!byte) return false;
     e.preventDefault();
     send(byte);
@@ -413,7 +390,11 @@
     if (liveKeys && open) keysEl?.focus({ preventScroll: true });
   }
   /** A click in the output types there; a drag selects text to copy. */
-  function onOutClick() {
+  function onOutClick(e: MouseEvent) {
+    // A triple click selects the line, also on a control character's box,
+    // which would only select itself (the user's report, 2026-12-21).
+    const line = e.detail >= 3 && (e.target as Element).closest(".control")?.closest(".line");
+    if (line) window.getSelection()?.selectAllChildren(line);
     if (window.getSelection()?.isCollapsed ?? true) focusKeys();
   }
   /** Keys pressed while the output has the focus (after selecting text):
@@ -440,7 +421,7 @@
   function focusTyping() {
     if (!open) return;
     if (liveKeys) keysEl?.focus({ preventScroll: true });
-    else inputEl?.focus({ preventScroll: true });
+    else bar?.focus();
   }
   /** Line buffer turned on or off: typing goes on in the new place. */
   async function setLineBuffer(on: boolean) {
@@ -661,20 +642,13 @@
        user's request, 2026-12-05). -->
   {#if !liveKeys}
     <div class="send">
-      <!-- No autocorrect: macOS's suggestion bubble took the first Up
-           (the user's report, 2026-12-07), and commands aren't words. -->
-      <input
-        aria-label="Message to send"
-        bind:this={inputEl}
-        placeholder="Type a message, then Enter to send it to the board"
+      <MessageBar
+        bind:this={bar}
         bind:value={input}
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        onkeydown={onKey}
-        onpaste={onPaste}
         disabled={!open || pacing != null}
+        onSend={sendLine}
+        onHistory={(up) => (up ? history.up(input) : history.down())}
+        onLines={pasteLines}
       />
       <button onclick={sendLine} disabled={!open || pacing != null}>Send</button>
     </div>
@@ -744,8 +718,7 @@
     color: var(--muted);
   }
   select,
-  button,
-  input {
+  button {
     font: inherit;
   }
   .note {
@@ -778,7 +751,8 @@
     font-size: 12px;
     outline: none;
   }
-  .control {
+  /* The message bar's too. */
+  .monitor :global(.control) {
     /* One character: selected whole or not at all, never the ^ or the D
        alone (the user's request, 2026-12-21). */
     -webkit-user-select: all;
@@ -833,11 +807,5 @@
   }
   .time {
     font-style: normal;
-  }
-  .send input {
-    flex: 1;
-    min-width: 160px;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    padding: 3px 6px;
   }
 </style>

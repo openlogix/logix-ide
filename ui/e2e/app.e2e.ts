@@ -2313,6 +2313,9 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
   expect(results.at(-1)).toBe("^D");
   // A drag past it takes it whole.
   expect(await drag(box.x - 60, box.x + box.width + 1)).toMatch(/e\^D$/);
+  // A triple click on one selects its line, as on the text around it.
+  await marks.first().click({ clickCount: 3 });
+  expect((await selected()).trim()).toBe("Bye^D ^D^[[31mred");
   // After a click on one, typing still goes to the board.
   await marks.first().click();
   await page.keyboard.press("k");
@@ -2395,6 +2398,78 @@ test("the Serial Monitor copies control characters as they are, and pastes and s
   expect((await get("textMenus")).at(-1)?.paste).toBe(null);
   await page.keyboard.press("Control+g");
   expect(await sent()).toBe("one\x04\x04\x07\x0c\x1b");
+});
+
+test("the Serial Monitor's message bar takes control characters as part of the line", async ({ page }) => {
+  type Fake = { serialSent: string[]; menu: (id: string) => void };
+  const sent = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialSent);
+  await start(page);
+  await menu(page, "serial-monitor");
+  await page.getByRole("checkbox", { name: "Line buffer" }).check();
+  const input = page.getByRole("textbox", { name: "Message to send" });
+  const boxes = input.locator(".control");
+  await expect(input).toBeFocused();
+
+  // Each key's box is in the line, and nothing is sent before Enter.
+  await page.keyboard.type("a");
+  for (const k of ["Control+d", "Control+c", "Control+k", "Control+l", "Escape"]) await page.keyboard.press(k);
+  await page.keyboard.type("b");
+  await expect(boxes).toHaveText(["^D", "^C", "^K", "^L", "^["]);
+  await expect(boxes.first()).toHaveAttribute("title", "Ctrl+D, byte 4 (0x04): end of transmission");
+  expect(await sent()).toEqual([]);
+  // A box is one character to the cursor and Backspace.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Backspace");
+  await expect(boxes).toHaveText(["^D", "^C", "^K", "^["]);
+  await page.keyboard.type("x");
+  await page.keyboard.press("Enter");
+  await expect.poll(sent).toEqual(["a\x04\x03\x0bx\x1bb\n"]);
+  await expect(boxes).toHaveCount(0);
+  await expect(input).toBeFocused();
+  // Up brings the whole line back, control characters included.
+  await page.keyboard.press("ArrowUp");
+  await expect(boxes).toHaveText(["^D", "^C", "^K", "^["]);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await sent()).length).toBe(2);
+  expect((await sent())[1]).toBe((await sent())[0]);
+
+  // Pasted ones show too; a pasted line break sends its line, and the rest
+  // stays. The board gets what the line showed.
+  const paste = (text: string) =>
+    input.evaluate((el, text) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", text);
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    }, text);
+  await paste("p\x07\tq");
+  await expect(boxes).toHaveText(["^G", "^I"]);
+  expect((await sent()).length).toBe(2);
+  await paste("1\r\n2\x04\n3");
+  await expect.poll(async () => (await sent()).slice(2)).toEqual(["p\x07\tq1\n", "2\x04\n"]);
+  await expect(input).toHaveText("3");
+  await expect(input).toBeFocused();
+
+  // Edit > Select All is the line's, and what's typed takes its place.
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("select-all"));
+  await paste("m\x04n");
+  // A triple click on a box selects the line, as on its text.
+  await boxes.first().click({ clickCount: 3 });
+  // A line feed (Ctrl+J) is part of the line as well.
+  await paste("z");
+  if (/^Mac/.test(await page.evaluate(() => navigator.platform))) {
+    await page.keyboard.press("Control+j");
+    await page.keyboard.type("y");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect.poll(async () => (await sent()).at(-1)).toBe("z\ny\n");
+  } else {
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect.poll(async () => (await sent()).at(-1)).toBe("z\n");
+  }
+  // The cursor is drawn, and a long line stays one line high.
+  await input.click();
+  await page.keyboard.type("long ".repeat(60));
+  expect((await input.boundingBox())!.height).toBeLessThan(40);
 });
 
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {
