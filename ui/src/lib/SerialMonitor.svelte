@@ -390,7 +390,11 @@
     if (liveKeys && open) keysEl?.focus({ preventScroll: true });
   }
   /** A click in the output types there; a drag selects text to copy. */
-  function onOutClick() {
+  function onOutClick(e: MouseEvent) {
+    // A triple click selects the line, also on a control character's box,
+    // which would only select itself (the user's report, 2026-12-21).
+    const line = e.detail >= 3 && (e.target as Element).closest(".control")?.closest(".line");
+    if (line) window.getSelection()?.selectAllChildren(line);
     if (window.getSelection()?.isCollapsed ?? true) focusKeys();
   }
   /** Keys pressed while the output has the focus (after selecting text):

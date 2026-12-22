@@ -2313,6 +2313,9 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
   expect(results.at(-1)).toBe("^D");
   // A drag past it takes it whole.
   expect(await drag(box.x - 60, box.x + box.width + 1)).toMatch(/e\^D$/);
+  // A triple click on one selects its line, as on the text around it.
+  await marks.first().click({ clickCount: 3 });
+  expect((await selected()).trim()).toBe("Bye^D ^D^[[31mred");
   // After a click on one, typing still goes to the board.
   await marks.first().click();
   await page.keyboard.press("k");
@@ -2449,6 +2452,9 @@ test("the Serial Monitor's message bar takes control characters as part of the l
 
   // Edit > Select All is the line's, and what's typed takes its place.
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("select-all"));
+  await paste("m\x04n");
+  // A triple click on a box selects the line, as on its text.
+  await boxes.first().click({ clickCount: 3 });
   // A line feed (Ctrl+J) is part of the line as well.
   await paste("z");
   if (/^Mac/.test(await page.evaluate(() => navigator.platform))) {
