@@ -142,7 +142,7 @@
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
   import { closePopups, onClosePopups } from "./lib/popups";
-  import { copyMenuText, selectFocusedText, selectMenuText, textMenu } from "./lib/textMenu";
+  import { copyMenuText, pasteMenuText, selectFocusedText, selectMenuText, textMenu } from "./lib/textMenu";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
     byFile,
@@ -3184,6 +3184,10 @@
       copyMenuText().catch((e) => log(toUserError(e).details));
       return;
     }
+    if (id === "text-paste") {
+      pasteMenuText().catch((e) => log(toUserError(e).details));
+      return;
+    }
     if (id === "clear-output") {
       clearOutput();
       return;
@@ -3234,6 +3238,7 @@
         | "select-all"
         | "text-select-all"
         | "text-copy"
+        | "text-paste"
         | "clear-output"
         | "recents-changed"
         | "run-this-test"

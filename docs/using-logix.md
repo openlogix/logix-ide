@@ -560,8 +560,9 @@ shows as it arrives.
 - **Line buffer** (off by default): off, it works as in a terminal: click
   the output and type, and each key goes to the board as you press it.
   ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
-  backspace (0x08), and pasted text is sent too. You can still select text
-  in the output to copy it. Turn it on to type a whole line in a bar under
+  backspace (0x08), and pasted text is sent too (**Paste** is also in the
+  output's right-click menu). You can still select text in the output to
+  copy it. Turn it on to type a whole line in a bar under
   the output first, and send it with ++enter++. There, ++up++ and
   ++down++ bring back the lines you sent before, as in a shell.
 - **Ctrl+C** sends byte 3 to the board at once, in either mode, such as
@@ -569,6 +570,9 @@ shows as it arrives.
   text selected, it copies the text instead.
 - **Ctrl+D** sends byte 4 to the board at once, in either mode, for a
   design that waits for it.
+- **Other Ctrl keys** and ++escape++ go to the board too while **Line
+  buffer** is off, such as Ctrl+G (byte 7). On Windows and Linux, the ones
+  Logix IDE uses, such as Ctrl+S and Ctrl+V, keep doing what they do.
 - **Local echo** also shows what you send in the output, for a design
   that doesn't send it back. Leave it off for one that does, such as the
   **serial** example, or you'll see everything twice.
@@ -598,7 +602,8 @@ shows as it arrives.
 - **Control characters** the board sends show in a small box each, such
   as `^D` for Ctrl+D or `^[` for Escape, so none is invisible; point at
   one to see its byte and name. Each is selected as one character, and
-  copied as it's shown. Line feed, carriage return, backspace and
+  copied as the character the board sent, which many programs don't show.
+  Line feed, carriage return, backspace and
   tab act as in a terminal instead.
 - **Timestamps** shows when each line arrived. **Clear**, at the bottom
   right, empties the tab you're looking at: the Serial Monitor or the

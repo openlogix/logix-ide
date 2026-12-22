@@ -157,10 +157,13 @@ const CONTROL_NAMES = [
 ];
 
 /** A stretch of a line's text, or one control character: `title`, its
- * hover text, is set for those only. */
+ * hover text, is set for those only, and `copy`, what copying it gives:
+ * the character itself (the user's decision, 2026-12-21; not for byte 0,
+ * where Windows' clipboard text would end). */
 export interface TextPart {
   text: string;
   title?: string;
+  copy?: string;
 }
 
 const CONTROL = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/;
@@ -187,12 +190,12 @@ export function textParts(text: string): TextPart[] {
     const code = c.charCodeAt(0);
     const hex = code.toString(16).padStart(2, "0");
     if (code >= 0x80) {
-      parts.push({ text: `\\x${hex}`, title: `Control character U+00${hex.toUpperCase()}` });
+      parts.push({ text: `\\x${hex}`, title: `Control character U+00${hex.toUpperCase()}`, copy: c });
     } else {
       const key = String.fromCharCode(code ^ 0x40);
       const name = code === 0x7f ? "delete" : CONTROL_NAMES[code];
       const ctrl = code === 0x7f ? "" : `Ctrl+${key}, `;
-      parts.push({ text: `^${key}`, title: `${ctrl}byte ${code} (0x${hex}): ${name}` });
+      parts.push({ text: `^${key}`, title: `${ctrl}byte ${code} (0x${hex}): ${name}`, ...(code && { copy: c }) });
     }
   }
   if (plain) parts.push({ text: plain });
@@ -312,6 +315,10 @@ export class LineHistory {
   }
 }
 
+/** The Ctrl keys Windows and Linux use in Logix IDE, with those of the menu
+ * bar (menu.rs, CmdOrCtrl+): they never go to the board there. */
+const APP_KEYS = "ajnopqrstuvwxyz";
+
 /**
  * The control byte a key sends to the board, as in a terminal, or null:
  * Ctrl+C is byte 3, which stops a running program (such as a word in the
@@ -319,7 +326,9 @@ export class LineHistory {
  * request, 2026-12-20). On Windows and Linux, Ctrl+C with text selected
  * still copies it (as Windows Terminal does); on macOS, ⌘C copies, so
  * Ctrl+C always goes to the board. Ctrl+D always goes to the board, also
- * in place of macOS's forward delete in the message bar.
+ * in place of macOS's forward delete in the message bar. With `all`
+ * (without Line buffer), Escape and Ctrl with any other letter, [, \ or ]
+ * go too, but APP_KEYS on Windows and Linux (the user's request, 2026-12-21).
  */
 export function controlByte(
   e: {
@@ -331,10 +340,14 @@ export function controlByte(
   },
   hasSelection: boolean,
   platform: string,
-): "\x03" | "\x04" | null {
-  if (!e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return null;
+  all = false,
+): string | null {
+  if (e.metaKey || e.altKey || e.shiftKey) return null;
+  if (!e.ctrlKey) return all && e.key === "Escape" ? "\x1b" : null;
+  const mac = /^Mac/i.test(platform);
   const key = e.key.toLowerCase();
   if (key === "d") return "\x04";
-  if (key !== "c") return null;
-  return /^Mac/i.test(platform) || !hasSelection ? "\x03" : null;
+  if (key === "c") return mac || !hasSelection ? "\x03" : null;
+  if (!all || !/^[a-z[\\\]]$/.test(key) || (!mac && APP_KEYS.includes(key))) return null;
+  return String.fromCharCode(key.charCodeAt(0) & 0x1f);
 }

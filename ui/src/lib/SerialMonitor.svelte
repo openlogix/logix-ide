@@ -361,17 +361,18 @@
   // return with Nothing, since Enter must send something.
   const enterText = () => ending || "\r";
   /** Ctrl+C and Ctrl+D: bytes 3 and 4 to the board at once, in either
-   * mode (controlByte); the message bar keeps what's typed in it. */
+   * mode, and without Line buffer the other Ctrl keys and Escape
+   * (controlByte); the message bar keeps what's typed in it. */
   function sendControl(e: KeyboardEvent): boolean {
     const bar = e.currentTarget === inputEl && inputEl != null && inputEl.selectionStart !== inputEl.selectionEnd;
     const selected = bar || !(window.getSelection()?.isCollapsed ?? true);
-    const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform);
+    const byte = e.isComposing ? null : controlByte(e, selected, navigator.platform, liveKeys);
     if (!byte) return false;
     e.preventDefault();
     send(byte);
     return true;
   }
-  /** Ctrl+C, Ctrl+D, Enter and Backspace, from the hidden text area or the output. */
+  /** Ctrl keys, Escape, Enter and Backspace, from the hidden text area or the output. */
   function liveKey(e: KeyboardEvent): boolean {
     if (sendControl(e)) return true;
     if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return false;
@@ -388,12 +389,22 @@
     }
     return false;
   }
-  /** Typed or pasted text, from the hidden text area: sent as it comes;
-   * pasted lines a line at a time (sendLines), each break as Enter. */
-  async function liveInput() {
+  /** Typed text, from the hidden text area: sent as it comes. */
+  function liveInput() {
     if (!keysEl || composing) return;
     const text = keysEl.value;
     keysEl.value = "";
+    sendText(text);
+  }
+  /** Without Line buffer, what the output's Paste does (textMenu): none
+   * with it (undefined), greyed out while nothing can be sent (null). */
+  function outPaste() {
+    if (!liveKeys) return undefined;
+    return open && !pacing ? sendText : null;
+  }
+  /** Lines a line at a time (sendLines), each break as Enter. */
+  async function sendText(text: string) {
+    focusKeys();
     const { lines: list, rest } = splitPaste(text);
     if (list.length && !(await sendLines(list))) return;
     if (rest) send(rest);
@@ -506,7 +517,7 @@
 
 <!-- Control characters in a small box each (textParts). No line breaks
      inside: the output keeps white space. -->
-{#snippet shown(text: string)}{#each textParts(text) as p, i (i)}{#if p.title}<span class="control" title={p.title}>{p.text}</span>{:else}{p.text}{/if}{/each}{/snippet}
+{#snippet shown(text: string)}{#each textParts(text) as p, i (i)}{#if p.title}<span class="control" title={p.title} data-copy={p.copy}>{p.text}</span>{:else}{p.text}{/if}{/each}{/snippet}
 
 <div class="monitor">
   <div class="bar">
@@ -604,7 +615,7 @@
       class="out"
       class:live={liveKeys && open}
       bind:this={outEl}
-      use:textMenu={{ clear: true }}
+      use:textMenu={{ clear: true, paste: outPaste }}
       onscroll={onOutScroll}
       role="log"
       aria-label="Serial Monitor output"
@@ -629,7 +640,7 @@
         class="keys"
         aria-label="Keys to send"
         bind:this={keysEl}
-        use:textMenu={{ text: () => outEl }}
+        use:textMenu={{ text: () => outEl, paste: outPaste }}
         disabled={!open || pacing != null}
         autocomplete="off"
         autocapitalize="off"
