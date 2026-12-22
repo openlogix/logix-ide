@@ -9,6 +9,7 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
   import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, textParts, type SerialLine } from "./serial";
+  import { findPort, portToOpen, savedPort, savePort } from "./serialPort";
   import MessageBar from "./MessageBar.svelte";
   import { textMenu } from "./textMenu";
 
@@ -101,10 +102,16 @@
   let away = $state(false);
   /** The port `away` is for; null for any port the board can have. */
   let awayPort: SerialChoice | null = null;
+  /** No port is known to be the board's: the user chooses. Looked for every
+   * second as well, so the menu has the ports there now, and the board's own
+   * port opens if it comes. */
+  let asking = $state(false);
   /** Tries left to open a port that just came back: Linux may take a
    * moment to give access to it. */
   let awayTries = 0;
   const waiting = $derived(!open && (held || away));
+  /** The chosen port isn't among those there now: the menu says so. */
+  const missing = $derived(!!chosen && !open && !findPort(choices, chosen));
   /** The board and speed the last try to open a port was for: tried once
    * each, so a board whose port can't be chosen by itself isn't tried again
    * and again (only connecting or a choice tries again). */
@@ -173,14 +180,17 @@
     return `${c.port} (${c.who}${where})`;
   }
 
-  /** Finds the ports, then opens the board's UART, if the engine knows it. */
+  /** Waits for a port to be there (look); null: any the board can have. */
   function waitFor(port: SerialChoice | null) {
     if (!away) awayTries = 5;
     away = true;
     awayPort = port;
   }
-  const samePort = (a: SerialChoice, b: SerialChoice) =>
-    a.port === b.port || (a.device != null && a.device === b.device && a.interface === b.interface);
+  /** Updates the menu's ports, only when they changed, so an open menu isn't
+   * drawn again. */
+  function setChoices(found: SerialChoice[]) {
+    if (JSON.stringify(found) !== JSON.stringify(choices)) choices = found;
+  }
 
   /** Whether the port waited for is there now: opens it. */
   let looking = false;
@@ -189,10 +199,15 @@
     looking = true;
     try {
       const found = await backend.serialPorts(boardsFolder, boardsSaved, board);
-      if (!away || connecting) return;
-      const wanted = awayPort;
-      const back = wanted ? found.find((c) => samePort(c, wanted)) : undefined;
-      if (back || (!wanted && found.length)) await connect(back);
+      if (!(away || asking) || connecting) return;
+      setChoices(found);
+      const wanted = away ? awayPort : null;
+      const back = portToOpen(found, wanted);
+      // It's there; or ports came, or the last one went: another message.
+      if (back) {
+        waitFor(wanted);
+        await connect(back);
+      } else if (!wanted && away === (found.length > 0)) await connect();
     } catch {
       // Looked for again in a second.
     } finally {
@@ -200,7 +215,7 @@
     }
   }
   $effect(() => {
-    if (!away || !active) return;
+    if (!(away || asking) || !active) return;
     const timer = setInterval(look, 1000);
     return () => clearInterval(timer);
   });
@@ -210,19 +225,27 @@
     connecting = true;
     userClosed = false;
     held = false;
+    asking = false;
     let pick: SerialChoice | undefined;
     try {
-      choices = await backend.serialPorts(boardsFolder, boardsSaved, board);
-      const remembered = stored(chosenKey(board), "");
-      pick =
-        choice ??
-        choices.find((c) => remembered !== "" && c.port === remembered) ??
-        choices.find((c) => c.boardUart) ??
-        (choices.length === 1 ? choices[0] : undefined);
+      const forBoard = board;
+      setChoices(await backend.serialPorts(boardsFolder, boardsSaved, forBoard));
+      const saved = savedPort(stored(chosenKey(forBoard), ""));
+      const wanted = choice ?? saved;
+      pick = portToOpen(choices, wanted);
+      if (!pick && wanted) {
+        // Never another port in its place: it may be another board's.
+        open = false;
+        chosen = wanted;
+        waitFor(wanted);
+        note = { text: awayText(wanted), warn: true };
+        return;
+      }
       if (!pick) {
         chosen = null;
         open = false;
-        if (choices.length) away = false;
+        away = false;
+        if (choices.length) asking = true;
         else waitFor(null);
         note = choices.length
           ? { text: "Choose the board's serial port.", warn: false }
@@ -236,6 +259,9 @@
       }
       await backend.serialOpen(pick.port, baud, pick.device);
       chosen = pick;
+      // Kept as its name only, by Logix IDE 2026.12.21 and earlier: from now
+      // on by its device.
+      if (saved && !saved.usb && pick.port === saved.port) store(chosenKey(forBoard), savePort(pick));
       open = true;
       away = false;
       note = null;
@@ -244,12 +270,8 @@
       open = false;
       let text = String((e as { message?: string })?.message ?? e);
       const wanted = pick;
-      const there = !wanted || choices.some((c) => samePort(c, wanted));
-      if (wanted && !there) {
-        chosen = wanted;
-        waitFor(wanted);
-        text = `Waiting for the board: its serial port, ${wanted.port}, isn't there. It opens when the board is back.`;
-      } else if (awayTries-- <= 0) {
+      if (wanted) chosen = wanted;
+      if (awayTries-- <= 0) {
         away = false;
       }
       note = { text, warn: true };
@@ -263,12 +285,19 @@
     }
   }
 
+  /** Waiting for a port that isn't there. */
+  function awayText(c: SerialChoice): string {
+    const other = choices.length ? " Or choose another port." : "";
+    return `Waiting for the board: its serial port, ${c.port}, isn't there. It opens when the board is back.${other}`;
+  }
+
   async function disconnect() {
     stopPacing = true;
     userClosed = true;
     open = false;
     held = false;
     away = false;
+    asking = false;
     try {
       await backend.serialClose();
     } catch {
@@ -453,7 +482,13 @@
       open = ev.open;
       held = !ev.open;
       away = false;
-      if (chosen && ev.port && ev.port !== chosen.port) chosen = { ...chosen, port: ev.port };
+      asking = false;
+      if (chosen && ev.port && ev.port !== chosen.port) {
+        // The same port, back under another name.
+        const [was, now] = [chosen.port, ev.port];
+        chosen = { ...chosen, port: now };
+        choices = choices.filter((c) => c.port !== now).map((c) => (c.port === was ? { ...c, port: now } : c));
+      }
       if (ev.open) note = null;
       else if (ev.events.length) note = { text: ev.events[ev.events.length - 1], warn: true };
     } else {
@@ -483,6 +518,7 @@
     const sameBoard = triedFor?.startsWith(`${board}|`) ?? false;
     triedFor = key;
     away = false;
+    asking = false;
     untrack(() => connect(sameBoard ? (chosen ?? undefined) : undefined));
   });
 
@@ -491,7 +527,7 @@
     const c = choices.find((x) => x.port === port);
     if (!c) return;
     // The board's own UART needs no memory: it's opened by itself anyway.
-    store(chosenKey(board), c.boardUart ? "" : c.port);
+    store(chosenKey(board), c.boardUart ? "" : savePort(c));
     connect(c);
   }
 </script>
@@ -504,15 +540,16 @@
   <div class="bar">
     <!-- The port once: a menu when there's a choice, else its name. -->
     <span class="port">
-      {#if choices.length > 1 || (!chosen && choices.length)}
+      {#if choices.length > 1 || ((!chosen || missing) && choices.length)}
         <!-- Just the port names; the device and interface on hover. -->
         <select
           aria-label="Serial port"
           title={chosen ? portTip(chosen) : "Choose the board's serial port"}
-          value={chosen?.port ?? ""}
+          value={missing ? "" : (chosen?.port ?? "")}
           onchange={choose}
         >
-          {#if !chosen}<option value="" disabled>Choose a port…</option>{/if}
+          {#if !chosen}<option value="" disabled>Choose a port…</option>
+          {:else if missing}<option value="" disabled>{chosen.port} (not there)</option>{/if}
           {#each choices.filter((c) => !c.other) as c (c.port)}
             <option value={c.port} title={portTip(c)}>{c.port}</option>
           {/each}
