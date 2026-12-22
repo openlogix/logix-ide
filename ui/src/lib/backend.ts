@@ -1058,6 +1058,7 @@ export type MenuId =
   | "select-all"
   | "text-select-all"
   | "text-copy"
+  | "text-paste"
   | "clear-output"
   | "run-this-test"
   | "show-module-diagram"
@@ -1113,6 +1114,9 @@ export const backend = {
 
   /** Puts text on the clipboard. */
   copyText: (text: string): Promise<void> => invoke<void>("copy_text", { text }),
+
+  /** The clipboard's text; empty when it holds none. */
+  pasteText: (): Promise<string> => invoke<string>("paste_text"),
 
   /**
    * Makes sure Logix Engine and its packages (the FPGA tools) are
@@ -1675,11 +1679,12 @@ export const backend = {
   /**
    * Shows the right-click menu of the output pane, the Serial Monitor or
    * Wizard code (`textMenu.ts`) at the mouse: Copy (greyed out unless
-   * `copy`), Select All and, with `clear`, Clear Output. All come back as
-   * `menu` events.
+   * `copy`), Paste (greyed out when `paste` is false, absent when null),
+   * Select All and, with `clear`, Clear Output. All come back as `menu`
+   * events.
    */
-  showTextMenu: (copy: boolean, clear: boolean): Promise<void> =>
-    invoke<void>("show_text_menu", { copy, clear }),
+  showTextMenu: (copy: boolean, clear: boolean, paste: boolean | null): Promise<void> =>
+    invoke<void>("show_text_menu", { copy, clear, paste }),
 
   /**
    * Shows the editor's right-click menu; with a module, it offers Show

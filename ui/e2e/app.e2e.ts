@@ -1026,6 +1026,7 @@ test("the output can be selected, copied and cleared", async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.textMenus.at(-1))).toEqual({
     copy: true,
     clear: true,
+    paste: null,
   });
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("text-copy"));
   const copied = await page.evaluate(() => (window as unknown as { __fake: { copiedText: string } }).__fake.copiedText);
@@ -2291,7 +2292,11 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
   const box = (await marks.first().boundingBox())!;
   const selected = () => page.evaluate(() => window.getSelection()!.toString());
   const y = box.y + box.height / 2;
+  // How much plain text a drag takes depends on the font, so the checks look
+  // only at the boxes: without the whole ones, no part of one is left.
   const drag = async (from: number, to: number) => {
+    // A drag that starts in selected text moves that text instead.
+    await page.evaluate(() => window.getSelection()!.removeAllRanges());
     await page.mouse.move(from, y);
     await page.mouse.down();
     await page.mouse.move(to, y, { steps: 5 });
@@ -2304,14 +2309,92 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
     results.push(await drag(box.x - 30, x), await drag(box.x + box.width + 22, x));
   }
   results.push(await drag(box.x + 3, box.x + box.width - 3));
-  expect(new Set(results)).toEqual(new Set(["Bye", "^D ^D", "^D"]));
+  for (const r of results) expect(r.replace(/\^[D[]/g, "")).not.toMatch(/[\^D[]/);
   expect(results.at(-1)).toBe("^D");
   // A drag past it takes it whole.
-  expect(await drag(box.x - 60, box.x + box.width + 1)).toBe("Bye^D");
+  expect(await drag(box.x - 60, box.x + box.width + 1)).toMatch(/e\^D$/);
   // After a click on one, typing still goes to the board.
   await marks.first().click();
   await page.keyboard.press("k");
   expect((await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialSent)).join("")).toContain("k");
+});
+
+test("the Serial Monitor copies control characters as they are, and pastes and sends Ctrl keys without Line buffer", async ({
+  page,
+}) => {
+  type Fake = {
+    serialReceive: (text: string) => void;
+    serialSent: string[];
+    menu: (id: string) => void;
+    clipboard: string;
+    copiedText: string;
+    textMenus: { copy: boolean; clear: boolean; paste: boolean | null }[];
+  };
+  const get = <K extends keyof Fake>(k: K) =>
+    page.evaluate((k) => (window as unknown as { __fake: Fake }).__fake[k], k) as Promise<Fake[K]>;
+  const choose = (id: string) =>
+    page.evaluate((id) => (window as unknown as { __fake: Fake }).__fake.menu(id), id);
+  const sent = async () => (await get("serialSent")).join("");
+  await start(page);
+  await menu(page, "serial-monitor");
+  const monitor = page.getByRole("log", { name: "Serial Monitor output" });
+  await expect(monitor).toContainText("Opened");
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialReceive("Bye\x04 ^D\x1b[31m\x00\r\nend"));
+  const marks = monitor.locator(".control");
+  await expect(marks).toHaveText(["^D", "^[", "^@"]);
+
+  // Copy, from the right-click menu: all of it, then one box. Byte 0 can't
+  // be in Windows' clipboard text, so it's copied as shown.
+  await monitor.click({ button: "right" });
+  expect((await get("textMenus")).at(-1)).toEqual({ copy: false, clear: true, paste: true });
+  await choose("text-select-all");
+  await monitor.click({ button: "right" });
+  await choose("text-copy");
+  await expect.poll(() => get("copiedText")).toMatch(/^Opened [^\n]*\nBye\x04 \^D\x1b\[31m\^@\nend$/);
+  const box = (await marks.first().boundingBox())!;
+  const drag = async () => {
+    // A drag that starts in selected text moves that text instead.
+    await page.evaluate(() => window.getSelection()!.removeAllRanges());
+    await page.mouse.move(box.x + 3, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+  };
+  await drag();
+  await monitor.dispatchEvent("contextmenu");
+  await choose("text-copy");
+  await expect.poll(() => get("copiedText")).toBe("\x04");
+
+  // The right-click menu's Paste, and a paste with the selected text's
+  // focus: to the board, byte for byte.
+  await page.evaluate(() => ((window as unknown as { __fake: Fake }).__fake.clipboard = "one\x04"));
+  await choose("text-paste");
+  await expect.poll(sent).toBe("one\x04");
+  await drag();
+  // The system's copy and paste, as the keys and the menu bar's items do:
+  // the box is one byte there too, and goes back to the board as one.
+  const events = await monitor.evaluate((el) => {
+    const data = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent("copy", { clipboardData: data, bubbles: true, cancelable: true }));
+    const accepts = !el.dispatchEvent(new Event("beforepaste", { bubbles: true, cancelable: true }));
+    const text = data.getData("text/plain");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    return { accepts, text };
+  });
+  expect(events).toEqual({ accepts: true, text: "\x04" });
+  await expect.poll(sent).toBe("one\x04\x04");
+
+  // Ctrl keys no shortcut uses, and Escape.
+  await monitor.click({ position: { x: 300, y: 5 } });
+  for (const k of ["Control+g", "Control+l", "Escape"]) await page.keyboard.press(k);
+  await expect.poll(sent).toBe("one\x04\x04\x07\x0c\x1b");
+
+  // With Line buffer, no Paste in the output's menu: the bar takes it.
+  await page.getByRole("checkbox", { name: "Line buffer" }).check();
+  await monitor.click({ button: "right" });
+  expect((await get("textMenus")).at(-1)?.paste).toBe(null);
+  await page.keyboard.press("Control+g");
+  expect(await sent()).toBe("one\x04\x04\x07\x0c\x1b");
 });
 
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {
@@ -3346,10 +3429,10 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
     return page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.textMenus.at(-1));
   };
   await page.evaluate(() => window.getSelection()!.removeAllRanges());
-  expect(await openMenu()).toEqual({ copy: false, clear: false });
+  expect(await openMenu()).toEqual({ copy: false, clear: false, paste: null });
   // Text selected elsewhere in the dialog doesn't count.
   await dialog.getByRole("heading").first().evaluate((el) => window.getSelection()!.selectAllChildren(el));
-  expect(await openMenu()).toEqual({ copy: false, clear: false });
+  expect(await openMenu()).toEqual({ copy: false, clear: false, paste: null });
   await generated.evaluate((el) => {
     const range = document.createRange();
     const at = el.textContent!.indexOf("module my_pll");
@@ -3358,7 +3441,7 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
   });
-  expect(await openMenu()).toEqual({ copy: true, clear: false });
+  expect(await openMenu()).toEqual({ copy: true, clear: false, paste: null });
   expect(await selection()).toBe("module my_pll");
   // Copy puts it on the clipboard itself, not by a made-up key press.
   await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("text-copy"));
@@ -3373,7 +3456,7 @@ test("The Wizard dialog's module name follows the Wizard's suggestion until it's
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
   });
-  expect(await openMenu()).toEqual({ copy: true, clear: false });
+  expect(await openMenu()).toEqual({ copy: true, clear: false, paste: null });
   expect(await selection()).toBe(code.slice(0, 10));
   await page.evaluate(() => (window as unknown as { __fake: Menus }).__fake.menu("text-select-all"));
   expect(await selection()).toBe(code);

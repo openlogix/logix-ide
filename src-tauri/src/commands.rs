@@ -241,6 +241,16 @@ pub fn copy_text(text: String) -> Result<(), UserError> {
     Ok(())
 }
 
+/// The clipboard's text, for the Serial Monitor's right-click Paste; empty
+/// when it holds none. Off the main thread: on Linux the text may be this
+/// app's own, which the main thread must be free to hand over.
+#[tauri::command(async)]
+pub fn paste_text() -> Result<String, UserError> {
+    Ok(platform::current_implemented()?
+        .paste_text()
+        .context("Couldn't read the clipboard.")?)
+}
+
 /// Makes sure Logix Engine and its packages (the FPGA tools) are
 /// downloaded and starts it, streaming progress to `on_event`. Safe to call
 /// again (e.g. to retry after an error).
@@ -2353,8 +2363,9 @@ pub fn show_text_menu(
     window: tauri::WebviewWindow,
     copy: bool,
     clear: bool,
+    paste: Option<bool>,
 ) -> Result<(), UserError> {
-    crate::menu::show_text_menu(&window, copy, clear).context("Can't show the text menu")?;
+    crate::menu::show_text_menu(&window, copy, clear, paste).context("Can't show the text menu")?;
     Ok(())
 }
 

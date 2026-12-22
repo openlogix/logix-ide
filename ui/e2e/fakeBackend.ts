@@ -459,7 +459,9 @@ const fake = {
   /** The right-click menus of texts shown (the output pane, the Serial
    * Monitor, Wizard code), oldest first: whether Copy could be chosen, and
    * whether they had Clear Output. */
-  textMenus: [] as { copy: boolean; clear: boolean }[],
+  textMenus: [] as { copy: boolean; clear: boolean; paste: boolean | null }[],
+  /** The clipboard, for the right-click menu's Paste (`pasteText`). */
+  clipboard: "",
   /** The boards chosen most recently, newest first (`setLastBoard`). */
   recentBoards: [] as string[],
   /**
@@ -1346,6 +1348,7 @@ export const backend: typeof Real.backend = {
   copyText: async (text) => {
     fake.copiedText = text;
   },
+  pasteText: async () => fake.clipboard,
   copyProjectPath: async (dir) => {
     fake.copiedPath = dir;
     return `'${dir}'`; // as the real one quotes a path with a space
@@ -1682,8 +1685,8 @@ export const backend: typeof Real.backend = {
     const files = boardsOnDisk(folder);
     return files === null ? null : JSON.stringify(files);
   },
-  showTextMenu: async (copy, clear) => {
-    fake.textMenus.push({ copy, clear });
+  showTextMenu: async (copy, clear, paste) => {
+    fake.textMenus.push({ copy, clear, paste });
   },
   showEditorMenu: async (module) => {
     fake.editorMenu = fake.menuState && { ...fake.menuState };

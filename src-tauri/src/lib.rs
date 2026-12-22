@@ -224,6 +224,7 @@ pub fn run() {
             commands::dismiss_newer_ide,
             commands::open_newer_ide_page,
             commands::copy_text,
+            commands::paste_text,
             commands::setup,
             commands::run_task,
             commands::cancel_task,

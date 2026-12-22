@@ -150,6 +150,24 @@ impl Platform {
         }
     }
 
+    /// The clipboard's text; empty when it holds none.
+    pub fn paste_text(self) -> Result<String> {
+        match self {
+            Platform::WindowsX86_64 => {
+                #[cfg(windows)]
+                return windows::paste_text();
+                #[cfg(not(windows))]
+                bail!("not on Windows");
+            }
+            Platform::MacosArm64 | Platform::LinuxX86_64 => {
+                #[cfg(any(target_os = "macos", target_os = "linux"))]
+                return clipboard::paste_text();
+                #[cfg(not(any(target_os = "macos", target_os = "linux")))]
+                bail!("not on macOS or Linux");
+            }
+        }
+    }
+
     /// Opens a web page in the default browser. Only `https://` links.
     pub fn open_url(self, url: &str) -> Result<()> {
         if !url.starts_with("https://") {
@@ -430,30 +448,59 @@ mod windows {
     use anyhow::{bail, Context, Result};
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+        CloseClipboard, EmptyClipboard, GetClipboardData, OpenClipboard, SetClipboardData,
     };
     use windows_sys::Win32::System::Memory::{
-        GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
+        GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
     };
     use windows_sys::Win32::System::Ole::CF_UNICODETEXT;
+
+    /// Opens the clipboard; the caller closes it. Another program may have
+    /// it open for a moment.
+    fn open() -> Result<()> {
+        for _ in 0..20 {
+            // SAFETY: no owner window.
+            if unsafe { OpenClipboard(std::ptr::null_mut()) } != 0 {
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        bail!("the clipboard is in use by another program");
+    }
+
+    /// The clipboard's Unicode text (Windows makes it from other kinds of
+    /// text), up to its zero; empty when it holds none.
+    pub fn paste_text() -> Result<String> {
+        open()?;
+        // SAFETY: the clipboard is open; its memory is read while locked, no
+        // further than its size.
+        let text = unsafe {
+            let mem = GetClipboardData(CF_UNICODETEXT as u32);
+            let src = if mem.is_null() {
+                std::ptr::null()
+            } else {
+                GlobalLock(mem) as *const u16
+            };
+            if src.is_null() {
+                String::new()
+            } else {
+                let all = std::slice::from_raw_parts(src, GlobalSize(mem) / 2);
+                let text = all.split(|c| *c == 0).next().unwrap_or_default();
+                let text = String::from_utf16_lossy(text);
+                GlobalUnlock(mem);
+                text
+            }
+        };
+        // SAFETY: opened above.
+        unsafe { CloseClipboard() };
+        Ok(text)
+    }
 
     /// Puts `text` on the clipboard as Unicode text (UTF-16, ending in a
     /// zero, with no byte order mark).
     pub fn copy_text(text: &str) -> Result<()> {
         let utf16: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
-        // Another program may have the clipboard open for a moment.
-        let mut opened = false;
-        for _ in 0..20 {
-            // SAFETY: no owner window; closed below.
-            if unsafe { OpenClipboard(std::ptr::null_mut()) } != 0 {
-                opened = true;
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_millis(25));
-        }
-        if !opened {
-            bail!("the clipboard is in use by another program");
-        }
+        open()?;
         // SAFETY: the clipboard is open; the memory is filled while locked
         // and, once SetClipboardData succeeds, owned by the system.
         let result = unsafe {
@@ -513,9 +560,14 @@ mod windows {
         // wasn't valid; clip.exe had kept an invisible byte order mark.
         #[test]
         fn copied_text_is_exactly_the_text() {
-            for text in [r"C:\Users\you\Documents\OpenLogix\IDE\blinky", "\"Ä ü\" 💡"] {
+            for text in [
+                r"C:\Users\you\Documents\OpenLogix\IDE\blinky",
+                "\"Ä ü\" 💡",
+                "Bye\x04\x1b",
+            ] {
                 super::copy_text(text).unwrap();
                 assert_eq!(clipboard_text(), text);
+                assert_eq!(super::paste_text().unwrap(), text);
             }
         }
     }
@@ -524,26 +576,36 @@ mod windows {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod clipboard {
     use anyhow::{anyhow, Context, Result};
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::{Mutex, MutexGuard, OnceLock};
 
     // On X11 the copied text stays on the clipboard only while its owner
     // lives, so one clipboard for the app's whole run (on macOS it's simply
     // reused).
     static CLIPBOARD: OnceLock<Mutex<arboard::Clipboard>> = OnceLock::new();
 
-    pub fn copy_text(text: &str) -> Result<()> {
+    fn open() -> Result<MutexGuard<'static, arboard::Clipboard>> {
         if CLIPBOARD.get().is_none() {
             let clipboard = arboard::Clipboard::new().context("can't open the clipboard")?;
             let _ = CLIPBOARD.set(Mutex::new(clipboard));
         }
-        let mut clipboard = CLIPBOARD
+        CLIPBOARD
             .get()
             .context("no clipboard")?
             .lock()
-            .map_err(|_| anyhow!("the clipboard is in use"))?;
-        clipboard
+            .map_err(|_| anyhow!("the clipboard is in use"))
+    }
+
+    pub fn copy_text(text: &str) -> Result<()> {
+        open()?
             .set_text(text.to_string())
             .context("can't copy to the clipboard")
+    }
+
+    pub fn paste_text() -> Result<String> {
+        match open()?.get_text() {
+            Err(arboard::Error::ContentNotAvailable) => Ok(String::new()),
+            text => text.context("can't read the clipboard"),
+        }
     }
 }
 
