@@ -787,6 +787,8 @@
   // ---- Verify (build) and upload ----
 
   let running = $state<Task | null>(null);
+  /** The module whose diagram is being prepared, or was last. */
+  let diagramModule = $state("main");
   /** The running task's current phase, e.g. "Writing flash" at 42%. */
   let taskStep = $state<{ message: string; percent: number | null } | null>(
     null,
@@ -846,11 +848,10 @@
     if (waitNote && downloading) return waitNote;
     if (stage && stage !== "ready" && !setupError && !running)
       return stageText[stage];
-    // A diagram's status is its phase: "(large)" when the engine says so.
+    // A diagram's status is its phase, with its module's name (the user's
+    // request, 2026-12-21): "(large)" when the engine says so.
     if (running === "diagram" && status)
-      return taskStep?.message.includes("(large)")
-        ? "Preparing the diagram (large)…"
-        : "Preparing the diagram…";
+      return `Preparing the diagram of ${diagramModule}${taskStep?.message.includes("(large)") ? " (large)" : ""}…`;
     if (status) return status.text;
     return ready ? "Ready." : "";
   });
@@ -1783,6 +1784,8 @@
       if (p.dir) saveSimulated(p.dir, testbench);
     }
     fileError = null;
+    // The module to draw: runTask's testbench, for a diagram.
+    if (task === "diagram") diagramModule = testbench ?? "main";
     running = task;
     taskStep = null;
     status = { text: runningText(task), kind: "info" };

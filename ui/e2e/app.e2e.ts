@@ -1162,6 +1162,27 @@ test("the editor's right-click menu shows the diagram of the module at the curso
   // main is the top module: the diagram starts there.
   const shown = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramShown);
   expect(shown?.module).toBeNull();
+
+  // Another module at the cursor. While it's prepared, the status says of
+  // which module: every text it shows is kept, since it's soon done.
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("\nmodule counter; endmodule");
+  await page.evaluate(() => {
+    const texts: string[] = [];
+    Object.assign(window, { __statuses: texts });
+    new MutationObserver(() => texts.push(document.querySelector(".status-text")?.textContent?.trim() ?? "")).observe(
+      document.body,
+      { subtree: true, childList: true, characterData: true },
+    );
+  });
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("show-module-diagram"));
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramShown?.module))
+    .toBe("counter");
+  await expect(status(page)).toContainText("Diagram ready");
+  const statuses = await page.evaluate(() => (window as unknown as { __statuses: string[] }).__statuses);
+  expect(statuses).toContain("Preparing the diagram of counter…");
 });
 
 test("developer settings show one banner for the whole session", async ({ page }) => {
