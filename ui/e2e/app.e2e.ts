@@ -1145,6 +1145,40 @@ test("shows the design diagram and goes to a block's source", async ({ page }) =
   await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramClick("other", "main.v", 1));
 });
 
+test("the Diagram window can ask for the diagram of a deeper module", async ({ page }) => {
+  await start(page);
+  await chooseBoard(page);
+  type Fake = {
+    menu: (id: string) => void;
+    diagramShown: { key: string; module: string | null } | null;
+    diagramRequest: (key: string, module: string | null) => void;
+    diagramEnded: { key: string; problem: string | null }[];
+  };
+  const shown = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramShown);
+  const ended = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramEnded.map((e) => e.problem));
+  const ask = (key: string, module: string | null) =>
+    page.evaluate(([k, m]) => (window as unknown as { __fake: Fake }).__fake.diagramRequest(k!, m), [key, module]);
+  await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.menu("show-diagram"));
+  await expect(status(page)).toContainText("Diagram ready");
+  const key = (await shown())!.key;
+  await ask(key, "uart");
+  await expect.poll(async () => (await shown())?.module).toBe("uart");
+  await expect.poll(ended).toEqual([null]);
+  // Back to main, once Verify made it out of date.
+  await ask(key, "main");
+  await expect.poll(async () => (await shown())?.module).toBeNull();
+  await expect.poll(ended).toEqual([null, null]);
+  // Not another project's.
+  await ask("other", "uart");
+  await expect.poll(ended).toEqual([null, null, "Its project isn't the open one."]);
+  expect((await shown())?.module).toBeNull();
+  // A design with errors: the window gets the reason.
+  await typeAtStart(page, "oops\n");
+  await ask(key, "uart");
+  await expect.poll(async () => (await ended()).length).toBe(4);
+  expect((await ended())[3]).toContain("See Logix IDE's output.");
+});
+
 test("the editor's right-click menu shows the diagram of the module at the cursor", async ({ page }) => {
   await start(page);
   await chooseBoard(page);
