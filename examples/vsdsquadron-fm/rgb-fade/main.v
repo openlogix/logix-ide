@@ -98,7 +98,7 @@ module main #(
   wire blue_on = on && color == 2;
 
   // The RGB LED driver. The board wires the LED to the driver's pads:
-  // red to RGB0, green to RGB2, blue to RGB1.
+  // red to RGB0, green to RGB1, blue to RGB2.
   // A PWM input of 1 lights that color; the pads sink the lowest current,
   // 2 mA, plenty for an indicator LED.
 `ifdef SYNTHESIZE
@@ -111,11 +111,11 @@ module main #(
       .CURREN  (1'b1),  // Current reference on.
       .RGBLEDEN(1'b1),  // Driver on.
       .RGB0PWM (red_on),
-      .RGB1PWM (blue_on),
-      .RGB2PWM (green_on),
+      .RGB1PWM (green_on),
+      .RGB2PWM (blue_on),
       .RGB0    (rgb_led[0]),
-      .RGB1    (rgb_led[2]),
-      .RGB2    (rgb_led[1])
+      .RGB1    (rgb_led[1]),
+      .RGB2    (rgb_led[2])
   );
 `else
   // Simulation only: each pad low (lit) while its color's PWM is 1.

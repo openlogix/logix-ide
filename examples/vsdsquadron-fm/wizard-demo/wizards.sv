@@ -517,11 +517,11 @@ module rgb_led_driver (
       .CURREN  (1'b1),
       .RGBLEDEN(1'b1),
       .RGB0PWM (lit[0]),
-      .RGB1PWM (lit[2]),
-      .RGB2PWM (lit[1]),
+      .RGB1PWM (lit[1]),
+      .RGB2PWM (lit[2]),
       .RGB0    (led[0]),
-      .RGB1    (led[2]),
-      .RGB2    (led[1])
+      .RGB1    (led[1]),
+      .RGB2    (led[2])
   );
 `else
   // Simulation only: the simulator has no model of the driver.
@@ -529,4 +529,4 @@ module rgb_led_driver (
   assign led = ~lit;
 `endif
 endmodule
-// ---- End Open Logix Wizard (#1c04) ----
+// ---- End Open Logix Wizard (#10b3) ----
