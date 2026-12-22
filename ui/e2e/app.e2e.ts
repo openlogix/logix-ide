@@ -2302,7 +2302,7 @@ test("the Serial Monitor waits for a board that's away, and opens its port when 
   await menu(page, "serial-monitor");
   const connection = page.getByRole("switch", { name: "Connection" });
   await expect(connection).toHaveText("Waiting…");
-  await expect(page.getByRole("status").filter({ hasText: "No serial port found" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "No serial port found. Waiting for one to appear." })).toBeVisible();
   await unplug(false);
   await expect(connection).toHaveText("Connected");
   expect(await opened()).toBe(1);

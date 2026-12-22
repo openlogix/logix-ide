@@ -249,12 +249,7 @@
         else waitFor(null);
         note = choices.length
           ? { text: "Choose the board's serial port.", warn: false }
-          : {
-              text: board
-                ? "No serial port found: is the board plugged in? Its USB cable must carry data. The port opens when it's there."
-                : "No serial port found: plug in a board. Its port opens when it's there.",
-              warn: true,
-            };
+          : { text: "No serial port found. Waiting for one to appear.", warn: true };
         return;
       }
       await backend.serialOpen(pick.port, baud, pick.device);
