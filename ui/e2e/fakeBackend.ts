@@ -840,7 +840,7 @@ function buildOutcome(files: ProjectFile[], board: string): {
   // The iCESugar blinky with the ";" missing after "reg [N-1:0] counter =
   // 0": what the engine really reports (lint's message, at the next line's
   // "always").
-  if (/reg \[N-1:0\] counter = 0\s*$/m.test(main)) {
+  if (/reg \[N-1:0\] counter = \{N\{1'b0\}\}\s*$/m.test(main)) {
     const lines = main.split("\n");
     const at = lines.findIndex((l) => /^\s*always\b/.test(l));
     return {

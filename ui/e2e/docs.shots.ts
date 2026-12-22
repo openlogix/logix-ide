@@ -35,7 +35,7 @@ async function startWithBoard(page: Page, query = "") {
     ];
     window.dispatchEvent(new Event("focus"));
   });
-  await expect(page.locator(".board-link")).toHaveText("Connected");
+  await expect(page.locator(".board-link")).toHaveText("Detected");
 }
 
 async function verify(page: Page, expected: RegExp) {
@@ -79,8 +79,8 @@ test("the build report", async ({ page }) => {
 
 test("an error marked in the editor", async ({ page }) => {
   await startWithBoard(page);
-  // Remove the ";" at the end of "reg [N-1:0] counter = 0;".
-  await page.locator(".cm-line", { hasText: "reg [N-1:0] counter = 0;" }).click();
+  // Remove the ";" at the end of "reg [N-1:0] counter = {N{1'b0}};".
+  await page.locator(".cm-line", { hasText: "reg [N-1:0] counter = {N{1'b0}};" }).click();
   await page.keyboard.press("End");
   await page.keyboard.press("Backspace");
   await verify(page, /^Build failed/);
@@ -224,7 +224,7 @@ test("toolbar icons", async ({ page }) => {
   });
   const buttons: [string, RegExp][] = [
     ["verify", /^Verify/],
-    ["upload", /^Upload/],
+    ["upload", /^Upload:/],
     ["debug", /^Debug:/],
     ["wizard", /^Add a Wizard module/],
     ["test", /^Run tests/],

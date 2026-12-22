@@ -18,9 +18,12 @@ click **Retry**.
 
 - Check that the board is plugged in and powered.
 - Try another USB cable: some cables only charge and don't carry data.
-- Look next to the board list: **Connected** means a connected
-  device fits the selected board. If it says **Not connected**, click it to
+- Look next to the board list: **Detected** means a connected
+  device fits the selected board. If it says **Not detected**, click it to
   see the connected devices and the boards each may be.
+- Some boards, such as the Soan-Papdi-Mini, are programmed through their own
+  bootloader, and the computer doesn't find them while a design runs, though
+  they're plugged in. Put the board in its bootloader, then upload.
 - Open **Tools > Connected Devices…** to see what the computer finds, and
   which boards each device looks like. If the board is listed, check that
   the board selected in the toolbar matches it. Boards come first in the

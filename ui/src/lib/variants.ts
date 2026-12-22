@@ -140,6 +140,13 @@ export function isConnected(
   );
 }
 
+/** Whether the board's variant programs it through the board's own
+ * bootloader, which many leave when they start their design: the computer
+ * then doesn't find the board, though it's plugged in. */
+export function usesBootloader(board: Board | null, variant: Variant): boolean {
+  return !!board && resolve(board, variant).connection === "bootloader";
+}
+
 /**
  * Parses a Tools submenu id, "variant:<dimension>:<value>". Null for other
  * menu ids.

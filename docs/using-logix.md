@@ -130,8 +130,8 @@ stays selected for your next project.
 
 The boards you picked most recently are listed first, under **Recently
 used**, then all boards by FPGA family. The words next to the list
-(**Connected** or **Not connected**) tell whether the selected board seems
-to be plugged in; Upload then checks. Click them to see the connected
+(**Detected** or **Not detected**) tell whether Upload can find the
+selected board; Upload then checks. Click them to see the connected
 devices and the boards each may be.
 
 ### Board Explorer

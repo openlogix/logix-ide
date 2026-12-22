@@ -1032,7 +1032,7 @@ mod tests {
 
         let none = status(
             "not_connected",
-            "The Alhambra II isn't connected. Connect it by USB, then try again.",
+            "The Alhambra II isn't detected. Connect it by USB, then try again.",
             "connect_board",
         );
         let (err, candidates) = pick_device(&list(json!([]), none)).unwrap_err();
@@ -1041,7 +1041,7 @@ mod tests {
         assert_eq!(err["action"]["description"], Value::Null);
         assert_eq!(
             err["message"],
-            "The Alhambra II isn't connected. Connect it by USB, then try again."
+            "The Alhambra II isn't detected. Connect it by USB, then try again."
         );
         assert!(candidates.is_empty());
 

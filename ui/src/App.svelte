@@ -74,6 +74,7 @@
     parseMenuId,
     summary as variantSummary,
     toStore,
+    usesBootloader,
   } from "./lib/variants";
   import DevicesDialog from "./lib/DevicesDialog.svelte";
   import BoardExplorer from "./lib/BoardExplorer.svelte";
@@ -3702,15 +3703,22 @@
       />
     {/if}
     {#if ready && currentBoard}
-      {@const boardConnected = isConnected(currentBoard)}
+      <!-- What Upload can find, not whether a cable is in: a board
+           programmed through its own bootloader is gone while its design
+           runs, though its serial port may be there. -->
+      {@const detected = isConnected(currentBoard)}
       <button
         class="board-link"
-        class:connected={boardConnected}
-        title={`${boardConnected
-          ? `A connected device may be the ${boardName(currentBoard)}. Upload checks.`
-          : `${boardName(currentBoard)} isn't connected (no matching USB device found).`} Click to see the connected devices.`}
+        class:connected={detected}
+        title={`${detected
+          ? `Upload can find a device that may be the ${boardName(currentBoard)}.`
+          : `Upload can't find the ${boardName(currentBoard)}: no matching USB device.${
+              usesBootloader(currentBoardInfo, currentVariant)
+                ? " If it's running its design, put it in its bootloader to upload."
+                : ""
+            }`} Click to see the connected devices.`}
         onclick={showDevices}
-        >{boardConnected ? "Connected" : "Not connected"}</button
+        >{detected ? "Detected" : "Not detected"}</button
       >
     {/if}
   </header>
