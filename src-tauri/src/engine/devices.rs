@@ -84,6 +84,9 @@ pub struct DevicePort {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OtherSerialPort {
     pub port: String,
+    /// The device's USB IDs, such as "1a86" and "7523".
+    pub vid: String,
+    pub pid: String,
     pub interface: Option<u8>,
     /// The engine's phrase for people, such as "A serial port of USB Serial
     /// (1a86:7523)".
@@ -382,6 +385,8 @@ pub(super) fn parse_devices(result: &Value) -> Result<DeviceList> {
                 .filter_map(|p| {
                     Some(OtherSerialPort {
                         port: p["port"].as_str()?.to_string(),
+                        vid: p["vid"].as_str().unwrap_or_default().to_string(),
+                        pid: p["pid"].as_str().unwrap_or_default().to_string(),
                         interface: p["interface"].as_u64().and_then(|i| u8::try_from(i).ok()),
                         description: p["description"].as_str().unwrap_or_default().to_string(),
                         device_name: p["device_name"].as_str().unwrap_or_default().to_string(),
@@ -720,6 +725,8 @@ mod tests {
             list.other_serial_ports,
             [OtherSerialPort {
                 port: "/dev/cu.wchusbserial-1".into(),
+                vid: "1a86".into(),
+                pid: "7523".into(),
                 interface: Some(0),
                 description: "A serial port of USB Serial (1a86:7523)".into(),
                 device_name: "USB Serial (1a86:7523)".into(),

@@ -720,6 +720,10 @@ export interface SerialChoice {
   /** Such as COM5, /dev/cu.usbserial-A10 or /dev/ttyUSB1. */
   port: string;
   interface: number | null;
+  /** Its device's USB IDs and serial number, "vid:pid:serial" (the serial
+   * number empty without one): what a chosen port is known by, since the
+   * computer may give its name to another device. */
+  usb: string;
   /** The selected board's UART, by the engine: the port to open by itself. */
   boardUart: boolean;
   /** What it's for, by the engine: the board's UART, its programmer's interface, or not known. */

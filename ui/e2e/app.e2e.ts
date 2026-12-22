@@ -2598,6 +2598,55 @@ test("the Serial Monitor offers the ports Logix Engine tied to no device, and re
   await expect(log).toContainText("Opened /dev/cu.usbmodem114202");
 });
 
+test("the Serial Monitor never opens another board's port, and waits for the one chosen", async ({ page }) => {
+  type Port = { port: string; interface: number | null; description: string; device_name: string };
+  type Fake = { usb: unknown; otherPorts: Port[]; serialOpened: { port: string }[] };
+  const plugIn = (ports: Port[]) =>
+    page.evaluate((ports) => {
+      const fake = (window as unknown as { __fake: Fake }).__fake;
+      fake.usb = [];
+      fake.otherPorts = ports;
+    }, ports);
+  const opened = () =>
+    page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialOpened.map((o) => o.port));
+  const named = (port: string, device_name: string): Port => ({
+    port, interface: 0, description: `A serial port of ${device_name}`, device_name });
+  const other = named("/dev/ttyUSB0", "FT232H (0403:6014)");
+  const design = named("/dev/ttyACM0", "USB serial (1209:0002)");
+  const connection = page.getByRole("switch", { name: "Connection" });
+  const pick = page.getByRole("combobox", { name: "Serial port" });
+  const status = (text: string) => page.getByRole("status").filter({ hasText: text });
+
+  await start(page);
+  // The only port is another board's: it's offered, not opened.
+  await plugIn([other]);
+  await menu(page, "serial-monitor");
+  await expect(status("Choose the board's serial port.")).toBeVisible();
+  await expect(connection).toHaveText("Disconnected");
+  // The board's design starts: its port joins the menu by itself.
+  await plugIn([other, design]);
+  await expect(pick.locator("optgroup option")).toHaveText(["/dev/ttyUSB0", "/dev/ttyACM0"]);
+  expect(await opened()).toEqual([]);
+  await pick.selectOption("/dev/ttyACM0");
+  await expect(connection).toHaveText("Connected");
+  expect(await opened()).toEqual(["/dev/ttyACM0"]);
+
+  // Next time the design isn't running: the monitor waits for its port,
+  // though another one is there, even under the port's old name.
+  await start(page);
+  await plugIn([{ ...other, port: "/dev/ttyACM0" }]);
+  await menu(page, "serial-monitor");
+  await expect(connection).toHaveText("Waiting…");
+  await expect(status("Or choose another port.")).toBeVisible();
+  await expect(pick.locator("option:checked")).toHaveText("/dev/ttyACM0 (not there)");
+  await page.waitForTimeout(1500);
+  expect(await opened()).toEqual([]);
+  // It's back, under another name.
+  await plugIn([{ ...other, port: "/dev/ttyACM0" }, { ...design, port: "/dev/ttyACM1" }]);
+  await expect(connection).toHaveText("Connected");
+  expect(await opened()).toEqual(["/dev/ttyACM1"]);
+});
+
 test("many files: the tabs scroll by themselves, and All files and Go to File list them, recent first", async ({ page }) => {
   // Making 24 files one by one takes 3 s on a Mac but ran past the 30 s
   // limit once on GitHub's Ubuntu 22.04 runner (2026-11-22).

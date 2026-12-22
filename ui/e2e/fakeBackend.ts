@@ -1217,6 +1217,7 @@ export const backend: typeof Real.backend = {
         label: d.label,
         port: p.port,
         interface: p.interface,
+        usb: `${d.vid}:${d.pid}:${d.serialNumber}`,
         boardUart: !!board && d.boards.some((b) => b.board === board) && d.serialPort === p.port,
         role: p.role,
         description: p.description,
@@ -1227,7 +1228,7 @@ export const backend: typeof Real.backend = {
         fake.otherPorts.map((p) => {
           const name = p.device_name;
           return { device: null, who: name, label: name, port: p.port, interface: p.interface,
-                   boardUart: false, role: null, description: p.description, other: true };
+                   usb: `${/\((\w{4}:\w{4})\)/.exec(name)?.[1] ?? ""}:`, boardUart: false, role: null, description: p.description, other: true };
         }),
       )
       .sort(

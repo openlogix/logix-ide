@@ -587,9 +587,11 @@ shows as it arrives.
   doesn't know, or an external USB to serial adapter wired to the board.
   The menu lists every USB serial port: those Logix IDE can't tell the
   device of, such as one of two adapters that look the same, are under
-  **Other serial ports**. The port you choose is remembered for the board,
-  and opens by itself next time it's there; choosing the board's own port
-  again goes back to it.
+  **Other serial ports**. The port you choose is remembered for the board
+  you design for, by its USB device, and opens by itself next time it's
+  there. While it isn't, the Serial Monitor waits for it and never opens
+  another port in its place. Choosing the board's own port again goes back
+  to it.
 - **Connected** or **Disconnected**, next to Baud, says whether the port
   is open; click it to change that. Disconnecting frees the port for
   another program. **Waiting…** means the board isn't there, or is being

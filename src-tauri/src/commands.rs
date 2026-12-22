@@ -1317,6 +1317,10 @@ pub struct SerialChoice {
     pub label: String,
     pub port: String,
     pub interface: Option<u8>,
+    /// Its device's USB IDs and serial number, `vid:pid:serial` (the serial
+    /// number empty without one): what a chosen port is known by, since the
+    /// computer may give its name to another device.
+    pub usb: String,
     /// Whether it's the board's UART (the engine's `serial_port`) on a
     /// device that may be the selected board: the one to open by itself.
     pub board_uart: bool,
@@ -1359,6 +1363,7 @@ pub async fn serial_ports(
                 label: d.label.clone(),
                 port: p.port.clone(),
                 interface: p.interface,
+                usb: format!("{}:{}:{}", d.vid, d.pid, d.serial_number),
                 board_uart: is_board && d.serial_port.as_deref() == Some(p.port.as_str()),
                 role: p.role.clone(),
                 description: p.description.clone(),
@@ -1376,6 +1381,7 @@ pub async fn serial_ports(
             label: name,
             port: p.port.clone(),
             interface: p.interface,
+            usb: format!("{}:{}:", p.vid, p.pid),
             board_uart: false,
             role: None,
             description: p.description.clone(),
