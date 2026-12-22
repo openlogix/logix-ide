@@ -2295,6 +2295,8 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
   // How much plain text a drag takes depends on the font, so the checks look
   // only at the boxes: without the whole ones, no part of one is left.
   const drag = async (from: number, to: number) => {
+    // A drag that starts in selected text moves that text instead.
+    await page.evaluate(() => window.getSelection()!.removeAllRanges());
     await page.mouse.move(from, y);
     await page.mouse.down();
     await page.mouse.move(to, y, { steps: 5 });
@@ -2351,6 +2353,8 @@ test("the Serial Monitor copies control characters as they are, and pastes and s
   await expect.poll(() => get("copiedText")).toMatch(/^Opened [^\n]*\nBye\x04 \^D\x1b\[31m\^@\nend$/);
   const box = (await marks.first().boundingBox())!;
   const drag = async () => {
+    // A drag that starts in selected text moves that text instead.
+    await page.evaluate(() => window.getSelection()!.removeAllRanges());
     await page.mouse.move(box.x + 3, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2, { steps: 5 });
