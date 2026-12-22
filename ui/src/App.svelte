@@ -2800,6 +2800,13 @@
     });
   }
 
+  /** A folder or a web page the Help menu couldn't open: its path or
+   * address is in the output, to open another way. */
+  function onOpenFailed(message: string) {
+    showOutput("error");
+    notice(`\x1b[31m${message}\x1b[0m`);
+  }
+
   /**
    * Project > Show Project Folder (in Finder), or Copy Project Folder Path.
    * A project never saved has no folder: a dialog offers Save As… (a status
@@ -3332,6 +3339,7 @@
       backend.onDiagramOpenSource(onDiagramOpenSource),
       backend.onDiagramRequest(onDiagramRequest),
       backend.onOpenRecent(openRecent),
+      backend.onOpenFailed(onOpenFailed),
       backend.onMenuOpened(closePopups),
       backend.onMenu(onMenu),
       backend.onCloseRequested(onCloseRequested),

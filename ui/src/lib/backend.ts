@@ -1659,6 +1659,11 @@ export const backend = {
   onMenuOpened: (handler: () => void): Promise<UnlistenFn> =>
     listen("menu-opened", () => handler()),
 
+  /** Help > Show Log Folder or a Help web page couldn't be opened: a
+   * message with the path or address (`open_failed` in `menu.rs`). */
+  onOpenFailed: (handler: (message: string) => void): Promise<UnlistenFn> =>
+    listen<string>("open-failed", (e) => handler(e.payload)),
+
   /** File > Open Recent: the folder of the project to open. */
   onOpenRecent: (handler: (dir: string) => void): Promise<UnlistenFn> =>
     listen<string>("open-recent", (e) => handler(e.payload)),

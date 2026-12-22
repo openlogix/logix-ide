@@ -104,6 +104,7 @@ Please report a problem with **Help > Report a Problem**, or
 and what Logix IDE showed (the output area has the details), and attach the
 Logix IDE logs: **Help > Show Log Folder** opens this run's log folder in
 Finder (File Explorer on Windows); drag the `.log` files in it into the report.
+If it can't be opened, the output area shows its path.
 Each run of Logix IDE has a folder of its own, in `~/.logix/ide/logs`, named by
 the date and time it started, so for a run that has ended, pick its folder
 there. The folder has Logix IDE's log, `ide.log`, and the logs of the
