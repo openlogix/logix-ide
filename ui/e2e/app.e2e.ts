@@ -2285,6 +2285,33 @@ test("the Serial Monitor shows control characters in a small box each, sent ones
   await monitor.click();
   await page.keyboard.press("Control+d");
   await expect(marks).toHaveText(["^D", "^[", "^D", "^D"]);
+
+  // Each is one character to select: whole or not at all, wherever a drag
+  // ends in it.
+  const box = (await marks.first().boundingBox())!;
+  const selected = () => page.evaluate(() => window.getSelection()!.toString());
+  const y = box.y + box.height / 2;
+  const drag = async (from: number, to: number) => {
+    await page.mouse.move(from, y);
+    await page.mouse.down();
+    await page.mouse.move(to, y, { steps: 5 });
+    await page.mouse.up();
+    return selected();
+  };
+  const results: string[] = [];
+  for (const at of [0.25, 0.45, 0.6, 0.8]) {
+    const x = box.x + box.width * at;
+    results.push(await drag(box.x - 30, x), await drag(box.x + box.width + 22, x));
+  }
+  results.push(await drag(box.x + 3, box.x + box.width - 3));
+  expect(new Set(results)).toEqual(new Set(["Bye", "^D ^D", "^D"]));
+  expect(results.at(-1)).toBe("^D");
+  // A drag past it takes it whole.
+  expect(await drag(box.x - 60, box.x + box.width + 1)).toBe("Bye^D");
+  // After a click on one, typing still goes to the board.
+  await marks.first().click();
+  await page.keyboard.press("k");
+  expect((await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialSent)).join("")).toContain("k");
 });
 
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {

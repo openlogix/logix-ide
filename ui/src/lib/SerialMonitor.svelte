@@ -768,6 +768,10 @@
     outline: none;
   }
   .control {
+    /* One character: selected whole or not at all, never the ^ or the D
+       alone (the user's request, 2026-12-21). */
+    -webkit-user-select: all;
+    user-select: all;
     color: var(--serial-control);
     border: 1px solid;
     border-radius: 3px;

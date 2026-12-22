@@ -597,7 +597,8 @@ shows as it arrives.
   read, the monitor stays where you are; at the end, it follows new text.
 - **Control characters** the board sends show in a small box each, such
   as `^D` for Ctrl+D or `^[` for Escape, so none is invisible; point at
-  one to see its byte and name. Line feed, carriage return, backspace and
+  one to see its byte and name. Each is selected as one character, and
+  copied as it's shown. Line feed, carriage return, backspace and
   tab act as in a terminal instead.
 - **Timestamps** shows when each line arrived. **Clear**, at the bottom
   right, empties the tab you're looking at: the Serial Monitor or the
