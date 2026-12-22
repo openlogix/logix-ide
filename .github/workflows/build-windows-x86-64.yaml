@@ -107,6 +107,17 @@ jobs:
           cp "${msis[0]}" "logix-ide-windows-x86-64-${PACKAGE_TAG}.msi"
           ls -al *.msi
 
+      # Microsoft Defender, set up as on a user's computer: ClamAV, in the
+      # pre-release job, doesn't make its machine learning guesses, which
+      # may block a new unsigned program. Its live protection stays on, so
+      # the next step unpacks the .msi under it.
+      - name: Scan with Microsoft Defender
+        uses: openlogix/.github/actions/scan-files-with-defender@main
+        with:
+          file-patterns: >-
+            logix-ide-windows-x86-64-*.msi
+            _repo/src-tauri/target/release/logix-ide.exe
+
       # Checks what users get: the .msi unpacks (an administrative install
       # only extracts its files, nothing is installed) and holds
       # logix-ide.exe.
