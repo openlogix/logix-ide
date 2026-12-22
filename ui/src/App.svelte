@@ -50,6 +50,8 @@
     type TestPoint,
     type UartPort,
   } from "./lib/backend";
+  import { EditorView } from "@codemirror/view";
+  import { selectAll as cmSelectAll } from "@codemirror/commands";
   import Editor from "./lib/Editor.svelte";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
   import {
@@ -3271,9 +3273,12 @@
     const focused = document.activeElement;
     if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
       focused.select();
-    } else {
-      editor?.selectAll();
+      return;
     }
+    // The code editor, or the Serial Monitor's message bar.
+    const view = focused instanceof HTMLElement ? EditorView.findFromDOM(focused) : null;
+    if (view) cmSelectAll(view);
+    else editor?.selectAll();
   }
 
   function onCloseRequested() {
