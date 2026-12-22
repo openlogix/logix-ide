@@ -16,17 +16,26 @@ use tauri_plugin_dialog::DialogExt;
 
 /// Defines `window.logixHost` (version 1) before the page's scripts run:
 /// each call posts its arguments, as JSON, to `<page address>/<call>`.
-pub const SCRIPT: &str = "(function () {\
+/// `script` lists the calls only some windows do in their `features`.
+const SCRIPT: &str = "(function () {\
   const post = (call, body) => fetch(location.pathname.replace(/\\/+$/, '') + '/' + call, { method: 'POST', body: JSON.stringify(body) }).catch(() => {});\
   window.logixHost = {\
     version: 1,\
-    features: ['saveAs', 'writeDeclared', 'openSource', 'openUrl'],\
+    features: ['saveAs', 'writeDeclared', 'openSource', 'openUrl'].concat(MORE),\
     saveAs: (name, mime, data) => post('save-as', { name, mime, data }),\
     writeDeclared: (id, text) => post('write-declared', { id, text }),\
     openSource: (file, line) => post('open-source', { file, line }),\
     openUrl: (url) => post('open-url', { url }),\
+    openDiagram: (module) => post('open-diagram', { module, at: location.hash }),\
+    cancelDiagram: () => post('cancel-diagram', {}),\
   };\
 })();";
+
+/// The script for a window that also does the calls `more`, such as the
+/// Diagram window's `openDiagram`.
+pub fn script(more: &[&str]) -> String {
+    SCRIPT.replace("MORE", &serde_json::json!(more).to_string())
+}
 
 /// What a request to a window's scheme asks: its page, or a host call.
 #[derive(Debug, PartialEq)]
@@ -61,6 +70,12 @@ pub enum Call {
     OpenSource { file: String, line: u32 },
     /// A web page, `https://` only.
     OpenUrl(String),
+    /// The diagram that starts at another module, in place of the one
+    /// shown; `at` is the place to show again on the way back, the page's
+    /// `#main/uart`.
+    OpenDiagram { module: String, at: String },
+    /// Stops preparing that diagram.
+    CancelDiagram,
 }
 
 #[derive(Deserialize)]
@@ -85,6 +100,13 @@ struct OpenSourceBody {
 #[derive(Deserialize)]
 struct OpenUrlBody {
     url: String,
+}
+
+#[derive(Deserialize)]
+struct OpenDiagramBody {
+    module: String,
+    #[serde(default)]
+    at: String,
 }
 
 /// A call's meaning, or why it's refused.
@@ -117,6 +139,14 @@ pub fn call(what: &str, body: &[u8]) -> Result<Call, String> {
             let b: OpenUrlBody = serde_json::from_slice(body).map_err(bad)?;
             Ok(Call::OpenUrl(b.url))
         }
+        "open-diagram" => {
+            let b: OpenDiagramBody = serde_json::from_slice(body).map_err(bad)?;
+            Ok(Call::OpenDiagram {
+                module: b.module,
+                at: b.at,
+            })
+        }
+        "cancel-diagram" => Ok(Call::CancelDiagram),
         other => Err(format!("no host call {other:?}")),
     }
 }
@@ -126,6 +156,8 @@ pub fn respond(status: u16, body: Vec<u8>) -> tauri::http::Response<Vec<u8>> {
     tauri::http::Response::builder()
         .status(status)
         .header("Content-Type", "text/html; charset=utf-8")
+        // One address, with a new page after each task.
+        .header("Cache-Control", "no-store")
         .body(body)
         .expect("a valid response")
 }
@@ -236,6 +268,14 @@ mod tests {
             ),
             Ok(Call::SaveAs { .. })
         ));
+        assert_eq!(
+            call("open-diagram", br##"{"module":"uart","at":"#main/usb"}"##),
+            Ok(Call::OpenDiagram {
+                module: "uart".into(),
+                at: "#main/usb".into()
+            })
+        );
+        assert_eq!(call("cancel-diagram", b"{}"), Ok(Call::CancelDiagram));
         assert!(call("save-view", b"{}").is_err());
         assert!(call("open-source", b"not json").is_err());
     }
@@ -259,6 +299,9 @@ mod tests {
         ] {
             assert!(SCRIPT.contains(path), "{path}");
         }
+        // Only the windows that do a call list it.
+        assert!(script(&["openDiagram"]).contains(r#".concat(["openDiagram"])"#));
+        assert!(script(&[]).contains(".concat([])"));
     }
 
     #[test]

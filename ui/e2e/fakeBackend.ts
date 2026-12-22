@@ -334,6 +334,7 @@ const handlers: {
   debugPort?: (event: { key: string; port: string }) => void;
   waveOpenSource?: (at: { key: string; file: string; line: number }) => void;
   projectFilesChanged?: (change: { dir: string; names: string[] }) => void;
+  diagramRequest?: (at: { key: string; module: string | null }) => void;
   diagramOpenSource?: (at: { key: string; file: string; line: number }) => void;
   serial?: (event: Real.SerialEvent) => void;
   listsChanged?: () => void;
@@ -368,6 +369,10 @@ const fake = {
   editorMenuModule: null as string | null,
   /** The project and module the last Show Diagram opened its window on. */
   diagramShown: null as { key: string; module: string | null } | null,
+  /** The Diagram window asks for another module's diagram (null: cancel). */
+  diagramRequest: (key: string, module: string | null) => handlers.diagramRequest?.({ key, module }),
+  /** The answers to it: each one's problem, or null. */
+  diagramEnded: [] as { key: string; problem: string | null }[],
   /** A click on a block in the Diagram window. */
   diagramClick: (key: string, file: string, line: number) =>
     handlers.diagramOpenSource?.({ key, file, line }),
@@ -1489,6 +1494,13 @@ export const backend: typeof Real.backend = {
   },
   readProjectChanges: async () => pendingDisk,
 
+  onDiagramRequest: async (handler) => {
+    handlers.diagramRequest = handler;
+    return () => {};
+  },
+  diagramEnded: async (key, problem) => {
+    fake.diagramEnded.push({ key, problem });
+  },
   onDiagramOpenSource: async (handler) => {
     handlers.diagramOpenSource = handler;
     return () => {};

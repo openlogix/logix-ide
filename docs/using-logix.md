@@ -465,8 +465,10 @@ After each **Verify**, the open diagram is drawn again.
 To see one module, right-click in its code, or on its file's tab, and choose
 **Module Diagram** (or, with the cursor in it, choose **Project > Module
 Diagram**): the diagram starts at that module, with the modules it uses. A
-diagram shows three levels of modules below where it starts; to see a deeper
-one, use **Module Diagram** on it.
+diagram shows three levels of modules below where it starts. When you open a
+deeper one, choose **Create diagram** there: the window then shows the
+diagram that starts at that module, and the link at its top left goes back to
+the one you came from.
 
 ![The diagram of the blinky design](images/diagram.png)
 

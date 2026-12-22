@@ -1407,6 +1407,20 @@ export const backend = {
       handler(e.payload),
     ),
 
+  /**
+   * A Diagram window asks for the diagram of another module in its place
+   * (the project's build key and the module), or, with no module, to stop
+   * preparing it. `diagramEnded` answers.
+   */
+  onDiagramRequest: (
+    handler: (at: { key: string; module: string | null }) => void,
+  ): Promise<UnlistenFn> =>
+    listen<{ key: string; module: string | null }>("diagram-request", (e) => handler(e.payload)),
+
+  /** The diagram a Diagram window asked for ended, with the problem if it couldn't be drawn. */
+  diagramEnded: (key: string, problem: string | null): Promise<void> =>
+    invoke("diagram_ended", { key, problem }),
+
   /** The language server stopped. */
   onLspClosed: (handler: () => void): Promise<UnlistenFn> =>
     listen("lsp-closed", () => handler()),

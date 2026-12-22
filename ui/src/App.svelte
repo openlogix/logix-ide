@@ -1712,6 +1712,30 @@
   }
 
   /**
+   * The Diagram window asks for the diagram of a module deeper than it
+   * shows, or of the one it came from, in its place (the user's request,
+   * 2026-12-21); a null module stops preparing it.
+   */
+  async function onDiagramRequest(at: { key: string; module: string | null }) {
+    if (at.module === null) {
+      if (running === "diagram") await stopTask();
+      return;
+    }
+    let problem: string | null = null;
+    if (!project || buildKey(project) !== at.key) problem = "Its project isn't the open one.";
+    else if (running) problem = "Logix IDE is busy: try again when it's done.";
+    else {
+      status = null;
+      await runTask("diagram", at.module === "main" ? null : at.module);
+      // Any result with a new page is shown already: the window ignores this.
+      const failed = status as { text: string; kind: string } | null;
+      if (failed?.kind === "error") problem = `${failed.text} See Logix IDE's output.`;
+      else if (!failed) problem = fileError;
+    }
+    await backend.diagramEnded(at.key, problem);
+  }
+
+  /**
    * The testbench simulated last in this run's project (`key`, its build
    * key), and for a saved project in the web view's storage: Simulate runs
    * it again when nothing else picks one (simulateChoice.ts).
@@ -3305,6 +3329,7 @@
       backend.onWaveOpenSource(onDiagramOpenSource),
       backend.onProjectFilesChanged(onProjectFilesChanged),
       backend.onDiagramOpenSource(onDiagramOpenSource),
+      backend.onDiagramRequest(onDiagramRequest),
       backend.onOpenRecent(openRecent),
       backend.onMenuOpened(closePopups),
       backend.onMenu(onMenu),

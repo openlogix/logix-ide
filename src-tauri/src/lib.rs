@@ -180,7 +180,7 @@ pub fn run() {
                     menu::update_windows(window.app_handle(), Some(window.label()));
                 }
                 if diagram_window::is_diagram(window.label()) {
-                    diagram_window::forget(window.label());
+                    diagram_window::closed(window.app_handle(), window.label());
                 } else if wave_window::is_wave(window.label()) {
                     wave_window::forget(window.label());
                 } else if window.label().starts_with(debug_window::LABEL_PREFIX) {
@@ -228,6 +228,7 @@ pub fn run() {
             commands::setup,
             commands::run_task,
             commands::cancel_task,
+            commands::diagram_ended,
             commands::scan_devices,
             commands::install_device_driver,
             commands::uninstall_device_driver,

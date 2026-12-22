@@ -927,9 +927,15 @@ pub async fn run_task(
     let send = move |event| {
         let _ = channel.send(event);
     };
+    if input.redraw_diagram {
+        diagram_window::set_redrawing(&key_kept, true);
+    }
     let result = engine::run_task(&engine, task, &input, send, &cancel)
         .await
         .context("Couldn't run Logix Engine.");
+    if !matches!(&result, Ok(o) if o.diagram_page.is_some()) {
+        diagram_window::set_redrawing(&key_kept, false);
+    }
     *state.task_cancel.lock().unwrap() = None;
     let mut outcome = result?;
     // Debug: the debug window shows the engine's panel for the new session.
@@ -1835,6 +1841,14 @@ pub fn cancel_task(state: State<'_, AppState>) -> bool {
         }
         None => false,
     }
+}
+
+/// The diagram the project's Diagram window asked for (`diagram-request`)
+/// ended: when it has no new page, the window says so, with the problem if
+/// there was one.
+#[tauri::command]
+pub fn diagram_ended(app: AppHandle, key: String, problem: Option<String>) {
+    diagram_window::ended(&app, &key, problem.as_deref());
 }
 
 /// The result of Auto Format.
