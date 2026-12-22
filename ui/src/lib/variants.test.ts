@@ -4,6 +4,7 @@ import {
   choose,
   configurationOf,
   isAvailable,
+  usesBootloader,
   isConnected,
   menus,
   parseMenuId,
@@ -109,6 +110,9 @@ describe("variants", () => {
     expect(isAvailable(stick, {}, "memory", "ram")).toBe(false);
     expect(isAvailable(stick, { connection: "ft232h" }, "memory", "ram")).toBe(true);
     expect(isAvailable(stick, { memory: "ram" }, "connection", "bootloader")).toBe(false);
+    expect(usesBootloader(stick, {})).toBe(true);
+    expect(usesBootloader(stick, { memory: "ram" })).toBe(false);
+    expect(usesBootloader(null, {})).toBe(false);
   });
 
   it("choosing a greyed value switches the other dimensions too", () => {

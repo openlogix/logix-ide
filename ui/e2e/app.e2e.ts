@@ -746,11 +746,12 @@ test("changing the board offers project options: the current project first", asy
   await expect(boardButton(page)).toHaveText(/iCEBreaker/);
 });
 
-test("shows if the board is connected, and lists recently used boards first", async ({ page }) => {
+test("shows if the board is detected, and lists recently used boards first", async ({ page }) => {
   await start(page);
   await chooseBoard(page);
   const link = page.locator(".board-link");
-  await expect(link).toHaveText("Not connected");
+  await expect(link).toHaveText("Not detected");
+  await expect(link).toHaveAttribute("title", /^Upload can't find the iCESugar v1\.5: no matching USB device\. Click/);
   await page.evaluate(() => {
     const w = window as unknown as { __fake: { connected: unknown[] } };
     w.__fake.connected = [
@@ -763,7 +764,7 @@ test("shows if the board is connected, and lists recently used boards first", as
     ];
     window.dispatchEvent(new Event("focus"));
   });
-  await expect(link).toHaveText("Connected");
+  await expect(link).toHaveText("Detected");
   await expect(link).toHaveAttribute("title", /may be the iCESugar v1\.5/);
   await boardButton(page).click();
   // No groups from connected devices: only the families.
@@ -772,7 +773,7 @@ test("shows if the board is connected, and lists recently used boards first", as
   await page.keyboard.press("Escape");
 
   // The device is a strong match for the Basys3 and a weak one for the
-  // Arty: the status still says Connected (erring to that side: Upload
+  // Arty: the status still says Detected (erring to that side: Upload
   // checks), and the selected Arty is listed under the device, after the
   // Basys3.
   await page.evaluate(() => {
@@ -807,7 +808,7 @@ test("shows if the board is connected, and lists recently used boards first", as
   });
   await pickBoard(page, "Arty A7-35T (Xilinx, Artix7)");
   await changeTheBoard(page);
-  await expect(link).toHaveText("Connected");
+  await expect(link).toHaveText("Detected");
   await expect(link).toHaveAttribute("title", /may be the Arty A7-35T/);
   await page.keyboard.press("Escape");
 
@@ -836,6 +837,12 @@ test("shows if the board is connected, and lists recently used boards first", as
   await expect(active).toHaveText(/iCEBreaker/);
   await toggle.click();
   await expect(page.getByRole("option").first()).toHaveText(/iCEBreaker/);
+  // A board programmed through its own bootloader may be running its design.
+  await page.keyboard.press("Escape");
+  await pickBoard(page, "Soan-Papdi-Mini");
+  await changeTheBoard(page);
+  await expect(link).toHaveText("Not detected");
+  await expect(link).toHaveAttribute("title", /If it's running its design, put it in its bootloader to upload\./);
 });
 
 test("opens a board's bare-minimum from the examples", async ({ page }) => {
@@ -1650,8 +1657,8 @@ test("lists the connected devices", async ({ page }) => {
   await expect(dialog.getByRole("button", { name: /^Alchitry Au/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  // The toolbar's Connected / Not connected status opens it too.
-  await page.getByRole("button", { name: /^(Connected|Not connected)$/ }).click();
+  // The toolbar's Detected / Not detected status opens it too.
+  await page.getByRole("button", { name: /^(Detected|Not detected)$/ }).click();
   await expect(dialog).toBeVisible();
 });
 
