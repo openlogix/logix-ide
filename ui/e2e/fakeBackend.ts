@@ -338,6 +338,7 @@ const handlers: {
   diagramOpenSource?: (at: { key: string; file: string; line: number }) => void;
   serial?: (event: Real.SerialEvent) => void;
   listsChanged?: () => void;
+  openFailed?: (message: string) => void;
 } = {};
 
 /** Test hooks, reachable from Playwright via `page.evaluate`. */
@@ -532,6 +533,8 @@ const fake = {
   debugUpdates: [] as { clock: string; watch: string[]; drive: string[]; testPoints: Real.TestPoint[] }[],
   /** Each choice's Debugger settings, as `updateDebugConfig` wrote them into debug.toml. */
   debugSettings: [] as Real.DebugSettings[],
+  /** The Help menu couldn't open a folder or a web page. */
+  openFailed: (message: string) => handlers.openFailed?.(message),
   /** The serial port the last task was given for a debugger uplink on pins (`runTask`'s `debugPort`). */
   debugPort: null as string | null,
   /** Each Debugger window layout written into debug.toml (`updateDebugLayout`). */
@@ -1560,6 +1563,10 @@ export const backend: typeof Real.backend = {
     return [`Removed the WinUSB driver for ${who}.`, "Windows uses its original driver again."];
   },
   onOpenRecent: unlisten,
+  onOpenFailed: async (handler) => {
+    handlers.openFailed = handler;
+    return () => {};
+  },
 
   checkFileName: async (name, existing) => {
     const n = name.trim();

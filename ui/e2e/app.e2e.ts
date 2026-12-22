@@ -384,6 +384,22 @@ test("Copy Project Folder Path offers Save As… first, then copies the path and
   );
 });
 
+test("a log folder that can't be opened is said in the output, with its path", async ({ page }) => {
+  await start(page);
+  const output = page.getByRole("tab", { name: "Output" });
+  await menu(page, "serial-monitor");
+  await expect(output).toHaveAttribute("aria-selected", "false");
+  const message = "Can't open the log folder: /home/you/.logix/ide/logs/20261222-101500-4412";
+  await page.evaluate(
+    (m) => (window as unknown as { __fake: { openFailed: (m: string) => void } }).__fake.openFailed(m),
+    message,
+  );
+  await expect(output).toHaveAttribute("aria-selected", "true");
+  const console = page.getByRole("log", { name: "Output" });
+  await expect(console).toContainText(message);
+  await expect(console).toContainText(/Ready\.\s*$/);
+});
+
 test("Help > System Info shows the version tree and copies the text", async ({ page }) => {
   type Fake = { copiedText: string | null };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);

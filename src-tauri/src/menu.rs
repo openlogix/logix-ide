@@ -252,6 +252,13 @@ const CLEAR_RECENT: &str = "clear-recent";
 /// Help > Show Log Folder: this session's log folder, with Logix IDE's log
 /// and the logs of the programs it started (see `logging.rs`).
 const SHOW_LOGS: &str = "show-logs";
+/// The UI shows `message` in the Output pane: a menu item couldn't open a
+/// folder or a web page, such as on a Linux without xdg-open (WSL), so the
+/// item doesn't seem to do nothing. It has the path or address, to open
+/// another way.
+fn open_failed<R: Runtime>(app: &AppHandle<R>, message: &str) {
+    let _ = app.emit("open-failed", message);
+}
 /// Help > System Info…: the UI asks for the report (`system_info`).
 const SYSTEM_INFO: &str = "system-info";
 /// No keyboard shortcut. Simulate (Ctrl+Alt+T), Stop (Ctrl+.), Show
@@ -793,12 +800,15 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         }
         SHOW_LOGS => {
             // This session's folder, with every program's log in it.
-            let shown = crate::logging::session()
-                .or_else(crate::logging::dir)
-                .zip(platform::current())
-                .map(|(dir, p)| p.reveal_folder(&dir));
-            if let Some(Err(e)) = shown {
-                crate::log!("Can't show the log folder: {e:#}");
+            let folder = crate::logging::session().or_else(crate::logging::dir);
+            if let Some((dir, p)) = folder.zip(platform::current()) {
+                if let Err(e) = p.reveal_folder(&dir) {
+                    crate::log!("Can't show the log folder: {e:#}");
+                    open_failed(
+                        app,
+                        &format!("Can't open the log folder: {}", dir.display()),
+                    );
+                }
             }
         }
         CLEAR_RECENT => {
@@ -821,6 +831,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             if let (Some(url), Some(p)) = (url, platform::current()) {
                 if let Err(e) = p.open_url(url) {
                     crate::log!("Can't open {url}: {e:#}");
+                    open_failed(app, &format!("Can't open the web page: {url}"));
                 }
             }
         }
