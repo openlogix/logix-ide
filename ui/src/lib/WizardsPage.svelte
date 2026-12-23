@@ -800,6 +800,11 @@
     justify-content: space-between;
     margin-bottom: 14px;
   }
+  /* The module's name in the accent color, as in the Wizard's Edit (the
+     user's request, 2026-12-23). */
+  .dialog h2 {
+    color: var(--accent);
+  }
   .close {
     border: none;
     background: none;
