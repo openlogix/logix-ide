@@ -798,7 +798,7 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 4px;
+    margin-bottom: 14px;
   }
   .close {
     border: none;
@@ -813,7 +813,10 @@
      horizontal scroll bar. */
   .parts {
     box-sizing: border-box;
-    width: calc(80ch + 48px);
+    width: calc(80ch + 60px);
+    /* Space between the code and the scroll bar (the user's request,
+       2026-12-23). */
+    padding-right: 12px;
     max-width: 100%;
     flex: 1;
     min-height: 0;
