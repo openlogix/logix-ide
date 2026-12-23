@@ -1,4 +1,4 @@
-// Serial port demo for the Alchitry Au+ (Xilinx, Artix7), using uart_tx and uart_rx (uart.v).
+// Serial port demo for the Alchitry Au+ (Xilinx, Artix7).
 //
 // What it does:
 //   - Every character you type is sent back to you (an "echo").
@@ -8,6 +8,10 @@
 //     "Hello from your FPGA board", then again every 5 seconds. Each
 //     character you type starts the 5 seconds over, so the greeting waits
 //     while you type. After you've typed, the greeting starts on a new line.
+//
+// The serial port is the module uart in wizards.sv, made by the UART Wizard. To
+// see or change its values, open wizards.sv and click Edit on it. To add a serial
+// port to a design of your own, use Project > Add Wizard Module.
 //
 // To try it: upload it, then open Tools > Serial Monitor (115200 baud).
 //
@@ -36,14 +40,21 @@ module main #(
   wire [7:0] rx_data;     // The last character received.
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
-  uart_tx #(.CLK_HZ(100_000_000), .BAUD(BAUD)) sender (
-    .clk(clk),
-    .data(tx_data), .valid(tx_valid), .ready(tx_ready), .tx(uart_tx)
-  );
-
-  uart_rx #(.CLK_HZ(100_000_000), .BAUD(BAUD)) receiver (
-    .clk(clk),
-    .rx(uart_rx), .data(rx_data), .valid(rx_valid), .error()
+  // A Wizard module, defined in wizards.sv by the UART Wizard. The module is made
+  // for this board's 100 MHz clock; the baud rate is set here.
+  uart #(
+      .BAUD(BAUD)
+  ) serial_port (
+      .clk     (clk),
+      .reset   (1'b0),      // Not needed: the FPGA starts with every register at 0.
+      .tx_data (tx_data),
+      .tx_valid(tx_valid),
+      .tx_ready(tx_ready),
+      .tx      (uart_tx),
+      .rx      (uart_rx),
+      .rx_data (rx_data),
+      .rx_valid(rx_valid),
+      .rx_error()           // Not used: a bad character is dropped.
   );
 
   // A character is handed to the transmitter in a cycle where we have one
