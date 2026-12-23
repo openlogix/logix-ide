@@ -25,10 +25,10 @@
   over a name shows what it is.
 - **Right-click** in the editor for **Go to Definition** (jump to where the
   name you clicked is defined), Cut, Copy, Paste, **Comment/Uncomment** and
-  Auto Format, and for the open file: **Module Diagram** in a
+  Auto Format, and for the open file: **Show Module Diagram** in a
   design file, **Run Test** and **Simulate Test** in a testbench.
   These act on that file, or on the module at the cursor; the menu bar's
-  **Run Tests**, **Simulate** and **Show Diagram** act on the whole project.
+  **Run Tests**, **Simulate** and **Show Project Diagram** act on the whole project.
   **Comment/Uncomment** also works in pin files, with their
   own comment mark (`#`, or `//` in `.cst` files); Auto Format is for
   Verilog files only.
@@ -46,7 +46,7 @@
   it comes back with **Show**, by dragging the bar up, and by default when
   you Verify, Upload, Run Tests or Simulate (see **Show the output** in
   Settings).
-- **Other windows**: Simulate, Show Diagram and Debug open the Waveforms,
+- **Other windows**: Simulate, Show Project Diagram and Debug open the Waveforms,
   Diagram and Debugger windows. When one is hidden behind the main window,
   **View > Debugger**, **View > Waveforms** or **View > Diagram** brings it
   to the front.
@@ -443,7 +443,7 @@ the open Verilog file. **Edit > Undo** restores the previous text.
 
 ## Diagram
 
-**Project > Show Diagram** draws the design as a schematic,
+**Project > Show Project Diagram** draws the design as a schematic,
 in a window of its own that you can move and resize while you keep working.
 Every module of the design is in it:
 
@@ -452,6 +452,8 @@ Every module of the design is in it:
   hover box says where it is.
 - **Right-click a block**: Expand a module, or Go to source to show a
   module's or a block's line in the editor.
+- **Right-click a name** (a block, a port, a pin or a wire) and choose
+  **Copy the name** to paste it in your code.
 - **Right-click, Up** goes one module up, anywhere in the drawing.
 - **Hover** a block, a port, a wire or a pin for its details, such as a
   signal's name and width.
@@ -465,8 +467,8 @@ name, instead of long wires, and fixed values as labels with the value.
 After each **Verify**, the open diagram is drawn again.
 
 To see one module, right-click in its code, or on its file's tab, and choose
-**Module Diagram** (or, with the cursor in it, choose **Project > Module
-Diagram**): the diagram starts at that module, with the modules it uses. A
+**Show Module Diagram** (or, with the cursor in it, choose **Project > Show
+Module Diagram**): the diagram starts at that module, with the modules it uses. A
 diagram shows three levels of modules below where it starts. When you open a
 deeper one, choose **Create diagram** there: the window then shows the
 diagram that starts at that module, and the link at its top left goes back to
@@ -680,7 +682,7 @@ steps; **Dismiss** hides the banner for a week.
 | Verify | ++cmd+r++ | ++ctrl+r++ |
 | Upload | ++cmd+u++ | ++ctrl+u++ |
 | Run Tests | ++shift+cmd+t++ | ++ctrl+shift+t++ |
-| Show Diagram | ++shift+cmd+d++ | ++ctrl+shift+d++ |
+| Show Project Diagram | ++shift+cmd+d++ | ++ctrl+shift+d++ |
 | Auto Format | ++cmd+t++ | ++ctrl+t++ |
 | Toggle Bottom Pane | ++cmd+j++ | ++ctrl+j++ |
 | Serial Monitor | ++shift+cmd+m++ | ++ctrl+shift+m++ |

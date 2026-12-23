@@ -1,4 +1,4 @@
-//! The Diagram window (Project > Show Diagram): Logix Engine's diagram page
+//! The Diagram window (Project > Show Project Diagram): Logix Engine's diagram page
 //! (`diagram` tool, `diagram/diagram.html`) in a window of its own, one per
 //! project, movable, resizable and not modal, so the user keeps working
 //! while it's open. It's redrawn after each Verify.
@@ -98,7 +98,7 @@ impl Page {
         false
     }
 
-    /// Puts a newly drawn page in place. `opening`: Show Diagram or the
+    /// Puts a newly drawn page in place. `opening`: Show Project Diagram or the
     /// page's own request, not Verify's.
     fn put(
         &mut self,
@@ -242,7 +242,7 @@ pub struct OpenSource {
 /// `module` is the module the diagram starts at (None: the top module); a
 /// diagram from the same module reloads in place, staying on the module it
 /// shows, and one the page asked for keeps this one for the way back.
-/// `opening` (Show Diagram, not Verify) brings the window to the front,
+/// `opening` (Show Project Diagram, not Verify) brings the window to the front,
 /// unless its page asked: the user may have gone on to other work.
 pub fn show(
     app: &AppHandle,

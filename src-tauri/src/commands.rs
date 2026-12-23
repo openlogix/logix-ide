@@ -411,7 +411,7 @@ fn resume_language_server(app: &AppHandle, paused: bool) {
 }
 
 /// The running engine for an operation (Verify, Upload, Run Tests,
-/// Simulate, Show Diagram, Auto Format): first, when Logix IDE's remote
+/// Simulate, Show Project Diagram, Auto Format): first, when Logix IDE's remote
 /// config is due (24 hours), it's read again, and a new engine release it
 /// names is downloaded and started, with lines in the operation's output
 /// (`log`); then, the daily check, the engine checks its own packages
@@ -782,7 +782,7 @@ async fn example_doc(
 // Build and upload
 // ---------------------------------------------------------------------------
 
-/// Runs Verify, Upload, Run Tests, Simulate or Show Diagram with Logix
+/// Runs Verify, Upload, Run Tests, Simulate or Show Project Diagram with Logix
 /// Engine on the project's current (possibly unsaved) files in the build
 /// folder, streaming the tools' output and the phases to `on_event`.
 /// `key` identifies the project (so builds of the same project reuse the
@@ -915,7 +915,7 @@ pub async fn run_task(
         install_driver: install_driver.unwrap_or(false),
         allow_same_ids: allow_same_ids.unwrap_or(false),
         redraw_diagram: task == outcome::Task::Build && diagram_window::is_open(&app, &key_kept),
-        // Show Diagram starts at the chosen module; Verify redraws the
+        // Show Project Diagram starts at the chosen module; Verify redraws the
         // module the window shows.
         diagram_module: if task == outcome::Task::Diagram {
             testbench.clone()
@@ -1000,7 +1000,7 @@ pub async fn run_task(
             return Err(anyhow!("Couldn't show the waveforms: {e}").into());
         }
     }
-    // Show Diagram, or Verify with the Diagram window open: the window
+    // Show Project Diagram, or Verify with the Diagram window open: the window
     // shows the engine's page.
     if let Some(page) = outcome.diagram_page.take() {
         let name = project_dir_kept

@@ -850,9 +850,11 @@
     if (stage && stage !== "ready" && !setupError && !running)
       return stageText[stage];
     // A diagram's status is its phase, with its module's name (the user's
-    // request, 2026-12-21): "(large)" when the engine says so.
+    // request, 2026-12-21): "(large)" when the engine says so. Its
+    // percentage always shows, from 0%, though it isn't linear in time: a
+    // module counts when it's drawn (the user's request, 2026-12-23).
     if (running === "diagram" && status)
-      return `Preparing the diagram of ${diagramModule}${taskStep?.message.includes("(large)") ? " (large)" : ""}…`;
+      return `Preparing the diagram of ${diagramModule}${taskStep?.message.includes("(large)") ? " (large)" : ""}… ${taskStep?.percent ?? 0}%`;
     if (status) return status.text;
     return ready ? "Ready." : "";
   });
@@ -1685,7 +1687,7 @@
     runTask("diagram", module === "main" ? null : module);
   }
 
-  /** Module Diagram's module: in the open tab, a design file, the one at
+  /** Show Module Diagram's module: in the open tab, a design file, the one at
    * `offset` (the cursor's when null). Right-click moves the cursor to the
    * click first, so the menu bar and the editor's menu agree. */
   function cursorModule(offset: number | null): string | null {
@@ -1696,7 +1698,7 @@
       : null;
   }
 
-  /** The editor's right-click menu, with Module Diagram of the module at the cursor. */
+  /** The editor's right-click menu, with Show Module Diagram of the module at the cursor. */
   /** The toolbar's Wizards menu is open (the Wizards page's own menu, under the button). */
   let wizardsMenuOpen = $state(false);
   /** The Wizards of the board are still being listed. */
@@ -2714,7 +2716,7 @@
     tabMenu = { file, x: e.clientX, y: e.clientY };
   }
 
-  /** A design file's module, for its tab's Module Diagram:
+  /** A design file's module, for its tab's Show Module Diagram:
    * the first one it declares. */
   function tabModule(file: string): string | null {
     const f = project ? findFile(project, file) : null;
@@ -3229,7 +3231,7 @@
       clearOutput();
       return;
     }
-    // Module Diagram (the menu bar or the editor's right-click menu): the
+    // Show Module Diagram (the menu bar or the editor's right-click menu): the
     // module at the cursor in the open tab.
     if (id === "show-module-diagram") {
       const module = cursorModule(null);
@@ -3605,7 +3607,7 @@
           role="menuitem"
           disabled={!canRun}
           onclick={() => fromTabMenu((f) => showDiagram(tabModule(f)))}
-          >Module Diagram</button
+          >Show Module Diagram</button
         >
       {/if}
     {/if}
@@ -4066,8 +4068,8 @@
           <!-- Its phase, beside the status, except for a diagram, whose status
                says it already. -->
           {#if running === "diagram" && !activity}
-            <!-- Moving until a module is drawn: one large module gives no
-                 percentage (the user's request, 2026-12-22). -->
+            <!-- Moving until a module is drawn, so a large one doesn't look
+                 stuck at 0% (the user's request, 2026-12-22). -->
             <progress value={taskStep?.percent ? taskStep.percent / 100 : undefined} max="1"></progress>
           {:else if running && taskStep && !activity}
             <span class="setup-detail"

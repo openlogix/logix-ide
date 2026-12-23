@@ -366,7 +366,7 @@ const fake = {
   otherPorts: [] as { port: string; interface: number | null; description: string; device_name: string }[],
   /** The module the last editor right-click menu offered the diagram of. */
   editorMenuModule: null as string | null,
-  /** The project and module the last Show Diagram opened its window on. */
+  /** The project and module the last Show Project Diagram opened its window on. */
   diagramShown: null as { key: string; module: string | null } | null,
   /** The Diagram window asks for another module's diagram (null: cancel). */
   diagramRequest: (key: string, module: string | null) => handlers.diagramRequest?.({ key, module }),
@@ -1070,6 +1070,11 @@ export const backend: typeof Real.backend = {
     for (const line of lines) {
       onEvent(line);
       await pause(5);
+    }
+    // A diagram's share of the blocks drawn, once its first module is.
+    if (task === "diagram") {
+      onEvent({ kind: "progress", message: phase, percent: 42 });
+      await pause(50);
     }
     const fits = fake.uploadDevices ?? [icesugarDevice];
     if (phases && programs && outcome.ok && !device && fits.length > 1) {

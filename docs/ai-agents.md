@@ -181,7 +181,7 @@ passing, and add a test for 9 to 10 and for 99 back to 1.
 
 A good agent adds a counter in decimal digits, sends its digits with the
 digits' Morse codes, and teaches the testbench to read them. Choose
-**Project > Show Diagram** in Logix IDE to see how its new parts connect,
+**Project > Show Project Diagram** in Logix IDE to see how its new parts connect,
 and **Project > Board Utilization…** to see what they cost.
 
 ### 6. Try it on the board

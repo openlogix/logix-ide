@@ -578,8 +578,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(RUN_THIS_TEST, "Run Test", NO_KEY)?)
         .item(&item(SIMULATE_THIS_TEST, "Simulate Test", NO_KEY)?)
         .separator()
-        .item(&item(SHOW_DIAGRAM, "Show Diagram", "CmdOrCtrl+Shift+D")?)
-        .item(&item(SHOW_MODULE_DIAGRAM, "Module Diagram", NO_KEY)?)
+        .item(&item(
+            SHOW_DIAGRAM,
+            "Show Project Diagram",
+            "CmdOrCtrl+Shift+D",
+        )?)
+        .item(&item(SHOW_MODULE_DIAGRAM, "Show Module Diagram", NO_KEY)?)
         .item(
             &MenuItemBuilder::with_id(BUILD_REPORT, "Board Utilization…")
                 .enabled(is_enabled(BUILD_REPORT, &state))
@@ -891,9 +895,9 @@ pub fn show_editor_menu<R: Runtime>(
     };
     // In a design file: the diagram of the module at the cursor.
     let menu = match module.filter(|_| state.project && !state.testbench_open) {
-        Some(_) => menu
-            .separator()
-            .item(&MenuItemBuilder::with_id(SHOW_MODULE_DIAGRAM, "Module Diagram").build(window)?),
+        Some(_) => menu.separator().item(
+            &MenuItemBuilder::with_id(SHOW_MODULE_DIAGRAM, "Show Module Diagram").build(window)?,
+        ),
         None => menu,
     };
     let menu = menu.build()?;
