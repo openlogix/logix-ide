@@ -28,6 +28,7 @@
 // - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.
 // - rx_data keeps the byte until the next one replaces it.
 // - A byte without its stop bit is dropped: rx_error is 1 for a cycle.
+// - Half a stop bit is enough: some USB serial chips send no more.
 // - It has no parity bit and no flow control (RTS and CTS).
 // - While reset is 1, it stops, and a byte being sent or received is lost.
 // - tx is 1 during reset, as when the line rests.
@@ -51,12 +52,14 @@ module uart #(
   // W is the cycle counts' width in bits, enough for 0 to CYCLES - 1.
   // LAST is a bit's last cycle.
   // HALF is a bit's middle cycle.
+  // QUARTER is the cycle a quarter into a bit, rounded up.
   // {W{1'b0}} is W bits of 0.
   // [W-1:0] takes the low W bits of a number, the counts' width.
   localparam integer CYCLES = (24000000 + BAUD / 2) / BAUD;
   localparam W = $clog2(CYCLES);
   localparam integer LAST = CYCLES - 1;
   localparam integer HALF = CYCLES / 2 - 1;
+  localparam integer QUARTER = (CYCLES + 3) / 4 - 1;
   // A clock less than 8 times the baud rate stops the build.
   if (CYCLES < 8) begin : g_cycles_check
     $error("The clock must be 8 or more times the baud rate.");
@@ -95,7 +98,8 @@ module uart #(
   end
 
   // Receiver: it finds a start bit by the line's fall.
-  // Then it reads each bit in its middle.
+  // Then it reads each bit in its middle, but the stop bit a quarter in.
+  // So it's ready in time for a byte that follows half a stop bit.
   // rx_low is rx, inverted, shifted in each cycle.
   // Its bit 1 has gone through two flip-flops: it has settled in step with clk.
   // Its bit 2 is bit 1's value a cycle before.
@@ -105,6 +109,8 @@ module uart #(
   reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit
   reg [W-1:0] rx_cycle = {W{1'b0}};  // Cycles into the bit being read
   reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7
+  // The cycle to read this bit in
+  wire [W-1:0] rx_point = rx_left == 4'd1 ? QUARTER[W-1:0] : HALF[W-1:0];
   always @(posedge clk) begin
     rx_low   <= {rx_low[1:0], !rx};
     rx_valid <= 1'b0;
@@ -122,8 +128,8 @@ module uart #(
     end else begin
       if (rx_cycle == LAST[W-1:0]) rx_cycle <= {W{1'b0}};
       else rx_cycle <= rx_cycle + 1'b1;
-      if (rx_cycle == HALF[W-1:0]) begin
-        // The middle of a bit: read it.
+      if (rx_cycle == rx_point) begin
+        // Read the bit.
         rx_left <= rx_left - 4'd1;
         if (rx_left == 4'd10) begin
           if (!low) rx_left <= 4'd0;  // A glitch, not a start bit
@@ -139,4 +145,4 @@ module uart #(
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#fa28) ----
+// ---- End Open Logix Wizard (#9401) ----
