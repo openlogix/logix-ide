@@ -4093,6 +4093,27 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(code.getByLabel("Instantiation")).toHaveText("pll pll(.clock_in(clk), .clock_out(), .locked());");
   await expect(code.getByLabel("Module")).toContainText("module pll (");
   await expect(code.getByLabel("Module")).not.toContainText("Begin Open Logix Wizard");
+  // The × is at the top right, on the name's line.
+  const nameBox = (await code.getByRole("heading", { name: "pll" }).boundingBox())!;
+  const xBox = (await code.getByTitle("Close", { exact: true }).boundingBox())!;
+  expect(Math.abs(nameBox.y + nameBox.height / 2 - (xBox.y + xBox.height / 2))).toBeLessThan(6);
+  expect(xBox.x).toBeGreaterThan(nameBox.x + 500);
+  // A long instantiation, such as the UART's, scrolls and leaves most of
+  // the room to the module (the user's report, 2026-12-23).
+  const room = await code.evaluate((el) => {
+    const [inst, mod] = ["Instantiation", "Module"].map((l) => el.querySelector<HTMLElement>(`pre[aria-label="${l}"]`)!);
+    const added = [inst, mod].map((p, i) => p.appendChild(document.createTextNode("\nline".repeat(i ? 200 : 21))));
+    const r = {
+      inst: inst.clientHeight,
+      mod: mod.clientHeight,
+      scrolls: [inst, mod].every((p) => p.scrollHeight > p.clientHeight),
+      inside: el.getBoundingClientRect().bottom <= window.innerHeight,
+    };
+    added.forEach((t) => t.remove());
+    return r;
+  });
+  expect(room.scrolls && room.inside).toBe(true);
+  expect(room.mod).toBeGreaterThan(1.5 * room.inst);
   // An 80-column line, the longest Wizards write, shows with no horizontal
   // scroll bar, at any editor font size that fits the window, even with
   // a scroll bar that takes room (as on a Mac set to always show them),
