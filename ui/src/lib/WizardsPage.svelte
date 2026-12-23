@@ -790,6 +790,13 @@
     padding: 12px 16px;
     box-sizing: border-box;
   }
+  /* The name, with the × at the right, not the page's stacked header. */
+  .dialog header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
   .close {
     border: none;
     background: none;
@@ -818,9 +825,12 @@
   .code:focus {
     outline: none;
   }
+  /* A long instantiation, such as the UART's, scrolls, so the module gets
+     most of the window (the user's report, 2026-12-23). Not in %: the
+     dialog's height isn't fixed, so a percentage of it does nothing. */
   .code.short {
     flex: none;
-    max-height: 30%;
+    max-height: 25vh;
   }
   .part {
     display: flex;
