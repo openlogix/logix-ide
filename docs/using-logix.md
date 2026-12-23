@@ -457,6 +457,8 @@ Every module of the design is in it:
   signal's name and width.
 - **Drag** to move the drawing, and **scroll** to zoom. **Fit** shows all of
   it.
+- **Find** (Ctrl+F, or ⌘F on a Mac) finds a name in the module shown, such
+  as a signal's or a block's, and moves to it; Enter goes to the next one.
 
 Clocks and resets that go to many blocks are drawn as labels with their
 name, instead of long wires, and fixed values as labels with the value.
@@ -583,14 +585,16 @@ shows as it arrives.
   while the board is programmed, and opens it again after.
 - **Unplugging** the board closes the port; it opens again when the
   board is back.
-- **Port** chooses another serial port, for a board whose port Logix IDE
+- **Port** always lists the serial ports there now, and chooses another
+  one, for a board whose port Logix IDE
   doesn't know, or an external USB to serial adapter wired to the board.
   The menu lists every USB serial port: those Logix IDE can't tell the
   device of, such as one of two adapters that look the same, are under
   **Other serial ports**. The port you choose is remembered for the board
   you design for, by its USB device, and opens by itself next time it's
-  there. While it isn't, the Serial Monitor waits for it and never opens
-  another port in its place. Choosing the board's own port again goes back
+  there. While it isn't, the Serial Monitor opens the board's own port if
+  that's there; otherwise it waits, and never opens another board's port.
+  Choosing the board's own port again goes back
   to it.
 - **Connected** or **Disconnected**, next to Baud, says whether the port
   is open; click it to change that. Disconnecting frees the port for
