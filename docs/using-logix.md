@@ -209,7 +209,7 @@ highlighted. Its buttons:
   says so too when the project has a module of that name.
 - **View code** shows the lines that use the module (its instantiation), ready
   to paste into your design, and the module's code, each with **Copy**.
-  Right-click either for **Select All**, which selects just that part, and
+  The two scroll together. Right-click either for **Select All**, which selects just that part, and
   **Copy**, which copies what you've selected.
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
