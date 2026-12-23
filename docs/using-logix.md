@@ -452,6 +452,8 @@ Every module of the design is in it:
   hover box says where it is.
 - **Right-click a block**: Expand a module, or Go to source to show a
   module's or a block's line in the editor.
+- **Right-click a name** (a block, a port, a pin or a wire) and choose
+  **Copy the name** to paste it in your code.
 - **Right-click, Up** goes one module up, anywhere in the drawing.
 - **Hover** a block, a port, a wire or a pin for its details, such as a
   signal's name and width.
