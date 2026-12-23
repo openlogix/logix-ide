@@ -1,5 +1,5 @@
 // End-to-end tests of the UI against the fake backend (e2e/fakeBackend.ts).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const status = (page: Page) => page.locator(".status-text");
 const output = (page: Page) => page.locator(".console");
@@ -10,7 +10,7 @@ const boardButton = (page: Page) => page.locator(".board-button");
 /** Opens the board picker and picks a board by its name. */
 async function pickBoard(page: Page, name: string) {
   await boardButton(page).click();
-  await page.getByRole("combobox").fill(name);
+  await page.getByRole("combobox", { name: "Search boards" }).fill(name);
   await page.getByRole("option", { name, exact: true }).first().click();
 }
 
@@ -2167,7 +2167,7 @@ test("the Serial Monitor opens the board's serial port, shows what arrives and s
   await expect(connection).toHaveText("Connected");
   await expect.poll(async () => (await fake()).serialOpened.length).toBe(2);
   // Said to be the board's, from its data, in the port's hover text.
-  await expect(page.locator(".monitor .port span[title]")).toHaveAttribute(
+  await expect(page.locator(".monitor .port select")).toHaveAttribute(
     "title",
     "The iCESugar v1.5's serial port\n/dev/cu.usbmodem114202\nDevice: DAPLink CMSIS-DAP (MuseLab, 1d50:602b)\nUSB interface 2",
   );
@@ -2668,6 +2668,77 @@ test("the Serial Monitor never opens another board's port, and waits for the one
   await plugIn([{ ...other, port: "/dev/ttyACM0" }, { ...design, port: "/dev/ttyACM1" }]);
   await expect(connection).toHaveText("Connected");
   expect(await opened()).toEqual(["/dev/ttyACM1"]);
+});
+
+test("the Serial Monitor's port is always a menu of the ports there now, and another board gets its own", async ({ page }) => {
+  // The user's reports, 2026-12-22: with one port it was plain text, kept
+  // after the port was gone; and a second board's monitor stayed on the
+  // first one's port.
+  type Port = { port: string; interface: number | null; description: string; device_name: string };
+  type Fake = {
+    usb: unknown;
+    useAlhambra: () => void;
+    otherPorts: Port[];
+    serialOpened: { port: string }[];
+    serialReceive: (text: string, events?: string[]) => void;
+  };
+  const opened = () =>
+    page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialOpened.map((o) => o.port));
+  const connection = page.getByRole("switch", { name: "Connection" });
+  const pick = page.getByRole("combobox", { name: "Serial port" });
+  await start(page);
+  await menu(page, "serial-monitor");
+  await expect(connection).toHaveText("Connected");
+  await expect(pick.locator("option")).toHaveText(["/dev/cu.usbmodem114202"]);
+  // Another device is plugged in while the port is open: it's listed.
+  await page.evaluate(() => {
+    (window as unknown as { __fake: Fake }).__fake.otherPorts = [
+      { port: "/dev/ttyUSB7", interface: 0, description: "A serial port of USB Serial", device_name: "USB Serial" },
+    ];
+  });
+  await expect(pick.locator("optgroup option")).toHaveText(["/dev/ttyUSB7"]);
+  // The board is unplugged: the menu says so, and the other can be chosen.
+  await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    f.usb = [];
+    f.serialReceive("", ["The serial port went away: it's reopened when the board is back."]);
+  });
+  await expect(pick.locator("option:checked")).toHaveText("/dev/cu.usbmodem114202 (not there)");
+  await pick.selectOption("/dev/ttyUSB7");
+  await expect(connection).toHaveText("Connected");
+  // That choice is kept for this board, but once it's gone the board's own
+  // port opens.
+  await start(page);
+  await menu(page, "serial-monitor");
+  await expect(connection).toHaveText("Connected");
+  expect(await opened()).toEqual(["/dev/cu.usbmodem114202"]);
+  // The Alhambra II in its place, with a project of its own.
+  await page.evaluate(() => {
+    const f = (window as unknown as { __fake: Fake }).__fake;
+    f.useAlhambra();
+    f.serialReceive("", ["The serial port went away: it's reopened when the board is back."]);
+  });
+  await chooseBoard(page, "Alhambra II");
+  await expect(pick.locator("option:checked")).toHaveText("/dev/cu.usbserial-FTATANKC1");
+  await expect(connection).toHaveText("Connected");
+  expect((await opened()).at(-1)).toBe("/dev/cu.usbserial-FTATANKC1");
+});
+
+test("an error in the status bar can be dismissed, also from the Serial Monitor", async ({ page }) => {
+  // The user's report, 2026-12-22: Clear empties only the tab shown, so the
+  // error stayed; and Clear and Hide were red too, as if part of it.
+  await start(page);
+  await chooseBoard(page);
+  await typeAtStart(page, "oops\n");
+  await page.getByTitle(/^Verify/).click();
+  await expect(status(page)).toContainText("Build failed");
+  await menu(page, "serial-monitor");
+  const color = (l: Locator) => l.evaluate((el) => getComputedStyle(el).color);
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  expect(await color(clear)).not.toBe(await color(page.locator(".status-message")));
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator(".status-text")).toHaveText("Ready.");
+  await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
 });
 
 test("many files: the tabs scroll by themselves, and All files and Go to File list them, recent first", async ({ page }) => {

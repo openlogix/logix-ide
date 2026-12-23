@@ -4011,6 +4011,7 @@
             baud={serialBaud}
             onBaud={setSerialBaud}
             active={consoleVisible && bottomTab === "serial"}
+            busy={isBusy}
           />
         </div>
       {/if}
@@ -4054,38 +4055,50 @@
         class:ok={!isBusy && !activity && status?.kind === "ok"}
         class:error={!isBusy && status?.kind === "error"}
       >
-        {#if isBusy}
-          <span class="spinner" aria-label="Busy"></span>
-        {/if}
-        <span class="status-text" role="status">{statusText}</span>
-        <!-- Its phase, beside the status, except for a diagram, whose status
-             says it already. -->
-        {#if running && taskStep && !activity && running !== "diagram"}
-          <span class="setup-detail"
-            >{taskStep.message}{taskStep.percent != null
-              ? ` ${taskStep.percent}%`
-              : ""}</span
-          >
-          {#if taskStep.percent != null}
-            <progress value={taskStep.percent / 100} max="1"></progress>
+        <!-- The message with its color, apart from the buttons, which act on
+             the pane and aren't part of an error (the user's report,
+             2026-12-22). -->
+        <div class="status-message">
+          {#if isBusy}
+            <span class="spinner" aria-label="Busy"></span>
           {/if}
-        {:else if updateStep && activity}
-          <!-- Check for Updates: what downloads, as setup shows it. -->
-          <span class="setup-detail"
-            >{updateStep.message}{updateStep.percent != null
-              ? ` ${updateStep.percent}%`
-              : ""}</span
-          >
-          <progress
-            value={updateStep.percent != null ? updateStep.percent / 100 : undefined}
-            max="1"
-          ></progress>
-        {:else if settingUp && !activity && !running}
-          {#if setupDetail}
-            <span class="setup-detail">{setupDetail}</span>
+          <span class="status-text" role="status">{statusText}</span>
+          <!-- Its phase, beside the status, except for a diagram, whose status
+               says it already. -->
+          {#if running === "diagram" && !activity}
+            <!-- Moving until a module is drawn: one large module gives no
+                 percentage (the user's request, 2026-12-22). -->
+            <progress value={taskStep?.percent ? taskStep.percent / 100 : undefined} max="1"></progress>
+          {:else if running && taskStep && !activity}
+            <span class="setup-detail"
+              >{taskStep.message}{taskStep.percent != null
+                ? ` ${taskStep.percent}%`
+                : ""}</span
+            >
+            {#if taskStep.percent != null}
+              <progress value={taskStep.percent / 100} max="1"></progress>
+            {/if}
+          {:else if updateStep && activity}
+            <!-- Check for Updates: what downloads, as setup shows it. -->
+            <span class="setup-detail"
+              >{updateStep.message}{updateStep.percent != null
+                ? ` ${updateStep.percent}%`
+                : ""}</span
+            >
+            <progress
+              value={updateStep.percent != null ? updateStep.percent / 100 : undefined}
+              max="1"
+            ></progress>
+          {:else if settingUp && !activity && !running}
+            {#if setupDetail}
+              <span class="setup-detail">{setupDetail}</span>
+            {/if}
+            <progress value={downloadFraction ?? undefined} max="1"></progress>
           {/if}
-          <progress value={downloadFraction ?? undefined} max="1"></progress>
-        {/if}
+          {#if !isBusy && status?.kind === "error"}
+            <button class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => (status = null)}>×</button>
+          {/if}
+        </div>
         {#if consoleVisible}
           <button
             title={bottomTab === "serial" ? "Clear the Serial Monitor" : "Clear the output and the status"}
@@ -4597,16 +4610,24 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 12px;
+    padding-right: 12px;
     background: var(--tabs-bg);
     border-top: 1px solid var(--border);
     font-size: 12px;
   }
-  .status-bar.ok {
+  .status-message {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .status-bar.ok .status-message {
     background: var(--status-ok-bg);
     color: var(--status-ok-fg);
   }
-  .status-bar.error {
+  .status-bar.error .status-message {
     background: var(--banner-error-bg);
     color: var(--banner-error-fg);
   }
@@ -4649,6 +4670,14 @@
     font: inherit;
     cursor: pointer;
     opacity: 0.8;
+  }
+  .status-bar .dismiss {
+    flex: none;
+    margin: -4px 0;
+    padding: 0 6px;
+    border: 0;
+    font-size: 16px;
+    line-height: 1;
   }
   .toolbar button:disabled {
     opacity: 0.45;

@@ -56,10 +56,10 @@ export function findPort(choices: SerialChoice[], wanted: SerialChoice): SerialC
 }
 
 /** The port to open: `wanted` (the one chosen, or open before) if it's
- * there, else the board's own port when none was chosen. Undefined: wait
- * for it, or let the user choose. */
+ * there, else the board's own port, which is never another board's (the
+ * user's report, 2026-12-22: a port chosen earlier, gone since, kept the
+ * Tang Nano 9K's own from opening). Undefined: wait for it, or let the user
+ * choose. */
 export function portToOpen(choices: SerialChoice[], wanted: SerialChoice | null): SerialChoice | undefined {
-  const found = wanted ? findPort(choices, wanted) : undefined;
-  if (found || (wanted && !wanted.boardUart)) return found;
-  return choices.find((c) => c.boardUart);
+  return (wanted && findPort(choices, wanted)) ?? choices.find((c) => c.boardUart);
 }

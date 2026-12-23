@@ -25,8 +25,11 @@
     onBaud: (baud: number) => void;
     /** Whether the tab is shown: the port opens the first time it is. */
     active: boolean;
+    /** A task runs, such as Upload, which uses the USB device: the ports
+     * aren't listed meanwhile. */
+    busy: boolean;
   }
-  let { board, boardsFolder, boardsSaved, baud, onBaud, active }: Props = $props();
+  let { board, boardsFolder, boardsSaved, baud, onBaud, active, busy }: Props = $props();
 
   const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
   const ENDINGS = [
@@ -72,6 +75,14 @@
   let choices = $state<SerialChoice[]>([]);
   /** The port open (or being opened) now. */
   let chosen = $state<SerialChoice | null>(null);
+  /** The board `chosen` is for: another board has a port of its own. */
+  let chosenFor: string | null = null;
+  function setChosen(c: SerialChoice | null, forBoard: string | null) {
+    chosen = c;
+    chosenFor = forBoard;
+  }
+  /** The port to open again: `chosen`, if it's the board's. */
+  const again = () => (chosenFor === board ? (chosen ?? undefined) : undefined);
   let open = $state(false);
   let connecting = $state(false);
   /** A line for the user above the output, such as why nothing is open. */
@@ -110,8 +121,8 @@
    * moment to give access to it. */
   let awayTries = 0;
   const waiting = $derived(!open && (held || away));
-  /** The chosen port isn't among those there now: the menu says so. */
-  const missing = $derived(!!chosen && !open && !findPort(choices, chosen));
+  /** The chosen port among those there now; none: the menu says so. */
+  const listed = $derived(chosen ? findPort(choices, chosen) : undefined);
   /** The board and speed the last try to open a port was for: tried once
    * each, so a board whose port can't be chosen by itself isn't tried again
    * and again (only connecting or a choice tries again). */
@@ -219,30 +230,59 @@
     const timer = setInterval(look, 1000);
     return () => clearInterval(timer);
   });
+  // Otherwise too, while a port is open or closed, the menu has the ports
+  // there now, so another can always be chosen (the user's report,
+  // 2026-12-22).
+  async function refresh() {
+    if (looking || connecting || busy || !document.hasFocus()) return;
+    looking = true;
+    try {
+      const found = await backend.serialPorts(boardsFolder, boardsSaved, board);
+      if (!connecting) setChoices(found);
+    } catch {
+      // Kept as they were.
+    } finally {
+      looking = false;
+    }
+  }
+  $effect(() => {
+    if (away || asking || !active) return;
+    const timer = setInterval(refresh, 3000);
+    return () => clearInterval(timer);
+  });
 
+  /** What to do once the port being opened is: another board, speed or port
+   * came meanwhile. */
+  let next: (() => void) | null = null;
   async function connect(choice?: SerialChoice) {
-    if (connecting) return;
+    if (connecting) {
+      next = () => connect(choice);
+      return;
+    }
     connecting = true;
     userClosed = false;
     held = false;
     asking = false;
     let pick: SerialChoice | undefined;
+    const forBoard = board;
     try {
-      const forBoard = board;
       setChoices(await backend.serialPorts(boardsFolder, boardsSaved, forBoard));
       const saved = savedPort(stored(chosenKey(forBoard), ""));
       const wanted = choice ?? saved;
       pick = portToOpen(choices, wanted);
       if (!pick && wanted) {
-        // Never another port in its place: it may be another board's.
+        // Never another port in its place: it may be another board's. Nor
+        // does an earlier board's session wait for its port.
+        await backend.serialClose();
         open = false;
-        chosen = wanted;
+        setChosen(wanted, forBoard);
         waitFor(wanted);
         note = { text: awayText(wanted), warn: true };
         return;
       }
       if (!pick) {
-        chosen = null;
+        await backend.serialClose();
+        setChosen(null, forBoard);
         open = false;
         away = false;
         if (choices.length) asking = true;
@@ -253,7 +293,7 @@
         return;
       }
       await backend.serialOpen(pick.port, baud, pick.device);
-      chosen = pick;
+      setChosen(pick, forBoard);
       // Kept as its name only, by Logix IDE 2026.12.21 and earlier: from now
       // on by its device.
       if (saved && !saved.usb && pick.port === saved.port) store(chosenKey(forBoard), savePort(pick));
@@ -264,15 +304,17 @@
     } catch (e) {
       open = false;
       let text = String((e as { message?: string })?.message ?? e);
-      const wanted = pick;
-      if (wanted) chosen = wanted;
+      if (pick) setChosen(pick, forBoard);
       if (awayTries-- <= 0) {
         away = false;
       }
       note = { text, warn: true };
     } finally {
       connecting = false;
-      if (wantFocus) {
+      const then = next;
+      next = null;
+      then?.();
+      if (wantFocus && !then) {
         wantFocus = false;
         await tick();
         if (active) focusTyping();
@@ -492,7 +534,7 @@
       open = false;
       held = false;
       addNote(ev.message);
-      if (!userClosed) setTimeout(() => active && !open && connect(chosen ?? undefined), 2000);
+      if (!userClosed) setTimeout(() => active && !open && connect(again()), 2000);
     }
   }
 
@@ -509,12 +551,19 @@
   // speed: once each (triedFor).
   $effect(() => {
     const key = `${board}|${baud}`;
-    if (!active || userClosed || key === triedFor) return;
-    const sameBoard = triedFor?.startsWith(`${board}|`) ?? false;
+    if (!active || key === triedFor) return;
+    if (userClosed) {
+      // Another board: the port that was open isn't its own.
+      if (untrack(() => chosen) && chosenFor !== board) chosen = null;
+      return;
+    }
     triedFor = key;
     away = false;
     asking = false;
-    untrack(() => connect(sameBoard ? (chosen ?? undefined) : undefined));
+    untrack(() => {
+      if (connecting) next = () => connect(again());
+      else connect(again());
+    });
   });
 
   function choose(e: Event) {
@@ -533,33 +582,33 @@
 
 <div class="monitor">
   <div class="bar">
-    <!-- The port once: a menu when there's a choice, else its name. -->
+    <!-- Always a menu, so another port can be chosen at any time, also with
+         one port or while the chosen one is away (the user's report,
+         2026-12-22). Just the port names; the device and interface on hover. -->
     <span class="port">
-      {#if choices.length > 1 || ((!chosen || missing) && choices.length)}
-        <!-- Just the port names; the device and interface on hover. -->
-        <select
-          aria-label="Serial port"
-          title={chosen ? portTip(chosen) : "Choose the board's serial port"}
-          value={missing ? "" : (chosen?.port ?? "")}
-          onchange={choose}
-        >
-          {#if !chosen}<option value="" disabled>Choose a port…</option>
-          {:else if missing}<option value="" disabled>{chosen.port} (not there)</option>{/if}
-          {#each choices.filter((c) => !c.other) as c (c.port)}
-            <option value={c.port} title={portTip(c)}>{c.port}</option>
-          {/each}
-          {#if choices.some((c) => c.other)}
-            <!-- Ports Logix Engine tied to no device: still the user's to choose. -->
-            <optgroup label="Other serial ports">
-              {#each choices.filter((c) => c.other) as c (c.port)}
-                <option value={c.port} title={portTip(c)}>{c.port}</option>
-              {/each}
-            </optgroup>
-          {/if}
-        </select>
-      {:else}
-        <span title={chosen ? portTip(chosen) : undefined}>{chosen ? chosen.port : "No port"}</span>
-      {/if}
+      <select
+        aria-label="Serial port"
+        title={chosen ? portTip(chosen) : choices.length ? "Choose the board's serial port" : "No serial port found"}
+        value={listed?.port ?? ""}
+        onchange={choose}
+      >
+        {#if !listed}
+          <option value="" disabled
+            >{chosen ? (open ? chosen.port : `${chosen.port} (not there)`) : choices.length ? "Choose a port…" : "No port"}</option
+          >
+        {/if}
+        {#each choices.filter((c) => !c.other) as c (c.port)}
+          <option value={c.port} title={portTip(c)}>{c.port}</option>
+        {/each}
+        {#if choices.some((c) => c.other)}
+          <!-- Ports Logix Engine tied to no device: still the user's to choose. -->
+          <optgroup label="Other serial ports">
+            {#each choices.filter((c) => c.other) as c (c.port)}
+              <option value={c.port} title={portTip(c)}>{c.port}</option>
+            {/each}
+          </optgroup>
+        {/if}
+      </select>
     </span>
     <!-- The speed next to the port: the two say what is open. -->
     <label class="field"
@@ -590,7 +639,7 @@
         : waiting
           ? "Waiting for the board: the port opens when it's ready. Click to stop waiting"
           : "Disconnected: click to connect"}
-      onclick={() => (open || waiting ? disconnect() : connect(chosen ?? undefined))}
+      onclick={() => (open || waiting ? disconnect() : connect(again()))}
       ><span class="dot"></span>{connecting ? "Connecting…" : open ? "Connected" : waiting ? "Waiting…" : "Disconnected"}</button
     >
     <span class="spacer"></span>

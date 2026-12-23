@@ -20,8 +20,8 @@ describe("the port to open", () => {
     const uart = port("/dev/ttyUSB1", "0403:6010:A1", { interface: 1, boardUart: true });
     expect(portToOpen([uart, mini], mini)).toBe(mini);
     expect(portToOpen([adapter, uart], null)).toBe(uart);
-    // A chosen port that's away isn't replaced by the board's own.
-    expect(portToOpen([uart], mini)).toBeUndefined();
+    // A chosen port that's away: the board's own, never another board's.
+    expect(portToOpen([adapter, uart], mini)).toBe(uart);
     // Another board of the same kind: its own port is the board's as well.
     const second = { ...uart, usb: "0403:6010:B2", port: "/dev/ttyUSB3" };
     expect(portToOpen([adapter, second], uart)).toBe(second);
