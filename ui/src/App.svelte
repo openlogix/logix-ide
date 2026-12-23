@@ -850,11 +850,9 @@
     if (stage && stage !== "ready" && !setupError && !running)
       return stageText[stage];
     // A diagram's status is its phase, with its module's name (the user's
-    // request, 2026-12-21): "(large)" when the engine says so. Its
-    // percentage always shows, from 0%, though it isn't linear in time: a
-    // module counts when it's drawn (the user's request, 2026-12-23).
+    // request, 2026-12-21): "(large)" when the engine says so.
     if (running === "diagram" && status)
-      return `Preparing the diagram of ${diagramModule}${taskStep?.message.includes("(large)") ? " (large)" : ""}… ${taskStep?.percent ?? 0}%`;
+      return `Preparing the diagram of ${diagramModule}${taskStep?.message.includes("(large)") ? " (large)" : ""}…`;
     if (status) return status.text;
     return ready ? "Ready." : "";
   });
@@ -4069,7 +4067,11 @@
                says it already. -->
           {#if running === "diagram" && !activity}
             <!-- Moving until a module is drawn, so a large one doesn't look
-                 stuck at 0% (the user's request, 2026-12-22). -->
+                 stuck at 0% (the user's request, 2026-12-22). The
+                 percentage always shows, from 0%, though it isn't linear in
+                 time: a module counts when it's drawn; next to the bar, as
+                 every other's (the user's requests, 2026-12-23). -->
+            <span class="setup-detail">{taskStep?.percent ?? 0}%</span>
             <progress value={taskStep?.percent ? taskStep.percent / 100 : undefined} max="1"></progress>
           {:else if running && taskStep && !activity}
             <span class="setup-detail"

@@ -1228,7 +1228,7 @@ test("the editor's right-click menu shows the diagram of the module at the curso
   await page.evaluate(() => {
     const texts: string[] = [];
     Object.assign(window, { __statuses: texts });
-    new MutationObserver(() => texts.push(document.querySelector(".status-text")?.textContent?.trim() ?? "")).observe(
+    new MutationObserver(() => texts.push(document.querySelector(".status-message")?.textContent?.replace(/\s+/g, " ").trim() ?? "")).observe(
       document.body,
       { subtree: true, childList: true, characterData: true },
     );
@@ -1239,7 +1239,7 @@ test("the editor's right-click menu shows the diagram of the module at the curso
     .toBe("counter");
   await expect(status(page)).toContainText("Diagram ready");
   const statuses = await page.evaluate(() => (window as unknown as { __statuses: string[] }).__statuses);
-  // With its percentage, from the start (the user's request, 2026-12-23).
+  // With its percentage next to the bar, from the start (the user's request, 2026-12-23).
   expect(statuses).toContain("Preparing the diagram of counter… 0%");
   expect(statuses).toContain("Preparing the diagram of counter… 42%");
 });
