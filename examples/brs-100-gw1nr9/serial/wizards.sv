@@ -98,8 +98,10 @@ module uart #(
   end
 
   // Receiver: it finds a start bit by the line's fall.
-  // Then it reads each bit in its middle, but the stop bit a quarter in.
-  // So it's ready in time for a byte that follows half a stop bit.
+  // Then it reads each bit in its middle.
+  // It checks for the stop bit twice, as some USB serial chips send only half.
+  // A quarter in, a high line is enough: the next byte may start at the half.
+  // Else the middle decides, as the stop bit of a slow sender comes later.
   // rx_low is rx, inverted, shifted in each cycle.
   // Its bit 1 has gone through two flip-flops: it has settled in step with clk.
   // Its bit 2 is bit 1's value a cycle before.
@@ -109,8 +111,9 @@ module uart #(
   reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit
   reg [W-1:0] rx_cycle = {W{1'b0}};  // Cycles into the bit being read
   reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7
-  // The cycle to read this bit in
-  wire [W-1:0] rx_point = rx_left == 4'd1 ? QUARTER[W-1:0] : HALF[W-1:0];
+  // 1 in the cycle to read this bit
+  wire rx_now = rx_cycle == HALF[W-1:0] ||
+      (rx_left == 4'd1 && rx_cycle == QUARTER[W-1:0] && !low);
   always @(posedge clk) begin
     rx_low   <= {rx_low[1:0], !rx};
     rx_valid <= 1'b0;
@@ -128,7 +131,7 @@ module uart #(
     end else begin
       if (rx_cycle == LAST[W-1:0]) rx_cycle <= {W{1'b0}};
       else rx_cycle <= rx_cycle + 1'b1;
-      if (rx_cycle == rx_point) begin
+      if (rx_now) begin
         // Read the bit.
         rx_left <= rx_left - 4'd1;
         if (rx_left == 4'd10) begin
@@ -145,4 +148,4 @@ module uart #(
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#57af) ----
+// ---- End Open Logix Wizard (#087e) ----
