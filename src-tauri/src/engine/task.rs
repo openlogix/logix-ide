@@ -1,4 +1,4 @@
-//! Verify, Upload, Run Tests, Simulate and Show Diagram with the engine, in
+//! Verify, Upload, Run Tests, Simulate and Show Project Diagram with the engine, in
 //! a prepared build folder (see `build_dir`): Verify is `build` with
 //! `lint` (unless turned off: the engine lints first and merges the
 //! problems); Upload is `build`, `list_devices` then `program_board`; the
@@ -120,7 +120,7 @@ pub struct TaskInput<'a> {
     /// Lint before building (Verify only; Settings).
     pub lint: bool,
     /// The testbench for Run Tests (all if `None`) and Simulate, or the
-    /// module to draw for Show Diagram (`main` if `None`).
+    /// module to draw for Show Project Diagram (`main` if `None`).
     pub target: Option<&'a str>,
     /// For Upload: the device the user chose (an engine device ID), when
     /// several fit the board. `None` lets Upload pick the only one.
@@ -685,7 +685,7 @@ where
         Ok(true)
     }
 
-    /// Show Diagram: the engine draws every module of the design and
+    /// Show Project Diagram: the engine draws every module of the design and
     /// writes its page (`page_file`), for the Diagram window.
     pub async fn diagram(&self, input: &TaskInput<'_>, outcome: &mut TaskOutcome) -> Result<bool> {
         let result = self
@@ -1401,7 +1401,7 @@ mod tests {
         );
     }
 
-    /// Verify, Upload, Run Tests, Simulate, Show Diagram and Auto Format
+    /// Verify, Upload, Run Tests, Simulate, Show Project Diagram and Auto Format
     /// against a real engine, on the alhambra-ii blinky example (no board
     /// needed: Upload fails with `connect_board` unless one is plugged in):
     /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_engine_build -- --ignored --nocapture`
@@ -1552,7 +1552,7 @@ mod tests {
         assert!(simulated.ok, "{simulated:?}");
         assert!(simulated.wave_page.is_some());
 
-        // Show Diagram: the engine's page, with every module.
+        // Show Project Diagram: the engine's page, with every module.
         input.target = None;
         let diagram = run(&engine, Task::Diagram, &input, sink.clone(), &cancel)
             .await

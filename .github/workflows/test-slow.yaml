@@ -1,7 +1,7 @@
 # The slow tests: the backend's real-engine tests (#[ignore]d in cargo test,
 # so the test workflow doesn't run them), on the Logix Engine release the
 # remote config names, with the FPGA tools it downloads: Verify, Run Tests,
-# Simulate and Show Diagram on an example, every example built, linted and
+# Simulate and Show Project Diagram on an example, every example built, linted and
 # tested, and every example opened in the language server with no problems;
 # and old projects: the examples of every stable release since the public
 # launch, opened by this code and built and tested (lint, build, tests),

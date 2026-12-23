@@ -954,7 +954,7 @@ test("file commands are enabled only where they work", async ({ page }) => {
   const lastRun = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.lastRun);
   const runTests = page.getByTitle(/^Run tests/);
   const simulate = page.getByTitle(/^Simulate/);
-  // Blinky: main.v open, one testbench. Module Diagram works from the menu
+  // Blinky: main.v open, one testbench. Show Module Diagram works from the menu
   // bar too, on the module at the cursor (the user's report, 2026-11-22:
   // only right-click menus had it).
   await expect.poll(menuState).toMatchObject({
@@ -970,7 +970,7 @@ test("file commands are enabled only where they work", async ({ page }) => {
   await expect.poll(lastRun).toMatchObject({ task: "diagram", target: null });
   await expect(page.locator(".status-text")).not.toContainText("…");
   // A testbench: its own Run Test, from the menu bar or its right-click
-  // menus; no Module Diagram.
+  // menus; no Show Module Diagram.
   await tab(page, "main_tb.v").click();
   await expect.poll(menuState).toMatchObject({ testbenchOpen: true, moduleOpen: false });
   await menu(page, "run-this-test");
@@ -2126,7 +2126,7 @@ test("a tab's right-click menu has the commands for its file", async ({ page }) 
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("menuitem", { name: "Auto Format" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Run Test" })).toHaveCount(0);
-  await menu.getByRole("menuitem", { name: "Module Diagram" }).click();
+  await menu.getByRole("menuitem", { name: "Show Module Diagram" }).click();
   await expect(status(page)).toContainText("Diagram ready");
   // main.v's module is main, the top module: the whole design.
   const shown = await page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramShown);

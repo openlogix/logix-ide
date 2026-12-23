@@ -15,7 +15,7 @@ pub enum Task {
     Test,
     /// Simulate one testbench and show it in the Waveforms window.
     Simulate,
-    /// Show Diagram: draw the design (every module) for the Diagram
+    /// Show Project Diagram: draw the design (every module) for the Diagram
     /// window.
     Diagram,
     /// Board Utilization: build without lint, for the report of the files

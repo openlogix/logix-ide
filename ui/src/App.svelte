@@ -1687,7 +1687,7 @@
     runTask("diagram", module === "main" ? null : module);
   }
 
-  /** Module Diagram's module: in the open tab, a design file, the one at
+  /** Show Module Diagram's module: in the open tab, a design file, the one at
    * `offset` (the cursor's when null). Right-click moves the cursor to the
    * click first, so the menu bar and the editor's menu agree. */
   function cursorModule(offset: number | null): string | null {
@@ -1698,7 +1698,7 @@
       : null;
   }
 
-  /** The editor's right-click menu, with Module Diagram of the module at the cursor. */
+  /** The editor's right-click menu, with Show Module Diagram of the module at the cursor. */
   /** The toolbar's Wizards menu is open (the Wizards page's own menu, under the button). */
   let wizardsMenuOpen = $state(false);
   /** The Wizards of the board are still being listed. */
@@ -2716,7 +2716,7 @@
     tabMenu = { file, x: e.clientX, y: e.clientY };
   }
 
-  /** A design file's module, for its tab's Module Diagram:
+  /** A design file's module, for its tab's Show Module Diagram:
    * the first one it declares. */
   function tabModule(file: string): string | null {
     const f = project ? findFile(project, file) : null;
@@ -3231,7 +3231,7 @@
       clearOutput();
       return;
     }
-    // Module Diagram (the menu bar or the editor's right-click menu): the
+    // Show Module Diagram (the menu bar or the editor's right-click menu): the
     // module at the cursor in the open tab.
     if (id === "show-module-diagram") {
       const module = cursorModule(null);
@@ -3607,7 +3607,7 @@
           role="menuitem"
           disabled={!canRun}
           onclick={() => fromTabMenu((f) => showDiagram(tabModule(f)))}
-          >Module Diagram</button
+          >Show Module Diagram</button
         >
       {/if}
     {/if}

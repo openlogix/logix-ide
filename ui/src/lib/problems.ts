@@ -5,7 +5,7 @@
 //   Verilog files). Always current:
 //   each check replaces its file's list.
 // - command problems: what the last command found (Verify, Upload, Run
-//   Tests, Simulate, Show Diagram, Auto Format). They stay until the file
+//   Tests, Simulate, Show Project Diagram, Auto Format). They stay until the file
 //   is edited, or a later command that reads the file reports again: Logix
 //   Engine says which files each command read (`checked_files`), such as
 //   the pin file only for builds.

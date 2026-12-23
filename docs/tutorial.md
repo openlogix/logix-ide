@@ -145,7 +145,7 @@ clocks with their maximum speeds.
 
 ## 7. See the design as a diagram
 
-Choose **Project > Show Diagram**. Logix IDE draws the design as a schematic
+Choose **Project > Show Project Diagram**. Logix IDE draws the design as a schematic
 in a window of its own: the counter's register, the adder that counts, and the
 pins.
 

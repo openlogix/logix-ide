@@ -849,7 +849,7 @@ export interface MenuState {
   simulate: boolean;
   /** The open tab is a testbench (Run Test, Simulate Test). */
   testbenchOpen: boolean;
-  /** The open tab is a design file that declares a module (Module Diagram). */
+  /** The open tab is a design file that declares a module (Show Module Diagram). */
   moduleOpen: boolean;
   /** One Tools submenu per dimension of the board's variants. */
   variantMenus: VariantMenu[];

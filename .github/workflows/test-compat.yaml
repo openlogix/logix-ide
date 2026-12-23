@@ -212,7 +212,7 @@ jobs:
           echo "LOGIX_IDE_TEST_ENGINE_FOLDER=$RUNNER_TEMP/engine-data" >> "$GITHUB_ENV"
 
       # The old release's other real-engine tests on that engine: Verify,
-      # Run Tests, Simulate and Show Diagram, and every one of its examples
+      # Run Tests, Simulate and Show Project Diagram, and every one of its examples
       # built and tested. Skipped: the setup (above), real_engine_starts
       # (asserts darwin-arm64; the setup covers it on macOS),
       # real_language_server (needs a language server path of its own),
