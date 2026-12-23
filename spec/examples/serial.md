@@ -2,8 +2,8 @@
 
 The board's USB serial port, both ways: the board echoes what you type,
 shows the last character's code on its LEDs, and greets you after 5 seconds
-of quiet. It also gives users a UART transmitter and receiver they can copy
-into their own designs.
+of quiet. Its serial port is a module made by the UART Wizard, so it also
+shows users where a serial port for their own designs comes from.
 
 ## Applies to
 
@@ -21,16 +21,21 @@ working as shipped. Other boards get no `serial`.
 
 ## Files
 
-Besides COMMON.md's files, two files, the same on every board, copied
-unchanged from [`serial/`](serial/) next to this file: `uart.v` (the
-modules `uart_tx` and `uart_rx`, in one file so a design that uses them
-gets one file, not two; the user's choice, 2026-11-19) and its testbench
-`uart_tb.v`. They're the reusable parts: users copy them into their own
-projects. Never edit them for one board; a change goes into `serial/` and
-then into every board's example.
+Besides COMMON.md's files, `wizards.sv`, with one Wizard module, `uart`
+(the UART Wizard in place of a hand-written `uart.v`: the user's decision,
+2026-12-22). It's never written by hand: Logix Engine makes it, for each
+board, with `run_wizard` (Wizard `uart`) and `edit_wizards_file` (`add` to
+an empty text), with these values, all others at their defaults:
 
-The view `uart_tb.view` (COMMON.md, Waveform view) is copied unchanged
-from `serial/` too.
+| Parameter | Value |
+| --- | --- |
+| `module_name` | `uart` |
+| `clock_mode`, `clock_mhz` | `hard_coded`, the clock's MHz |
+| `baud_mode`, `baud` | `optional`, `BAUD`'s default (below), so the testbench can run faster |
+
+When the UART Wizard's code changes in Logix Catalog, make every board's
+`wizards.sv` again (`update_wizard_code`), so its Wizards page offers no
+update.
 
 `main.v`, `main_tb.v` and `main_tb.view` follow the reference in
 [`serial/reference/`](serial/reference/), the Alhambra II's: the same text,
@@ -47,11 +52,10 @@ signal), the LED resource if there is one, and the drives. Nothing else.
 
 ## Design
 
-`main.v` uses `uart_tx` (instance `sender`) and `uart_rx` (instance
-`receiver`), with `CLK_HZ` the clock's frequency in Hz and `BAUD` a
-parameter of `main`, 115200 by default, or the speed the UART's
+`main.v` uses the module `uart` (instance `serial_port`), its `reset` tied to
+0 and its `rx_error` left open, with `BAUD` a parameter of `main`, 115200 by default, or the speed the UART's
 `ai_hints` ask for. Its parts, each in a section with
-a heading comment (`// ---- ... ----` style, as the files in `serial/`):
+a heading comment (`// ---- ... ----` style, as the reference):
 
 - **Echo:** each received character waits in `echo_char` (`echo_waiting`
   set) until the transmitter takes it; one received while another still
@@ -95,7 +99,7 @@ its RX line, with tasks `read_char`, `type_char`, `type_and_check_echo` and
 `check_greeting`. It uses `BAUD` 1 Mbit/s, and a clock whose frequency in
 MHz is a whole number gives a whole number of cycles per bit
 (`CYCLES_PER_BIT`, the clock's MHz); a clock that doesn't is rounded, as
-`uart_tx` does. `QUIET_CYCLES` is 500 bit times, longer than any greeting.
+the UART does. `QUIET_CYCLES` is 500 bit times, longer than any greeting.
 It checks:
 
 - the line idles high, and the LEDs (if any) are all off;
@@ -120,8 +124,8 @@ in parentheses):
 - **Board name** in the first line of each file ("Alhambra II"): the
   board's `name`; after "for the", without a leading "The" ("for the Go
   Board", as blinky; the pin file keeps the name whole).
-- **Clock:** its frequency in the clock port's comment, `CLK_HZ` of both
-  instances (`12_000_000`), `QUIET_CYCLES`'s default, 5 seconds of the
+- **Clock:** its frequency in the clock port's comment, in the comment above
+  the `uart` instance ("12 MHz") and in `wizards.sv`, `QUIET_CYCLES`'s default, 5 seconds of the
   clock, and its comment (`60_000_000`, "5 s at 12 MHz"); the clock port's
   name is the clock resource's (`clk`).
 - **Quiet counter width:** the smallest number of bits that counts to

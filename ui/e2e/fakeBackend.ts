@@ -44,9 +44,8 @@ import sugarBareMain from "../../examples/icesugar-1-5/bare-minimum/main.v?raw";
 import sugarBarePins from "../../examples/icesugar-1-5/bare-minimum/pinout.pcf?raw";
 import sugarBareTb from "../../examples/icesugar-1-5/bare-minimum/main_tb.v?raw";
 import sugarSerialMain from "../../examples/icesugar-1-5/serial/main.v?raw";
-import sugarSerialUart from "../../examples/icesugar-1-5/serial/uart.v?raw";
+import sugarSerialWizards from "../../examples/icesugar-1-5/serial/wizards.sv?raw";
 import sugarSerialTb from "../../examples/icesugar-1-5/serial/main_tb.v?raw";
-import sugarSerialUartTb from "../../examples/icesugar-1-5/serial/uart_tb.v?raw";
 import sugarSerialPins from "../../examples/icesugar-1-5/serial/pinout.pcf?raw";
 import packageJson from "../../package.json";
 
@@ -275,9 +274,8 @@ function serialDoc(board: string): ProjectDoc {
     name: "serial",
     files: [
       { name: "main.v", text: sugarSerialMain },
-      { name: "uart.v", text: sugarSerialUart },
+      { name: "wizards.sv", text: sugarSerialWizards },
       { name: "main_tb.v", text: sugarSerialTb },
-      { name: "uart_tb.v", text: sugarSerialUartTb },
       { name: "pinout.pcf", text: sugarSerialPins },
     ],
     board,

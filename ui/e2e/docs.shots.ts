@@ -155,7 +155,7 @@ test("serial monitor", async ({ page }) => {
   const examples = page.getByRole("dialog", { name: "Examples" });
   await examples.getByRole("button", { name: /^serial(?!-debug)/ }).click();
   await examples.getByRole("button", { name: "New Project" }).click();
-  await expect(page.locator(".tab", { hasText: "uart.v" })).toBeVisible();
+  await expect(page.locator(".tab", { hasText: "wizards.sv" })).toBeVisible();
   await menu(page, "serial-monitor");
   const monitor = page.getByRole("log", { name: "Serial Monitor output" });
   await expect(monitor).toContainText("Opened");

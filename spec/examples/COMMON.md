@@ -164,7 +164,7 @@ them, which the engine may improve over time. So declare the signals worth
 seeing first in the testbench, in a useful order. A view the user changes
 in the Waveforms window is the user's, and stays.
 
-`serial` has a view for each testbench (the user's
+`serial` has a view for its testbench (the user's
 decision, 2026-11-22: its signals are many, and a beginner learns more
 from them grouped by what the design does): `<testbench>.view`, the
 viewer's JSON, `{"version": 1, "rows": [...]}` with only rows (signals by
