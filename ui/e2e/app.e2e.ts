@@ -1239,7 +1239,9 @@ test("the editor's right-click menu shows the diagram of the module at the curso
     .toBe("counter");
   await expect(status(page)).toContainText("Diagram ready");
   const statuses = await page.evaluate(() => (window as unknown as { __statuses: string[] }).__statuses);
-  expect(statuses).toContain("Preparing the diagram of counter…");
+  // With its percentage, from the start (the user's request, 2026-12-23).
+  expect(statuses).toContain("Preparing the diagram of counter… 0%");
+  expect(statuses).toContain("Preparing the diagram of counter… 42%");
 });
 
 test("developer settings show one banner for the whole session", async ({ page }) => {

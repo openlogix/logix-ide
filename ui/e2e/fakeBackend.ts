@@ -1071,6 +1071,11 @@ export const backend: typeof Real.backend = {
       onEvent(line);
       await pause(5);
     }
+    // A diagram's share of the blocks drawn, once its first module is.
+    if (task === "diagram") {
+      onEvent({ kind: "progress", message: phase, percent: 42 });
+      await pause(50);
+    }
     const fits = fake.uploadDevices ?? [icesugarDevice];
     if (phases && programs && outcome.ok && !device && fits.length > 1) {
       // The engine's list_devices for the build found several devices:
