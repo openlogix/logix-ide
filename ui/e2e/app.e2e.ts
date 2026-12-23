@@ -4100,33 +4100,42 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   const xBox = (await code.getByTitle("Close", { exact: true }).boundingBox())!;
   expect(Math.abs(nameBox.y + nameBox.height / 2 - (xBox.y + xBox.height / 2))).toBeLessThan(6);
   expect(xBox.x).toBeGreaterThan(nameBox.x + 500);
-  // A long instantiation, such as the UART's, scrolls and leaves most of
-  // the room to the module (the user's report, 2026-12-23).
-  const room = await code.evaluate((el) => {
-    const [inst, mod] = ["Instantiation", "Module"].map((l) => el.querySelector<HTMLElement>(`pre[aria-label="${l}"]`)!);
-    const added = [inst, mod].map((p, i) => p.appendChild(document.createTextNode("\nline".repeat(i ? 200 : 21))));
-    const r = {
-      inst: inst.clientHeight,
-      mod: mod.clientHeight,
-      scrolls: [inst, mod].every((p) => p.scrollHeight > p.clientHeight),
+  // Both parts scroll as one, with one scroll bar (the user's request,
+  // 2026-12-23): the instantiation's title and Copy stay at the top, then
+  // the module's take their place.
+  const scroll = await code.evaluate((el) => {
+    const parts = el.querySelector<HTMLElement>(".parts")!;
+    const pres = [...parts.querySelectorAll("pre")];
+    const added = pres.map((p, i) => p.appendChild(document.createTextNode("\nline".repeat(i ? 200 : 40))));
+    const heads = [...parts.querySelectorAll(".part")];
+    const top = (e: Element) => Math.round(e.getBoundingClientRect().top - parts.getBoundingClientRect().top);
+    const r: Record<string, unknown> = {
+      one: parts.scrollHeight > parts.clientHeight && pres.every((p) => p.scrollHeight <= p.clientHeight),
       inside: el.getBoundingClientRect().bottom <= window.innerHeight,
     };
+    parts.scrollTop = 200;
+    r.first = [top(heads[0]), top(heads[1]) > 100];
+    parts.scrollTop = parts.scrollHeight;
+    const b = heads[1].getBoundingClientRect();
+    r.second = [top(heads[1]), heads[1].contains(document.elementFromPoint(b.left + 10, b.top + b.height / 2))];
+    r.end = Math.round(pres[1].getBoundingClientRect().bottom) <= Math.round(parts.getBoundingClientRect().bottom);
+    parts.scrollTop = 0;
     added.forEach((t) => t.remove());
     return r;
   });
-  expect(room.scrolls && room.inside).toBe(true);
-  expect(room.mod).toBeGreaterThan(1.5 * room.inst);
+  expect(scroll).toEqual({ one: true, inside: true, first: [0, true], second: [0, true], end: true });
   // An 80-column line, the longest Wizards write, shows with no horizontal
   // scroll bar, at any editor font size that fits the window, even with
   // a scroll bar that takes room (as on a Mac set to always show them),
   // here wider than any system's, for a margin: 80 columns' width is
   // fractional, and a box that just fits overflowed on a Mac.
-  await page.addStyleTag({ content: "pre::-webkit-scrollbar { width: 24px; height: 24px; }" });
+  await page.addStyleTag({ content: ".parts::-webkit-scrollbar { width: 24px; height: 24px; }" });
   const fits = () =>
     code.getByLabel("Module").evaluate((el) => {
       // Enough lines for a vertical scroll bar too.
       const line = el.appendChild(document.createTextNode(("\n" + "0".repeat(80)).repeat(100)));
-      const fit = el.scrollWidth <= el.clientWidth;
+      const parts = el.parentElement!;
+      const fit = parts.scrollWidth <= parts.clientWidth;
       line.remove();
       return fit;
     });

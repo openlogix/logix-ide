@@ -469,35 +469,38 @@
         <h2>{v.module_name}</h2>
         <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
       </header>
-      <div class="part">
-        <h3>Instantiation</h3>
-        {#if instantiation && "text" in instantiation}
-          {@const t = instantiation.text}
-          {#if copyNote?.part === "instantiation"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
-          <button class="secondary" onclick={() => copyPart("instantiation", t)}>Copy</button>
+      <!-- Both parts scroll as one (the user's request, 2026-12-23). -->
+      <div class="parts">
+        <div class="part">
+          <h3>Instantiation</h3>
+          {#if instantiation && "text" in instantiation}
+            {@const t = instantiation.text}
+            {#if copyNote?.part === "instantiation"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
+            <button class="secondary" onclick={() => copyPart("instantiation", t)}>Copy</button>
+          {/if}
+        </div>
+        {#if instantiation === null}
+          <p class="muted">Asking the {v.code.name}…</p>
+        {:else if "error" in instantiation}
+          <p class="muted">{instantiation.error}</p>
+        {:else}
+          <pre
+            class="code"
+            aria-label="Instantiation"
+            use:textMenu>{instantiation.text}</pre
+          >
         {/if}
-      </div>
-      {#if instantiation === null}
-        <p class="muted">Asking the {v.code.name}…</p>
-      {:else if "error" in instantiation}
-        <p class="muted">{instantiation.error}</p>
-      {:else}
+        <div class="part">
+          <h3>Module</h3>
+          {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
+          <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
+        </div>
         <pre
-          class="code short"
-          aria-label="Instantiation"
-          use:textMenu>{instantiation.text}</pre
+          class="code"
+          aria-label="Module"
+          use:textMenu>{codeOf(v)}</pre
         >
-      {/if}
-      <div class="part">
-        <h3>Module</h3>
-        {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
-        <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
       </div>
-      <pre
-        class="code"
-        aria-label="Module"
-        use:textMenu>{codeOf(v)}</pre
-      >
       <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
       </footer>
@@ -802,41 +805,53 @@
     background: none;
     color: var(--muted);
   }
-  /* 80 columns, the width Wizards' code is written for (no line is
-     longer), at the editor's font size, with room for the padding, a
-     scroll bar (always shown on some systems, so its place is kept) and
-     a few pixels, since 80 columns' width is fractional: no horizontal
-     scroll bar. */
-  .code {
+  /* The one scroll bar, for both parts. 80 columns wide, the width
+     Wizards' code is written for (no line is longer), at the editor's font
+     size (its own font, since ch is by it), with room for the code's
+     padding, the scroll bar (always shown on some systems, so its place is
+     kept) and a few pixels, since 80 columns' width is fractional: no
+     horizontal scroll bar. */
+  .parts {
     box-sizing: border-box;
     width: calc(80ch + 48px);
-    scrollbar-gutter: stable;
     max-width: 100%;
     flex: 1;
     min-height: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
+    margin-bottom: 12px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: var(--editor-font-size, 13px);
+  }
+  /* A longer line, from an edit by hand, widens its box. */
+  .code {
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 100%;
     margin: 0 0 12px;
     padding: 8px;
     background: var(--tabs-bg);
     border-radius: 4px;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: var(--editor-font-size, 13px);
+    font: inherit;
+  }
+  .code:last-child {
+    margin-bottom: 0;
   }
   .code:focus {
     outline: none;
   }
-  /* A long instantiation, such as the UART's, scrolls, so the module gets
-     most of the window (the user's report, 2026-12-23). Not in %: the
-     dialog's height isn't fixed, so a percentage of it does nothing. */
-  .code.short {
-    flex: none;
-    max-height: 25vh;
-  }
+  /* Its title and Copy stay in view while its code scrolls; the next
+     part's then takes their place. */
   .part {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 4px 0 6px;
+    position: sticky;
+    top: 0;
+    left: 0;
+    padding: 4px 0 6px;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   /* "Copied." just before the Copy pressed. */
   /* In the status bar's colors for done, so it's seen (the user's
