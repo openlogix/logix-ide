@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::client::{CallOptions, Engine, OutputKind, OutputLevel, OutputLine, ToolResult};
 use super::phase_sink;
+use crate::build_settings::BuildSettings;
 use crate::outcome::{
     BuildReport, Clock, Diagnostic, Resource, Severity, Task, TaskEvent, TaskOutcome,
     TestbenchResult,
@@ -30,6 +31,9 @@ pub const NO_CONSTRAINT_FILE: &str = "The project has no pin file (e.g. pinout.p
 /// The engine's `driver.needed` on Linux: a udev rule, not a driver.
 #[cfg(test)]
 const UDEV_RULE: &str = "udev-rule";
+
+/// The engine's action when the build failed its clock check.
+pub const FIX_CLOCKS: &str = "fix_clocks";
 
 /// Upload's outcome action when several devices fit the board.
 pub const SELECT_DEVICE: &str = "select_device";
@@ -105,6 +109,9 @@ pub struct TaskInput<'a> {
     /// The board variant, as the engine's selector (e.g. `{"connection":
     /// "usb", "memory": "ram"}`); `None` for the board's default.
     pub board_variant: Option<&'a super::Variant>,
+    /// The project's build settings: its macros go to every tool that
+    /// reads the design, the others to `build`.
+    pub settings: &'a BuildSettings,
     /// The project's custom boards folder (`boards/` in the project
     /// folder, on disk), as `custom_boards_folder` with every engine call
     /// that deals with boards, when the project has one, with the
@@ -255,8 +262,15 @@ where
         folder: input.source_folder.to_string_lossy().into_owned(),
         build_folder: task_build_folder(task, input.source_folder),
         board: input.board.to_string(),
+        defines: input.settings.defines(),
     };
     let mut outcome = new_outcome();
+    // A setting in the project file that isn't right, such as after an edit
+    // by hand: said instead of ignored.
+    if let Some(problem) = &input.settings.problem {
+        outcome.diagnostics.push(error(problem));
+        return Ok(outcome);
+    }
     let finished = match task {
         Task::Build | Task::Upload | Task::Report | Task::Debug => {
             let finished = runner.build(task, input, &mut outcome).await?;
@@ -301,6 +315,8 @@ struct Runner<'a, F> {
     build_folder: PathBuf,
     /// The project's board, which the engine names devices by.
     board: String,
+    /// The project's macros, as the engine's `defines`.
+    defines: Value,
 }
 
 impl<F> Runner<'_, F>
@@ -346,8 +362,11 @@ where
             "source_files": self.sources,
             "constraint_file": constraint_file,
             "build_folder": self.build_folder(),
+            "defines": self.defines,
             "lint": task == Task::Build && input.lint,
         });
+        // The clock check, the clocks' targets and the build's options.
+        input.settings.add_to_build(&mut args);
         // Only Debug names the debug file: with `debug_file` the engine
         // makes a debug build (the debugger inserted), without it a normal
         // one (its docs/tool-api.md, build).
@@ -365,7 +384,18 @@ where
                 outcome.ok = true;
             }
             Err(e) if is_cancelled(&e) => return Ok(false),
-            Err(e) => self.failed(outcome, &e),
+            Err(e) => {
+                self.failed(outcome, &e);
+                // The clock check: the design built, so its report shows
+                // which clocks failed.
+                let build = &e["data"]["build"];
+                if outcome.action.as_deref() == Some(FIX_CLOCKS) && build.is_object() {
+                    outcome
+                        .diagnostics
+                        .extend(diagnostics(&build["diagnostics"]));
+                    outcome.report = Some(report(build));
+                }
+            }
         }
 
         if matches!(task, Task::Upload | Task::Debug) && outcome.ok {
@@ -615,6 +645,7 @@ where
                     "source_files": self.sources,
                     "build_folder": self.build_folder(),
                     "testbench_files": testbenches,
+                    "defines": self.defines,
                 }),
             )
             .await?;
@@ -656,6 +687,7 @@ where
                     "source_files": self.sources,
                     "build_folder": self.build_folder(),
                     "testbench_file": testbench,
+                    "defines": self.defines,
                     "view_file": crate::wave_window::view_file(testbench),
                     // Logix IDE shows the page in its own window.
                     "open": false,
@@ -700,6 +732,7 @@ where
                     "source_folder": self.folder,
                     "source_files": self.sources,
                     "build_folder": self.build_folder(),
+                    "defines": self.defines,
                     // Logix IDE shows the page in its own window.
                     "open": false,
                 }),
@@ -787,6 +820,9 @@ fn message(error: &Value) -> String {
     let message = error["message"].as_str().unwrap_or("Unknown error.");
     if error["action"]["code"] == "download_packages" {
         return format!("{message} {}", download_hint(error));
+    }
+    if error["action"]["code"] == FIX_CLOCKS {
+        return format!("{message} See Project > Project Settings.");
     }
     match error["action"]["description"].as_str() {
         Some(action) => format!("{message} {action}"),
@@ -917,7 +953,13 @@ fn report(build: &Value) -> BuildReport {
                     Some(Clock {
                         name: c["name"].as_str()?.to_string(),
                         net: c["net"].as_str().unwrap_or_default().to_string(),
-                        fmax_mhz: c["max_mhz"].as_f64()?,
+                        max_mhz: c["max_mhz"].as_f64()?,
+                        known_mhz: c["known_mhz"].as_f64(),
+                        known_from: c["known_from"].as_str().map(String::from),
+                        target_mhz: c["target_mhz"].as_f64(),
+                        margin_percent: c["margin_percent"].as_f64().unwrap_or(0.0),
+                        required_mhz: c["required_mhz"].as_f64(),
+                        result: c["result"].as_str().map(String::from),
                     })
                 })
                 .collect()
@@ -927,6 +969,8 @@ fn report(build: &Value) -> BuildReport {
     BuildReport {
         resources,
         clocks,
+        clock_check: build["clock_check"].as_str().unwrap_or("off").to_string(),
+        unused_clocks: strings(&build["unused_clocks"]),
         text: text("report"),
         summary_line: text("report_summary"),
     }
@@ -1177,10 +1221,14 @@ mod tests {
                 {"name": "odd", "used": 5, "available": 0, "percent": null}
             ],
             "clocks_summary": [
-                {"name": "sys_clk", "net": "sys_clk$SB_IO_IN_$glb_clk", "max_mhz": 194.36}
+                {"name": "sys_clk", "net": "sys_clk$SB_IO_IN_$glb_clk", "max_mhz": 194.36,
+                 "known_mhz": 100, "known_from": "board", "target_mhz": 100, "margin_percent": 20,
+                 "required_mhz": 120, "result": "ok"}
             ],
+            "clock_check": "passed",
+            "unused_clocks": [],
             "report": "The design uses 27 of 7680 logic cells (0.4%).",
-            "report_summary": "Uses 0.4% of logic cells, max clock 194.4 MHz."
+            "report_summary": "Uses 0.4% of logic cells."
         });
         let r = report(&build);
         assert_eq!(
@@ -1209,7 +1257,13 @@ mod tests {
             [Clock {
                 name: "sys_clk".into(),
                 net: "sys_clk$SB_IO_IN_$glb_clk".into(),
-                fmax_mhz: 194.36
+                max_mhz: 194.36,
+                known_mhz: Some(100.0),
+                known_from: Some("board".into()),
+                target_mhz: Some(100.0),
+                margin_percent: 20.0,
+                required_mhz: Some(120.0),
+                result: Some("ok".into()),
             }]
         );
         assert_eq!(r.text, "The design uses 27 of 7680 logic cells (0.4%).");
@@ -1424,9 +1478,11 @@ mod tests {
             let events = events.clone();
             move |e: TaskEvent| events.lock().unwrap().push(e)
         };
+        let settings = BuildSettings::default();
         let mut input = TaskInput {
             board: "alhambra-ii",
             board_variant: None,
+            settings: &settings,
             custom_boards: None,
             source_folder: &dir,
             files: &files,
@@ -1675,9 +1731,12 @@ mod tests {
             let cancel = &cancel;
             async move {
                 let constraint = crate::build_dir::constraint_file_name(&files).map(str::to_owned);
+                // With the example's own settings, such as its clock check.
+                let settings = project::load(&dir).unwrap().build;
                 let mut input = TaskInput {
                     board: &board,
                     board_variant: None,
+                    settings: &settings,
                     custom_boards: None,
                     source_folder: &dir,
                     files: &files,
@@ -1853,6 +1912,7 @@ mod tests {
                     let mut input = TaskInput {
                         board: &board,
                         board_variant: variant,
+                        settings: &opened.build,
                         custom_boards: None,
                         source_folder: &dir,
                         files: &files,
@@ -2089,6 +2149,8 @@ mod tests {
             line.replace(&dir.to_string_lossy().into_owned(), "~/.logix/build")
                 .replace(&home, "~")
         };
+        let settings = BuildSettings::default();
+        let settings = &settings;
         let capture = |task: Task, target: Option<&'static str>, main: &'static str, name: &str| {
             std::fs::write(dir.join("main.v"), main).unwrap();
             let lines = Arc::new(Mutex::new(Vec::new()));
@@ -2103,6 +2165,7 @@ mod tests {
             let input = TaskInput {
                 board: FIXTURES_BOARD,
                 board_variant: None,
+                settings,
                 custom_boards: None,
                 source_folder: &dir,
                 files: &files,

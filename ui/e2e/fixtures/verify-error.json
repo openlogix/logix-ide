@@ -1,7 +1,7 @@
 [
   {
     "kind": "line",
-    "line": "\u001b[2m$ verilator_bin --lint-only --quiet --bbox-unsup --timing -Wno-TIMESCALEMOD -Wno-MULTITOP -DSYNTHESIZE -DLOGIX_SIM=0 --top-module main -DNO_ICE40_DEFAULT_ASSIGNMENTS -I~/.logix/ide/engine-data/packages/logix-core/2026-12-11/oss-cad-suite/share/yosys/ice40 ~/.logix/ide/engine-data/tmp/models-dbce7f8254490c6e.vlt ~/.logix/ide/engine-data/packages/logix-core/2026-12-11/oss-cad-suite/share/yosys/ice40/cells_sim.v main.v\u001b[0m"
+    "line": "\u001b[2m$ verilator_bin --lint-only --quiet --bbox-unsup --timing -Wno-TIMESCALEMOD -Wno-MULTITOP -DSYNTHESIZE -DLOGIX_SIM=0 --top-module main -DNO_ICE40_DEFAULT_ASSIGNMENTS -I~/.logix/engine-dev/engine-data/packages/logix-core/2026-12-24/oss-cad-suite/share/yosys/ice40 ~/.logix/engine-dev/engine-data/tmp/models-31cf1fb46d45435e.vlt ~/.logix/engine-dev/engine-data/packages/logix-core/2026-12-24/oss-cad-suite/share/yosys/ice40/cells_sim.v main.v\u001b[0m"
   },
   {
     "kind": "line",
@@ -30,7 +30,7 @@
   },
   {
     "kind": "line",
-    "line": "\u001b[2m$ yosys -q -l ~/.logix/build/_build/synth.log -p 'hierarchy -top main; setattr -mod -unset blackbox =main; synth_ice40 -top main -json \"~/.logix/build/_build/hardware.json\"' -DSYNTHESIZE main.v\u001b[0m"
+    "line": "\u001b[2m$ yosys -q -l ~/.logix/build/_build/synth.log -p 'hierarchy -top main; setattr -mod -unset blackbox =main; design -save source; synth_ice40 -top main -json \"~/.logix/build/_build/hardware.json\"; design -load source; delete */p:*; flatten; delete */c:*; write_json \"~/.logix/build/_build/hardware.names.json\"' -DSYNTHESIZE main.v\u001b[0m"
   },
   {
     "kind": "line",

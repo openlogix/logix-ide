@@ -125,7 +125,7 @@ errors and builds it. The status bar then says how much of the FPGA the
 design uses and how fast its clock can run:
 
 ```
-Build succeeded in 1.2 s. Uses 1% of logic cells, max clock 79.7 MHz.
+Build succeeded in 1.2 s. Uses 1% of logic cells.
 ```
 
 If there's an error, Logix IDE marks its line in the editor, the status
@@ -140,7 +140,7 @@ are marked as you type, before you click Verify:
 Verify's message gives the totals. For the details, choose **Project > Board
 Utilization…**: it lists each FPGA resource the design uses, such as logic
 cells, RAM blocks and I/O pins, with how many the FPGA has, and the design's
-clocks with their maximum speeds.
+clocks: here `clk` runs at 12 MHz and could run at almost 80.
 
 ![The Board Utilization window: the used resources with their descriptions, then the clock](images/board-utilization.png)
 

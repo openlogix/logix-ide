@@ -1,3 +1,4 @@
+import { NO_BUILD_SETTINGS } from "./projectSettings";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setFileFormats } from "./formats";
 import { ENGINE_FORMATS } from "./testFormats";
@@ -33,6 +34,7 @@ const savedDoc: ProjectDoc = {
   board: null,
   variant: {},
   serialBaud: null,
+  build: NO_BUILD_SETTINGS,
   files: [
     { name: "main.v", text: "m" },
     { name: "pinout.pcf", text: "p" },
@@ -120,7 +122,7 @@ describe("workingProject", () => {
     // While the save runs: an edit and a deletion.
     p.files[0].text = "m3";
     deleteFile(p, "pins.pcf");
-    markSaved(p, "/p/blinky", "blinky", files, null, removed);
+    markSaved(p, "/p/blinky", "blinky", files, null, p.build, removed);
     expect(isFileDirty(p, p.files[0])).toBe(true);
     expect(p.removed).toEqual(["pins.pcf"]);
     expect(isDirty(p)).toBe(true);
@@ -192,7 +194,7 @@ describe("workingProject", () => {
       { name: "main.v", text: "m" },
       { name: "b.v", text: "x" },
     ]);
-    markSaved(p, "/p/copy", "copy", filesForSave(p), p.board);
+    markSaved(p, "/p/copy", "copy", filesForSave(p), p.board, p.build);
     expect(isDirty(p)).toBe(false);
     expect(p.removed).toEqual([]);
     expect(p.dir).toBe("/p/copy");
@@ -203,7 +205,7 @@ describe("workingProject", () => {
     p.files[0].text = "v1";
     const snapshot = filesForSave(p);
     p.files[0].text = "v2";
-    markSaved(p, "/p/blinky", "blinky", snapshot, p.board);
+    markSaved(p, "/p/blinky", "blinky", snapshot, p.board, p.build);
     expect(isDirty(p)).toBe(true);
   });
 
@@ -211,7 +213,7 @@ describe("workingProject", () => {
     const p = fromDoc(savedDoc);
     p.board = "alhambra-ii";
     expect(isDirty(p)).toBe(true);
-    markSaved(p, "/p/blinky", "blinky", filesForSave(p), "alhambra-ii");
+    markSaved(p, "/p/blinky", "blinky", filesForSave(p), "alhambra-ii", p.build);
     expect(isDirty(p)).toBe(false);
   });
 
@@ -225,7 +227,7 @@ describe("workingProject", () => {
     const p = fromDoc({ ...savedDoc, dir: null, templateDir: "/tmp/ex" });
     expect(isDirty(p)).toBe(false);
     expect(copySource(p)).toBe("/tmp/ex");
-    markSaved(p, "/p/blinky", "blinky", filesForSave(p), p.board);
+    markSaved(p, "/p/blinky", "blinky", filesForSave(p), p.board, p.build);
     expect(copySource(p)).toBe("/p/blinky");
   });
 

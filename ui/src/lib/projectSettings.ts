@@ -1,0 +1,151 @@
+// The Project Settings window's logic (`ProjectSettings.svelte`): the
+// project's build settings (`[clocks]`, `[build]` and `[macros]` in
+// logix-ide.toml) and the clocks of its last build, as rows to edit. The
+// speeds, targets and default margin come from Logix Engine's build
+// (`clocks_summary`); only what the user changes is kept in the project.
+import type { BuildReport, BuildSettings, ClockTarget } from "./backend";
+
+export type ReportClock = BuildReport["clocks"][number];
+
+/** The clocks of the project's last build, for the board it was built for. */
+export interface LastClocks {
+  board: string | null;
+  clocks: ReportClock[];
+}
+
+/** Logix Engine's margin for a clock without one, in percent. */
+export const DEFAULT_MARGIN = 20;
+/** The margins the menu offers, in percent. */
+const MARGINS = [0, 5, 10, 20, 30, 40, 50];
+
+export const NO_BUILD_SETTINGS: BuildSettings = {
+  checkClocks: false,
+  clocks: {},
+  dsp: null,
+  macros: [],
+  problem: null,
+};
+
+/** A clock in the window, with its target as edited. */
+export interface ClockRow {
+  name: string;
+  /** The target speed's field, in MHz ("" for none). */
+  mhz: string;
+  margin: number;
+  /** The clock in the last build; null when it isn't in the design (or nothing was built). */
+  clock: ReportClock | null;
+}
+
+/** A speed as people write it: up to three decimals, without trailing zeros. */
+export function mhzNumber(mhz: number): string {
+  return String(Math.round(mhz * 1000) / 1000);
+}
+
+/** The clocks of the last build, then those only the settings name. */
+export function clockRows(settings: BuildSettings, last: LastClocks | null): ClockRow[] {
+  const row = (name: string, clock: ReportClock | null): ClockRow => {
+    const own = settings.clocks[name];
+    const mhz = own?.mhz ?? clock?.knownMhz ?? null;
+    return {
+      name,
+      mhz: mhz === null ? "" : mhzNumber(mhz),
+      margin: own?.margin ?? DEFAULT_MARGIN,
+      clock,
+    };
+  };
+  const built = last?.clocks ?? [];
+  const others = Object.keys(settings.clocks)
+    .filter((name) => !built.some((c) => c.name === name))
+    .sort();
+  return [...built.map((c) => row(c.name, c)), ...others.map((name) => row(name, null))];
+}
+
+/** The target speed a row's field holds: null when empty, NaN when it isn't a speed. */
+export function rowMhz(row: ClockRow): number | null {
+  const text = row.mhz.trim();
+  if (text === "") return null;
+  const n = Number(text);
+  return n > 0 ? n : NaN;
+}
+
+/** The target with the margin; null without a (valid) target. */
+export function withMargin(row: ClockRow): number | null {
+  const mhz = rowMhz(row);
+  return mhz === null || Number.isNaN(mhz) ? null : mhz * (1 + row.margin / 100);
+}
+
+/** Whether the target differs from the speed Logix Engine knows the clock has. */
+export function isChanged(row: ClockRow): boolean {
+  const known = row.clock?.knownMhz ?? null;
+  return known !== null && row.mhz.trim() !== mhzNumber(known);
+}
+
+/** What the clock check says about a row now; null when all is well. */
+export function rowProblem(row: ClockRow, built: boolean): string | null {
+  if (!row.clock) return built ? "Not in the design" : null;
+  const required = withMargin(row);
+  if (required === null) return "Speed required";
+  return row.clock.maxMhz < required ? "Too slow" : null;
+}
+
+/** The margin menu's values, with the clock's own when it's another one (written by hand). */
+export function marginChoices(margin: number): number[] {
+  return MARGINS.includes(margin) ? MARGINS : [...MARGINS, margin].sort((a, b) => a - b);
+}
+
+const FROM: Record<string, string> = { board: "Board", pll: "PLL", oscillator: "Oscillator" };
+
+/** Where a clock's known speed comes from, for people. */
+export function fromText(clock: ReportClock | null): string {
+  return clock?.knownFrom ? (FROM[clock.knownFrom] ?? "") : "";
+}
+
+/** The first thing in the window that isn't right, or null. */
+export function settingsProblem(rows: ClockRow[], macros: BuildSettings["macros"]): string | null {
+  const bad = rows.find((r) => Number.isNaN(rowMhz(r) ?? 0));
+  if (bad) return `The target speed of ${bad.name} must be a number above 0, in MHz.`;
+  const names = new Set<string>();
+  for (const m of macros) {
+    const name = m.name.trim();
+    if (name === "") {
+      if (m.value.trim() === "") continue;
+      return `The macro with the value ${m.value} needs a name.`;
+    }
+    if (!/^[A-Za-z_][A-Za-z0-9_$]*$/.test(name)) {
+      return `"${name}" can't be a macro's name: use letters, digits and _, not starting with a digit.`;
+    }
+    if (names.has(name)) return `There are two macros named ${name}.`;
+    names.add(name);
+  }
+  return null;
+}
+
+/** The settings to keep: only what differs from the defaults and the known speeds. */
+export function editedSettings(
+  check: boolean,
+  rows: ClockRow[],
+  dsp: boolean | null,
+  dspDefault: boolean | null,
+  macros: BuildSettings["macros"],
+): BuildSettings {
+  const clocks: Record<string, ClockTarget> = {};
+  for (const row of [...rows].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const known = row.clock?.knownMhz ?? null;
+    const mhz = rowMhz(row);
+    const target: ClockTarget = {
+      mhz: mhz !== null && (known === null || isChanged(row)) ? mhz : null,
+      margin: row.margin === DEFAULT_MARGIN ? null : row.margin,
+    };
+    if (target.mhz !== null || target.margin !== null) clocks[row.name] = target;
+  }
+  return {
+    checkClocks: check,
+    clocks,
+    // On an FPGA without DSP blocks there's no choice: what's kept stays.
+    dsp: dspDefault !== null && dsp === dspDefault ? null : dsp,
+    macros: macros
+      .filter((m) => m.name.trim() !== "")
+      .map((m) => ({ name: m.name.trim(), value: m.value })),
+    problem: null,
+  };
+}

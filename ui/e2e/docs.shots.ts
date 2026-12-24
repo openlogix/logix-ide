@@ -262,6 +262,19 @@ test("the build report", async ({ page }) => {
   await shot(page, "board-utilization");
 });
 
+test("the project settings", async ({ page }) => {
+  await startWithBoard(page);
+  await verify(page, /^Build succeeded/);
+  await menu(page, "project-settings");
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
+  await dialog.getByLabel("Check clock speeds").check();
+  await dialog.getByRole("button", { name: "+ Add a macro" }).click();
+  await dialog.getByLabel("Macro name").fill("WIDTH");
+  await dialog.getByLabel("Macro value").fill("8");
+  await dialog.getByRole("heading", { name: "Project Settings" }).click();
+  await shot(page, "project-settings");
+});
+
 test("an error marked in the editor", async ({ page }) => {
   await startWithBoard(page);
   // Remove the ";" at the end of "reg [N-1:0] counter = {N{1'b0}};".

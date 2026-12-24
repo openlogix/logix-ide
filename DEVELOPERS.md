@@ -181,7 +181,7 @@ Log Folder** opens this session's folder.
 ### Moving to a new Logix Engine release
 
 Logix IDE has no built-in engine pin. It uses the engine release its remote
-config names, in the version folder `remote-config/logix-ide/003/` of this
+config names, in the version folder `remote-config/logix-ide/004/` of this
 repo:
 
 - `assign.jsonc` lists which Logix IDE releases are on which channel. A
@@ -224,7 +224,7 @@ Two settings change this on your own computer only:
   request's branch):
 
 ```
-LOGIX_IDE_DEV_REMOTE_CONFIG=$PWD/remote-config/logix-ide/003 scripts/run.sh
+LOGIX_IDE_DEV_REMOTE_CONFIG=$PWD/remote-config/logix-ide/004 scripts/run.sh
 ```
 
 Logix IDE then shows a banner for the whole session. With

@@ -20,7 +20,7 @@ Project on disk, `logix-ide.toml`):
 | `main.v` | The design, top module `main` |
 | `pinout.<ext>` | The pin file, `<ext>` from the board's family (`constraint_extension`: `pcf`, `lpf`, `cst` or `xdc`) |
 | `main_tb.v` | The testbench |
-| `logix-ide.toml` | `# Logix IDE project settings.`, then `board`, `summary` and optional `notes` (see below), and a `[serial]` table with `baud` when the example says |
+| `logix-ide.toml` | `# Logix IDE project settings.`, then `board`, `summary` and optional `notes` (see below), a `[serial]` table with `baud` when the example says, and the clock check (below; not in bare-minimum) |
 
 `logix-ide.toml` names the board's default variant by leaving `[variant]`
 out. `summary` is one line saying what the example does on this board,
@@ -28,6 +28,12 @@ such as "Blinks the green LED of the RGB LED about once a second."
 `notes` is a list of lines, only for what someone must know before using
 it on this board, such as "No clock works as shipped: the design uses the
 FPGA's internal oscillator."; most examples have none.
+
+**The clock check** (the user's rule, 2026-12-24) is on in every example but
+bare-minimum: the file ends with `[clocks]` and `check = true`. Clocks go by
+their targets as Logix Engine knows them, with its 20% margin; only when the
+design has less to spare, `[clocks.targets]` gives the clock a smaller one,
+the largest of 10, 5 or 0 it passes with some room (`clk = { margin = 10 }`).
 
 ## The board's data
 
@@ -124,7 +130,8 @@ readability wins.
   build report) is at or above the frequency each clock really runs at,
   the board's clock or a PLL's output, in the plain build and in a debug
   build. nextpnr's own pass mark can't be trusted for this: on iCE40 and
-  Gowin it checks against 12 MHz whatever the clock.
+  Gowin it checks against 12 MHz whatever the clock. Logix Engine's clock
+  check does it for the plain build; a debug build isn't checked.
 - FPGA primitives only where needed (an internal oscillator, or what an
   `ai_hints` line asks for), each in a module of its own file only when
   that makes `main.v` clearer.

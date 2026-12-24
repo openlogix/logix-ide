@@ -43,7 +43,8 @@ logix.json):
 - Testbenches are named `<name>_tb.v`, next to the code they test.
 - One pin file, `pinout` with the board's extension (.pcf, .lpf, .cst or .xdc).
 - `logix-ide.toml` holds the board (`board = \"<board ID>\"`); keep its other
-  lines.
+  lines. Its [clocks], [build] and [macros] are build settings (Project >
+  Project Settings): send them with your builds too, as the full model says.
 - Folders starting with `_` are generated: build into `_build`.
 
 Write designs that start every register at 0 and rest at 0 (some FPGAs, such

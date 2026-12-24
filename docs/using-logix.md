@@ -76,8 +76,9 @@ files in the folder show up as tabs:
 - testbenches (`*_tb.v`, see [Testbenches and simulation](testbenches.md)).
 
 Logix IDE also keeps a small `logix-ide.toml` with the project's settings, such
-as its board. You don't need to edit it, but you can add comments (lines
-starting with `#`); Logix IDE keeps them.
+as its board and its [project settings](#project-settings). You don't need
+to edit it, but you can, and you can add comments (lines starting with `#`);
+Logix IDE keeps them.
 
 Other files and subfolders in the project folder are kept as they are, and
 data files (such as memory contents) go along to the build. Verilog and pin
@@ -307,7 +308,8 @@ The **Verify** button ![Verify button](images/icon-verify.png){ .toolbar-icon }:
 1. checks the design for common mistakes (lint): warnings are shown in
    yellow and don't stop the build,
 2. builds it for the selected board,
-3. shows how much of the FPGA it uses and the maximum clock speed.
+3. shows how much of the FPGA it uses and how fast each clock can run, with
+   a link to the details, [Board Utilization](#board-utilization).
 
 The **Upload** button ![Upload button](images/icon-upload.png){ .toolbar-icon } builds the design, shows the same summary, and
 programs the board. If several connected devices could be the board (for
@@ -327,7 +329,12 @@ report is always up to date (when nothing changed, that's instant). Each
 resource has
 the name the FPGA tools use, such as `ICESTORM_LC` or `SLICE_LUTX` (the
 name to search for), a short description, how many the design uses and
-how many the FPGA has. The clocks follow, with their maximum speeds.
+how many the FPGA has.
+
+The design's clocks follow: the speed each should run at, the margin on top,
+and **Max speed**, the fastest it can run in this build. The line above them
+says whether the clock check is on, and **Set clock targets** opens
+[Project Settings](#project-settings), where you change it.
 
 The report lists the used resources. Check **Show also unused resources** to
 see them all (an FPGA has many kinds, most unused), or type in the filter
@@ -335,6 +342,46 @@ box, such as `ram`. **n/a** means the tools reported numbers that don't
 fit, so there's no percentage. **Copy** copies the report as text.
 
 ![The Board Utilization window: the used resources with their descriptions, then the clock](images/board-utilization.png)
+
+### Project Settings
+
+**Project > Project Settings…** holds the settings of this project's builds.
+
+![The Project Settings window: the clock check with the design's clock, the DSP blocks option, and the macros](images/project-settings.png)
+
+**Clocks.** A design works only if the FPGA can run it as fast as its clocks
+tick. Check **Check clock speeds** and the build fails when a clock is too
+slow, so you find out before you upload. It's off in a new project; the
+speeds are shown either way.
+
+The table lists every clock of the last build:
+
+- **Target speed** is how fast the clock should run. Logix IDE fills it in
+  when it knows it: the board's clock, or one a PLL or the FPGA's oscillator
+  makes. For any other, such as a clock your design divides, type it in.
+- **Margin** is how much faster than that the clock must be able to run, to
+  be on the safe side. 20% is a good choice.
+- **With margin** is the speed the build must reach, and **Last build** the
+  one it reached.
+
+With the check on, the build also fails when a clock has no target speed, or
+when you set one for a clock that's no longer in the design (**Remove** takes
+it off the list).
+
+If a clock is too slow, run it slower (such as with a PLL or a clock
+divider), or split the work of its longest path over two clock cycles. A
+smaller margin helps when the clock is just short. Debug builds aren't
+checked, since the debugger adds logic of its own.
+
+**Build.** **Use DSP blocks for multiplication** makes `*` use the FPGA's
+built-in multipliers, which saves logic cells. It's shown only for FPGAs that
+have them. It's on by default, except on the iCE40 UltraPlus, which has only
+a few.
+
+**Macros.** Names the whole project sees, as if every Verilog file started
+with a `` `define ``: in builds, tests, simulations and diagrams. For example,
+`WIDTH` with the value `8` is used in the code as `` `WIDTH ``, and a name
+without a value works with `` `ifdef ``.
 
 ## Debug
 

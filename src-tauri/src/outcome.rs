@@ -42,7 +42,8 @@ pub struct TaskOutcome {
     pub diagnostics: Vec<Diagnostic>,
     /// For `Test`: each testbench that ran, in order.
     pub testbenches: Vec<TestbenchResult>,
-    /// For a successful `Build` or `Upload`: resource usage and clocks.
+    /// For a successful `Build` or `Upload`, and a build that only failed
+    /// its clock check: resource usage and clocks.
     pub report: Option<BuildReport>,
     /// Stopped by the user (the Stop button).
     pub cancelled: bool,
@@ -182,6 +183,10 @@ pub struct BuildReport {
     pub resources: Vec<Resource>,
     /// The design's clocks, from the engine's `clocks_summary`.
     pub clocks: Vec<Clock>,
+    /// `off`, `passed`, `failed` or `skipped` (a debug build).
+    pub clock_check: String,
+    /// Clocks the project has targets for that aren't in the design.
+    pub unused_clocks: Vec<String>,
     /// The engine's report for people (`report`), a line each, for the
     /// output pane.
     pub text: String,
@@ -206,7 +211,19 @@ pub struct Resource {
 pub struct Clock {
     pub name: String,
     pub net: String,
-    pub fmax_mhz: f64,
+    /// The speed it can run at.
+    pub max_mhz: f64,
+    /// The speed the engine knows it has, and from where: `board`, `pll` or
+    /// `oscillator`.
+    pub known_mhz: Option<f64>,
+    pub known_from: Option<String>,
+    /// The speed it needs: the project's target, else the known speed.
+    pub target_mhz: Option<f64>,
+    pub margin_percent: f64,
+    /// The target with the margin.
+    pub required_mhz: Option<f64>,
+    /// With the clock check on: `ok`, `too_slow` or `speed_required`.
+    pub result: Option<String>,
 }
 
 /// A place in one of the request's files that a tool's output line names,

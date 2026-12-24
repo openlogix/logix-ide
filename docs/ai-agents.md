@@ -256,9 +256,9 @@ IDE project, follow these.
   `pinout.lpf` (ECP5), `pinout.cst` (Gowin) or `pinout.xdc` (Xilinx). Logix
   Engine's `get_catalog` gives the board's FPGA.
 - **`logix-ide.toml`** holds the project's settings: `board` (a board ID),
-  `[variant]` (how the board is connected and programmed) and `[serial]`
-  (the Serial Monitor's speed). Change only what you need, and keep its
-  other lines. Don't add a `logix.json`.
+  `[variant]` (how the board is connected and programmed), `[serial]`
+  (the Serial Monitor's speed) and the build settings below. Change only
+  what you need, and keep its other lines. Don't add a `logix.json`.
 - **Code Wizards** make blocks such as a PLL: use Logix Engine's `get_wizards`
   and `run_wizard` rather than writing the cell by hand. Keep every
   Wizard module in the project's `wizards.sv`, and change it only through
@@ -288,4 +288,38 @@ IDE project, follow these.
 When building with Logix Engine, send the project folder as
 `source_folder`, `main` as `top_module`, the project's source files
 without the testbenches as `source_files`, the pin file as
-`constraint_file`, and the board and variant from `logix-ide.toml`.
+`constraint_file`, the board and variant from `logix-ide.toml`, and its
+build settings.
+
+### Build settings
+
+People change these in **Project > Project Settings…**; an agent can write
+them in `logix-ide.toml`. All are optional:
+
+```toml
+[clocks]
+check = true                              # fail the build if a clock is too slow
+
+[clocks.targets]
+clk     = { margin = 10 }                 # its speed is known, from the board
+pix_clk = { mhz = 48, margin = 20 }
+
+[build]
+dsp = true                                # multiply with the FPGA's DSP blocks
+
+[macros]
+WIDTH = "8"
+USE_PLL = ""
+```
+
+| In `logix-ide.toml` | Logix Engine's request |
+| --- | --- |
+| `[clocks]` `check` | `build`'s `check_clocks` (off by default) |
+| `[clocks.targets]` | `build`'s `clocks`: `mhz` as `mhz`, `margin` as `margin_percent` |
+| `[build]` `dsp` | `build`'s `use_dsp` |
+| `[macros]` | `defines`, in `build` and every other tool that takes it |
+
+Clocks go by their `name` in `build`'s `clocks_summary`, which also says the
+speeds Logix Engine knows, so give `mhz` only for the others. The margin is
+in percent, 20 when left out. When a clock fails the check, fix the design
+rather than turn the check off or lower a target the person chose.

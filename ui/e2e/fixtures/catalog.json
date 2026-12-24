@@ -64,7 +64,8 @@
         "id": "xc7a35tftg256-1",
         "partNumber": "XC7A35T-1FTG256",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1FTG256 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1FTG256 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -203,7 +204,8 @@
         "id": "xc7a100tftg256-1",
         "partNumber": "XC7A100T-1FTG256",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1FTG256 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1FTG256 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -324,7 +326,8 @@
         "id": "ice40hx8k-cb132",
         "partNumber": "ICE40HX8K-CB132",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX8K-CB132 (8k)"
+        "label": "Lattice iCE40 ICE40HX8K-CB132 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -446,7 +449,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -657,7 +661,8 @@
         "id": "xc7a35tfgg484-2",
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -798,7 +803,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -893,7 +899,8 @@
         "id": "xc7a100tcsg324-1",
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -1221,7 +1228,8 @@
         "id": "xc7a35tcsg324-1",
         "partNumber": "XC7A35T-1CSG324",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CSG324 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CSG324 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -1549,7 +1557,8 @@
         "id": "xc7s25csga324-1",
         "partNumber": "XC7S25-1CSGA324",
         "size": "25k",
-        "label": "Xilinx Spartan-7 XC7S25-1CSGA324 (25k)"
+        "label": "Xilinx Spartan-7 XC7S25-1CSGA324 (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk12mhz": {
@@ -1874,7 +1883,8 @@
         "id": "xc7s50csga324-1",
         "partNumber": "XC7S50-1CSGA324",
         "size": "50k",
-        "label": "Xilinx Spartan-7 XC7S50-1CSGA324 (50k)"
+        "label": "Xilinx Spartan-7 XC7S50-1CSGA324 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk12mhz": {
@@ -2184,7 +2194,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk12": {
@@ -2325,7 +2336,8 @@
         "id": "xc7a35tcpg236-1",
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -2603,7 +2615,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_27mhz": {
@@ -2737,7 +2750,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_27mhz": {
@@ -2849,7 +2863,8 @@
         "id": "lfe5um5g-85f-8bg381c",
         "partNumber": "LFE5UM5G-85F-8BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)"
+        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_in": {
@@ -2992,7 +3007,8 @@
         "id": "xc7a35tcpg236-1",
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -3175,7 +3191,8 @@
         "id": "xc7a50tfgg484-1",
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3302,7 +3319,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3423,7 +3441,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3544,7 +3563,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3672,7 +3692,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3848,7 +3869,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3968,7 +3990,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4167,7 +4190,8 @@
         "id": "lfe5u-45f-6bg381c",
         "partNumber": "LFE5U-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4272,7 +4296,8 @@
         "id": "lfe5um-45f-6bg381c",
         "partNumber": "LFE5UM-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5UM-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5UM-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4470,7 +4495,8 @@
         "id": "lfe5um5g-85f-8bg381c",
         "partNumber": "LFE5UM5G-85F-8BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)"
+        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_12mhz": {
@@ -4710,7 +4736,8 @@
         "id": "lfe5u-12f-6bg256c",
         "partNumber": "LFE5U-12F-6BG256C",
         "size": "12k",
-        "label": "Lattice ECP5 LFE5U-12F-6BG256C (12k)"
+        "label": "Lattice ECP5 LFE5U-12F-6BG256C (12k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_16mhz": {
@@ -4827,7 +4854,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_16mhz": {
@@ -4927,7 +4955,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -5150,7 +5179,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -5235,7 +5265,8 @@
         "id": "ice40up5k-uwg30",
         "partNumber": "ICE40UP5K-UWG30",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-UWG30 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-UWG30 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clki": {
@@ -5373,7 +5404,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5489,7 +5521,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5618,7 +5651,8 @@
         "id": "ice40hx8k-ct256",
         "partNumber": "ICE40HX8K-CT256",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX8K-CT256 (8k)"
+        "label": "Lattice iCE40 ICE40HX8K-CT256 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -5726,7 +5760,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5967,7 +6002,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6093,7 +6129,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6218,7 +6255,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6315,7 +6353,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "global_clk": {
@@ -6453,7 +6492,8 @@
         "id": "ice40hx1k-tq144",
         "partNumber": "ICE40HX1K-TQ144",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -6597,7 +6637,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -6704,7 +6745,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -7008,7 +7050,8 @@
         "id": "ice40lp1k-cm36",
         "partNumber": "ICE40LP1K-CM36",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40LP1K-CM36 (1k)"
+        "label": "Lattice iCE40 ICE40LP1K-CM36 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -7111,7 +7154,8 @@
         "id": "ice40hx1k-tq144",
         "partNumber": "ICE40HX1K-TQ144",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -7234,7 +7278,8 @@
         "id": "xc7a200tfbg484-3",
         "partNumber": "XC7A200T-3FBG484",
         "size": "200k",
-        "label": "Xilinx Artix-7 XC7A200T-3FBG484 (200k)"
+        "label": "Xilinx Artix-7 XC7A200T-3FBG484 (200k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_50m": {
@@ -7378,7 +7423,8 @@
         "id": "xc7a50tfgg484-1",
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -7569,7 +7615,8 @@
         "id": "lfe5u-45f-6bg256c",
         "partNumber": "LFE5U-45F-6BG256C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG256C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG256C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -7768,7 +7815,8 @@
         "id": "xc7a100tcsg324-1",
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -8119,7 +8167,8 @@
         "id": "xc7a50tcsg324-1",
         "partNumber": "XC7A50T-1CSG324",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1CSG324 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1CSG324 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -8456,7 +8505,8 @@
         "id": "ice5lp4k-sg48",
         "partNumber": "ICE5LP4K-SG48",
         "size": "4k",
-        "label": "Lattice iCE40 ICE5LP4K-SG48 (4k)"
+        "label": "Lattice iCE40 ICE5LP4K-SG48 (4k)",
+        "dspDefault": false
       },
       "resources": {
         "led2": {
@@ -8556,7 +8606,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -8766,7 +8817,8 @@
         "id": "lfe5u-25f-6mg285c",
         "partNumber": "LFE5U-25F-6MG285C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6MG285C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6MG285C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "ref_clk": {
@@ -8890,7 +8942,8 @@
         "id": "lfe5u-85f-6mg285c",
         "partNumber": "LFE5U-85F-6MG285C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5U-85F-6MG285C (85k)"
+        "label": "Lattice ECP5 LFE5U-85F-6MG285C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "ref_clk": {
@@ -9014,7 +9067,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -9185,7 +9239,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -9378,7 +9433,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -9574,7 +9630,8 @@
         "id": "xc7a100tfgg676-1",
         "partNumber": "XC7A100T-1FGG676",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1FGG676 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1FGG676 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "sys_clk": {
@@ -9689,7 +9746,8 @@
         "id": "gw1n-lv1qn48c6-i5",
         "partNumber": "GW1N-LV1QN48C6/I5",
         "size": "1k",
-        "label": "Gowin GW1N GW1N-LV1QN48C6/I5 (1k)"
+        "label": "Gowin GW1N GW1N-LV1QN48C6/I5 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -9813,7 +9871,8 @@
         "id": "gw1nz-lv1qn48c6-i5",
         "partNumber": "GW1NZ-LV1QN48C6/I5",
         "size": "1k",
-        "label": "Gowin GW1N GW1NZ-LV1QN48C6/I5 (1k)"
+        "label": "Gowin GW1N GW1NZ-LV1QN48C6/I5 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -9938,7 +9997,8 @@
         "id": "gw2ar-lv18qn88c8-i7",
         "partNumber": "GW2AR-LV18QN88C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2AR-LV18QN88C8/I7 (20k)"
+        "label": "Gowin GW2A GW2AR-LV18QN88C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10069,7 +10129,8 @@
         "id": "gw1nsr-lv4cqn48pc7-i6",
         "partNumber": "GW1NSR-LV4CQN48PC7/I6",
         "size": "4k",
-        "label": "Gowin GW1N GW1NSR-LV4CQN48PC7/I6 (4k)"
+        "label": "Gowin GW1N GW1NSR-LV4CQN48PC7/I6 (4k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10182,7 +10243,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10306,7 +10368,8 @@
         "id": "gw2a-lv18pg256c8-i7",
         "partNumber": "GW2A-LV18PG256C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)"
+        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10442,7 +10505,8 @@
         "id": "gw2a-lv18pg256c8-i7",
         "partNumber": "GW2A-LV18PG256C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)"
+        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10637,7 +10701,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -10864,7 +10929,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -11114,7 +11180,8 @@
         "id": "ice40hx1k-vq100",
         "partNumber": "ICE40HX1K-VQ100",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-VQ100 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-VQ100 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -11254,7 +11321,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk_25mhz": {
@@ -11358,7 +11426,8 @@
         "id": "lfe5u-12f-6bg381c",
         "partNumber": "LFE5U-12F-6BG381C",
         "size": "12k",
-        "label": "Lattice ECP5 LFE5U-12F-6BG381C (12k)"
+        "label": "Lattice ECP5 LFE5U-12F-6BG381C (12k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11556,7 +11625,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11754,7 +11824,8 @@
         "id": "lfe5u-45f-6bg381c",
         "partNumber": "LFE5U-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11952,7 +12023,8 @@
         "id": "lfe5u-85f-6bg381c",
         "partNumber": "LFE5U-85F-6BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5U-85F-6BG381C (85k)"
+        "label": "Lattice ECP5 LFE5U-85F-6BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -12149,7 +12221,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk_12m": {
@@ -12260,7 +12333,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk_12m": {
@@ -12358,7 +12432,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "hw_clk": {
@@ -12453,7 +12528,8 @@
         "id": "xc7z020clg484-1",
         "partNumber": "XC7Z020-1CLG484",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG484 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG484 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "gclk": {
@@ -12690,7 +12766,8 @@
         "id": "xc7a35tfgg484-2",
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12790,7 +12867,8 @@
         "id": "xc7a100tfgg484-2",
         "partNumber": "XC7A100T-2FGG484",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-2FGG484 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-2FGG484 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12890,7 +12968,8 @@
         "id": "xc7a200tfbg484-2",
         "partNumber": "XC7A200T-2FBG484",
         "size": "200k",
-        "label": "Xilinx Artix-7 XC7A200T-2FBG484 (200k)"
+        "label": "Xilinx Artix-7 XC7A200T-2FBG484 (200k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12975,7 +13054,8 @@
         "id": "xc7z010clg400-1",
         "partNumber": "XC7Z010-1CLG400",
         "size": "28k",
-        "label": "Xilinx Zynq-7000 XC7Z010-1CLG400 (28k)"
+        "label": "Xilinx Zynq-7000 XC7Z010-1CLG400 (28k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -13212,7 +13292,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {

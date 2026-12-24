@@ -74,6 +74,9 @@ pub struct Fpga {
     /// The FPGA for people, by the engine: its family, part number and
     /// size, such as "Lattice iCE40 ICE40HX4K-TQ144 (8k)".
     pub label: String,
+    /// Whether builds multiply with its DSP blocks unless the project says
+    /// otherwise; `None` when the tools can't use any on it.
+    pub dsp_default: Option<bool>,
 }
 
 /// A board's variant: dimension values by dimension id, e.g.
@@ -391,6 +394,7 @@ pub(super) fn parse_families(catalog: &Value) -> Vec<FpgaFamily> {
                 part_number: f["part_number"].as_str().unwrap_or(id).to_string(),
                 size: f["size"].as_str().unwrap_or("").to_string(),
                 label: f["label"].as_str().unwrap_or(id).to_string(),
+                dsp_default: f["dsp_default"].as_bool(),
             });
         }
     }
@@ -437,6 +441,7 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                 part_number: part.to_string(),
                 size: fpga_def["size"].as_str().unwrap_or("").to_string(),
                 label: fpga_def["label"].as_str().unwrap_or(part).to_string(),
+                dsp_default: fpga_def["dsp_default"].as_bool(),
             });
             let dimensions = serde_json::from_value(b["dimensions"].clone()).unwrap_or_default();
             let configurations = b["variants"]
@@ -618,6 +623,7 @@ mod tests {
                 part_number: "ICE40HX4K-TQ144".into(),
                 size: "8k".into(),
                 label: "Lattice iCE40 ICE40HX4K-TQ144 (8k)".into(),
+                dsp_default: None,
             })
         );
         // A custom board's FPGA: a catalog FPGA too.

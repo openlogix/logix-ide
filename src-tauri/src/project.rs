@@ -7,7 +7,8 @@
 //!   which the IDE shows as tabs;
 //! - optionally anything else (subfolders, docs, images), kept as is;
 //! - `logix-ide.toml`: the project's settings, such as its board and the
-//!   board's variant (TOML, so it can hold comments; Logix IDE keeps them when
+//!   board's variant, the Serial Monitor's speed and the build settings
+//!   (`build_settings.rs`) (TOML, so it can hold comments; Logix IDE keeps them when
 //!   it updates a value);
 //! - optionally `boards/`: the project's own boards, a file per board named
 //!   by its ID (`boards/my-board.json`), in Logix Catalog's format, edited
@@ -22,6 +23,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
+
+use crate::build_settings::BuildSettings;
 
 /// The main file of new projects.
 pub const MAIN_FILE: &str = "main.v";
@@ -116,7 +119,7 @@ pub struct ProjectFile {
 }
 
 /// A project as loaded from disk.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Project {
     pub dir: PathBuf,
     pub name: String,
@@ -129,6 +132,8 @@ pub struct Project {
     /// The Serial Monitor's speed for this project, bits per second: the
     /// `[serial]` table's `baud`. None means the default, 115200.
     pub serial_baud: Option<u32>,
+    /// The project's build settings (Project > Project Settings…).
+    pub build: BuildSettings,
 }
 
 /// The Serial Monitor's speed in the project settings (`[serial] baud`).
@@ -280,6 +285,7 @@ pub fn load(dir: &Path) -> Result<Project> {
             .map(String::from),
         variant: read_variant(&settings),
         serial_baud: read_serial_baud(&settings),
+        build: BuildSettings::read(&settings),
     })
 }
 
@@ -292,16 +298,17 @@ pub struct DiskFile {
 }
 
 /// The project file's values, as read after it changed on disk.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiskSettings {
     pub board: Option<String>,
     pub variant: Variant,
     pub serial_baud: Option<u32>,
+    pub build: BuildSettings,
 }
 
 /// What `read_changes` read.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct DiskChanges {
     pub files: Vec<DiskFile>,
     /// When the project file (`logix-ide.toml`) was among the names.
@@ -326,6 +333,7 @@ pub fn read_changes(dir: &Path, names: &[String]) -> Result<DiskChanges> {
                     .map(String::from),
                 variant: read_variant(&settings),
                 serial_baud: read_serial_baud(&settings),
+                build: BuildSettings::read(&settings),
             });
             continue;
         }
@@ -357,6 +365,7 @@ pub fn save(
     board: Option<&str>,
     variant: &Variant,
     serial_baud: Option<u32>,
+    build: &BuildSettings,
 ) -> Result<()> {
     if !dir.is_dir() {
         bail!("The project folder {} no longer exists.", dir.display());
@@ -414,6 +423,7 @@ pub fn save(
             settings.remove("serial");
         }
     }
+    build.write(&mut settings);
     let mut text = settings.to_string();
     if is_new {
         text.insert_str(0, SETTINGS_HEADER);
@@ -429,6 +439,8 @@ pub fn save(
 /// Creates a new project folder `target` ("Save As") with `files`. If
 /// `source` is given, its other contents are copied too, except the files
 /// in `removed`. `target` must not exist yet.
+// The project's files and each of its settings, one argument each, as save's.
+#[allow(clippy::too_many_arguments)]
 pub fn create(
     target: &Path,
     source: Option<&Path>,
@@ -437,6 +449,7 @@ pub fn create(
     board: Option<&str>,
     variant: &Variant,
     serial_baud: Option<u32>,
+    build: &BuildSettings,
 ) -> Result<()> {
     if target.exists() {
         bail!(
@@ -469,7 +482,7 @@ pub fn create(
             .collect();
         copy_project_contents(source, target, &skip, CopyMode::All)?;
     }
-    save(target, files, &[], board, variant, serial_baud)?;
+    save(target, files, &[], board, variant, serial_baud, build)?;
     // Every new project tells AI agents what it is (the user's decision,
     // 2026-11-20): AGENTS.md and CLAUDE.md, written only when missing, as
     // a project copied from another may already have its own. Not part of
@@ -497,19 +510,29 @@ pub fn save_as(
     board: Option<&str>,
     variant: &Variant,
     serial_baud: Option<u32>,
+    build: &BuildSettings,
     trash: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
     let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     if target.exists() && source.is_some_and(|source| real(target) == real(source)) {
-        return save(target, files, removed, board, variant, serial_baud)
+        return save(target, files, removed, board, variant, serial_baud, build)
             .context("Couldn't save the project.");
     }
     if target.exists() {
         check_replace(target, source)?;
         trash(target)?;
     }
-    create(target, source, files, removed, board, variant, serial_baud)
-        .context("Couldn't save the project.")
+    create(
+        target,
+        source,
+        files,
+        removed,
+        board,
+        variant,
+        serial_baud,
+        build,
+    )
+    .context("Couldn't save the project.")
 }
 
 /// Checks that Save As may replace the existing `target`, which the user
@@ -776,6 +799,14 @@ mod tests {
     }
 
     const NO_VARIANT: &Variant = &Variant::new();
+    /// No build settings: the defaults.
+    static NO_BUILD: BuildSettings = BuildSettings {
+        check_clocks: false,
+        clocks: BTreeMap::new(),
+        dsp: None,
+        macros: Vec::new(),
+        problem: None,
+    };
 
     fn file(name: &str, text: &str) -> ProjectFile {
         ProjectFile {
@@ -806,6 +837,7 @@ mod tests {
             Some("alhambra-ii"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
 
@@ -821,6 +853,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let p = load(&dir).unwrap();
@@ -871,7 +904,8 @@ mod tests {
             &[],
             None,
             NO_VARIANT,
-            None
+            None,
+            &NO_BUILD
         )
         .is_ok());
     }
@@ -922,6 +956,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         assert!(!dir.join("old.v").exists());
@@ -942,6 +977,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let names: Vec<_> = load(tmp.path())
@@ -964,6 +1000,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         );
         assert!(err.is_err());
         let err = save(
@@ -973,6 +1010,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         );
         assert!(err.is_err());
         // Without main.v, sent or on disk: no project.
@@ -983,7 +1021,8 @@ mod tests {
             &[],
             None,
             NO_VARIANT,
-            None
+            None,
+            &NO_BUILD
         )
         .is_err());
     }
@@ -1001,6 +1040,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         assert_eq!(
@@ -1026,6 +1066,7 @@ mod tests {
             Some("b"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let saved = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
@@ -1039,12 +1080,21 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         write(tmp.path(), MAIN_FILE, "x");
         let files = [file("main.v", "y")];
-        save(tmp.path(), &files, &[], None, NO_VARIANT, Some(9600)).unwrap();
+        save(
+            tmp.path(),
+            &files,
+            &[],
+            None,
+            NO_VARIANT,
+            Some(9600),
+            &NO_BUILD,
+        )
+        .unwrap();
         let saved = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
         assert!(saved.contains("[serial]\nbaud = 9600\n"), "{saved}");
         assert_eq!(load(tmp.path()).unwrap().serial_baud, Some(9600));
         // The default: no [serial] table.
-        save(tmp.path(), &files, &[], None, NO_VARIANT, None).unwrap();
+        save(tmp.path(), &files, &[], None, NO_VARIANT, None, &NO_BUILD).unwrap();
         let saved = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
         assert!(!saved.contains("serial"), "{saved}");
         assert_eq!(load(tmp.path()).unwrap().serial_baud, None);
@@ -1062,6 +1112,7 @@ mod tests {
             Some("icesugar-pro"),
             &ram,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let saved = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
@@ -1078,6 +1129,7 @@ mod tests {
             Some("icesugar-pro"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let saved = std::fs::read_to_string(tmp.path().join(SETTINGS_FILE)).unwrap();
@@ -1096,6 +1148,7 @@ mod tests {
             Some("alhambra-ii"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         assert_eq!(
@@ -1109,7 +1162,17 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("blinky");
         let files = [file("main.v", "module main; endmodule")];
-        create(&project, None, &files, &[], Some("b"), NO_VARIANT, None).unwrap();
+        create(
+            &project,
+            None,
+            &files,
+            &[],
+            Some("b"),
+            NO_VARIANT,
+            None,
+            &NO_BUILD,
+        )
+        .unwrap();
         assert!(check_replace(&project, None).is_ok());
         let empty = tmp.path().join("empty");
         std::fs::create_dir(&empty).unwrap();
@@ -1124,7 +1187,17 @@ mod tests {
         // Never the project being saved, or a folder that holds it.
         assert!(check_replace(&project, Some(&project)).is_err());
         let parent = tmp.path().join("work");
-        create(&parent, None, &files, &[], None, NO_VARIANT, None).unwrap();
+        create(
+            &parent,
+            None,
+            &files,
+            &[],
+            None,
+            NO_VARIANT,
+            None,
+            &NO_BUILD,
+        )
+        .unwrap();
         let inner = parent.join("data");
         std::fs::create_dir(&inner).unwrap();
         assert!(check_replace(&parent, Some(&inner)).is_err());
@@ -1143,6 +1216,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         create(
@@ -1153,6 +1227,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
 
@@ -1164,13 +1239,23 @@ mod tests {
 
         // A saved project: next to it.
         let work = tmp.path().join("work");
-        create(&work.join("pll"), None, &files, &[], None, NO_VARIANT, None).unwrap();
+        create(
+            &work.join("pll"),
+            None,
+            &files,
+            &[],
+            None,
+            NO_VARIANT,
+            None,
+            &NO_BUILD,
+        )
+        .unwrap();
         assert_eq!(save_as_start(Some(&work.join("pll")), &root), work);
 
         // Never inside a project: a project folder in another project's
         // folder (a projects folder set inside a project) steps out.
         let outer = tmp.path().join("outer");
-        create(&outer, None, &files, &[], None, NO_VARIANT, None).unwrap();
+        create(&outer, None, &files, &[], None, NO_VARIANT, None, &NO_BUILD).unwrap();
         let inner = outer.join("sub");
         std::fs::create_dir(&inner).unwrap();
         assert_eq!(save_as_start(None, &inner), tmp.path());
@@ -1189,6 +1274,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let guide = std::fs::read_to_string(first.join("AGENTS.md")).unwrap();
@@ -1208,6 +1294,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         assert_eq!(
@@ -1216,7 +1303,16 @@ mod tests {
         );
         // Saving in place doesn't write it again.
         std::fs::remove_file(first.join("CLAUDE.md")).unwrap();
-        save(&first, &[file("main.v", "n")], &[], None, NO_VARIANT, None).unwrap();
+        save(
+            &first,
+            &[file("main.v", "n")],
+            &[],
+            None,
+            NO_VARIANT,
+            None,
+            &NO_BUILD,
+        )
+        .unwrap();
         assert!(!first.join("CLAUDE.md").exists());
     }
 
@@ -1225,7 +1321,17 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let project = tmp.path().join("untitled copy");
         let files = [file("main.v", "old"), file("old.v", "x")];
-        create(&project, None, &files, &[], Some("b"), NO_VARIANT, None).unwrap();
+        create(
+            &project,
+            None,
+            &files,
+            &[],
+            Some("b"),
+            NO_VARIANT,
+            None,
+            &NO_BUILD,
+        )
+        .unwrap();
         write(&project, "data.hex", "00");
         std::fs::create_dir(project.join("docs")).unwrap();
         write(&project.join("docs"), "notes.md", "hi");
@@ -1240,6 +1346,7 @@ mod tests {
             Some("b"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
             |_| panic!("the project's own folder must not be trashed"),
         )
         .unwrap();
@@ -1262,6 +1369,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
         let mut trashed = None;
@@ -1273,6 +1381,7 @@ mod tests {
             Some("b"),
             NO_VARIANT,
             None,
+            &NO_BUILD,
             |old| {
                 trashed = Some(old.to_path_buf());
                 std::fs::remove_dir_all(old)?;
@@ -1296,6 +1405,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
             |_| Ok(())
         )
         .is_err());
@@ -1306,7 +1416,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let outer = tmp.path().join("blinky");
         let files = [file("main.v", "module main; endmodule")];
-        create(&outer, None, &files, &[], None, NO_VARIANT, None).unwrap();
+        create(&outer, None, &files, &[], None, NO_VARIANT, None, &NO_BUILD).unwrap();
 
         // Inside the project being saved, or inside any other project.
         let err = create(
@@ -1317,6 +1427,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap_err();
         assert!(
@@ -1325,7 +1436,7 @@ mod tests {
             "{err}"
         );
         let deep = outer.join("sub").join("copy");
-        assert!(create(&deep, None, &files, &[], None, NO_VARIANT, None).is_err());
+        assert!(create(&deep, None, &files, &[], None, NO_VARIANT, None, &NO_BUILD).is_err());
         assert!(!outer.join("blinky").exists());
 
         // Next to it is fine.
@@ -1337,6 +1448,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
     }
@@ -1367,6 +1479,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap();
 
@@ -1398,6 +1511,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
         )
         .unwrap_err();
         assert!(err.to_string().contains("already exists"));
@@ -1516,6 +1630,7 @@ mod tests {
             None,
             NO_VARIANT,
             None,
+            &NO_BUILD,
             |_| Ok(()),
         )
         .unwrap();

@@ -46,6 +46,9 @@ pub const SHOW_DIAGRAM: &str = "show-diagram";
 /// Project > Board Utilization…: builds (without lint; instant when up to
 /// date), then shows the report (`BuildReport.svelte`).
 pub const BUILD_REPORT: &str = "build-report";
+/// Project > Project Settings…: the clocks' targets, the build's options and
+/// the macros (`ProjectSettings.svelte`), kept in the project file.
+pub const PROJECT_SETTINGS: &str = "project-settings";
 pub const DEVICES: &str = "devices";
 /// Tools > Serial Monitor: the bottom pane's Serial Monitor tab, open on
 /// the board's serial port (as Arduino IDE's, and its key).
@@ -132,6 +135,7 @@ pub const NEEDS_PROJECT: &[&str] = &[
     SIMULATE_THIS_TEST,
     SHOW_MODULE_DIAGRAM,
     BUILD_REPORT,
+    PROJECT_SETTINGS,
     STOP,
     SHOW_FOLDER,
     COPY_PATH,
@@ -589,6 +593,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .enabled(is_enabled(BUILD_REPORT, &state))
                 .build(app)?,
         )
+        .item(&item(PROJECT_SETTINGS, "Project Settings…", NO_KEY)?)
         .separator()
         .item(&item(STOP, "Stop", NO_KEY)?)
         .separator()
@@ -787,7 +792,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
         | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL | TEXT_COPY | TEXT_PASTE
         | CLEAR_OUTPUT | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM
-        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT => {
+        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT | PROJECT_SETTINGS => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -1337,6 +1342,7 @@ mod tests {
             RUN_TESTS,
             SIMULATE,
             BUILD_REPORT,
+            PROJECT_SETTINGS,
             RUN_THIS_TEST,
             SIMULATE_THIS_TEST,
             SHOW_MODULE_DIAGRAM,

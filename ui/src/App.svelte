@@ -81,6 +81,9 @@
   import type { Ref as ExplorerRef } from "./lib/explorer";
   import SystemInfoDialog from "./lib/SystemInfoDialog.svelte";
   import BuildReportDialog from "./lib/BuildReport.svelte";
+  import { outputReport } from "./lib/buildReport";
+  import ProjectSettings from "./lib/ProjectSettings.svelte";
+  import type { LastClocks } from "./lib/projectSettings";
   import DevicePicker from "./lib/DevicePicker.svelte";
   import TestbenchPicker from "./lib/TestbenchPicker.svelte";
   import NetPicker from "./lib/NetPicker.svelte";
@@ -140,7 +143,7 @@
     type WorkingProject,
   } from "./lib/workingProject";
   import { Redraws } from "./lib/redraw";
-  import { addLink, addPageLink, parseAnsi, type Segment } from "./lib/ansi";
+  import { addLink, addOutputLinks, addPageLink, parseAnsi, type OutputLink, type Segment } from "./lib/ansi";
   import { BARE_MINIMUM, examplesSummary, type ExampleEntry } from "./lib/examples";
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
@@ -366,6 +369,12 @@
     return show([line], replace, location);
   }
 
+  /** A line of Logix IDE's own with links to its windows. */
+  function logLinks(line: string, links: OutputLink[]) {
+    sendToLogFile([...redraws.end(), line]);
+    return show([line], false, undefined, undefined, links);
+  }
+
   /** A console line from a task or Auto Format (`TaskEvent` "line"). */
   function logLineEvent(event: Extract<TaskEvent, { kind: "line" }>) {
     if (event.tool) logToolLine(event.line, event.tool, !!event.redraw, event.location);
@@ -387,11 +396,17 @@
    * unplugged board's programmer) froze the window, Stop included (the
    * user's report, 2026-11-14).
    */
-  let shownQueue: { line: string; replace: boolean; location?: Location; page?: string }[] = [];
+  let shownQueue: { line: string; replace: boolean; location?: Location; page?: string; links?: OutputLink[] }[] = [];
   let shownFlush: Promise<void> | null = null;
 
-  function show(lines: string[], replaceLast: boolean, location?: Location, page?: string): Promise<void> {
-    lines.forEach((line, i) => shownQueue.push({ line, replace: replaceLast && i === 0, location, page }));
+  function show(
+    lines: string[],
+    replaceLast: boolean,
+    location?: Location,
+    page?: string,
+    links?: OutputLink[],
+  ): Promise<void> {
+    lines.forEach((line, i) => shownQueue.push({ line, replace: replaceLast && i === 0, location, page, links }));
     shownFlush ??= new Promise((resolve) => setTimeout(resolve, 30)).then(flushShown);
     return shownFlush;
   }
@@ -404,15 +419,19 @@
     const atBottom =
       !el || el.scrollHeight - el.scrollTop - el.clientHeight < 20;
     // Only the lines that will stay are parsed.
-    const next: ({ line: string; location?: Location; page?: string } | Segment[])[] = consoleLines.slice();
-    for (const { line, replace, location, page } of queue) {
+    const next: ({ line: string; location?: Location; page?: string; links?: OutputLink[] } | Segment[])[] = consoleLines.slice();
+    for (const { line, replace, location, page, links } of queue) {
       if (replace) next.pop();
-      next.push({ line, location, page });
+      next.push({ line, location, page, links });
       if (next.length > 2 * MAX_CONSOLE_LINES) next.splice(0, next.length - MAX_CONSOLE_LINES);
     }
     consoleLines = next
       .slice(-MAX_CONSOLE_LINES)
-      .map((l) => (Array.isArray(l) ? l : addPageLink(addLink(parseAnsi(l.line), l.location), l.page)));
+      .map((l) =>
+        Array.isArray(l)
+          ? l
+          : addOutputLinks(addPageLink(addLink(parseAnsi(l.line), l.location), l.page), l.links),
+      );
     if (atBottom) {
       await tick();
       el?.scrollTo({ top: el.scrollHeight });
@@ -803,6 +822,19 @@
   /** The open project's last build's report (Verify, Upload or Board Utilization…). */
   let buildReport = $state<{ report: BuildReport; title: string } | null>(null);
   let buildReportOpen = $state(false);
+  /** Project > Project Settings…. */
+  let projectSettingsOpen = $state(false);
+  /** The clocks of the project's last build, for Project Settings: kept when a later build fails. */
+  let lastClocks = $state<LastClocks | null>(null);
+
+  /** An output line's link, or a command: shows Board Utilization or Project Settings. */
+  function openFromOutput(what: OutputLink["opens"]) {
+    if (!project || !makeRoom()) return;
+    if (what === "settings") projectSettingsOpen = true;
+    // The report of a build before the last one is gone: build it again.
+    else if (buildReport) buildReportOpen = true;
+    else runTask("report");
+  }
   /** The status bar's text; `report` when it's a build's result with a report. */
   let status = $state<{ text: string; kind: "info" | "ok" | "error" } | null>(
     null,
@@ -1529,6 +1561,7 @@
       filesForSave(p),
       board,
       variant,
+      p.build,
     );
     if (project !== p) return;
     if (!notice) status = { text: "Choose the nets to debug.", kind: "info" };
@@ -1581,6 +1614,7 @@
       filesForSave(p),
       board,
       variant,
+      p.build,
       findFile(p, DEBUG_FILE)?.text ?? null,
       settings,
       watch,
@@ -1854,6 +1888,7 @@
         filesForSave(p),
         board,
         variant,
+        p.build,
         programs ? device : null,
         (event) => {
           if (event.kind === "line") logLineEvent(event);
@@ -1875,11 +1910,21 @@
         buildReportOpen = false;
       }
       if (outcome.report) {
-        if (outcome.ok && outcome.report.text) log("", ...outcome.report.text.split("\n"));
+        // The clock check failed: the design built, so its report shows
+        // which clocks are too slow.
+        const clocksFailed = outcome.action === "fix_clocks";
+        if ((outcome.ok || clocksFailed) && outcome.report.text) {
+          log("", ...outputReport(outcome.report));
+          const links: OutputLink[] = [{ text: "Board Utilization", opens: "report" }];
+          if (clocksFailed) links.push({ text: "Project Settings", opens: "settings" });
+          logLinks(`Details: ${links.map((l) => l.text).join(", ")}`, links);
+        }
+        // Not a debug build's, whose clocks the debugger slows down.
+        if (task !== "debug") lastClocks = { board, clocks: outcome.report.clocks };
         const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         const boardName = boards.find((b) => b.id === board)?.description ?? board;
         buildReport = { report: outcome.report, title: `${p.name} · ${boardName} · ${when}` };
-        if (task === "report" && outcome.ok) buildReportOpen = true;
+        if (task === "report" && (outcome.ok || clocksFailed)) buildReportOpen = true;
       }
       if (programs && needsDriver(outcome)) {
         // Not a failure: Upload goes on once the user agrees to the driver
@@ -1911,7 +1956,7 @@
       if (task === "debug" && outcome.action === "choose_debug_uart")
         setTimeout(() => askDebugUart(p, outcome.uartPorts ?? []), 0);
       const first =
-        outcome.ok || outcome.cancelled
+        outcome.ok || outcome.cancelled || outcome.action === "fix_clocks"
           ? null
           : firstLocated(outcome.diagnostics);
       if (first?.file && first.line && findFile(p, first.file)) {
@@ -2485,6 +2530,8 @@
     closeWizard();
     buildReport = null;
     buildReportOpen = false;
+    projectSettingsOpen = false;
+    lastClocks = null;
     const main = mainFile(project);
     activeFile = main;
     clearProblems();
@@ -2795,6 +2842,8 @@
     closeWizard();
     buildReport = null;
     buildReportOpen = false;
+    projectSettingsOpen = false;
+    lastClocks = null;
     clearConsole();
     clearProblems();
     fileError = null;
@@ -2917,12 +2966,13 @@
     const removed = [...p.removed];
     const board = p.board;
     const variant = { ...p.variant };
-    const write = () => backend.saveProject(dir, files, removed, board, variant, p.serialBaud);
+    const build = p.build;
+    const write = () => backend.saveProject(dir, files, removed, board, variant, p.serialBaud, build);
     let done: () => void = () => {};
     saving = new Promise((resolve) => (done = resolve));
     try {
       await (quiet ? write() : during("Saving…", write));
-      markSaved(p, dir, p.name, files, board, removed);
+      markSaved(p, dir, p.name, files, board, build, removed);
       fileError = null;
       autoSaveFailed = false;
       if (!quiet) finish(`Saved ${dir}.`);
@@ -3016,6 +3066,8 @@
       p.savedBoard = disk.settings.board;
       p.variant = { ...disk.settings.variant };
       p.serialBaud = disk.settings.serialBaud;
+      p.build = disk.settings.build;
+      p.savedBuild = disk.settings.build;
     }
     const replaced = result.reloaded.find((r) => r.hadEdits);
     if (replaced) {
@@ -3036,6 +3088,7 @@
     const files = filesForSave(p);
     const board = p.board;
     const variant = { ...p.variant };
+    const build = p.build;
     const suggested = p.dir ? `${p.name} copy` : p.name;
     try {
       const doc = await backend.saveProjectAsDialog(
@@ -3047,10 +3100,11 @@
         board,
         variant,
         p.serialBaud,
+        build,
       );
       if (!doc || !doc.dir) return false;
       // Keep the editor (and its undo history) as is.
-      markSaved(p, doc.dir, doc.name, files, board);
+      markSaved(p, doc.dir, doc.name, files, board, build);
       fileError = null;
       finish(`Saved ${doc.dir}.`);
       return true;
@@ -3111,6 +3165,7 @@
     "simulate",
     "simulate-this-test",
     "build-report",
+    "project-settings",
     "devices",
     "board-explorer",
     "system-info",
@@ -3121,13 +3176,13 @@
    * 2026-12-20: Connected Devices stayed open over an example opened from
    * the menu). A dialog that only shows or offers something closes, as on a
    * click outside it. False, closing nothing, while one the user fills in
-   * is open (Settings, a Wizard, the net picker), a question waits for its
+   * is open (Settings, Project Settings, a Wizard, the net picker), a question waits for its
    * answer, or a driver change runs in Connected Devices: the command then
    * does nothing.
    */
   function makeRoom(): boolean {
     const driverRuns = driverWork !== null && driverWork.result === null;
-    if (settingsOpen || wizardOpen || netPicker || question || driverRuns) return false;
+    if (settingsOpen || projectSettingsOpen || wizardOpen || netPicker || question || driverRuns) return false;
     if (devicesOpen) closeDevices();
     if (examplesOpen) closeExamples(false);
     explorer = null;
@@ -3196,6 +3251,10 @@
     }
     if (id === "serial-monitor") {
       showSerialMonitor();
+      return;
+    }
+    if (id === "project-settings") {
+      if (project) projectSettingsOpen = true;
       return;
     }
     if (id === "devices") {
@@ -3283,6 +3342,7 @@
         | "show-folder"
         | "copy-path"
         | "build-report"
+        | "project-settings"
         | "show-diagram"
         | "devices"
         | "serial-monitor"
@@ -3512,7 +3572,24 @@
   <BuildReportDialog
     report={buildReport.report}
     title={buildReport.title}
+    onClockTargets={() => {
+      buildReportOpen = false;
+      projectSettingsOpen = true;
+    }}
     onClose={() => (buildReportOpen = false)}
+  />
+{/if}
+
+{#if projectSettingsOpen && project}
+  <ProjectSettings
+    settings={project.build}
+    last={lastClocks?.board === project.board ? lastClocks : null}
+    dspDefault={currentBoardInfo?.fpga?.dspDefault ?? null}
+    onSave={(build) => {
+      // An edit like any other: auto save, or Save, writes logix-ide.toml.
+      if (project) project.build = build;
+    }}
+    onClose={() => (projectSettingsOpen = false)}
   />
 {/if}
 
@@ -4075,6 +4152,15 @@
                   onclick={(e) => {
                     e.preventDefault();
                     downloadNewerIde();
+                  }}>{seg.text}</a
+                >{:else if seg.opens && project}<a
+                  class="file-link"
+                  href="#{seg.opens}"
+                  style={seg.style || undefined}
+                  title="Open {seg.text}"
+                  onclick={(e) => {
+                    e.preventDefault();
+                    openFromOutput(seg.opens!);
                   }}>{seg.text}</a
                 >{:else if seg.style}<span style={seg.style}
                   >{seg.text}</span

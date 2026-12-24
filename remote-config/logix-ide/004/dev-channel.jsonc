@@ -1,4 +1,4 @@
-// What Logix IDE on config 003 uses on the dev channel (Remote updates, in the
+// What Logix IDE on config 004 uses on the dev channel (Remote updates, in the
 // website repo's CLAUDE.md): Logix IDE releases assign.jsonc doesn't list (the
 // daily pre-releases, and local builds). Users are on prod-channel.jsonc and
 // never read this file. Change it only by pull request, saying why in a
@@ -11,8 +11,9 @@
   "dependencies": {
     // Logix Engine, which builds, tests, debugs and programs the board, and
     // downloads its own FPGA tools and board catalog (its own remote config).
-    // 2026-12-24: newest again after config 003's first promotion (Milestone
-    // 8), so dev follows each day's pre-release until the next freeze.
+    // 2026-12-24: the project settings need a Logix Engine newer than config
+    // 003's prod release; newest, so dev follows each day's pre-release until
+    // the next freeze.
     "logix-engine": {
       "repo": "openlogix/logix-engine",
       "release": "newest",
@@ -21,7 +22,7 @@
 
     // Logix IDE's examples (File > Examples, and each board's Bare Minimum),
     // packed by this repo's pre-release workflow (scripts/pack-examples.py).
-    // 2026-12-24: newest again, the same way.
+    // 2026-12-24: newest, the same way (the examples check their clocks).
     "logix-ide-examples": {
       "repo": "openlogix/logix-ide",
       "release": "newest",

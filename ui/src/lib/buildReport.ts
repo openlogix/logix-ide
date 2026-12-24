@@ -42,6 +42,44 @@ export function percentText(r: ReportResource): string {
   return r.displayPercent ?? "n/a";
 }
 
+export type ReportClock = BuildReport["clocks"][number];
+
+/** The clock check in a line, above the clocks. */
+export function clockCheckText(report: BuildReport): string {
+  switch (report.clockCheck) {
+    case "passed":
+      return "Clock check: on, all clocks passed";
+    case "failed": {
+      const failed =
+        report.clocks.filter((c) => c.result && c.result !== "ok").length + report.unusedClocks.length;
+      return `Clock check: on, ${failed} of ${report.clocks.length + report.unusedClocks.length} clocks failed`;
+    }
+    case "skipped":
+      return "Clock check: not done in a debug build";
+    default:
+      return "Clock check: off";
+  }
+}
+
+/** A clock's result, for people. */
+export function resultText(c: ReportClock): string {
+  return c.result ? { ok: "OK", too_slow: "Too slow", speed_required: "Speed required" }[c.result] : "";
+}
+
+/**
+ * The engine's report for the output pane, a line each, the lines of the
+ * clocks that failed the check in red.
+ */
+export function outputReport(report: BuildReport): string[] {
+  const failed = [
+    ...report.clocks.filter((c) => c.result && c.result !== "ok").map((c) => c.name),
+    ...report.unusedClocks,
+  ].map((name) => `Clock ${name}:`);
+  return report.text
+    .split("\n")
+    .map((line) => (failed.some((f) => line.startsWith(f)) ? `\x1b[31m${line}\x1b[0m` : line));
+}
+
 export function mhzText(mhz: number): string {
   return `${mhz.toFixed(1)} MHz`;
 }
@@ -77,16 +115,29 @@ export function reportText(title: string, rows: ReportResource[], report: BuildR
     ],
     [1, 2, 3],
   );
+  // The nets are only here: in the window they'd take the clocks' room.
+  const checked = report.clocks.some((c) => c.result);
+  const result = (text: string) => (checked ? [text] : []);
+  const speed = (mhz: number | null) => (mhz === null ? "" : mhzText(mhz));
   const clocks =
     report.clocks.length === 0
       ? ""
-      : "\n\n" +
+      : `\n\n${clockCheckText(report)}\n\n` +
         columns(
           [
-            ["Clock", "Max speed", "Net"],
-            ...report.clocks.map((c) => [c.name, mhzText(c.fmaxMhz), c.net]),
+            ["Clock", "Target speed", "Margin", "With margin", "Max speed", ...result("Result"), "Net"],
+            ...report.clocks.map((c) => [
+              c.name,
+              speed(c.targetMhz),
+              c.targetMhz === null ? "" : `${c.marginPercent}%`,
+              speed(c.requiredMhz),
+              mhzText(c.maxMhz),
+              ...result(resultText(c)),
+              c.net,
+            ]),
+            ...report.unusedClocks.map((name) => [name, "", "", "", "", ...result("Not in the design"), ""]),
           ],
-          [1],
+          [1, 2, 3, 4],
         );
   return `${title}\n\n${resources}${clocks}\n`;
 }
