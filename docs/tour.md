@@ -19,7 +19,7 @@ you write **Verilog**, which describes hardware, instead of C or C++.
 - **The FPGA tools come by themselves.** On its first start, Logix IDE downloads
   the open source FPGA tools it needs. You never have to learn or install
   them yourself.
-- **Learn by example.** More than 120 examples for over 80 boards.
+- **Learn by example.** Almost 400 examples for over 80 boards.
 
 To get it, see [Installing Logix IDE](installing.md).
 
@@ -43,11 +43,12 @@ missing `;`, are underlined as you type.
 
 ## A project is a folder
 
-The main file is always `main.v`, and its module is named `main`. Other
+The main file is `main.v` (or `main.sv`, in SystemVerilog), and its module is
+named `main`. Other
 Verilog files and the board's pin file show up as tabs, and testbenches end
 with `_tb.v`. New projects go to `~/Documents/OpenLogix/IDE`.
 
-This is blinky, the first example to try. A counter counts clock
+This is the idea of blinky, the first example to try. A counter counts clock
 cycles, and its top bit drives the LED, so the LED blinks:
 
 ```verilog
@@ -104,7 +105,7 @@ a testbench. More in [Testbenches and simulation](testbenches.md).
 ## See what you built
 
 **Project > Show Project Diagram** draws your design as a schematic in a window of
-its own: registers, adders, comparators and the FPGA's own blocks, with the
+its own: its modules, registers, logic and the FPGA's own blocks, with the
 wires between them. It's a good way to check that the hardware you described
 is the hardware you meant. Double-click a module to open it, and hover any
 other block to see where it is in your files.

@@ -27,8 +27,8 @@ click **Retry**.
 - Open **Tools > Connected Devices…** to see what the computer finds, and
   which boards each device looks like. If the board is listed, check that
   the board selected in the toolbar matches it. Boards come first in the
-  list. A device marked **no driver yet** needs a driver (or permissions)
-  first: Logix IDE can't read its name until then, so it says which board
+  list. A device marked **no driver yet** (on Linux, **no udev rule yet**) needs
+  a driver or a udev rule first: Logix IDE can't read its name until then, so it says which board
   it may be, and what to do.
 - On Windows: if the board needs the WinUSB driver, Upload offers it, and
   **Tools > Connected Devices…** shows each board's driver. See
@@ -104,7 +104,9 @@ Please report a problem with **Help > Report a Problem**, or
 and what Logix IDE showed (the output area has the details), and attach the
 Logix IDE logs: **Help > Show Log Folder** opens this run's log folder in
 Finder (File Explorer on Windows); drag the `.log` files in it into the report.
-If it can't be opened, the output area shows its path.
+If it can't be opened, the output area shows its path. **Help > System
+Info…** lists the versions of everything Logix IDE uses; click **Copy** and
+paste them into the report too.
 Each run of Logix IDE has a folder of its own, in `~/.logix/ide/logs`, named by
 the date and time it started, so for a run that has ended, pick its folder
 there. The folder has Logix IDE's log, `ide.log`, and the logs of the

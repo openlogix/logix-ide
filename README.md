@@ -81,8 +81,8 @@ earns your trust:
   someone's personal computer, and each release lists the exact code
   version it was built from.
 - **Scanned for viruses.** Each installer is automatically scanned with
-  [ClamAV](https://www.clamav.net/), an open source antivirus, before it's
-  published.
+  [ClamAV](https://www.clamav.net/), an open source antivirus, and the
+  Windows programs with Microsoft Defender too, before it's published.
 - **Made by the Apio maintainer.** Logix IDE is made by the main maintainer of
   [Apio](https://github.com/FPGAwars/apio), the open source FPGA toolchain
   whose tools Logix IDE builds on, and some of whose examples it started
@@ -102,7 +102,7 @@ doesn't change any security setting.
 2. Click the **Verify** button <img src="docs/images/icon-verify.png" alt="Verify button" height="20">.
    Logix IDE builds the design and shows how much of the FPGA it uses.
 3. Plug in your board. When Logix IDE sees it, the word next to the board list
-   changes to **Connected**.
+   changes to **Detected**.
 4. Click the **Upload** button <img src="docs/images/icon-upload.png" alt="Upload button" height="20">.
    Your board's LED starts blinking! 🎉
 5. Now make it your own: change the blinking speed, save it with
@@ -121,9 +121,11 @@ in short, beginner-friendly pages:
 - [Tour](https://www.openlogix.org/logix-ide/tour/)
 - [Using Logix IDE](https://www.openlogix.org/logix-ide/using-logix/)
 - [Testbenches and simulation](https://www.openlogix.org/logix-ide/testbenches/)
+- [Custom boards](https://www.openlogix.org/logix-ide/custom-boards/)
+- [Using Logix IDE with an AI agent](https://www.openlogix.org/logix-ide/ai-agents/)
 - [Troubleshooting](https://www.openlogix.org/logix-ide/troubleshooting/)
 
-You can also open these pages from Logix IDE's **Help** menu.
+Logix IDE's **Help** menu opens the documentation and its main pages too.
 
 ## Need help or found a problem?
 
