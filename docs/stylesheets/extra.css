@@ -43,32 +43,28 @@
   box-shadow: none;
 }
 
-/* The list of the toolbar's buttons: each icon is its line's bullet. The board
-   selector and the board options, which have no icon, are boxes drawn like the
-   toolbar's own, and the status has its dot. */
-.md-typeset li:has(> img.toolbar-icon:first-child),
-.md-typeset li:has(> .toolbar-board:first-child),
-.md-typeset li:has(> .toolbar-info:first-child),
-.md-typeset li:has(> .toolbar-status:first-child) {
+/* The parts of the window, numbered like the marks on its picture (window.png,
+   ui/e2e/docs.shots.ts). */
+.md-typeset p:has(> img.window-map) + ol {
+  counter-reset: part;
+}
+.md-typeset p:has(> img.window-map) + ol > li {
+  counter-increment: part;
+  position: relative;
   list-style: none;
+  margin-left: 2.2em;
 }
-.md-typeset .toolbar-board {
-  display: inline-block;
-  padding: 0 0.6em;
-  border: 1px solid var(--md-default-fg-color--light);
-  border-radius: 4px;
+.md-typeset p:has(> img.window-map) + ol > li::before {
+  content: counter(part);
+  position: absolute;
+  left: -2.4em;
+  top: 0.05em;
+  width: 1.8em;
+  border-radius: 50%;
+  background: #c2410c;
+  color: #fff;
+  font-size: 0.85em;
   font-weight: 700;
-}
-/* As wide as the icons, so the names line up. */
-.md-typeset .toolbar-info,
-.md-typeset .toolbar-status {
-  display: inline-block;
-  width: 1.5em;
+  line-height: 1.8em;
   text-align: center;
-}
-.md-typeset .toolbar-info {
-  color: var(--md-primary-fg-color);
-}
-.md-typeset .toolbar-status {
-  color: #4caf50;
 }

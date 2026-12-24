@@ -1,6 +1,6 @@
 // Screenshots for the user documentation (docs/images). Not a test: run
 // with `npm run docs:screenshots` after UI changes, and check the images.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Relative to the repo root, where npm runs the tests.
 const IMAGES = "docs/images";
@@ -67,6 +67,72 @@ test("main window after Verify", async ({ page }) => {
   await startWithBoard(page);
   await verify(page, /^Build succeeded/);
   await shot(page, "main");
+});
+
+test("the window, numbered", async ({ page }) => {
+  // The main window with a number on each part, for the numbered list in
+  // docs/using-logix.md (The window): keep both in the same order. The numbers
+  // are placed from the real elements, so they follow UI changes. The
+  // toolbar's are above it, the others on their parts.
+  await startWithBoard(page);
+  await verify(page, /^Build succeeded/);
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  const view = page.viewportSize()!;
+  const box = async (l: Locator) => (await l.boundingBox())!;
+  const toolbar = [
+    page.getByTitle(/^Verify/),
+    page.getByTitle(/^Upload:/),
+    page.getByTitle(/^Debug:/),
+    page.getByTitle(/^Add a Wizard module/),
+    page.getByTitle(/^Run tests/),
+    page.getByTitle(/^Simulate/),
+    page.getByTitle(/^Stop/),
+    page.locator(".board-button"),
+    page.locator(".board-explorer"),
+    page.getByTitle(/Click to change how the board is programmed/),
+    page.locator(".board-link"),
+  ];
+  const strip = 54; // the space above the window, for the toolbar's numbers
+  const marks: { x: number; y: number; line: number }[] = [];
+  for (const part of toolbar) {
+    const b = await box(part);
+    // A line from the number down to the top of its part.
+    marks.push({ x: b.x + b.width / 2, y: 20, line: strip + b.y - 20 });
+  }
+  const on = (x: number, y: number) => marks.push({ x, y: strip + y, line: 0 });
+  const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+  const add = await box(page.locator(".tab-add"));
+  on(add.x + add.width + 28, middle(add)); // the tabs
+  on(view.width - 80, middle(await box(page.locator("main.editor")))); // the editor
+  const output = await box(page.locator(".console"));
+  on(view.width - 80, middle(output));
+  const serial = await box(page.getByRole("tab", { name: "Serial Monitor" }));
+  on(serial.x + serial.width + 18, middle(serial));
+  const status = await box(page.locator(".status-text"));
+  on(status.x + status.width - 40, middle(status));
+
+  const image = (await page.screenshot()).toString("base64");
+  await page.setViewportSize({ width: view.width, height: view.height + strip });
+  await page.setContent(
+    `<style>
+      body { margin: 0; background: #f3f4f6; }
+      img { position: absolute; left: 0; top: ${strip}px; width: ${view.width}px; }
+      b, i { position: absolute; transform: translateX(-50%); }
+      b { width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
+          background: #c2410c; color: #fff; font: 700 17px/28px system-ui;
+          text-align: center; box-shadow: 0 0 0 2px #fff; }
+      i { width: 2px; background: #c2410c; }
+    </style><img src="data:image/png;base64,${image}">` +
+      marks
+        .map(
+          ({ x, y, line }, n) =>
+            (line ? `<i style="left:${x}px;top:${y}px;height:${line}px"></i>` : "") +
+            `<b style="left:${x}px;top:${y}px">${n + 1}</b>`,
+        )
+        .join(""),
+  );
+  await shot(page, "window");
 });
 
 test("the build report", async ({ page }) => {

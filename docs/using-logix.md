@@ -2,38 +2,55 @@
 
 ## The window
 
-- **Toolbar**:
+![Logix IDE's window, its parts numbered as in the list below](images/window.png){ .window-map }
 
-    - ![](images/icon-verify.png){ .toolbar-icon } **Verify**
-    - ![](images/icon-upload.png){ .toolbar-icon } **Upload**
-    - ![](images/icon-debug.png){ .toolbar-icon } **Debug**
-    - ![](images/icon-wizard.png){ .toolbar-icon } **Add Wizard Module**
-    - ![](images/icon-test.png){ .toolbar-icon } **Run Tests**
-    - ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**
-    - ![](images/icon-stop.png){ .toolbar-icon } **Stop**
-    - <span class="toolbar-board">Board selector ▾</span>
-    - <span class="toolbar-info">ⓘ</span> **Board Explorer**
-    - <span class="toolbar-board">Board options ▾</span>, such as **USB · Flash**
-    - <span class="toolbar-status">●</span> **Detected** or **Not detected**: whether Upload can find the board
+1. ![](images/icon-verify.png){ .toolbar-icon } **Verify**: checks the design and builds it.
+1. ![](images/icon-upload.png){ .toolbar-icon } **Upload**: builds the design and programs the board.
+1. ![](images/icon-debug.png){ .toolbar-icon } **Debug**: builds the design with the debugger, programs the board and shows its signals as it runs.
+1. ![](images/icon-wizard.png){ .toolbar-icon } **Add Wizard Module**: adds a module made by a Code Wizard, such as a PLL or a UART.
+1. ![](images/icon-test.png){ .toolbar-icon } **Run Tests**: runs all the project's testbenches.
+1. ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**: shows the signals over time in the Waveforms window.
+1. ![](images/icon-stop.png){ .toolbar-icon } **Stop**: stops whatever is running.
+1. **Board selector**: the board your project is for.
+1. **Board Explorer**: the board's FPGA, pins and examples.
+1. **Board options**: how the board is programmed, such as **USB · Flash**.
+1. **Detected** or **Not detected**: whether Upload can find the board.
+1. **Tabs**: one per file of the project. A dot marks unsaved changes
+    (with auto save, only when saving failed). A
+    flask marks testbenches, a chip marks the board's pin file (a pin file
+    for another kind of board has no chip, since this board doesn't use it);
+    hover over a tab to see what its file is for. When a project has more
+    tabs than fit, scroll them with the mouse wheel or the trackpad, and
+    **▾** at their right end lists all the files, the ones you looked at
+    most recently first; type part of a name to find one. **Edit > Go to
+    File…** opens the same
+    list in any project.
+1. **Editor**: Verilog and SystemVerilog with syntax colors. Mistakes in the
+    grammar (a missing `;`, a misspelled keyword) are underlined as you type.
+    Other problems, such as a name that isn't declared, are found by Verify
+    and marked when you click it. Hover over a mark to read it. A tab with a
+    problem has a red circle with "!" after its name (a yellow triangle for a
+    warning), whether it's open or not; it goes when the problem is fixed, or
+    for problems Verify found, when you edit the file. If you turn it on in Settings, hovering
+    over a name shows what it is.
+1. **Output**: what the FPGA tools print. References like `main.v:12` are
+    links to that line. Select text in it and copy it as usual, or
+    right-click for **Copy**, **Select All** and **Clear Output**. **Clear**
+    (in the status bar) and **Clear Output** empty the output and the status
+    line; the marks on files with problems stay. Opening, creating or
+    closing a project clears the output too, so it shows only that
+    project's lines. Drag the bar above it to resize it. To hide it, drag
+    the bar all the way down, click **Hide**, or use **View > Toggle Bottom Pane** (it hides the Serial Monitor tab too);
+    it comes back with **Show**, by dragging the bar up, and by default when
+    you Verify, Upload, Run Tests or Simulate (see **Show the output** in
+    Settings).
+1. **[Serial Monitor](#serial-monitor)**: what your design prints over the board's serial port.
+1. **Status bar** (at the bottom of the window): while Logix IDE is busy (checking the tools, verifying,
+    uploading, opening an example…), a spinning circle and what it's doing.
+    When it's done, the result, e.g. "Build succeeded…", or **Ready.**
 
-- **Tabs**: one per file of the project. A dot marks unsaved changes
-  (with auto save, only when saving failed). A
-  flask marks testbenches, a chip marks the board's pin file (a pin file
-  for another kind of board has no chip, since this board doesn't use it);
-  hover over a tab to see what its file is for. When a project has more
-  tabs than fit, scroll them with the mouse wheel or the trackpad, and
-  **▾** at their right end lists all the files, the ones you looked at
-  most recently first; type part of a name to find one. **Edit > Go to
-  File…** opens the same
-  list in any project.
-- **Editor**: Verilog and SystemVerilog with syntax colors. Mistakes in the
-  grammar (a missing `;`, a misspelled keyword) are underlined as you type.
-  Other problems, such as a name that isn't declared, are found by Verify
-  and marked when you click it. Hover over a mark to read it. A tab with a
-  problem has a red circle with "!" after its name (a yellow triangle for a
-  warning), whether it's open or not; it goes when the problem is fixed, or
-  for problems Verify found, when you edit the file. If you turn it on in Settings, hovering
-  over a name shows what it is.
+Not in the picture:
+
 - **Right-click** in the editor for **Go to Definition** (jump to where the
   name you clicked is defined), Cut, Copy, Paste, **Comment/Uncomment** and
   Auto Format, and for the open file: **Show Module Diagram** in a
@@ -43,20 +60,6 @@
   **Comment/Uncomment** also works in pin files, with their
   own comment mark (`#`, or `//` in `.cst` files); Auto Format is for
   Verilog files only.
-- **Status bar** (at the bottom of the window): while Logix IDE is busy (checking the tools, verifying,
-  uploading, opening an example…), a spinning circle and what it's doing.
-  When it's done, the result, e.g. "Build succeeded…", or **Ready.**
-- **Output**: what the FPGA tools print. References like `main.v:12` are
-  links to that line. Select text in it and copy it as usual, or
-  right-click for **Copy**, **Select All** and **Clear Output**. **Clear**
-  (in the status bar) and **Clear Output** empty the output and the status
-  line; the marks on files with problems stay. Opening, creating or
-  closing a project clears the output too, so it shows only that
-  project's lines. Drag the bar above it to resize it. To hide it, drag
-  the bar all the way down, click **Hide**, or use **View > Toggle Bottom Pane** (it hides the Serial Monitor tab too);
-  it comes back with **Show**, by dragging the bar up, and by default when
-  you Verify, Upload, Run Tests or Simulate (see **Show the output** in
-  Settings).
 - **Other windows**: Simulate, Show Project Diagram and Debug open the Waveforms,
   Diagram and Debugger windows. When one is hidden behind the main window,
   **View > Debugger**, **View > Waveforms** or **View > Diagram** brings it
