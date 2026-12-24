@@ -10,21 +10,28 @@
 #   scripts/test-app.sh --board <id>    Also upload, the Serial Monitor and the
 #                                       debugger, on a connected board (its
 #                                       catalog ID, such as icesugar-1-5).
-#                                       REPLACES the board's design.
+#                                       REPLACES the board's design. Repeat
+#                                       it for more boards.
+#     --only-boards                   Only the board steps
 
 set -e
 cd "$(dirname "$0")/.."
 
-board=
+boards=()
+only=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --board)
       [ $# -ge 2 ] && [ -n "$2" ] || { echo "--board needs a board's catalog ID" >&2; exit 2; }
-      board=$2
+      boards+=("$2")
       shift 2
       ;;
+    --only-boards)
+      only=(--only-boards)
+      shift
+      ;;
     -h | --help)
-      sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -37,11 +44,17 @@ if [ "$(uname)" != Darwin ]; then
   echo "The app test runs on macOS only for now." >&2
   exit 2
 fi
-for example in blinky serial debug-demo; do
-  if [ -n "$board" ] && [ ! -d "examples/$board/$example" ]; then
-    echo "The board steps need the $example example, which $board doesn't have." >&2
-    exit 2
-  fi
+if [ ${#only[@]} -gt 0 ] && [ ${#boards[@]} -eq 0 ]; then
+  echo "--only-boards needs --board" >&2
+  exit 2
+fi
+for board in "${boards[@]}"; do
+  for example in blinky serial debug-demo; do
+    if [ ! -d "examples/$board/$example" ]; then
+      echo "The board steps need the $example example, which $board doesn't have." >&2
+      exit 2
+    fi
+  done
 done
 
 export PATH=/opt/homebrew/opt/rustup/bin:$PATH
@@ -56,4 +69,4 @@ work=$PWD/src-tauri/target/app-test
 npm run build
 LOGIX_IDE_BUILD_VERSION=2026-12-12 cargo build --manifest-path src-tauri/Cargo.toml \
   --features test-control --target-dir "$work/build"
-node ui/app-test/run.mjs "$work/build/debug/logix-ide" "$work" $board
+node ui/app-test/run.mjs "$work/build/debug/logix-ide" "$work" "${only[@]}" "${boards[@]}"

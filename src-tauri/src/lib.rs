@@ -24,14 +24,13 @@ mod remote_config;
 mod settings;
 mod setup_events;
 mod system_info;
+#[cfg(feature = "test-control")]
+mod test_control;
 mod version;
 mod watch;
 mod wave_window;
 mod web_view;
 mod window_place;
-
-#[cfg(all(feature = "test-control", not(debug_assertions)))]
-compile_error!("test-control is for development builds only, never a release");
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -115,8 +114,9 @@ pub fn run() {
         menu::bring_main_forward(app);
     }));
     #[cfg(feature = "test-control")]
-    let builder = builder.plugin(tauri_plugin_webdriver::init());
-    builder
+    let builder = test_control::add(builder);
+    #[cfg_attr(not(feature = "test-control"), allow(unused_mut))]
+    let mut app = builder
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .menu(menu::build)
@@ -297,19 +297,21 @@ pub fn run() {
             commands::close_window,
         ])
         .build(tauri::generate_context!())
-        .expect("error while running the Logix IDE application")
-        .run(|_app, _event| {
-            // macOS: a click on the Dock icon brings back the main window
-            // when it's minimized, even while a Waveforms, Diagram or
-            // Debugger window is open (macOS does nothing then, since a
-            // window is visible; the user's report, 2026-12-07).
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Reopen { .. } = _event {
-                if let Some(main) = _app.get_webview_window("main") {
-                    if main.is_minimized().unwrap_or(false) {
-                        menu::bring_main_forward(_app);
-                    }
+        .expect("error while running the Logix IDE application");
+    #[cfg(all(feature = "test-control", target_os = "macos"))]
+    test_control::stay_behind(&mut app);
+    app.run(|_app, _event| {
+        // macOS: a click on the Dock icon brings back the main window
+        // when it's minimized, even while a Waveforms, Diagram or
+        // Debugger window is open (macOS does nothing then, since a
+        // window is visible; the user's report, 2026-12-07).
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            if let Some(main) = _app.get_webview_window("main") {
+                if main.is_minimized().unwrap_or(false) {
+                    menu::bring_main_forward(_app);
                 }
             }
-        });
+        }
+    });
 }

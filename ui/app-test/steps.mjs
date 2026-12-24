@@ -125,21 +125,46 @@ export const boardSteps = [
     const text = () => document.querySelector('[aria-label="Serial Monitor output"]')?.innerText.includes("Hello from your FPGA board");
     await app.until("the connection", () => document.querySelector('[aria-label="Connection"]')?.innerText.trim() === "Connected", 20);
     await app.until("the board's greeting", text, 15);
-    await app.type(`//*[contains(@class, "send")]//*[self::input or self::textarea]`, "echo-7319");
+    const echoed = (t) => document.querySelector('[aria-label="Serial Monitor output"]')?.innerText.includes(t);
+    // Each key as it's pressed, as Logix IDE starts.
+    await app.page(() => {
+      document.querySelector('[aria-label="Keys to send"]').focus();
+      document.execCommand("insertText", false, "keys-7319");
+    });
+    await app.until("the keys' echo", echoed, 5, "keys-7319");
+    // Whole lines.
+    await app.click(`//label[contains(., "Line buffer")]/input`);
+    await app.until("the message bar", () => !!document.querySelector('[aria-label="Message to send"]'));
+    await app.page(() => {
+      document.querySelector('[aria-label="Message to send"]').focus();
+      document.execCommand("insertText", false, "line-2846");
+    });
     await app.click(`//*[contains(@class, "send")]//button[normalize-space(.)="Send"]`);
-    await app.until("the echo", () => document.querySelector('[aria-label="Serial Monitor output"]')?.innerText.includes("echo-7319"), 5);
+    await app.until("the line's echo", echoed, 5, "line-2846");
     await app.picture("serial-monitor");
   }],
   ["The debugger connects, and its values change", async (app) => {
     await example(app, "debug-demo");
     await app.click(TOOLBAR("Debug"));
+    // The nets to watch, as the example chose them.
+    await app.click(`${DIALOG}//button[normalize-space(.)="Debug"]`, 60);
     await app.window("debug-", 300);
-    const values = () => document.body.innerText;
-    await app.until("the nets", () => document.body.innerText.length > 100, 30);
-    await sleep(1500);
-    const before = await app.page(values);
-    await app.until("a change", (b) => document.body.innerText !== b, 10, before);
+    // Live: the port may still be busy for a moment after the Serial Monitor
+    // had it (found 2026-12-24).
+    await app.until("a live panel", () => /\bLive\b/.test(document.body.innerText) && !document.querySelector("#error-text")?.textContent, 30);
+    await sleep(1000);
+    // The watched values are drawn, not text: the plot moves.
+    const plot = () => document.querySelector("#plot")?.toDataURL().length > 2000 && document.querySelector("#plot").toDataURL();
+    const before = await app.until("the watched values", plot, 30);
+    await app.until("a change", (b) => document.querySelector("#plot").toDataURL() !== b, 10, before);
+    // Driving a net, and letting it go.
+    const state = (text) => [...document.querySelectorAll("tr")].some((r) => r.innerText.includes("main.reverse") && r.innerText.includes(text));
+    const reverse = (button) => `//tr[contains(., "main.reverse")]//button[normalize-space(.)="${button}"]`;
+    await app.click(reverse("1"));
+    await app.until("the net driven", state, 10, "driven");
     await app.picture("debugger");
+    await app.click(reverse("Release"));
+    await app.until("the net released", state, 10, "released");
     await app.closeWindow();
   }],
 ];

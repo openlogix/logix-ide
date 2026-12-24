@@ -127,10 +127,6 @@ export class App {
     await this.#do("POST", `/element/${id}/click`, {});
   }
 
-  async type(xpath, text) {
-    await this.#do("POST", `/element/${await this.#find(xpath, 10)}/value`, { text });
-  }
-
   /** What a menu item does (its ID in menu.rs), without the menu bar. */
   async menu(id) {
     await this.page((payload) => {
