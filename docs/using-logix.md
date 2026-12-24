@@ -2,9 +2,16 @@
 
 ## The window
 
-- **Toolbar**: **Verify** ![](images/icon-verify.png){ .toolbar-icon }, **Upload** ![](images/icon-upload.png){ .toolbar-icon },
-  **Add Wizard Module** ![](images/icon-wizard.png){ .toolbar-icon }, **Run Tests** ![](images/icon-test.png){ .toolbar-icon }, **Simulate** ![](images/icon-simulate.png){ .toolbar-icon },
-  **Stop** ![](images/icon-stop.png){ .toolbar-icon }, and the board list.
+- **Toolbar**:
+
+    - ![](images/icon-verify.png){ .toolbar-icon } **Verify**
+    - ![](images/icon-upload.png){ .toolbar-icon } **Upload**
+    - ![](images/icon-wizard.png){ .toolbar-icon } **Add Wizard Module**
+    - ![](images/icon-test.png){ .toolbar-icon } **Run Tests**
+    - ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**
+    - ![](images/icon-stop.png){ .toolbar-icon } **Stop**
+    - The board list
+
 - **Tabs**: one per file of the project. A dot marks unsaved changes
   (with auto save, only when saving failed). A
   flask marks testbenches, a chip marks the board's pin file (a pin file
