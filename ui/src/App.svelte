@@ -595,6 +595,12 @@
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   });
+  /** What the banner and Check for Updates' output say. */
+  function newerIdeText(n: NewerIde): string {
+    return n.wrongDate
+      ? `Something is wrong with this version's date. We recommend Logix IDE ${n.version}.`
+      : `Logix IDE ${n.version} is available (you have ${n.current}).`;
+  }
   function downloadNewerIde() {
     backend.openNewerIdePage().catch((e) => commandFailed(e));
   }
@@ -1002,7 +1008,7 @@
         // user's requests, 2026-12-23 and 2026-12-24).
         newerIde = newer;
         log(...changes);
-        const text = `Logix IDE ${newer.version} is available (you have ${newer.current}).`;
+        const text = newerIdeText(newer);
         status = { text, kind: "ok" };
         log(`\x1b[32m${text}\x1b[0m`);
         const page = `\x1b[32mDownload it from ${newer.url}\x1b[0m`;
@@ -3754,7 +3760,7 @@
 
   {#if newerIde}
     <div class="banner newer" role="status">
-      <span>Logix IDE {newerIde.version} is available (you have {newerIde.current}).</span>
+      <span>{newerIdeText(newerIde)}</span>
       <button class="download" onclick={downloadNewerIde} title={newerIde.url}>Download…</button>
       <button class="close" aria-label="Hide for a week" title="Hide for a week" onclick={dismissNewerIde}
         ><Icon name="close" /></button

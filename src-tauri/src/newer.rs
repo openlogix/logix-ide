@@ -10,6 +10,11 @@
 //! - Help > Check for Updates always looks, and shows the banner again even
 //!   if it was dismissed (the user's request, 2026-12-24).
 //!
+//! - A Logix IDE dated more than six months after the channel's newest
+//!   release has a wrong date (such as 2036): it would never find a newer
+//!   one, so the banner says so and recommends the channel's release (the
+//!   user's decision, 2026-12-24). Less than that is a normal pre-release.
+//!
 //! Plain Rust, tested; `commands::newer_ide_notice` does the looking.
 
 use serde::{Deserialize, Serialize};
@@ -46,12 +51,33 @@ impl Check {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Notice {
-    /// The newer release's version, `yyyy.mm.dd`.
+    /// The version to get, `yyyy.mm.dd`: the channel's newest release.
     pub version: String,
     /// This build's version.
     pub current: String,
     /// The release's page, where its installers and install steps are.
     pub url: String,
+    /// This build's date is wrong, too far after `version`; else `version`
+    /// is newer than this build.
+    pub wrong_date: bool,
+}
+
+/// How many months after the channel's newest release a build's date may be:
+/// a pre-release's is weeks after it.
+const MONTHS_AHEAD: u32 = 6;
+
+/// Whether a build dated `own` is too far after `release` for its date to be
+/// right (both `yyyy-mm-dd`).
+fn too_far_ahead(own: &str, release: &str) -> bool {
+    let number =
+        |range: std::ops::Range<usize>| release.get(range).and_then(|s| s.parse::<u32>().ok());
+    let (Some(year), Some(month), Some(day)) = (number(0..4), number(5..7), number(8..10)) else {
+        return false;
+    };
+    let months = year * 12 + month.saturating_sub(1) + MONTHS_AHEAD;
+    // The day may not exist in that month; the order of the texts still holds.
+    let limit = format!("{:04}-{:02}-{day:02}", months / 12, months % 12 + 1);
+    own > limit.as_str()
 }
 
 /// Whether to look again: never looked, or the last look is a day old (or
@@ -61,11 +87,13 @@ pub fn due(last: Option<&Check>, now: u64) -> bool {
 }
 
 /// The banner to show, if any: the last look found a release newer than
-/// `own` (this build's version, `yyyy.mm.dd`), and the banner wasn't
-/// dismissed in the last week.
+/// `own` (this build's version, `yyyy.mm.dd`), or `own` is too far after it
+/// to be right, and the banner wasn't dismissed in the last week.
 pub fn notice(check: &Check, own: &str, dismissed_at: Option<u64>, now: u64) -> Option<Notice> {
     let (repo, release) = (check.repo.as_ref()?, check.release.as_ref()?);
-    if *release <= own.replace('.', "-") {
+    let tag = own.replace('.', "-");
+    let wrong_date = too_far_ahead(&tag, release);
+    if *release <= tag && !wrong_date {
         return None;
     }
     if dismissed_at.is_some_and(|d| d <= now && now - d < QUIET_AFTER_DISMISS) {
@@ -75,6 +103,7 @@ pub fn notice(check: &Check, own: &str, dismissed_at: Option<u64>, now: u64) -> 
         version: crate::version::shown(release),
         current: own.to_string(),
         url: release_page(repo, release),
+        wrong_date,
     })
 }
 
@@ -132,6 +161,29 @@ mod tests {
             release: None,
         };
         assert_eq!(notice(&nothing, "2026.11.22", None, 2000), None);
+    }
+
+    #[test]
+    fn a_build_dated_far_ahead_has_a_wrong_date() {
+        let wrong = |release, own| notice(&found(release), own, None, 2000).map(|n| n.wrong_date);
+        // Newer than the channel's release by up to six months: a pre-release.
+        assert_eq!(wrong("2026-12-23", "2026.12.24"), None);
+        assert_eq!(wrong("2026-12-23", "2027.06.23"), None);
+        // By more: a wrong date, told to get the channel's release.
+        assert_eq!(wrong("2026-12-23", "2027.06.24"), Some(true));
+        assert_eq!(wrong("2026-12-23", "2036.12.12"), Some(true));
+        assert_eq!(wrong("2026-06-30", "2026.12.31"), Some(true));
+        assert_eq!(wrong("2026-08-31", "2027.02.28"), None);
+        assert_eq!(wrong("2026-08-31", "2027.03.01"), Some(true));
+        // Older: a newer one is out, as always.
+        assert_eq!(wrong("2026-12-23", "2026.12.12"), Some(false));
+        assert_eq!(wrong("2036-12-12", "2026.12.23"), Some(false));
+        let c = found("2026-12-23");
+        assert_eq!(
+            notice(&c, "2036.12.12", None, 2000).unwrap().version,
+            "2026.12.23"
+        );
+        assert_eq!(notice(&c, "2036.12.12", Some(1999), 2000), None);
     }
 
     #[test]

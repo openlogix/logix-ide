@@ -14,12 +14,14 @@ export interface AppInfo {
 
 /** A newer Logix IDE, for the banner under the toolbar (`newer.rs`). */
 export interface NewerIde {
-  /** The newer release's version, yyyy.mm.dd. */
+  /** The version to get, yyyy.mm.dd: the channel's newest release. */
   version: string;
   /** This build's version. */
   current: string;
   /** The release's page, where its installers and install steps are. */
   url: string;
+  /** This build's date is wrong, too far after `version` (`newer.rs`). */
+  wrongDate: boolean;
 }
 
 /** What Help > Check for Updates found. */

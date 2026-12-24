@@ -1287,6 +1287,7 @@ test("Check for Updates says a newer Logix IDE is out, in the output and the ban
       version: "2026.12.01",
       current: "2026.11.22",
       url,
+      wrongDate: false,
     };
   }, url);
   await menu(page, "check-for-updates");
@@ -1306,6 +1307,23 @@ test("Check for Updates says a newer Logix IDE is out, in the output and the ban
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.newerPageOpened))
     .toBe(1);
+});
+
+test("a Logix IDE with a wrong date is told which version to get", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { updateFindsNewer: unknown } }).__fake.updateFindsNewer = {
+      version: "2026.12.23",
+      current: "2036.12.12",
+      url: "https://github.com/openlogix/logix-ide/releases/tag/2026-12-23",
+      wrongDate: true,
+    };
+  });
+  await menu(page, "check-for-updates");
+  const text = "Something is wrong with this version's date. We recommend Logix IDE 2026.12.23.";
+  await expect(page.locator(".banner.newer")).toContainText(text);
+  await expect(status(page)).toContainText(text);
+  await expect(output(page)).toContainText("Download it from https://github.com/openlogix/logix-ide/releases/tag/2026-12-23");
 });
 
 test("no newer-version banner when this is the newest", async ({ page }) => {

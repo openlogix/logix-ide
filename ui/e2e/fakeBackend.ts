@@ -390,6 +390,7 @@ const fake = {
         version: "2026.12.01",
         current: "2026.11.22",
         url: "https://github.com/openlogix/logix-ide/releases/tag/2026-12-01",
+        wrongDate: false,
       }
     : null) as Real.NewerIde | null,
   /** How many times the banner was dismissed (`dismissNewerIde`). */
