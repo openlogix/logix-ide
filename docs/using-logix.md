@@ -6,6 +6,7 @@
 
     - ![](images/icon-verify.png){ .toolbar-icon } **Verify**
     - ![](images/icon-upload.png){ .toolbar-icon } **Upload**
+    - ![](images/icon-debug.png){ .toolbar-icon } **Debug**
     - ![](images/icon-wizard.png){ .toolbar-icon } **Add Wizard Module**
     - ![](images/icon-test.png){ .toolbar-icon } **Run Tests**
     - ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**
