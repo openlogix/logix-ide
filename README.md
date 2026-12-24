@@ -14,6 +14,7 @@
 [![ide-compat](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/test-compat.yaml?branch=main&label=ide-compat)](https://github.com/openlogix/logix-ide/actions/workflows/test-compat.yaml)
 [![ide-build](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/build-pre-release.yaml?branch=main&label=ide-build)](https://github.com/openlogix/logix-ide/actions/workflows/build-pre-release.yaml)
 [![ide-docs](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/publish-docs.yaml?branch=main&label=ide-docs)](https://github.com/openlogix/logix-ide/actions/workflows/publish-docs.yaml)
+[![ide-restarts](https://img.shields.io/github/actions/workflow/status/openlogix/logix-ide/restart-lost-jobs.yaml?branch=main&label=ide-restarts)](https://github.com/openlogix/logix-ide/actions/workflows/restart-lost-jobs.yaml)
 
 **[Main page](https://www.openlogix.org/ide/)** · [Docs](https://www.openlogix.org/logix-ide/) · [Download](https://github.com/openlogix/logix-ide/releases/latest) · GitHub (here)
 
