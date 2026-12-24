@@ -9,6 +9,12 @@ license = "MIT OR Apache-2.0"
 name = "logix_ide_lib"
 crate-type = ["rlib"]
 
+[features]
+# Test control: lets tests and AI agents on this computer drive the real app
+# (lib.rs). Never in a release build, which refuses to compile with it.
+# The UI is built in, so no development server runs.
+test-control = ["dep:tauri-plugin-webdriver", "tauri/custom-protocol"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -27,6 +33,9 @@ tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "rt",
 tauri-plugin-dialog = "2"
 # A second launch of an installed Logix IDE brings the open one forward (lib.rs).
 tauri-plugin-single-instance = "2"
+# Only with the test-control feature: WebDriver inside the app, on this
+# computer's own address (127.0.0.1) only.
+tauri-plugin-webdriver = { version = "=0.2.4", optional = true }
 # The waveform viewer's PNG images come as base64.
 base64 = "0.22"
 regex = "1"

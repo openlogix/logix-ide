@@ -30,6 +30,9 @@ mod wave_window;
 mod web_view;
 mod window_place;
 
+#[cfg(all(feature = "test-control", not(debug_assertions)))]
+compile_error!("test-control is for development builds only, never a release");
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{Emitter, Manager, WindowEvent};
@@ -111,6 +114,8 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
         menu::bring_main_forward(app);
     }));
+    #[cfg(feature = "test-control")]
+    let builder = builder.plugin(tauri_plugin_webdriver::init());
     builder
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
