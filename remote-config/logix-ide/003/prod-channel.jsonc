@@ -1,0 +1,41 @@
+// What Logix IDE on config 003 uses on the prod channel (Remote updates, in the
+// website repo's CLAUDE.md): the Logix IDE releases assign.jsonc lists under
+// prod, and every other channel without a file of its own here (dev, while
+// there's no dev-channel.jsonc). Every such Logix IDE reads this file from
+// main, so a change here reaches users without a Logix IDE release. Change it
+// only by pull request, saying why in a comment; the tests run with what it
+// names. It names only stable releases (prod ones), which are never deleted.
+{
+  "$schema": "https://www.openlogix.org/schemas/logix-remote-config-v1.json",
+  // The newest Logix IDE on prod, which Help > Check for Updates and the
+  // banner tell older Logix IDEs about (those on 001 and 002 too): the newest
+  // release on prod in assign.jsonc. Set it when promoting, in the newest
+  // config version's file. No file: the installers differ by platform, and nothing
+  // downloads it.
+  // 2026-12-24, config 003's first promotion (Milestone 8): Code Wizards.
+  "latest": {
+    "repo": "openlogix/logix-ide",
+    "release": "2026-12-23"
+  },
+  "dependencies": {
+    // Logix Engine, which builds, tests, debugs and programs the board, and
+    // downloads its own FPGA tools and board catalog (its own remote config).
+    // 2026-12-24, config 003's first promotion (Milestone 8): the candidate
+    // tested in the freeze, with Wizards.
+    "logix-engine": {
+      "repo": "openlogix/logix-engine",
+      "release": "2026-12-23",
+      "file": "logix-engine-${PLATFORM}-${YYYYMMDD}.tgz"
+    },
+
+    // Logix IDE's examples (File > Examples, and each board's Bare Minimum),
+    // packed by this repo's pre-release workflow (scripts/pack-examples.py).
+    // 2026-12-24, config 003's first promotion (Milestone 8): the candidate's,
+    // from the Logix IDE 2026-12-23 release, with the Code Wizards' examples.
+    "logix-ide-examples": {
+      "repo": "openlogix/logix-ide",
+      "release": "2026-12-23",
+      "file": "logix-ide-examples-${YYYYMMDD}.tgz"
+    }
+  }
+}
