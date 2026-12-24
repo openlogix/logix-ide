@@ -8,6 +8,8 @@ export interface Segment {
   style: string;
   /** The place in a project file the line names (Logix Engine's `location`), for the console to jump to. */
   link?: { file: string; line: number };
+  /** The address of the newer Logix IDE's release page, which a click opens. */
+  newerPage?: boolean;
 }
 
 /** The 16 basic colors: theme tokens (app.css, `--ansi-0` to `--ansi-15`),
@@ -139,17 +141,28 @@ export function addLink(segments: Segment[], location?: { file: string; line: nu
   const text = segments.map((s) => s.text).join("");
   const at = text.indexOf(`${location.file}:${location.line}`);
   const [start, end] = at < 0 ? [0, text.length] : [at, at + `${location.file}:${location.line}`.length];
+  return mark(segments, start, end, { link });
+}
+
+/** Makes `page`, the newer Logix IDE's release page, a link where the line shows it. */
+export function addPageLink(segments: Segment[], page?: string): Segment[] {
+  const at = page ? segments.map((s) => s.text).join("").indexOf(page) : -1;
+  return at < 0 ? segments : mark(segments, at, at + page!.length, { newerPage: true });
+}
+
+/** Adds `extra` to the text from `start` to `end`, splitting segments there. */
+function mark(segments: Segment[], start: number, end: number, extra: Partial<Segment>): Segment[] {
   const result: Segment[] = [];
   let pos = 0;
   for (const seg of segments) {
     const from = pos;
     const to = pos + seg.text.length;
     pos = to;
-    // The parts of this segment before, inside and after the link's span.
+    // The parts of this segment before, inside and after the span.
     const cuts = [from, Math.min(Math.max(start, from), to), Math.min(Math.max(end, from), to), to];
     for (let k = 0; k < 3; k++) {
       const part = seg.text.slice(cuts[k] - from, cuts[k + 1] - from);
-      if (part) result.push(k === 1 ? { ...seg, text: part, link } : { ...seg, text: part });
+      if (part) result.push(k === 1 ? { ...seg, text: part, ...extra } : { ...seg, text: part });
     }
   }
   return result;

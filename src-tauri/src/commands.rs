@@ -125,18 +125,31 @@ async fn clean_logs(engine: &engine::Engine) {
     }
 }
 
+/// What Check for Updates found.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdatesFound {
+    /// What changed, one line each, or a line saying everything is up to
+    /// date; empty when only a newer Logix IDE was found.
+    changes: Vec<String>,
+    /// A newer Logix IDE on this build's channel, for the output and the
+    /// banner.
+    newer: Option<newer::Notice>,
+}
+
 /// Help > Check for Updates: reads Logix IDE's remote config now and
 /// switches to a new engine release if it names one, then has the engine
 /// check its own packages (`check_updates`), with the progress in the
 /// console, then looks for a newer Logix IDE, which it only reports.
-/// Returns what changed, one line each, or a line saying everything is up
-/// to date. Waits for a running task to finish.
+/// Returns what changed, one line each, and the newer Logix IDE, if any; a
+/// line saying everything is up to date when there's neither. Waits for a
+/// running task to finish.
 #[tauri::command]
 pub async fn check_for_updates(
     app: AppHandle,
     state: State<'_, AppState>,
     on_progress: Channel<outcome::TaskEvent>,
-) -> Result<Vec<String>, UserError> {
+) -> Result<UpdatesFound, UserError> {
     // What downloads, with its percentage, for the status bar.
     let progress = move |message: String, percent: Option<u32>| {
         let _ = on_progress.send(outcome::TaskEvent::Progress { message, percent });
@@ -172,11 +185,39 @@ pub async fn check_for_updates(
     if lists_changed {
         reload_from_engine(&app, &state).await;
     }
-    changes.extend(engine::newer_ide_lines(log).await);
-    if changes.is_empty() {
+    let newer = look_for_newer_ide(log).await;
+    if changes.is_empty() && newer.is_none() {
         changes.push("Everything is up to date.".into());
     }
-    Ok(changes)
+    Ok(UpdatesFound { changes, newer })
+}
+
+/// Check for Updates' second part (the website repo's `CLAUDE.md`, Remote
+/// updates, A newer version of the product): looks for a newer Logix IDE
+/// now, whenever the last look was, and keeps the answer as the daily look
+/// does. A newer one shows in the banner again even if it was dismissed:
+/// the user asked. Logix IDE never installs itself. A failure (offline, a
+/// broken file) is logged and shown in `log`, and isn't an error: the
+/// dependencies' part has already run.
+async fn look_for_newer_ide(log: impl Fn(String)) -> Option<newer::Notice> {
+    let found = async {
+        let latest = engine::newer_ide_release().await?;
+        let check = newer::Check::found(latest, newer::now());
+        let notice = newer::notice(&check, crate::version::APP_VERSION, None, check.at);
+        let path = settings::default_path()?;
+        let mut s = settings::load(&path);
+        s.newer_ide_check = Some(check);
+        if notice.is_some() {
+            s.newer_ide_dismissed = None;
+        }
+        settings::save(&path, &s)?;
+        anyhow::Ok(notice)
+    };
+    found.await.unwrap_or_else(|e| {
+        crate::log!("Couldn't check for a newer Logix IDE: {e:#}");
+        log(format!("Couldn't check for a newer Logix IDE: {e:#}"));
+        None
+    })
 }
 
 /// The newer-version banner (`newer.rs`): a newer Logix IDE on this
@@ -192,11 +233,7 @@ pub async fn newer_ide_notice() -> Result<Option<newer::Notice>, UserError> {
             Ok(latest) => {
                 // Read again: other settings may have changed meanwhile.
                 let mut s = settings::load(&path);
-                s.newer_ide_check = Some(newer::Check {
-                    at: now,
-                    repo: latest.as_ref().map(|l| l.repo.clone()),
-                    release: latest.map(|l| l.release),
-                });
+                s.newer_ide_check = Some(newer::Check::found(latest, now));
                 settings::save(&path, &s)?;
             }
             Err(e) => crate::log!("Couldn't check for a newer Logix IDE: {e:#}"),

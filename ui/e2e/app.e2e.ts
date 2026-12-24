@@ -1278,6 +1278,36 @@ test("a newer Logix IDE shows a banner with Download and Dismiss", async ({ page
   expect((await fake()).newerDismissed).toBe(1);
 });
 
+test("Check for Updates says a newer Logix IDE is out, in the output and the banner", async ({ page }) => {
+  type Fake = { newerPageOpened: number; updateFindsNewer: unknown };
+  await start(page);
+  const url = "https://github.com/openlogix/logix-ide/releases/tag/2026-12-01";
+  await page.evaluate((url) => {
+    (window as unknown as { __fake: Fake }).__fake.updateFindsNewer = {
+      version: "2026.12.01",
+      current: "2026.11.22",
+      url,
+    };
+  }, url);
+  await menu(page, "check-for-updates");
+  const text = "Logix IDE 2026.12.01 is available (you have 2026.11.22).";
+  await expect(page.locator(".banner.newer")).toContainText(text);
+  await expect(status(page)).toContainText(text);
+  // What changed, then the new version, its page and Ready.
+  await expect(output(page).locator(".line", { hasText: url })).toHaveCount(1);
+  const lines = (await output(page).locator(".line").allInnerTexts()).map((l) => l.trim());
+  expect(lines.slice(-4)).toEqual([
+    "Updated logix-catalog to 2026.11.30.",
+    text,
+    `Download it from ${url}`,
+    "Ready.",
+  ]);
+  await output(page).getByRole("link", { name: url }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.newerPageOpened))
+    .toBe(1);
+});
+
 test("no newer-version banner when this is the newest", async ({ page }) => {
   await start(page);
   await expect(page.getByText("is available")).toHaveCount(0);

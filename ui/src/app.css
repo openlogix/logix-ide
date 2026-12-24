@@ -45,6 +45,11 @@
   --warning-mark: #e0a100;
   --banner-error-bg: #c62828;
   --banner-error-fg: #ffffff;
+  /* The newer-version banner, the same in both themes: yellow, so it isn't
+     missed under the teal toolbar (the user's choice, 2026-12-24). */
+  --banner-newer-bg: #ffe08a;
+  --banner-newer-border: #e0a100;
+  --banner-newer-fg: #1f2328;
   /* Settings > Editor font size. */
   --editor-font-size: 13px;
   color-scheme: light;

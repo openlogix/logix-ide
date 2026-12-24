@@ -12,7 +12,6 @@ export interface AppInfo {
   platformSupported: boolean;
 }
 
-/** Error returned by backend commands (see `UserError` in Rust). */
 /** A newer Logix IDE, for the banner under the toolbar (`newer.rs`). */
 export interface NewerIde {
   /** The newer release's version, yyyy.mm.dd. */
@@ -23,6 +22,15 @@ export interface NewerIde {
   url: string;
 }
 
+/** What Help > Check for Updates found. */
+export interface UpdatesFound {
+  /** What changed, a line each, or a line saying everything is up to date;
+   * empty when only a newer Logix IDE was found. */
+  changes: string[];
+  newer: NewerIde | null;
+}
+
+/** Error returned by backend commands (see `UserError` in Rust). */
 export interface UserError {
   /** Short plain-language message for the user. */
   message: string;
@@ -1089,18 +1097,14 @@ export const backend = {
   /**
    * Help > Check for Updates: reads Logix IDE's remote config now, switches
    * to a new Logix Engine release if it names one, and has the engine check
-   * its own packages. Progress goes to the console (`tool-output`); returns
-   * what changed, a line each, or a line saying everything is up to date.
+   * its own packages, then looks for a newer Logix IDE. Progress goes to the
+   * console (`tool-output`); `onProgress` gets what downloads meanwhile,
+   * with its percentage (`progress` events), for the status bar.
    */
-  /**
-   * Help > Check for Updates: the lines saying what changed. `onProgress`
-   * gets what downloads meanwhile, with its percentage (`progress` events),
-   * for the status bar.
-   */
-  checkForUpdates: (onProgress: (event: TaskEvent) => void): Promise<string[]> => {
+  checkForUpdates: (onProgress: (event: TaskEvent) => void): Promise<UpdatesFound> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onProgress;
-    return invoke<string[]>("check_for_updates", { onProgress: channel });
+    return invoke<UpdatesFound>("check_for_updates", { onProgress: channel });
   },
 
   /**

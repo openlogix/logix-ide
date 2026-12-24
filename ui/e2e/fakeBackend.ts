@@ -382,6 +382,8 @@ const fake = {
     .filter(Boolean),
   /** The USB devices Tools > Connected Devices lists (`scanDevices`); one iCESugar v1.5 by default. */
   usb: null as Real.UsbDevice[] | null,
+  /** The newer Logix IDE Check for Updates finds (`checkForUpdates`). */
+  updateFindsNewer: null as Real.NewerIde | null,
   /** A newer Logix IDE for the banner (`newerIdeNotice`); `?newerIde` sets one. */
   newerIde: (new URLSearchParams(location.search).has("newerIde")
     ? {
@@ -1302,7 +1304,7 @@ export const backend: typeof Real.backend = {
       updateExamples.push({ board: "alhambra-ii", name: "fresh-from-update", summary: "An example the update brought", notes: [] });
       handlers.listsChanged?.();
     }
-    return ["Updated logix-catalog to 2026.11.30."];
+    return { changes: ["Updated logix-catalog to 2026.11.30."], newer: fake.updateFindsNewer };
   },
   systemInfo: async () => {
     // As the real one (system_info.rs): Logix IDE's entry with the

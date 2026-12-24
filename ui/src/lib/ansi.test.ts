@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLink, parseAnsi } from "./ansi";
+import { addLink, addPageLink, parseAnsi } from "./ansi";
 
 describe("parseAnsi", () => {
   it("passes plain text through", () => {
@@ -39,6 +39,24 @@ describe("parseAnsi", () => {
     expect(parseAnsi("\x1b[33ma\x1b[33mb")).toEqual([
       { text: "ab", style: "color:var(--ansi-3)" },
     ]);
+  });
+});
+
+describe("addPageLink", () => {
+  const page = "https://github.com/openlogix/logix-ide/releases/tag/2026-12-01";
+
+  it("links only the page's address, keeping its color", () => {
+    const style = "color:var(--ansi-2)";
+    expect(addPageLink(parseAnsi(`\x1b[32mDownload it from ${page}\x1b[0m`), page)).toEqual([
+      { text: "Download it from ", style },
+      { text: page, style, newerPage: true },
+    ]);
+  });
+
+  it("links nothing without a page", () => {
+    const segments = parseAnsi(`See ${page}`);
+    expect(addPageLink(segments)).toEqual(segments);
+    expect(addPageLink(parseAnsi("Ready."), page)).toEqual(parseAnsi("Ready."));
   });
 });
 

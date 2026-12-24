@@ -140,7 +140,7 @@
     type WorkingProject,
   } from "./lib/workingProject";
   import { Redraws } from "./lib/redraw";
-  import { addLink, parseAnsi, type Segment } from "./lib/ansi";
+  import { addLink, addPageLink, parseAnsi, type Segment } from "./lib/ansi";
   import { BARE_MINIMUM, examplesSummary, type ExampleEntry } from "./lib/examples";
   import SerialMonitor from "./lib/SerialMonitor.svelte";
   import FileList from "./lib/FileList.svelte";
@@ -387,11 +387,11 @@
    * unplugged board's programmer) froze the window, Stop included (the
    * user's report, 2026-11-14).
    */
-  let shownQueue: { line: string; replace: boolean; location?: Location }[] = [];
+  let shownQueue: { line: string; replace: boolean; location?: Location; page?: string }[] = [];
   let shownFlush: Promise<void> | null = null;
 
-  function show(lines: string[], replaceLast: boolean, location?: Location): Promise<void> {
-    lines.forEach((line, i) => shownQueue.push({ line, replace: replaceLast && i === 0, location }));
+  function show(lines: string[], replaceLast: boolean, location?: Location, page?: string): Promise<void> {
+    lines.forEach((line, i) => shownQueue.push({ line, replace: replaceLast && i === 0, location, page }));
     shownFlush ??= new Promise((resolve) => setTimeout(resolve, 30)).then(flushShown);
     return shownFlush;
   }
@@ -404,15 +404,15 @@
     const atBottom =
       !el || el.scrollHeight - el.scrollTop - el.clientHeight < 20;
     // Only the lines that will stay are parsed.
-    const next: ({ line: string; location?: Location } | Segment[])[] = consoleLines.slice();
-    for (const { line, replace, location } of queue) {
+    const next: ({ line: string; location?: Location; page?: string } | Segment[])[] = consoleLines.slice();
+    for (const { line, replace, location, page } of queue) {
       if (replace) next.pop();
-      next.push({ line, location });
+      next.push({ line, location, page });
       if (next.length > 2 * MAX_CONSOLE_LINES) next.splice(0, next.length - MAX_CONSOLE_LINES);
     }
     consoleLines = next
       .slice(-MAX_CONSOLE_LINES)
-      .map((l) => (Array.isArray(l) ? l : addLink(parseAnsi(l.line), l.location)));
+      .map((l) => (Array.isArray(l) ? l : addPageLink(addLink(parseAnsi(l.line), l.location), l.page)));
     if (atBottom) {
       await tick();
       el?.scrollTo({ top: el.scrollHeight });
@@ -991,11 +991,26 @@
     showOutput("command");
     log("Checking for updates…");
     try {
-      const changes = await during("Checking for updates…", () =>
+      const { changes, newer } = await during("Checking for updates…", () =>
         backend.checkForUpdates((e) => {
           if (e.kind === "progress") updateStep = { message: e.message, percent: e.percent ?? null };
         }),
       );
+      if (newer) {
+        // Said first, then its page, both green, so they read as one
+        // message, and in the banner too, which is hard to miss (the
+        // user's requests, 2026-12-23 and 2026-12-24).
+        newerIde = newer;
+        log(...changes);
+        const text = `Logix IDE ${newer.version} is available (you have ${newer.current}).`;
+        status = { text, kind: "ok" };
+        log(`\x1b[32m${text}\x1b[0m`);
+        const page = `\x1b[32mDownload it from ${newer.url}\x1b[0m`;
+        sendToLogFile([page]);
+        show([page], false, undefined, newer.url);
+        log("Ready.");
+        return;
+      }
       // The last line is the status, which finish() writes too (in green):
       // the others go to the output here, so none shows twice.
       log(...changes.slice(0, -1));
@@ -3739,8 +3754,9 @@
 
   {#if newerIde}
     <div class="banner newer" role="status">
+      <Icon name="download" />
       <span>Logix IDE {newerIde.version} is available (you have {newerIde.current}).</span>
-      <button onclick={downloadNewerIde} title={newerIde.url}>Download…</button>
+      <button class="download" onclick={downloadNewerIde} title={newerIde.url}>Download…</button>
       <button onclick={dismissNewerIde}>Dismiss</button>
     </div>
   {/if}
@@ -4042,6 +4058,15 @@
                     e.preventDefault();
                     jumpTo(seg.link!.file, seg.link!.line);
                   }}>{seg.text}</a
+                >{:else if seg.newerPage}<a
+                  class="file-link"
+                  href="#newer"
+                  style={seg.style || undefined}
+                  title="Open the download page"
+                  onclick={(e) => {
+                    e.preventDefault();
+                    downloadNewerIde();
+                  }}>{seg.text}</a
                 >{:else if seg.style}<span style={seg.style}
                   >{seg.text}</span
                 >{:else}{seg.text}{/if}{/each}
@@ -4240,6 +4265,21 @@
     background: var(--banner-error-bg);
     color: var(--banner-error-fg);
     border-bottom-color: transparent;
+  }
+  .banner.newer {
+    padding: 10px 12px;
+    background: var(--banner-newer-bg);
+    color: var(--banner-newer-fg);
+    border-bottom-color: var(--banner-newer-border);
+  }
+  .banner.newer span {
+    font-weight: 600;
+  }
+  .banner.newer button.download {
+    background: var(--banner-newer-fg);
+    border-color: var(--banner-newer-fg);
+    color: #ffffff;
+    font-weight: 600;
   }
   .banner.newer button,
   .banner.error button {

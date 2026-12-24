@@ -7,6 +7,8 @@
 //!   (`newerIdeCheck`) and used until it's a day old, also offline.
 //! - Dismissed, the banner stays away for a week (`newerIdeDismissed`),
 //!   then comes back if a newer release is still there.
+//! - Help > Check for Updates always looks, and shows the banner again even
+//!   if it was dismissed (the user's request, 2026-12-24).
 //!
 //! Plain Rust, tested; `commands::newer_ide_notice` does the looking.
 
@@ -30,6 +32,14 @@ pub struct Check {
     /// The release's tag, `yyyy-mm-dd`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<String>,
+}
+
+impl Check {
+    /// A look at `at` that found `latest`, the channel's newest release.
+    pub fn found(latest: Option<crate::remote_config::Entry>, at: u64) -> Self {
+        let (repo, release) = latest.map(|l| (l.repo, l.release)).unzip();
+        Self { at, repo, release }
+    }
 }
 
 /// What the banner shows.
