@@ -271,7 +271,7 @@ iCESugar-Pro or the Arty A7); for these, choose the option there or in
 **Tools > Board Connection** and **Tools > Board Memory**. The project
 remembers it.
 
-![The ButterStick's options, open next to the board: Connection (USB bootloader, FT2232H adapter, FT232H adapter) and Memory (Flash, RAM), with a note about the bootloader](images/board-options.png)
+![The ButterStick's options, open next to the board: Connection (DFU bootloader, FT2232H adapter, FT232H adapter) and Memory (Flash, RAM), with a note about the bootloader](images/board-options.png)
 
 - **Flash** keeps your design when the board is powered off.
 - **RAM** uploads faster, but the design is lost when the board is powered
