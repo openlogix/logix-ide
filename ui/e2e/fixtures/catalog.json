@@ -379,6 +379,19 @@
           "type_label": "UART",
           "pins_text": "TX M9, RX P14",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the USB-C cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "P13",
+          "clk": "P12",
+          "mosi": "M11",
+          "miso": "P11",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/alchitry_cu.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS P13, CLK P12, MOSI M11, MISO P11"
         }
       },
       "requires": [],
@@ -489,6 +502,19 @@
           "type_label": "UART",
           "pins_text": "TX 61, RX 62",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the board's USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "71",
+          "clk": "70",
+          "mosi": "67",
+          "miso": "68",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/fpgawars_alhambra2.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 71, CLK 70, MOSI 67, MISO 68"
         },
         "header_d": {
           "type": "header",
@@ -701,6 +727,22 @@
           },
           "type_label": "UART",
           "pins_text": "TX G16, RX G15",
+          "notes_text": "LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "T19",
+          "mosi": "P22",
+          "miso": "R22",
+          "wp": "P21",
+          "hold": "R21",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/alinx_ax7035.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS T19, MOSI P22, MISO R22, WP P21, HOLD R21",
           "notes_text": "LVCMOS33"
         }
       },
@@ -1010,6 +1052,22 @@
           "type_label": "UART",
           "pins_text": "TX D10, RX A9",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "L13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M14",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Arty-A7-100-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS L13, MOSI K17, MISO K18, WP L14, HOLD M14",
+          "notes_text": "LVCMOS33"
         },
         "ja": {
           "type": "pmod",
@@ -1323,6 +1381,22 @@
           "pins_text": "TX D10, RX A9",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "L13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M14",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Arty-A7-35-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS L13, MOSI K17, MISO K18, WP L14, HOLD M14",
+          "notes_text": "LVCMOS33"
+        },
         "ja": {
           "type": "pmod",
           "pins": [
@@ -1632,6 +1706,22 @@
           "pins_text": "TX R12, RX V12",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "M13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M15",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Arty-S7-25-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS M13, MOSI K17, MISO K18, WP L14, HOLD M15",
+          "notes_text": "LVCMOS33"
+        },
         "ja": {
           "type": "pmod",
           "pins": [
@@ -1940,6 +2030,22 @@
           "type_label": "UART",
           "pins_text": "TX R12, RX V12",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "M13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M15",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Arty-S7-50-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS M13, MOSI K17, MISO K18, WP L14, HOLD M15",
+          "notes_text": "LVCMOS33"
         },
         "ja": {
           "type": "pmod",
@@ -2329,6 +2435,22 @@
           "pins_text": "TX A18, RX B18",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "K19",
+          "mosi": "D18",
+          "miso": "D19",
+          "wp": "G18",
+          "hold": "F18",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Basys-3-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS K19, MOSI D18, MISO D19, WP G18, HOLD F18",
+          "notes_text": "LVCMOS33"
+        },
         "ja": {
           "type": "pmod",
           "pins": [
@@ -2445,6 +2567,11 @@
               "id": "flash",
               "label": "Flash",
               "help": "Kept when the board is powered off."
+            },
+            {
+              "id": "ram",
+              "label": "RAM",
+              "help": "Faster to upload; lost when the board is powered off."
             }
           ]
         }
@@ -2459,6 +2586,16 @@
           "tested": true,
           "programmer": "openfpgaloader",
           "args": "--force-terminal-mode --verify -b brs-100-gw1nr9 -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
+        },
+        {
+          "when": {
+            "connection": "usb",
+            "memory": "ram"
+          },
+          "label": "USB · RAM",
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b brs-100-gw1nr9 --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -2532,14 +2669,20 @@
           "type": "uart",
           "tx": "17",
           "rx": "18",
+          "usb_interface": 1,
           "io_standard": "LVCMOS33",
           "source": {
             "kind": "schematic",
             "ref": "BRS-100-GW1NR9_Schematic.pdf rev 1.0"
           },
+          "user_notes": "The FTDI chip's second channel, USB interface 1, over the USB plug: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board).",
           "type_label": "UART",
           "pins_text": "TX 17, RX 18",
-          "notes_text": "LVCMOS33"
+          "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the USB plug: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board).",
+          "ai_hints": [
+            "The USB chip may send only half a stop bit between back-to-back bytes (one board tested).",
+            "A receiver that checks the stop bit only in its middle then loses most of a fast burst."
+          ]
         }
       },
       "requires": [],
@@ -2764,6 +2907,22 @@
           "type_label": "Buttons",
           "pins_text": "U16, T17",
           "notes_text": "Active low. SSTL135. On the DDR3L bank, at 1.35 V."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/butterstick.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -2911,6 +3070,22 @@
           "pins_text": "TX J18, RX J17",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "K19",
+          "mosi": "D18",
+          "miso": "D19",
+          "wp": "G18",
+          "hold": "F18",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Cmod-A7-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS K19, MOSI D18, MISO D19, WP G18, HOLD F18",
+          "notes_text": "LVCMOS33"
+        },
         "ja": {
           "type": "pmod",
           "pins": [
@@ -3043,6 +3218,20 @@
           "type_label": "UART",
           "pins_text": "TX R3, RX M3",
           "notes_text": "LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "T19",
+          "mosi": "P22",
+          "miso": "R22",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_i9plus.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS T19, MOSI P22, MISO R22",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3150,6 +3339,20 @@
           "type_label": "Button",
           "pins_text": "R16",
           "notes_text": "Active low. LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_5a_75b.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3257,6 +3460,20 @@
           "type_label": "Button",
           "pins_text": "M13",
           "notes_text": "Active low. LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_5a_75b.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3371,6 +3588,20 @@
           "type_label": "Button",
           "pins_text": "R7",
           "notes_text": "Active low. LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_5a_75b.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3481,6 +3712,20 @@
           "type_label": "Button",
           "pins_text": "R7",
           "notes_text": "Active low. LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_5a_75e.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3640,6 +3885,20 @@
           "type_label": "Button",
           "pins_text": "M13",
           "notes_text": "Active low. LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_5a_75e.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3746,6 +4005,20 @@
           "type_label": "UART",
           "pins_text": "TX J17, RX H18",
           "notes_text": "LVCMOS33. The extension board's DAPLink USB serial port. Also on the P5 PMOD."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_i5.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -3931,6 +4204,20 @@
           "type_label": "UART",
           "pins_text": "TX J17, RX H18",
           "notes_text": "LVCMOS33. The extension board's DAPLink USB serial port. Also on the P5 PMOD."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/colorlight_i5.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -4098,6 +4385,22 @@
           "type_label": "UART",
           "pins_text": "TX A11, RX C11",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/lattice_versa_ecp5.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -4320,6 +4623,22 @@
           "type_label": "UART",
           "pins_text": "TX P3, RX P2",
           "notes_text": "LVCMOS33. Needs: Fit 0 Ω resistors R34 and R35: the FTDI chip's second port reaches the FPGA only then."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/lattice_ecp5_evn.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -4944,6 +5263,19 @@
             "Wired to the FPGA's RGB LED driver pads: red RGB1, green RGB0, blue RGB2.",
             "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
           ]
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "C1",
+          "clk": "D1",
+          "mosi": "F1",
+          "miso": "E1",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/fomu_pvt.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS C1, CLK D1, MOSI F1, MISO E1"
         }
       },
       "requires": [
@@ -5219,6 +5551,19 @@
           "ai_hints": [
             "The DIP switches pull to ground when on and have no pull-ups on the board."
           ]
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "16",
+          "clk": "15",
+          "mosi": "14",
+          "miso": "17",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/lattice_ice40up5k_evn.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 16, CLK 15, MOSI 14, MISO 17"
         }
       },
       "requires": [],
@@ -5314,6 +5659,19 @@
           "type_label": "UART",
           "pins_text": "TX B12, RX B10",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the mini-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R12",
+          "clk": "R11",
+          "mosi": "P12",
+          "miso": "P11",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/ice40_hx8k_b_evn.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R12, CLK R11, MOSI P12, MISO P11"
         }
       },
       "requires": [],
@@ -5483,6 +5841,21 @@
           "pins_text": "TX 9, RX 6",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "16",
+          "clk": "15",
+          "mosi": "14",
+          "miso": "17",
+          "wp": "12",
+          "hold": "13",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/icebreaker.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 16, CLK 15, MOSI 14, MISO 17, WP 12, HOLD 13"
+        },
         "pmod1a": {
           "type": "pmod",
           "pins": [
@@ -5586,7 +5959,7 @@
           "tested": true,
           "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
-          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
       ],
       "custom": false,
@@ -5712,7 +6085,7 @@
           "tested": true,
           "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
           "programmer": "dfu-util",
-          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
       ],
       "custom": false,
@@ -6010,6 +6383,22 @@
           "type_label": "UART",
           "pins_text": "TX K15, RX K16",
           "notes_text": "LVCMOS33. The on-board FTDI USB serial chip's port, over the USB-C cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "wp": "M7",
+          "hold": "N7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/icepi_zero.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7, WP M7, HOLD N7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -6107,6 +6496,19 @@
           "type_label": "UART",
           "pins_text": "TX 8, RX 9",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the USB plug: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "71",
+          "clk": "70",
+          "mosi": "67",
+          "miso": "68",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/icestick.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 71, CLK 70, MOSI 67, MISO 68"
         },
         "j2": {
           "type": "pmod",
@@ -6231,6 +6633,22 @@
           "type_label": "UART",
           "pins_text": "TX B9, RX A9",
           "notes_text": "LVCMOS33. The on-board iCELink's USB serial port, over the USB-C cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "N8",
+          "mosi": "T8",
+          "miso": "T7",
+          "wp": "M7",
+          "hold": "N7",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/icesugar_pro.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS N8, MOSI T8, MISO T7, WP M7, HOLD N7",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -6308,6 +6726,7 @@
           "green": "39",
           "blue": "41",
           "active": "low",
+          "ultra_bright": true,
           "source": {
             "kind": "hardware",
             "ref": "Pin test on a real iCESugar v1.5, 2026-11-22; github.com/wuxx/icesugar/issues/65"
@@ -6315,12 +6734,14 @@
           "user_notes": "Boards from newer batches swap green and blue from the schematic, as listed here; older ones follow the schematic (blue 39, green 41). If blinky lights blue instead of green, yours is an older one.",
           "type_label": "RGB LED",
           "pins_text": "R 40, G 39, B 41",
-          "notes_text": "Active low. Boards from newer batches swap green and blue from the schematic, as listed here; older ones follow the schematic (blue 39, green 41). If blinky lights blue instead of green, yours is an older one.",
+          "notes_text": "Active low. Ultra bright. Boards from newer batches swap green and blue from the schematic, as listed here; older ones follow the schematic (blue 39, green 41). If blinky lights blue instead of green, yours is an older one.",
           "ai_hints": [
             "Wired to the FPGA's RGB LED driver pads: red RGB1, green RGB0, blue RGB2.",
             "Newer batches' LED swaps green and blue from the schematic (blue 39, green 41).",
             "Older boards follow the schematic; the maker plans to return to it (wuxx/icesugar#65).",
-            "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
+            "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only).",
+            "Each color has a 470 ohm series resistor (R10-R12), limiting it to a few mA at most.",
+            "So SB_RGBA_DRV's current limit changes its brightness little: dim it with PWM."
           ]
         },
         "sw": {
@@ -6353,6 +6774,43 @@
           "type_label": "UART",
           "pins_text": "TX 6, RX 4",
           "notes_text": "The on-board iCELink's USB serial port, over the USB-C cable. Also on PMOD1."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "16",
+          "clk": "15",
+          "mosi": "14",
+          "miso": "17",
+          "wp": "12",
+          "hold": "13",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/muselab_icesugar.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 16, CLK 15, MOSI 14, MISO 17, WP 12, HOLD 13",
+          "ai_hints": [
+            "A W25Q64: 8 MB."
+          ]
+        },
+        "usb": {
+          "type": "usb_direct",
+          "dp": "10",
+          "dn": "9",
+          "pull_up": "11",
+          "pull_up_active": "high",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/wuxx/icesugar src/common/io.pcf @ db920f52c22e (USB_DP 10, USB_DN 9, USB_PULLUP 11) and schematic/iCESugar-v1.5.pdf (pin 11 drives the 1.5k pull-up on D+)"
+          },
+          "user_notes": "The micro-USB port, not the USB-C port of the board's programmer. D+ and D- are also on PMOD1 (positions 1 and 7).",
+          "type_label": "USB port",
+          "pins_text": "D+ 10, D- 9, Pull-up 11",
+          "notes_text": "Pull-up active high. The micro-USB port, not the USB-C port of the board's programmer. D+ and D- are also on PMOD1 (positions 1 and 7).",
+          "ai_hints": [
+            "A full-speed USB device only: a USB core in the design, with a 48 MHz clock (a PLL).",
+            "Drive pull_up high once the USB core is ready: the computer then sees the device."
+          ]
         },
         "pmod1": {
           "type": "pmod",
@@ -6488,25 +6946,13 @@
         },
         "other": {
           "type": "unclassified",
-          "pins": [
-            "11",
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17"
-          ],
+          "pins": [],
           "source": {
             "kind": "schematic",
             "ref": "github.com/wuxx/icesugar schematic/iCESugar-v1.5.pdf"
           },
           "type_label": "Other pins",
-          "pins_text": "11, 12, 13, 14, 15, 16, 17",
-          "ai_hints": [
-            "SPI flash, a W25Q64 (8 MB): CS 16, SCK 15, FPGA out 14, FPGA in 17, WP 12, HOLD 13.",
-            "Micro-USB data D+ 10, D- 9 (both on pmod1); 11 drives the 1.5k pull-up on D+."
-          ]
+          "pins_text": "None: every pin is in another resource"
         }
       },
       "requires": [],
@@ -6598,6 +7044,19 @@
           "type_label": "UART",
           "pins_text": "TX B3, RX A3",
           "notes_text": "The on-board iCELink's USB serial port, over the USB-C cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "D5",
+          "clk": "E5",
+          "mosi": "E4",
+          "miso": "F5",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/icesugar_nano.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS D5, CLK E5, MOSI E4, MISO F5"
         }
       },
       "requires": [],
@@ -7024,6 +7483,22 @@
           },
           "type_label": "UART",
           "pins_text": "TX Y21, RX Y22",
+          "notes_text": "LVCMOS33"
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "T19",
+          "mosi": "P22",
+          "miso": "R22",
+          "wp": "P21",
+          "hold": "R21",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/numato_mimas_a7.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS T19, MOSI P22, MISO R22, WP P21, HOLD R21",
           "notes_text": "LVCMOS33"
         }
       },
@@ -7476,6 +7951,22 @@
           "pins_text": "TX D4, RX C4",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
         },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "L13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M14",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Nexys-A7-100T-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS L13, MOSI K17, MISO K18, WP L14, HOLD M14",
+          "notes_text": "LVCMOS33"
+        },
         "ja": {
           "type": "pmod",
           "pins": [
@@ -7810,6 +8301,22 @@
           "type_label": "UART",
           "pins_text": "TX D4, RX C4",
           "notes_text": "LVCMOS33. The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "L13",
+          "mosi": "K17",
+          "miso": "K18",
+          "wp": "L14",
+          "hold": "M14",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "maker",
+            "ref": "github.com/Digilent/digilent-xdc Nexys-A7-50T-Master.xdc @ c8644a9fe31c"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS L13, MOSI K17, MISO K18, WP L14, HOLD M14",
+          "notes_text": "LVCMOS33"
         },
         "ja": {
           "type": "pmod",
@@ -8312,6 +8819,22 @@
           "type_label": "Button",
           "pins_text": "J17",
           "notes_text": "Active low. SSTL135. On the DDR3 bank, at 1.35 V."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "U17",
+          "mosi": "U18",
+          "miso": "T18",
+          "wp": "R18",
+          "hold": "N18",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/gsd_orangecrab.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS U17, MOSI U18, MISO T18, WP R18, HOLD N18",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -8420,6 +8943,22 @@
           "type_label": "Button",
           "pins_text": "J17",
           "notes_text": "Active low. SSTL135. On the DDR3 bank, at 1.35 V."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "U17",
+          "mosi": "U18",
+          "miso": "T18",
+          "wp": "R18",
+          "hold": "N18",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/gsd_orangecrab.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS U17, MOSI U18, MISO T18, WP R18, HOLD N18",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [],
@@ -9363,6 +9902,11 @@
               "id": "flash",
               "label": "Flash",
               "help": "Kept when the board is powered off."
+            },
+            {
+              "id": "ram",
+              "label": "RAM",
+              "help": "Faster to upload; lost when the board is powered off."
             }
           ]
         }
@@ -9377,6 +9921,16 @@
           "tested": true,
           "programmer": "openfpgaloader",
           "args": "--force-terminal-mode --verify -b tangnano20k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
+        },
+        {
+          "when": {
+            "connection": "usb",
+            "memory": "ram"
+          },
+          "label": "USB · RAM",
+          "tested": true,
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano20k --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -9590,6 +10144,11 @@
               "id": "flash",
               "label": "Flash",
               "help": "Kept when the board is powered off."
+            },
+            {
+              "id": "ram",
+              "label": "RAM",
+              "help": "Faster to upload; lost when the board is powered off."
             }
           ]
         }
@@ -9605,6 +10164,17 @@
           "userNotes": "Other Sipeed boards with the same USB debugger chip may report the same name, JTAG Debugger.",
           "programmer": "openfpgaloader",
           "args": "--force-terminal-mode --verify -b tangnano9k -f --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
+        },
+        {
+          "when": {
+            "connection": "usb",
+            "memory": "ram"
+          },
+          "label": "USB · RAM",
+          "tested": true,
+          "userNotes": "Other Sipeed boards with the same USB debugger chip may report the same name, JTAG Debugger.",
+          "programmer": "openfpgaloader",
+          "args": "--force-terminal-mode --verify -b tangnano9k --busdev-num ${BUS}:${DEV} ${BITSTREAM}"
         }
       ],
       "custom": false,
@@ -10059,7 +10629,7 @@
           "tested": true,
           "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi-Mini.",
           "programmer": "dfu-util",
-          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
       ],
       "custom": false,
@@ -10284,9 +10854,9 @@
           },
           "label": "DFU bootloader · Flash",
           "tested": true,
-          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in.",
+          "userNotes": "Programming through the DFU bootloader needs the board in its bootloader mode; on many boards, hold its button while plugging it in. Its USB filter also matches the Soan-Papdi: both boards' bootloaders call themselves \"Soan Papdi FPGA (DFU)\".",
           "programmer": "dfu-util",
-          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM}"
+          "args": "-d ${VID}:${PID} -p ${USB_PATH} -a 0 -D ${BITSTREAM} --reset"
         }
       ],
       "custom": false,
@@ -10311,25 +10881,189 @@
         },
         "rgb_led": {
           "type": "rgb_led",
-          "red": "39",
-          "green": "40",
-          "blue": "41",
+          "red": "40",
+          "green": "41",
+          "blue": "39",
           "active": "low",
           "source": {
             "kind": "maker",
-            "ref": "The maker's replies to the Open Logix project, 2026-11-08: RGB LED red on 39, green on 40, blue on 41, active low (as pins 39-41, the iCE40 UltraPlus's open-drain RGB outputs, require)."
+            "ref": "The maker's pin diagram, https://soanpapdi.org/mini/hardware-overview/ (soan-papdi-mini-pin-diagram.png): R pin 40 (RGB1), G pin 41 (RGB2), B pin 39 (RGB0), active low; tried on a board, one pad at a time, by a contributor (logix-ide#232). It replaces the maker's reply of 2026-11-08 (red 39, green 40, blue 41)."
           },
           "type_label": "RGB LED",
-          "pins_text": "R 39, G 40, B 41",
+          "pins_text": "R 40, G 41, B 39",
           "notes_text": "Active low",
           "ai_hints": [
-            "Wired to the FPGA's RGB LED driver pads: red RGB0, green RGB1, blue RGB2.",
+            "Wired to the FPGA's RGB LED driver pads: red RGB1, green RGB2, blue RGB0.",
             "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
           ]
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "16",
+          "clk": "15",
+          "mosi": "14",
+          "miso": "17",
+          "source": {
+            "kind": "user",
+            "ref": "Reported in logix-ide#232: a user design read the whole 8 MB flash on these pins, the iCE40 UltraPlus SG48's SPI configuration pins."
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 16, CLK 15, MOSI 14, MISO 17"
+        },
+        "usb": {
+          "type": "usb_direct",
+          "dp": "42",
+          "dn": "38",
+          "pull_up": "43",
+          "pull_up_active": "high",
+          "source": {
+            "kind": "user",
+            "ref": "Reported in logix-ide#232, found with probe designs: a full-speed USB serial design on these pins enumerates and moves data both ways."
+          },
+          "user_notes": "The board's USB-C port, which its DFU bootloader also uses.",
+          "type_label": "USB port",
+          "pins_text": "D+ 42, D- 38, Pull-up 43",
+          "notes_text": "Pull-up active high. The board's USB-C port, which its DFU bootloader also uses.",
+          "ai_hints": [
+            "A full-speed USB device only: a USB core in the design, with a 48 MHz clock (a PLL).",
+            "Drive pull_up high once the USB core is ready: the computer then sees the device."
+          ]
+        },
+        "header_top": {
+          "type": "header",
+          "positions": {
+            "1": {
+              "power": "3.3V"
+            },
+            "2": {
+              "power": "GND"
+            },
+            "3": {
+              "pin": "37"
+            },
+            "4": {
+              "pin": "36"
+            },
+            "5": {
+              "pin": "34"
+            },
+            "6": {
+              "pin": "32"
+            },
+            "7": {
+              "pin": "31"
+            },
+            "8": {
+              "pin": "28"
+            },
+            "9": {
+              "pin": "27"
+            },
+            "10": {
+              "pin": "26"
+            },
+            "11": {
+              "pin": "25"
+            },
+            "12": {
+              "pin": "23"
+            },
+            "13": {
+              "pin": "21"
+            },
+            "14": {
+              "pin": "20"
+            },
+            "15": {
+              "pin": "19"
+            },
+            "16": {
+              "pin": "18"
+            },
+            "17": {
+              "power": "GND"
+            },
+            "18": {
+              "power": "3.3V"
+            }
+          },
+          "source": {
+            "kind": "maker",
+            "ref": "The maker's pin diagram, https://soanpapdi.org/mini/hardware-overview/ (soan-papdi-mini-pin-diagram.png): the top row, left to right with the USB connector on the left: 3V3, GND, pins 37 to 18, GND, 3V3. The board has no position numbers: these are ours, in that order."
+          },
+          "type_label": "Header",
+          "pins_text": "1: 3.3V, 2: GND, 3: 37, 4: 36, 5: 34, 6: 32, 7: 31, 8: 28, 9: 27, 10: 26, 11: 25, 12: 23, 13: 21, 14: 20, 15: 19, 16: 18, 17: GND, 18: 3.3V"
+        },
+        "header_bottom": {
+          "type": "header",
+          "positions": {
+            "1": {
+              "power": "5V"
+            },
+            "2": {
+              "power": "GND"
+            },
+            "3": {
+              "pin": "44"
+            },
+            "4": {
+              "pin": "45"
+            },
+            "5": {
+              "pin": "46"
+            },
+            "6": {
+              "pin": "47"
+            },
+            "7": {
+              "pin": "48"
+            },
+            "8": {
+              "pin": "3"
+            },
+            "9": {
+              "pin": "4"
+            },
+            "10": {
+              "pin": "6"
+            },
+            "11": {
+              "pin": "9"
+            },
+            "12": {
+              "pin": "10"
+            },
+            "13": {
+              "pin": "11"
+            },
+            "14": {
+              "pin": "12"
+            },
+            "15": {
+              "pin": "13"
+            },
+            "16": {
+              "power": "GND"
+            },
+            "17": {
+              "power": "GND"
+            },
+            "18": {
+              "power": "3.3V"
+            }
+          },
+          "source": {
+            "kind": "maker",
+            "ref": "The maker's pin diagram, https://soanpapdi.org/mini/hardware-overview/ (soan-papdi-mini-pin-diagram.png): the bottom row, left to right with the USB connector on the left: 5V, GND, pins 44 to 13, GND, GND, 3V3. The board has no position numbers: these are ours, in that order."
+          },
+          "type_label": "Header",
+          "pins_text": "1: 5V, 2: GND, 3: 44, 4: 45, 5: 46, 6: 47, 7: 48, 8: 3, 9: 4, 10: 6, 11: 9, 12: 10, 13: 11, 14: 12, 15: 13, 16: GND, 17: GND, 18: 3.3V"
         }
       },
       "requires": [],
-      "aiHints": []
+      "aiHints": [
+        "Its DFU bootloader is warm-boot image 1 in its flash (iCE40 SB_WARMBOOT)."
+      ]
     },
     {
       "id": "go-board",
@@ -10434,6 +11168,19 @@
           "type_label": "UART",
           "pins_text": "TX 74, RX 73",
           "notes_text": "The FTDI chip's second channel, USB interface 1, over the micro-USB cable: computers list two serial ports for the board, and this is the one for interface 1 (interface 0 programs the board)."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "49",
+          "clk": "48",
+          "mosi": "45",
+          "miso": "46",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/nandland_go.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 49, CLK 48, MOSI 45, MISO 46"
         },
         "pmod": {
           "type": "pmod",
@@ -10722,6 +11469,22 @@
           "type_label": "UART",
           "pins_text": "TX L4, RX M1",
           "notes_text": "LVCMOS33. The on-board FTDI USB serial chip's port, over the US1 USB port's cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/radiona_ulx3s.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [
@@ -10904,6 +11667,22 @@
           "type_label": "UART",
           "pins_text": "TX L4, RX M1",
           "notes_text": "LVCMOS33. The on-board FTDI USB serial chip's port, over the US1 USB port's cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/radiona_ulx3s.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [
@@ -11086,6 +11865,22 @@
           "type_label": "UART",
           "pins_text": "TX L4, RX M1",
           "notes_text": "LVCMOS33. The on-board FTDI USB serial chip's port, over the US1 USB port's cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/radiona_ulx3s.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [
@@ -11268,6 +12063,22 @@
           "type_label": "UART",
           "pins_text": "TX L4, RX M1",
           "notes_text": "LVCMOS33. The on-board FTDI USB serial chip's port, over the US1 USB port's cable."
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "R2",
+          "mosi": "W2",
+          "miso": "V2",
+          "wp": "Y2",
+          "hold": "W1",
+          "io_standard": "LVCMOS33",
+          "source": {
+            "kind": "litex",
+            "ref": "github.com/litex-hub/litex-boards litex_boards/platforms/radiona_ulx3s.py @ c0181f6d3d2e"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS R2, MOSI W2, MISO V2, WP Y2, HOLD W1",
+          "notes_text": "LVCMOS33"
         }
       },
       "requires": [
@@ -11382,6 +12193,19 @@
           "ai_hints": [
             "UART pins 14 and 15 are also the SPI flash's data lines."
           ]
+        },
+        "flash": {
+          "type": "spi_flash",
+          "cs": "16",
+          "clk": "15",
+          "mosi": "14",
+          "miso": "17",
+          "source": {
+            "kind": "amaranth",
+            "ref": "github.com/amaranth-lang/amaranth-boards amaranth_boards/upduino_v3.py @ f270d210e36b"
+          },
+          "type_label": "SPI flash",
+          "pins_text": "CS 16, CLK 15, MOSI 14, MISO 17"
         }
       },
       "requires": [],
@@ -11548,15 +12372,20 @@
         },
         "rgb_led": {
           "type": "rgb_led",
-          "red": "41",
-          "green": "39",
-          "blue": "40",
+          "red": "39",
+          "green": "40",
+          "blue": "41",
           "active": "low",
+          "source": {
+            "kind": "maker",
+            "ref": "VSD's datasheet (vlsisystemdesign.com/wp-content/uploads/2025/01/datasheet.pdf, Figures 3 and 19): R-39, G-40, B-41 printed on the board next to the LED. Confirmed on a board by a contributor (logix-ide#225), each pad blinking a different number of times. VSD's blink_led and uart_tx examples (github.com/VSDSquadron/VSDSquadron_FM @ b1bc899e910e) name the colors in another order."
+          },
           "type_label": "RGB LED",
-          "pins_text": "R 41, G 39, B 40",
+          "pins_text": "R 39, G 40, B 41",
           "notes_text": "Active low",
           "ai_hints": [
-            "Wired to the FPGA's RGB LED driver pads: red RGB2, green RGB0, blue RGB1.",
+            "Wired to the FPGA's RGB LED driver pads: red RGB0, green RGB1, blue RGB2.",
+            "VSD's blink_led example names the colors in another order; the board's label has this one.",
             "Drive it through SB_RGBA_DRV, the iCE40 UltraPlus's RGB LED driver cell (sink only)."
           ]
         },
@@ -12635,9 +13464,26 @@
     },
     {
       "board": "alchitry-au",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "alchitry-au",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "alchitry-au",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "alchitry-au-plus",
@@ -12662,9 +13508,26 @@
     },
     {
       "board": "alchitry-au-plus",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "alchitry-au-plus",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "alchitry-au-plus",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "alchitry-cu",
@@ -12689,9 +13552,26 @@
     },
     {
       "board": "alchitry-cu",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "alchitry-cu",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "alchitry-cu",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "alhambra-ii",
@@ -12743,8 +13623,10 @@
     {
       "board": "alhambra-ii",
       "name": "pll",
-      "summary": "Blinks an LED with a 48MHz PLL clock",
-      "notes": []
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "alhambra-ii",
@@ -12753,10 +13635,36 @@
       "notes": []
     },
     {
+      "board": "alhambra-ii",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "alinx-ax7035",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "alinx-ax7035",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "alinx-ax7035",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "arice1",
@@ -12765,6 +13673,14 @@
       "notes": []
     },
     {
+      "board": "arice1",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "arty-a7-100t",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
@@ -12787,9 +13703,32 @@
     },
     {
       "board": "arty-a7-100t",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "arty-a7-100t",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "arty-a7-100t",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "arty-a7-100t",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "arty-a7-35t",
@@ -12808,14 +13747,19 @@
       "name": "forth-engine",
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LEDs.",
       "notes": [
-        "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
       ]
     },
     {
       "board": "arty-a7-35t",
       "name": "pll",
-      "summary": "Blinks an LED with a 200MHz PLL clock",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": []
+    },
+    {
+      "board": "arty-a7-35t",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
     },
     {
@@ -12825,6 +13769,14 @@
       "notes": []
     },
     {
+      "board": "arty-a7-35t",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine."
+      ]
+    },
+    {
       "board": "arty-s7-25",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
@@ -12847,9 +13799,32 @@
     },
     {
       "board": "arty-s7-25",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "arty-s7-25",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "arty-s7-25",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "arty-s7-25",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "arty-s7-50",
@@ -12874,9 +13849,32 @@
     },
     {
       "board": "arty-s7-50",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "arty-s7-50",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "arty-s7-50",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "arty-s7-50",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "azukar2",
@@ -12892,9 +13890,26 @@
     },
     {
       "board": "azukar2",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "azukar2",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "azukar2",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "basys3",
@@ -12925,9 +13940,26 @@
     },
     {
       "board": "basys3",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "basys3",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "basys3",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "brs-100-gw1nr9",
@@ -12937,15 +13969,61 @@
     },
     {
       "board": "brs-100-gw1nr9",
+      "name": "debug-demo",
+      "summary": "Demonstrates the use of the debugger.",
+      "notes": []
+    },
+    {
+      "board": "brs-100-gw1nr9",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "brs-100-gw1nr9",
       "name": "running-leds",
       "summary": "Running lights on the 6 LEDs",
       "notes": []
+    },
+    {
+      "board": "brs-100-gw1nr9",
+      "name": "serial",
+      "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
+      "notes": []
+    },
+    {
+      "board": "brs-100-gw1nr9",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "butterstick-r10-2g-85k",
       "name": "blinky",
       "summary": "Blinks LED 0 in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "butterstick-r10-2g-85k",
+      "name": "pll",
+      "summary": "Blinks LED 0 in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "butterstick-r10-2g-85k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (leds[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "cmod-a7-35t",
@@ -12970,9 +14048,24 @@
     },
     {
       "board": "cmod-a7-35t",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "cmod-a7-35t",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "cmod-a7-35t",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-5a-75b-v61",
@@ -12981,10 +14074,44 @@
       "notes": []
     },
     {
+      "board": "colorlight-5a-75b-v61",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v61",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "colorlight-5a-75b-v7",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75b-v7",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v7",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-5a-75b-v8",
@@ -13007,14 +14134,42 @@
     {
       "board": "colorlight-5a-75b-v8",
       "name": "pll",
-      "summary": "Blinks an LED with a 120MHz PLL clock",
-      "notes": []
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v8",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-5a-75e-v6",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75e-v6",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75e-v6",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-5a-75e-v71",
@@ -13029,6 +14184,23 @@
       "notes": []
     },
     {
+      "board": "colorlight-5a-75e-v71",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75e-v71",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "colorlight-i5-v7-0",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
@@ -13042,9 +14214,26 @@
     },
     {
       "board": "colorlight-i5-v7-0",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-i5-v7-0",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "colorlight-i5-v7-0",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-i9-v7-2",
@@ -13060,15 +14249,49 @@
     },
     {
       "board": "colorlight-i9-v7-2",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-i9-v7-2",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "colorlight-i9-v7-2",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "colorlight-i9plus",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-i9plus",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "colorlight-i9plus",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ecp5-evaluation-board",
@@ -13085,10 +14308,44 @@
       "notes": []
     },
     {
+      "board": "ecp5-mini-12",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ecp5-mini-12",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "ecp5-mini-25",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "ecp5-mini-25",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ecp5-mini-25",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "edu-ciaa-fpga",
@@ -13116,9 +14373,26 @@
     },
     {
       "board": "edu-ciaa-fpga",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "edu-ciaa-fpga",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "edu-ciaa-fpga",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "epm11",
@@ -13127,16 +14401,58 @@
       "notes": []
     },
     {
+      "board": "epm11",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "epm11",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "fleafpga-ohm",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
     },
     {
+      "board": "fleafpga-ohm",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "fleafpga-ohm",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "fomu",
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "fomu",
+      "name": "pll",
+      "summary": "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "fomu",
@@ -13147,8 +14463,17 @@
     {
       "board": "fomu",
       "name": "rgb-led",
-      "summary": "Cycles the RGB LED through its colors",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
+    },
+    {
+      "board": "fomu",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "fpga101",
@@ -13158,9 +14483,32 @@
     },
     {
       "board": "fpga101",
+      "name": "pll",
+      "summary": "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "fpga101",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": []
+    },
+    {
+      "board": "fpga101",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "fpga101",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "go-board",
@@ -13185,6 +14533,15 @@
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "go-board",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ice40-hx8k",
@@ -13215,9 +14572,26 @@
     },
     {
       "board": "ice40-hx8k",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ice40-hx8k",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "ice40-hx8k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ice40-up5k",
@@ -13233,8 +14607,22 @@
     },
     {
       "board": "ice40-up5k",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ice40-up5k",
+      "name": "rgb-fade",
+      "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
+      "notes": []
+    },
+    {
+      "board": "ice40-up5k",
       "name": "rgb-led",
-      "summary": "Cycles the RGB LED through its colors",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
     },
     {
@@ -13242,6 +14630,15 @@
       "name": "switches",
       "summary": "Switches set the RGB LED colors",
       "notes": []
+    },
+    {
+      "board": "ice40-up5k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icebreaker",
@@ -13278,6 +14675,14 @@
     },
     {
       "board": "icebreaker",
+      "name": "pll",
+      "summary": "Blinks LED 0, the red one once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "icebreaker",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -13286,15 +14691,38 @@
     },
     {
       "board": "icebreaker",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "icebreaker",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icebreaker",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icebreaker-bitsy0",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "icebreaker-bitsy0",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icebreaker-bitsy0",
@@ -13303,16 +14731,62 @@
       "notes": []
     },
     {
+      "board": "icebreaker-bitsy0",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "icebreaker-bitsy0",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "icebreaker-bitsy1",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
     },
     {
+      "board": "icebreaker-bitsy1",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "icebreaker-bitsy1",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "icebreaker-bitsy1",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "icenode",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "icenode",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icepi-zero",
@@ -13337,9 +14811,26 @@
     },
     {
       "board": "icepi-zero",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 30 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "icepi-zero",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icepi-zero",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icestick",
@@ -13361,9 +14852,26 @@
     },
     {
       "board": "icestick",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "icestick",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icestick",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icesugar-1-5",
@@ -13393,6 +14901,14 @@
     },
     {
       "board": "icesugar-1-5",
+      "name": "pll",
+      "summary": "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "On boards from older batches, green and blue are swapped, so the LED blinks blue."
+      ]
+    },
+    {
+      "board": "icesugar-1-5",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -13402,14 +14918,34 @@
     {
       "board": "icesugar-1-5",
       "name": "rgb-led",
-      "summary": "Cycles the RGB LED through its colors",
-      "notes": []
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": [
+        "On older boards the LED's green and blue are swapped (they follow the schematic): if the second color is blue and the third green, yours is an older one."
+      ]
     },
     {
       "board": "icesugar-1-5",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icesugar-1-5",
+      "name": "usb-serial",
+      "summary": "A USB serial port made by your design, on the board's micro-USB port: what you type comes back in upper case.",
+      "notes": [
+        "Plug the micro-USB port into the computer too, and pick its port in the Serial Monitor's menu: the design makes it, so Logix IDE doesn't find it by itself.",
+        "Leave PMOD1 empty: the micro-USB port's D+ and D- are also on it.",
+        "Uses the shared test USB ID 1209:0002: get your own before you give a design to others."
+      ]
+    },
+    {
+      "board": "icesugar-1-5",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine. On boards from older batches, green and blue are swapped, so it breathes blue."
+      ]
     },
     {
       "board": "icesugar-nano",
@@ -13428,6 +14964,15 @@
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icesugar-nano",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "icesugar-pro",
@@ -13446,14 +14991,13 @@
       "name": "forth-engine",
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and SAVE them in the board's flash.",
       "notes": [
-        "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
       ]
     },
     {
       "board": "icesugar-pro",
       "name": "pll",
-      "summary": "Blinks an LED with a 120MHz PLL clock",
+      "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": []
     },
     {
@@ -13461,6 +15005,14 @@
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "icesugar-pro",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine."
+      ]
     },
     {
       "board": "icezum",
@@ -13496,6 +15048,14 @@
     },
     {
       "board": "icezum",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "icezum",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
@@ -13507,10 +15067,36 @@
       "notes": []
     },
     {
+      "board": "icezum",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "microphase-a7-lite",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "microphase-a7-lite",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "microphase-a7-lite",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "mimas-a7",
@@ -13526,9 +15112,26 @@
     },
     {
       "board": "mimas-a7",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "mimas-a7",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "mimas-a7",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "mimas-ecp5-mini",
@@ -13537,6 +15140,29 @@
       "notes": []
     },
     {
+      "board": "mimas-ecp5-mini",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "mimas-ecp5-mini",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "mimas-ecp5-mini",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "nexys-a7-100t",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
@@ -13559,9 +15185,32 @@
     },
     {
       "board": "nexys-a7-100t",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "nexys-a7-100t",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "nexys-a7-100t",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "nexys-a7-100t",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "nexys-a7-50t",
@@ -13586,9 +15235,32 @@
     },
     {
       "board": "nexys-a7-50t",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "nexys-a7-50t",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "nexys-a7-50t",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "nexys-a7-50t",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "odt-icyblue-feather",
@@ -13599,10 +15271,26 @@
       ]
     },
     {
+      "board": "odt-icyblue-feather",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": [
+        "No clock works as shipped: the design uses the FPGA's internal oscillator, at 12 MHz."
+      ]
+    },
+    {
       "board": "ok-ice40pro",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "ok-ice40pro",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "orangecrab-r02-25f",
@@ -13611,10 +15299,56 @@
       "notes": []
     },
     {
+      "board": "orangecrab-r02-25f",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "orangecrab-r02-25f",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "orangecrab-r02-25f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "orangecrab-r02-85f",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "orangecrab-r02-85f",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "orangecrab-r02-85f",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "orangecrab-r02-85f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "pico-ice",
@@ -13640,6 +15374,12 @@
     },
     {
       "board": "pico-ice",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "pico-ice",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, and greets you after 5 seconds of quiet.",
       "notes": []
@@ -13651,10 +15391,56 @@
       "notes": []
     },
     {
+      "board": "pynq-z1",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "pynq-z1",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "pynq-z1",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "pynq-z2",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "pynq-z2",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "pynq-z2",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "pynq-z2",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "qmtech-xc7a100t-ft2232h",
@@ -13663,9 +15449,40 @@
       "notes": []
     },
     {
+      "board": "qmtech-xc7a100t-ft2232h",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "qmtech-xc7a100t-ft2232h",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "sipeed-tang-nano",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
+      "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 48 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
     },
     {
@@ -13675,6 +15492,15 @@
       "notes": []
     },
     {
+      "board": "sipeed-tang-nano",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "sipeed-tang-nano-1k",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
@@ -13682,9 +15508,32 @@
     },
     {
       "board": "sipeed-tang-nano-1k",
-      "name": "rgb-led",
-      "summary": "Rotates the colors of the RGB LED",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-1k",
+      "name": "rgb-fade",
+      "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-1k",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-1k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "sipeed-tang-nano-20k",
@@ -13710,8 +15559,10 @@
     {
       "board": "sipeed-tang-nano-20k",
       "name": "pll",
-      "summary": "Blinks an LED with a 180MHz PLL clock",
-      "notes": []
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "sipeed-tang-nano-20k",
@@ -13720,10 +15571,36 @@
       "notes": []
     },
     {
+      "board": "sipeed-tang-nano-20k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "sipeed-tang-nano-4k",
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-4k",
+      "name": "pll",
+      "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-4k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the LED along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "sipeed-tang-nano-9k",
@@ -13748,14 +15625,13 @@
       "name": "forth-engine",
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LED.",
       "notes": [
-        "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
       ]
     },
     {
       "board": "sipeed-tang-nano-9k",
       "name": "pll",
-      "summary": "Blinks an LED with a 75MHz PLL clock",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": []
     },
     {
@@ -13763,6 +15639,14 @@
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-9k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine."
+      ]
     },
     {
       "board": "sipeed-tang-primer-20k-dock",
@@ -13787,9 +15671,26 @@
     },
     {
       "board": "sipeed-tang-primer-20k-dock",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "sipeed-tang-primer-20k-dock",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-primer-20k-dock",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "sipeed-tang-primer-20k-lite",
@@ -13806,6 +15707,23 @@
       "notes": []
     },
     {
+      "board": "soan-papdi",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "soan-papdi",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "soan-papdi-mini",
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
@@ -13813,9 +15731,43 @@
     },
     {
       "board": "soan-papdi-mini",
+      "name": "pll",
+      "summary": "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "soan-papdi-mini",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": []
+    },
+    {
+      "board": "soan-papdi-mini",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "soan-papdi-mini",
+      "name": "usb-serial",
+      "summary": "A USB serial port made by your design, on the board's USB-C port: what you type comes back in upper case.",
+      "notes": [
+        "Not yet tried on the board.",
+        "Pick the board's port in the Serial Monitor's menu: the design makes it, so Logix IDE doesn't find it by itself.",
+        "To upload again, type Ctrl-D in the Serial Monitor: the board restarts in its bootloader. The first upload needs the bootloader mode.",
+        "Uses the shared test USB ID 1209:0002: get your own before you give a design to others."
+      ]
+    },
+    {
+      "board": "soan-papdi-mini",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "thetamachines-eth4k",
@@ -13831,9 +15783,26 @@
     },
     {
       "board": "thetamachines-eth4k",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "thetamachines-eth4k",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "thetamachines-eth4k",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ulx3s-12f",
@@ -13864,9 +15833,26 @@
     },
     {
       "board": "ulx3s-12f",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ulx3s-12f",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "ulx3s-12f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ulx3s-25f",
@@ -13891,9 +15877,26 @@
     },
     {
       "board": "ulx3s-25f",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ulx3s-25f",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "ulx3s-25f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ulx3s-45f",
@@ -13924,9 +15927,26 @@
     },
     {
       "board": "ulx3s-45f",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ulx3s-45f",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "ulx3s-45f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "ulx3s-85f",
@@ -13957,9 +15977,26 @@
     },
     {
       "board": "ulx3s-85f",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "ulx3s-85f",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "ulx3s-85f",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "upduino3",
@@ -13975,6 +16012,14 @@
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
         "The board's 12 MHz clock needs a jumper (R16): the design uses the FPGA's internal oscillator instead, at 12 MHz."
+      ]
+    },
+    {
+      "board": "upduino3",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": [
+        "No clock works as shipped: the design uses the FPGA's internal oscillator, at 12 MHz."
       ]
     },
     {
@@ -13996,8 +16041,10 @@
     {
       "board": "upduino31",
       "name": "rgb-led",
-      "summary": "Cycles the RGB LED through its colors",
-      "notes": []
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": [
+        "No clock works as shipped: the design uses the FPGA's internal oscillator, at 12 MHz."
+      ]
     },
     {
       "board": "versa",
@@ -14022,9 +16069,26 @@
     },
     {
       "board": "versa",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "versa",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet.",
       "notes": []
+    },
+    {
+      "board": "versa",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "vsdsquadron-fm",
@@ -14036,10 +16100,36 @@
     },
     {
       "board": "vsdsquadron-fm",
+      "name": "pll",
+      "summary": "Blinks the RGB LED in green once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "vsdsquadron-fm",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
         "Boards of the first revision (serial number 20241201_J) have a 25 MHz clock, so their fade is about twice as fast."
+      ]
+    },
+    {
+      "board": "vsdsquadron-fm",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": [
+        "Boards of the first revision (serial number 20241201_J) have a 25 MHz clock: each color lasts about half as long."
+      ]
+    },
+    {
+      "board": "vsdsquadron-fm",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes the RGB LED in green, along a sine.",
+        "Not yet tried on the board."
       ]
     },
     {
@@ -14049,10 +16139,44 @@
       "notes": []
     },
     {
+      "board": "zedboard",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zedboard",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "zxtres",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zxtres",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zxtres",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "zxtres-plus",
@@ -14061,10 +16185,44 @@
       "notes": []
     },
     {
+      "board": "zxtres-plus",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zxtres-plus",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "zxtres-plus-plus",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zxtres-plus-plus",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zxtres-plus-plus",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (led[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     },
     {
       "board": "zybo-z7-10",
@@ -14073,10 +16231,56 @@
       "notes": []
     },
     {
+      "board": "zybo-z7-10",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zybo-z7-10",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "zybo-z7-10",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "zybo-z7-20",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zybo-z7-20",
+      "name": "pll",
+      "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
+      "notes": [
+        "Not yet tried on the board."
+      ]
+    },
+    {
+      "board": "zybo-z7-20",
+      "name": "rgb-led",
+      "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
+      "notes": []
+    },
+    {
+      "board": "zybo-z7-20",
+      "name": "wizard-demo",
+      "summary": "Shows Wizard modules: a design built from five of them, generic and specific, in wizards.sv, to open, edit and try.",
+      "notes": [
+        "The design breathes LED 0 (ld[0]) along a sine.",
+        "Not yet tried on the board."
+      ]
     }
   ],
   "hidden": 0

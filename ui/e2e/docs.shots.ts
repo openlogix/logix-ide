@@ -405,6 +405,32 @@ test("project options after a board change", async ({ page }) => {
   await shot(page, "project-options");
 });
 
+test("board options", async ({ page }) => {
+  // The ButterStick, which has a choice of connections: from the start
+  // screen, the toolbar's board and its options panel only.
+  await page.goto("/");
+  await expect(page.locator(".console")).toContainText("Ready.");
+  await page.locator(".board-button").click();
+  await page.getByRole("combobox").fill("ButterStick");
+  await page.getByRole("option", { name: /^ButterStick r1\.0/i }).first().click();
+  // No project for it: only its options.
+  await page.getByRole("dialog", { name: "Examples" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".board-button")).toHaveText(/ButterStick/i);
+  await page.getByTitle(/Click to change how the board is programmed/).click();
+  const panel = page.getByRole("dialog", { name: /options$/ });
+  await expect(panel).toContainText("Note");
+  // Without the start screen's text, cut off behind the panel.
+  await page.addStyleTag({ content: ".welcome { visibility: hidden; }" });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  const [board, options] = [(await page.locator(".board-button").boundingBox())!, (await panel.boundingBox())!];
+  const x = board.x - 12;
+  await page.screenshot({
+    path: `${IMAGES}/board-options.png`,
+    clip: { x, y: 0, width: options.x + options.width + 16 - x, height: options.y + options.height + 16 },
+  });
+});
+
 test("board explorer", async ({ page }) => {
   await startWithBoard(page);
   await menu(page, "board-explorer");
