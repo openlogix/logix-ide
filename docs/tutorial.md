@@ -79,7 +79,7 @@ Downloading Logix Engine 2026.11.12...
 Downloaded Logix Engine 2026.11.12.
 Downloading logix-core 2026.11.11...
 Downloaded logix-core 2026.11.11.
-127 examples available.
+394 examples available.
 Ready.
 ```
 
@@ -128,11 +128,12 @@ design uses and how fast its clock can run:
 Build succeeded in 1.2 s. Uses 1% of logic cells, max clock 79.7 MHz.
 ```
 
-If there's an error, Logix IDE marks its line in the editor and the status
-bar says what's wrong; hover over the mark to read the message. Syntax errors
+If there's an error, Logix IDE marks its line in the editor, the status
+bar says **Build failed.** and the output says what's wrong; hover over the
+mark to read the message. Syntax errors
 are marked as you type, before you click Verify:
 
-![A syntax error marked on line 13, with the message shown on hover](images/error.png)
+![A syntax error marked on line 20, with the message shown on hover](images/error.png)
 
 ## 6. Look at the board utilization
 
@@ -146,10 +147,10 @@ clocks with their maximum speeds.
 ## 7. See the design as a diagram
 
 Choose **Project > Show Project Diagram**. Logix IDE draws the design as a schematic
-in a window of its own: the counter's register, the adder that counts, and the
+in a window of its own: the counter's register, the RGB LED's driver and the
 pins.
 
-![The diagram of the blinky design: the clock, the counter and its adder, and the RGB LED's pins](images/diagram.png)
+![The diagram of the blinky design: the clock, the counter, the RGB LED's driver and its pins](images/diagram.png)
 
 Try it:
 
@@ -233,7 +234,7 @@ Now make it yours. In `main.v`, the counter's width `N` sets how fast the LED
 blinks: each step down doubles the speed. Find this line:
 
 ```verilog
-parameter N = 24  // Counter width: 2^24 cycles at 12 MHz is about 1.4 s.
+parameter N = 24
 ```
 
 Change `24` to `22` and click **Upload**. The LED now blinks four times as
@@ -317,6 +318,7 @@ The settings are:
   hide it.
 - **Show lint warnings on Verify**: turn it off to skip the design check.
 - **Check code while typing**: mark syntax errors as you type.
+- **Show info when hovering**: show what a name is when you hover over it.
 - **Save changes automatically**: on by default; once a project is saved,
   your changes are saved as you work.
 
@@ -328,7 +330,7 @@ The settings are:
 | On Windows, Upload says the board needs a driver | Click **Install Driver**, then **Yes** in Windows' prompt. See [Drivers on Windows](using-logix.md#drivers-on-windows). |
 | The FPGA tools don't download | A red bar says what went wrong and what to do, such as checking your internet connection. Then click **Retry**. |
 | Upload can't find the board | Check that **Detected** shows next to the board list, and try another USB cable: some cables only charge. |
-| Your board isn't in the list | It isn't supported yet. To ask for it, choose **Help > Report a Problem**. |
+| Your board isn't in the list | It isn't supported yet. To ask for it, choose **Help > Report a Problem**, or add it yourself: see [Custom boards](custom-boards.md). |
 
 [Troubleshooting](troubleshooting.md) covers these and more.
 

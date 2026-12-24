@@ -42,7 +42,7 @@
     project's lines. Drag the bar above it to resize it. To hide it, drag
     the bar all the way down, click **Hide**, or use **View > Toggle Bottom Pane** (it hides the Serial Monitor tab too);
     it comes back with **Show**, by dragging the bar up, and by default when
-    you Verify, Upload, Run Tests or Simulate (see **Show the output** in
+    a command starts, such as Verify or Upload (see **Show the output** in
     Settings).
 1. **[Serial Monitor](#serial-monitor)**: what your design prints over the board's serial port.
 1. **Status bar** (at the bottom of the window): while Logix IDE is busy (checking the tools, verifying,
@@ -52,8 +52,8 @@
 Not in the picture:
 
 - **Right-click** in the editor for **Go to Definition** (jump to where the
-  name you clicked is defined), Cut, Copy, Paste, **Comment/Uncomment** and
-  Auto Format, and for the open file: **Show Module Diagram** in a
+  name you clicked is defined), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
+  Auto Format and **Add Wizard Module**, and for the open file: **Show Module Diagram** in a
   design file, **Run Test** and **Simulate Test** in a testbench.
   These act on that file, or on the module at the cursor; the menu bar's
   **Run Tests**, **Simulate** and **Show Project Diagram** act on the whole project.
@@ -86,11 +86,12 @@ ones at the top of the folder. Keep each project in its own folder, not
 inside another project.
 
 - **New project**: **File > New Project** gives the selected board's pin
-  file and an empty design (the board's **Bare Minimum**), ready to build.
+  file and an empty design (the board's **bare-minimum**), ready to build.
   **File > Examples…** starts from one of the board's examples instead.
 - **New file**: the **+** at the end of the tabs, or **File > New File…**.
   Double-click a tab to rename it; right-click it to
-  rename or delete it, or for the commands that work on that file, such as
+  rename or delete it (the main file, `main.v` or `main.sv`, keeps its name
+  and can't be deleted), or for the commands that work on that file, such as
   **Auto Format**. Renaming a file such as `adder.v` asks whether to
   rename its testbench, `adder_tb.v`, too; a testbench's waveform view
   is renamed or deleted with it. Module names inside files never change.
@@ -101,7 +102,7 @@ inside another project.
   With no project open, the start screen offers a new project, opening a
   project or an example, and your recent projects;
   the board in the toolbar is the one new projects use.
-  **Save As…** over an existing project replaces it; the old one goes to
+  **Save Project As…** over an existing project replaces it; the old one goes to
   the Trash (the Recycle Bin on Windows).
 - **Auto save**: once a project is saved, your changes are saved by
   themselves, a second after you stop typing and when you switch to
@@ -475,10 +476,12 @@ around it. If no line of the file can be read, **Start over** writes a new
     (a 1-bit net has **0** and **1**), and it keeps that value until
     **Release** gives it back to the design. **Pulse** flips a 1-bit net for
     one clock.
+    A menu next to a wider net's value chooses hex, decimal or binary.
 1. **Read**, **Show** and **Clear**: how often the watched nets are read, how
     much time the chart shows, and starting the chart over.
 1. **Watch**: each watched net's values over time, with the last one at the
-    right. Point at the chart to see the values at that moment.
+    right. Point at the chart to see the values at that moment, and right-click a
+    value to show it in hex, decimal or binary.
 1. **Test points**: the nets wired to pins, and which pins.
 
 Click a row's name to select it, and drag a Watch or Drive row by its name to
@@ -565,7 +568,7 @@ select it. **Copy** puts all of it on the clipboard as text, to paste into a
 problem report, and you can also select and copy any part, such as a serial
 number.
 
-![The Connected Devices window with an Alhambra II board](images/devices.png)
+![The Connected Devices window with an iCESugar v1.5 board](images/devices.png)
 
 ### Drivers on Windows
 
@@ -578,7 +581,8 @@ iCESugar need none.
 - **Upload** offers to install it when the board needs it. Click **Install
   Driver**, then **Yes** when Windows asks whether Logix Engine may make
   changes. Installing takes a minute or two; the status bar says
-  "Installing the board's driver…" meanwhile.
+  "Installing the board's driver, which may take a minute or two…"
+  meanwhile.
 - **Tools > Connected Devices…** shows each board's driver, with **Install
   Driver…** or **Remove Driver…**. While one runs, the bottom of the window
   says how it's going, then turns green when it's done (red if it failed);
@@ -700,7 +704,7 @@ Good to know:
   Output**, as in the output.
 
 The Serial Monitor stays open while you look at the **Output** tab, so
-nothing the board sends is missed. When a command starts (Build, Upload,
+nothing the board sends is missed. When a command starts (Verify, Upload,
 Simulate and the others), the **Output** tab comes to the front by itself,
 so you see what it writes; click **Serial Monitor** to go back.
 
@@ -730,7 +734,7 @@ steps; **Dismiss** hides the banner for a week.
 
 ## Settings
 
-**Logix IDE > Settings…** (on Windows, **File > Settings…**):
+**Logix IDE > Settings…** (on Windows and Linux, **File > Settings…**):
 
 ![The Settings window](images/settings.png)
 
@@ -739,7 +743,7 @@ steps; **Dismiss** hides the banner for a week.
 - **Interface scale**: make everything bigger or smaller.
 - **Theme**: System, Light or Dark.
 - **Show the output**: when the hidden output comes back by itself: **When
-  a command starts** (Verify, Upload, Run Tests or Simulate; the default),
+  a command starts** (such as Verify or Upload; the default),
   **Only on errors**, or **Never automatically**.
 - **Save changes automatically**: on by default (see Auto save, above).
   Turn it off to keep changes until you choose **Save Project**.
@@ -751,7 +755,7 @@ steps; **Dismiss** hides the banner for a week.
 
 ## Keyboard shortcuts
 
-| Action | macOS | Windows |
+| Action | macOS | Windows and Linux |
 | :--- | :--- | :--- |
 | New project | ++cmd+n++ | ++ctrl+n++ |
 | Open project | ++cmd+o++ | ++ctrl+o++ |
