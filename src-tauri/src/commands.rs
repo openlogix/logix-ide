@@ -245,7 +245,7 @@ pub async fn newer_ide_notice() -> Result<Option<newer::Notice>, UserError> {
         .and_then(|c| newer::notice(c, crate::version::APP_VERSION, s.newer_ide_dismissed, now)))
 }
 
-/// The newer-version banner's Dismiss: it stays away for a week.
+/// The newer-version banner's x: it stays away for a week.
 #[tauri::command]
 pub fn dismiss_newer_ide() -> Result<(), UserError> {
     let path = settings::default_path()?;

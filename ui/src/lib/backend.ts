@@ -1114,7 +1114,7 @@ export const backend = {
    */
   newerIdeNotice: (): Promise<NewerIde | null> => invoke<NewerIde | null>("newer_ide_notice"),
 
-  /** The banner's Dismiss: it stays away for a week. */
+  /** The banner's x: it stays away for a week. */
   dismissNewerIde: (): Promise<void> => invoke<void>("dismiss_newer_ide"),
 
   /** The banner's Download: the newer release's page, in the browser. */

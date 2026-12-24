@@ -1262,7 +1262,7 @@ test("no banner without developer settings", async ({ page }) => {
   await expect(page.getByText("developer configuration")).toHaveCount(0);
 });
 
-test("a newer Logix IDE shows a banner with Download and Dismiss", async ({ page }) => {
+test("a newer Logix IDE shows a banner with Download and an x", async ({ page }) => {
   type Fake = { newerDismissed: number; newerPageOpened: number };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
   await page.goto("/?newerIde");
@@ -1271,9 +1271,9 @@ test("a newer Logix IDE shows a banner with Download and Dismiss", async ({ page
   await expect(banner).toContainText("Logix IDE 2026.12.01 is available (you have 2026.11.22).");
   await banner.getByRole("button", { name: "Download…" }).click();
   await expect.poll(async () => (await fake()).newerPageOpened).toBe(1);
-  // Download leaves it, so it can be found again; Dismiss hides it.
+  // Download leaves it, so it can be found again; the x hides it.
   await expect(banner).toBeVisible();
-  await banner.getByRole("button", { name: "Dismiss" }).click();
+  await banner.getByRole("button", { name: "Hide for a week" }).click();
   await expect(banner).toHaveCount(0);
   expect((await fake()).newerDismissed).toBe(1);
 });

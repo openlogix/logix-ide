@@ -730,7 +730,7 @@ opens this run's folder of logs, to attach to a report (see
 IDE also gets them by itself, at most once a day), and says whether a newer
 Logix IDE is out. When one is, a banner under the toolbar also says so by
 itself: **Download…** opens its page, with its installers and install
-steps; **Dismiss** hides the banner for a week, or until you check for updates.
+steps; the **✕** hides the banner for a week, or until you check for updates.
 
 ## Settings
 

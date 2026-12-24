@@ -3754,17 +3754,20 @@
 
   {#if newerIde}
     <div class="banner newer" role="status">
-      <Icon name="download" />
       <span>Logix IDE {newerIde.version} is available (you have {newerIde.current}).</span>
       <button class="download" onclick={downloadNewerIde} title={newerIde.url}>Download…</button>
-      <button onclick={dismissNewerIde}>Dismiss</button>
+      <button class="close" aria-label="Hide for a week" title="Hide for a week" onclick={dismissNewerIde}
+        ><Icon name="close" /></button
+      >
     </div>
   {/if}
 
   {#if fileError}
     <div class="banner error" role="alert">
       <span>{fileError}</span>
-      <button onclick={() => (fileError = null)}>Dismiss</button>
+      <button class="close" aria-label="Close" title="Close" onclick={() => (fileError = null)}
+        ><Icon name="close" /></button
+      >
     </div>
   {/if}
 
@@ -4290,6 +4293,15 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+  .banner button.close {
+    display: flex;
+    flex: none;
+    padding: 4px;
+    border-color: transparent;
+  }
+  .banner button.close:hover {
+    background: color-mix(in srgb, currentColor 15%, transparent);
   }
   .editor {
     flex: 1;
