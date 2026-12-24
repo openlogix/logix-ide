@@ -2,15 +2,15 @@
 
 ## The window
 
-![Logix IDE's window, its parts numbered as in the list below](images/window.png){ .window-map }
+![Logix IDE's window, its parts numbered as in the list below](images/main-numbered.png){ .numbered }
 
-1. ![](images/icon-verify.png){ .toolbar-icon } **Verify**: checks the design and builds it.
-1. ![](images/icon-upload.png){ .toolbar-icon } **Upload**: builds the design and programs the board.
-1. ![](images/icon-debug.png){ .toolbar-icon } **Debug**: builds the design with the debugger, programs the board and shows its signals as it runs.
-1. ![](images/icon-wizard.png){ .toolbar-icon } **Add Wizard Module**: adds a module made by a Code Wizard, such as a PLL or a UART.
-1. ![](images/icon-test.png){ .toolbar-icon } **Run Tests**: runs all the project's testbenches.
-1. ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**: shows the signals over time in the Waveforms window.
-1. ![](images/icon-stop.png){ .toolbar-icon } **Stop**: stops whatever is running.
+1. **Verify**: checks the design and builds it.
+1. **Upload**: builds the design and programs the board.
+1. **Debug**: builds the design with the debugger, programs the board and shows its signals as it runs.
+1. **Add Wizard Module**: adds a module made by a Code Wizard, such as a PLL or a UART.
+1. **Run Tests**: runs all the project's testbenches.
+1. **Simulate**: shows the signals over time in the Waveforms window.
+1. **Stop**: stops whatever is running.
 1. **Board selector**: the board your project is for.
 1. **Board Explorer**: the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed, such as **USB · Flash**.
@@ -152,21 +152,25 @@ devices and the boards each may be.
 
 **Tools > Board Explorer…** (or the **ⓘ** next to the board, which opens
 it at the selected board) shows everything Logix IDE knows about FPGAs and
-boards: the FPGA families, the FPGAs Logix IDE supports (also those no board
-has yet), the boards (your project's own included) and the examples. Pick
-**Families**, **FPGAs**, **Boards** or **Examples** to list them, grouped
-by family like the board list, and search them. Select one to see its
-details on the right: a board's FPGA, how to program it, its resources
-(clocks, LEDs, buttons and the pins they're on) and examples; an FPGA's
-family, its FPGA ID (what a board file of your own names) and the boards
-that use it; and so on. Everything named there is a link: click it to see
-its details, and **Back** returns. **Select This Board** selects the board
-shown, and **Open Example** opens the example shown.
+boards, your project's own boards included.
+
+![The Board Explorer showing the iCESugar v1.5, its parts numbered as in the list below](images/board-explorer-numbered.png){ .numbered }
+
+1. **Search**: type part of a name to find it in the list.
+1. **What to list**: the FPGA families, the FPGAs Logix IDE supports (also
+    those no board has yet), the boards or the examples.
+1. **The list**, grouped by family like the board list. Click a group's name
+    to fold it, or an entry to see its details.
+1. **Details**: a board's FPGA, how to program it, its resources (clocks,
+    LEDs, buttons and the pins they're on) and examples; an FPGA's family,
+    its FPGA ID (what a board file of your own names) and the boards that
+    use it; and so on. Everything named there is a link: click it to see its
+    details, and **Back** returns.
+1. **Close**, and **Select This Board**, which selects the board shown (or
+    **Open Example**, which opens the example shown).
 
 To find a board like yours, look at its FPGA's boards, or type the FPGA in
 the board list's search, such as `up5k` or `xc7a35t`.
-
-![The Board Explorer showing the iCESugar v1.5](images/board-explorer.png)
 
 ### Code Wizards
 
@@ -186,26 +190,33 @@ you want, and gives the PLL code for the selected board's FPGA, with the
 frequency you actually get, how far it is from the one you asked for, and
 any warnings.
 
-![The UART Wizard: the module's block with its ports, its values, its results and its code](images/wizard.png)
+![The UART Wizard, its parts numbered as in the list below](images/wizard-numbered.png){ .numbered }
 
-The Code Wizard shows the module as a block, its inputs on the left and its
-outputs on the right (buses drawn thicker, with their bits), next to its
-values; hover over a port to read what it's for. The code is below:
-right-click it for **Select All**, which selects it all, and **Copy**, which
-copies what you've selected.
-Hover over a value to see what it's for and the numbers it can take. The
-arrows of a number, its own or the Up and Down keys, go to the next value
-it can take and stop at the highest and lowest: the next power of 2 for a
-value that must be one, such as a FIFO's depth.
+1. **The module as a block**, its inputs on the left and its outputs on the
+    right (buses drawn thicker, with their bits). Hover over a port to read
+    what it's for.
+1. **Module name**: names the module, so a project can have several PLLs,
+    such as `pll` and `pll_video`. Some Code Wizards fill it in with a name
+    that says the values, such as `clock_divider_1khz`, until you type your
+    own.
+1. **Values**: what the module is made from. Hover over one to see what it's
+    for and the numbers it can take. The arrows of a number, its own or the
+    Up and Down keys, go to the next value it can take and stop at the
+    highest and lowest: the next power of 2 for a value that must be one,
+    such as a FIFO's depth.
+1. **Results**: what you actually get, such as the exact baud rate and how
+    far it is from the one you asked for.
+1. **The code**, which follows your values as you type. Right-click it for
+    **Select All**, which selects it all, and **Copy**, which copies what
+    you've selected.
+1. **Close**, and **Add to wizards.sv**, which puts the module in the
+    project.
 
-The code follows your values as you type. It's a module of its own:
-**Add to wizards.sv** puts it in the project's `wizards.sv`, the one file
-that holds all its Wizard modules, and you use the module in your design
-by its ports. **Module name** names it, so a project can have several
-PLLs, such as `pll` and `pll_video`. Some Code Wizards fill it in with a name
-that says the values, such as `clock_divider_1khz`, until you type your own. **In simulation** says what the code
-does when it's simulated, where the FPGA's PLL isn't there: by default it
-passes the input clock through.
+The code is a module of its own: **Add to wizards.sv** puts it in the
+project's `wizards.sv`, the one file that holds all its Wizard modules, and
+you use the module in your design by its ports. In the PLL Wizard, **In
+simulation** says what the code does when it's simulated, where the FPGA's
+PLL isn't there: by default it passes the input clock through.
 
 `wizards.sv`'s tab shows the **Code Wizards page**: each module with what it
 makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
@@ -337,9 +348,24 @@ serial port, or a USB serial adapter wired to two of the FPGA's pins. It
 keeps its settings and its choice of nets in the project's `debug.toml`,
 saved with the project's other files.
 
-Debug first opens its choice, in three sections you can fold: **Debugger
-settings**, **Chosen Nets** and **All Nets**. Debugger settings are open
-until they're set, then folded to one line:
+Debug first asks what to debug, in three sections you can fold:
+
+![Choosing the nets to debug, its parts numbered as in the list below](images/debug-nets-numbered.png){ .numbered }
+
+1. **Debugger settings**: how the debugger runs and talks to your computer.
+    They're open until they're set, then folded to one line.
+1. **Chosen Nets**: the nets you chose.
+1. **Drive**: nets to set from the Debugger window.
+1. **Watch**: nets whose values the Debugger window shows.
+1. **Test point**: nets to wire to free pins of the FPGA, for an
+    oscilloscope or a logic analyzer. The button next to it shows and
+    changes the pins.
+1. **All Nets**: every net of the design, to choose from.
+1. **Filter nets**: type part of a name to find a net among many.
+1. **Cancel**, and **Debug**, which saves your choice, builds the design and
+    programs the board.
+
+### Debugger settings
 
 - **Clock**: the clock the debugger runs on, a top-level input or a 1-bit
   net inside the design, such as a PLL's output.
@@ -379,11 +405,14 @@ settings again with a note naming the UART's pins and the design's ports on
 them: remove those ports from the design, or choose **User specified** for a
 USB serial adapter on other pins.
 
-Then the nets to **Drive** (set from the Debugger window; only nets inside
+### Choosing nets
+
+Tick the nets to **Drive** (set from the Debugger window; only nets inside
 the design, not its top module's ports) and the nets to **Watch**. What a net
 can't be used for is grayed out; hold the pointer over it to see why. A
 net that only the FPGA's pin may take, such as an RGB LED driver's output,
 can be neither watched nor driven: choose the driver's input instead.
+
 Tick **Test point** to wire a net to free pins of the FPGA, for an
 oscilloscope or a logic analyzer. Under **Chosen Nets**, the net's pin
 button opens a list with a pin field for each bit, like the UART's, titled with the bit's index (such as
@@ -398,6 +427,7 @@ list the pins of the board's headers and PMOD connectors first, the easiest
 to reach, then the pins the board describes nothing on, then the pins of its
 LEDs, buttons and other parts. A test point is an output, fixed when Debug
 builds the design: make sure nothing else on the board drives its pin.
+
 The nets you chose are listed under **Chosen Nets**. A net you untick there
 stays listed until you close the picker, and a test point you untick and tick
 again gets its pins back. Under **All Nets**, every
@@ -409,6 +439,7 @@ its name in the filter box (with several words, the nets whose path has
 them all, such as `bram 3 addr`): only the instances with matches stay,
 opened, and an instance whose own name matches stays closed, with its count.
 Clear the filter to get the instances back as you had them open.
+
 Your choice goes into `debug.toml`, and each later Debug opens the same
 choice under **Chosen Nets**: change it, or just press Enter (or
 click **Debug**) to debug with it as it is.
@@ -417,6 +448,7 @@ names, formats, triggers); for that, edit it in another editor (its format
 is in [Logix Engine's docs](https://www.openlogix.org/logix-engine/debugger/)):
 the choice changes only the settings above and the single-net entries, and
 keeps the rest.
+
 If something in `debug.toml` is wrong, Debug shows it on top of the window
 before Logix Engine ever sees it. Anything Logix Engine would refuse, such
 as a net the design no longer has (deleted or renamed), a setting it
@@ -430,13 +462,29 @@ the file is kept: dropping a line that isn't valid TOML keeps the lines
 around it. If no line of the file can be read, **Start over** writes a new
 `debug.toml` from your choice (or Cancel, and fix it in another editor).
 
-In the Debugger window, the **Live** badge shows that it's reading the
-board; click it to pause the reads (it then says **Paused**), and again to
-go on. **Choose nets…** opens the same choice. Click a row's
-name to select it, and drag a Watch or Drive row by its name to move it.
-Right-click a row's name to change its color. The order of the rows, the read
-rate and the chart's span are saved in `debug.toml` too, so the next Debug
-starts with them.
+### The Debugger window
+
+![The Debugger window with the debug-demo example, its parts numbered as in the list below](images/debugger-numbered.png){ .numbered }
+
+1. **Live**: the window is reading the board. Click it to pause the reads (it
+    then says **Paused**), and again to go on.
+1. **Read now**: reads the watched nets once, such as while paused.
+1. **Choose nets…**: opens the choice of nets again.
+1. **Port**: the debugger's serial port on your computer.
+1. **Drive**: the nets you can set. Give a net a value and click **Drive**
+    (a 1-bit net has **0** and **1**), and it keeps that value until
+    **Release** gives it back to the design. **Pulse** flips a 1-bit net for
+    one clock.
+1. **Read**, **Show** and **Clear**: how often the watched nets are read, how
+    much time the chart shows, and starting the chart over.
+1. **Watch**: each watched net's values over time, with the last one at the
+    right. Point at the chart to see the values at that moment.
+1. **Test points**: the nets wired to pins, and which pins.
+
+Click a row's name to select it, and drag a Watch or Drive row by its name to
+move it. Right-click a row's name to change its color. The order of the rows,
+the read rate and the chart's span are saved in `debug.toml` too, so the next
+Debug starts with them.
 
 While the Debugger window is open, Debug again rebuilds, programs the board
 and reconnects. **Stop**, closing the Debugger window, or **Upload** ends
@@ -459,7 +507,25 @@ the open Verilog file. **Edit > Undo** restores the previous text.
 
 **Project > Show Project Diagram** draws the design as a schematic,
 in a window of its own that you can move and resize while you keep working.
-Every module of the design is in it:
+Every module of the design is in it.
+
+![The diagram of the blinky design, its parts numbered as in the list below](images/diagram-numbered.png){ .numbered }
+
+1. **The module shown**, and the modules that lead to it: click one to go
+    back to it.
+1. **Zoom** out and in, and **Fit**, which shows the whole module.
+1. **Find** (Ctrl+F, or ⌘F on a Mac): finds a name in the module shown, such
+    as a signal's or a block's, and moves to it; Enter goes to the next one.
+1. **Export**: copies or saves the diagram, to share.
+1. **?**: what the mouse and the keys do.
+1. **A port** of the module, here an input.
+1. **A register**, with its clock.
+1. **A splitter**: takes some bits out of a bus, or joins bits into one.
+1. **A bus's width**, in bits.
+1. **A fixed value**, always 0 or 1.
+1. **A block of the FPGA**, here the driver of the RGB LED.
+
+What you can do in it:
 
 - **Double-click a module** to open it; the bar at the top goes back.
 - **Go to source** shows the module's source in the editor; a block's
@@ -471,10 +537,7 @@ Every module of the design is in it:
 - **Right-click, Up** goes one module up, anywhere in the drawing.
 - **Hover** a block, a port, a wire or a pin for its details, such as a
   signal's name and width.
-- **Drag** to move the drawing, and **scroll** to zoom. **Fit** shows all of
-  it.
-- **Find** (Ctrl+F, or ⌘F on a Mac) finds a name in the module shown, such
-  as a signal's or a block's, and moves to it; Enter goes to the next one.
+- **Drag** to move the drawing, and **scroll** to zoom.
 
 Clocks and resets that go to many blocks are drawn as labels with their
 name, instead of long wires, and fixed values as labels with the value.
@@ -487,8 +550,6 @@ diagram shows three levels of modules below where it starts. When you open a
 deeper one, choose **Create diagram** there: the window then shows the
 diagram that starts at that module, and the link at its top left goes back to
 the one you came from.
-
-![The diagram of the blinky design](images/diagram.png)
 
 ## Connected devices
 
@@ -569,22 +630,50 @@ board's data which port it is, even when the computer lists several for
 the board (such as the two channels of an FTDI chip). What the board sends
 shows as it arrives.
 
-![The Serial Monitor with the serial example's greeting](images/serial-monitor.png)
+![The Serial Monitor with the serial example's greeting, its parts numbered as in the list below](images/serial-monitor-numbered.png){ .numbered }
 
-- **Type** a message and press ++enter++ to send it. **Enter sends** says
-  what's added at the end (a newline by default).
+1. **Port** always lists the serial ports there now, and chooses another
+    one, for a board whose port Logix IDE
+    doesn't know, or an external USB to serial adapter wired to the board.
+    The menu lists every USB serial port: those Logix IDE can't tell the
+    device of, such as one of two adapters that look the same, are under
+    **Other serial ports**. The port you choose is remembered for the board
+    you design for, by its USB device, and opens by itself next time it's
+    there. While it isn't, the Serial Monitor opens the board's own port if
+    that's there; otherwise it waits, and never opens another board's port.
+    Choosing the board's own port again goes back
+    to it.
+1. **Baud** is the speed, 115200 by default. It's saved with the project.
+    It must match the design's, or the text looks garbled.
+1. **Connected** or **Disconnected** says whether the port
+    is open; click it to change that. Disconnecting frees the port for
+    another program. **Waiting…** means the board isn't there, or is being
+    programmed: the port opens by itself when it's ready, and a click stops
+    waiting.
+1. **Enter sends**: what's added at the end of what you type when you press
+    ++enter++ (a newline by default).
+1. **Line buffer** (off by default): off, it works as in a terminal: click
+    the output and type, and each key goes to the board as you press it.
+    ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
+    backspace (0x08), and pasted text is sent too (**Paste** is also in the
+    output's right-click menu). You can still select text in the output to
+    copy it. Turn it on to type a whole line in a bar under
+    the output first, and send it with ++enter++. There, ++up++ and
+    ++down++ bring back the lines you sent before, as in a shell.
+1. **Local echo** also shows what you send in the output, for a design
+    that doesn't send it back. Leave it off for one that does, such as the
+    **serial** example, or you'll see everything twice.
+1. **Timestamps**: shows when each line arrived.
+1. **The output**: what the board sends. With **Line buffer** off, click it
+    and type to send. **Clear**, at the bottom right of the window, empties the
+    tab you're looking at: the Serial Monitor or the output.
+
+Good to know:
+
 - **Pasted lines** go one at a time: each waits until the board has
   answered the one before (or for a moment, if it doesn't answer), so a
   design with a small receive buffer, such as the Forth example, loses
   nothing. Each ends as ++enter++ does; **Stop** drops the rest.
-- **Line buffer** (off by default): off, it works as in a terminal: click
-  the output and type, and each key goes to the board as you press it.
-  ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
-  backspace (0x08), and pasted text is sent too (**Paste** is also in the
-  output's right-click menu). You can still select text in the output to
-  copy it. Turn it on to type a whole line in a bar under
-  the output first, and send it with ++enter++. There, ++up++ and
-  ++down++ bring back the lines you sent before, as in a shell.
 - **Ctrl keys** and ++escape++ are characters like any other, such as
   Ctrl+C (byte 3), which stops a running word in the Forth example, or
   Ctrl+D (byte 4). With **Line buffer** off they go to the board as you
@@ -592,31 +681,10 @@ shows as it arrives.
   such as `^C`, and are sent with the line. On Windows and Linux, the ones
   Logix IDE uses, such as Ctrl+S and Ctrl+V, keep doing what they do, and
   Ctrl+C copies when text is selected.
-- **Local echo** also shows what you send in the output, for a design
-  that doesn't send it back. Leave it off for one that does, such as the
-  **serial** example, or you'll see everything twice.
-- **Baud** is the speed, 115200 by default. It's saved with the project.
-  It must match the design's, or the text looks garbled.
 - **Upload** needs nothing from you: the Serial Monitor closes the port
   while the board is programmed, and opens it again after.
 - **Unplugging** the board closes the port; it opens again when the
   board is back.
-- **Port** always lists the serial ports there now, and chooses another
-  one, for a board whose port Logix IDE
-  doesn't know, or an external USB to serial adapter wired to the board.
-  The menu lists every USB serial port: those Logix IDE can't tell the
-  device of, such as one of two adapters that look the same, are under
-  **Other serial ports**. The port you choose is remembered for the board
-  you design for, by its USB device, and opens by itself next time it's
-  there. While it isn't, the Serial Monitor opens the board's own port if
-  that's there; otherwise it waits, and never opens another board's port.
-  Choosing the board's own port again goes back
-  to it.
-- **Connected** or **Disconnected**, next to Baud, says whether the port
-  is open; click it to change that. Disconnecting frees the port for
-  another program. **Waiting…** means the board isn't there, or is being
-  programmed: the port opens by itself when it's ready, and a click stops
-  waiting.
 - **Lines** work as in a terminal: a line feed starts a new line, and a
   carriage return without one goes back to the line's start: what comes
   next overwrites it in place, and when that new line ends, whatever is
@@ -628,9 +696,6 @@ shows as it arrives.
   copied as the character the board sent, which many programs don't show.
   Line feed, carriage return, backspace and
   tab act as in a terminal instead.
-- **Timestamps** shows when each line arrived. **Clear**, at the bottom
-  right, empties the tab you're looking at: the Serial Monitor or the
-  output.
 - **Right-click** the text for **Copy**, **Select All** and **Clear
   Output**, as in the output.
 

@@ -43,18 +43,18 @@
   box-shadow: none;
 }
 
-/* The parts of the window, numbered like the marks on its picture (window.png,
-   ui/e2e/docs.shots.ts). */
-.md-typeset p:has(> img.window-map) + ol {
+/* The list right after a numbered picture (images/*-numbered.png, made by
+   ui/e2e/docs.shots.ts), its numbers like the picture's. */
+.md-typeset p:has(> img.numbered) + ol {
   counter-reset: part;
 }
-.md-typeset p:has(> img.window-map) + ol > li {
+.md-typeset p:has(> img.numbered) + ol > li {
   counter-increment: part;
   position: relative;
   list-style: none;
   margin-left: 2.2em;
 }
-.md-typeset p:has(> img.window-map) + ol > li::before {
+.md-typeset p:has(> img.numbered) + ol > li::before {
   content: counter(part);
   position: absolute;
   left: -2.4em;

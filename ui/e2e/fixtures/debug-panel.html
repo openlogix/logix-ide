@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logix Debug</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66;
+    --line: #e3e2de; --accent: #2f6fdb; --accent-text: #ffffff;
+    --on: #1f9d55; --off: #8a8a84; --warn-bg: #fdecea; --warn: #a12a1f;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    /* Watched rows' colors, as Logix Waveforms' signal colors. */
+    --s1: #0f8a66; --s2: #2463c7; --s3: #b25b06; --s4: #8a3fd0; --s5: #c23478; --s6: #0d7891; --s7: var(--text);
+    --sel: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --text: #ecebe7; --muted: #9a9993;
+      --line: #33332f; --accent: #5b8ff0; --accent-text: #0b0b0a;
+      --on: #3ccf7a; --off: #6f6f6a; --warn-bg: #3a1d1a; --warn: #f2a59c;
+      --s1: #3ad69c; --s2: #72a9ff; --s3: #f5a43a; --s4: #bd92ff; --s5: #f477b5; --s6: #2fd0ea;
+      --sel: color-mix(in srgb, var(--accent) 16%, var(--panel));
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  /* One toolbar across the window, as Logix Waveforms' and Logix
+     Diagrams': the window's title names the panel, so the page has no
+     title of its own. The refresh controls at the left, what the session
+     is connected to at the right; it wraps only in a narrow window. */
+  header.bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    padding: 10px 20px; background: var(--bg);
+  }
+  header.bar .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-left: auto; }
+  header.bar button, header.bar select {
+    height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); font-size: 13px;
+  }
+  header.bar select { padding: 0 6px; }
+  header.bar button:hover { border-color: var(--accent); }
+  header.bar button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .meta b { color: var(--text); font-weight: 500; font-family: var(--mono); }
+  main { padding: 6px 20px 36px; display: grid; gap: 16px; max-width: 1100px; }
+  /* Collapsible sections: the title folds and unfolds its table. */
+  details.section > summary {
+    margin: 0 0 8px; font-size: 16px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; list-style: none; user-select: none; width: fit-content;
+  }
+  details.section > summary::-webkit-details-marker { display: none; }
+  details.section > summary::before {
+    content: ""; width: 0; height: 0; border-style: solid;
+    border-width: 5px 0 5px 7px; border-color: transparent transparent transparent currentColor;
+    transition: transform .15s;
+  }
+  details.section[open] > summary::before { transform: rotate(90deg); }
+  details.section:not([open]) > summary { margin-bottom: 0; }
+  /* A folded section's number of nets, "Drive (3)"; open, its rows show them. */
+  details.section[open] > summary .count { display: none; }
+  /* Each table, and its box, as wide as its content. */
+  .card { display: inline-block; max-width: 100%; vertical-align: top; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .scroll { overflow-x: auto; }
+  [hidden] { display: none !important; }
+  table { border-collapse: collapse; }
+  /* Cells' side padding. */
+  table { --pad-x: 20px; }
+  th, td { text-align: left; padding: 8px var(--pad-x); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  th + th, td + td { border-left: 1px solid var(--line); }
+  thead th { border-bottom: 1px solid var(--line); }
+  th.num { text-align: right; }
+  th.center { text-align: center; }
+  th { font-weight: 500; color: var(--muted); font-size: 12px; }
+  td.mono, .mono { font-family: var(--mono); }
+  td.num { text-align: right; }
+  /* A test point's pins, one line per bit: "bit N → pin P", aligned. */
+  .bit-pins { display: inline-grid; grid-template-columns: repeat(4, auto); column-gap: 6px; }
+  .bit-pins .lbl { color: var(--row, var(--muted)); }
+  .bit-pins .n { text-align: right; }
+  /* A test point's color, as a Watch or Drive row's: the net's own, so
+     one net has the same color in every section. */
+  #test-point td { color: var(--row, var(--text)); }
+  #tip {
+    position: fixed; z-index: 10; pointer-events: none; display: none;
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); font: 12px system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 2px 8px rgb(0 0 0 / .15); max-width: 360px;
+  }
+  #tip.mono { font-family: var(--mono); }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
+  .pill.on { color: var(--on); border-color: var(--on); }
+  .pill.off { color: var(--off); }
+  /* A pulse the board took: the state pill flashes, then fades back. */
+  .pill.flash { animation: flash 175ms ease-out; }
+  @keyframes flash {
+    0%, 25% {
+      background: color-mix(in srgb, var(--accent) 50%, white);
+      border-color: color-mix(in srgb, var(--accent) 50%, white);
+      color: #1a1a18;
+    }
+  }
+  button, input[type=text] {
+    font: inherit; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); padding: 4px 10px;
+  }
+  input[type=text] { font-family: var(--mono); width: 9em; }
+  input[type=text].invalid { border-color: var(--warn); background: var(--warn-bg); outline-color: var(--warn); }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .controls { display: flex; gap: 6px; align-items: center; }
+  /* The panel's status, a badge: live, paused, stale or offline. */
+  #status {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
+    font-size: 13px; font-weight: 600; color: var(--muted);
+  }
+  #status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  #status.live { color: var(--on); border-color: var(--on); background: color-mix(in srgb, var(--on) 12%, transparent); }
+  #status.live::before { animation: pulse 1.6s ease-in-out infinite; }
+  #status.stale, #status.offline { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
+  /* Clickable while it's live, paused or late: a click pauses or resumes,
+     as Pause does. */
+  #status.toggle { cursor: pointer; }
+  #status.toggle:hover { filter: brightness(1.15); border-color: var(--accent); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #error {
+    display: none; align-items: flex-start; gap: 10px; margin: 0;
+    padding: 10px 10px 10px 14px; border-radius: 8px;
+    background: var(--warn-bg); color: var(--warn);
+  }
+  #error-text { flex: 1; white-space: pre-wrap; }
+  #error-close {
+    border: none; background: none; color: inherit; padding: 0 4px;
+    font-size: 18px; line-height: 1; cursor: pointer; opacity: .7;
+  }
+  #error-close:hover { opacity: 1; }
+  /* No link to the debugger: why, and what to do. */
+  #link {
+    margin: 0; padding: 10px 14px; border-radius: 8px;
+    background: var(--warn-bg); color: var(--warn); white-space: pre-wrap;
+  }
+  #port { max-width: 22em; font-family: var(--mono); }
+  .empty { padding: 12px 14px; color: var(--muted); }
+  /* Watch: a live plot as wide as the page, a row per watched net. */
+  .plot-tools .gap { width: 8px; }
+  .plot-tools { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  .plot-card { display: block; position: relative; }
+  #plot { display: block; width: 100%; cursor: crosshair; }
+  select { font: inherit; }
+  /* A watched value's format menu, opened with a right-click on it. */
+  #fmt-menu {
+    position: fixed; z-index: 20; display: none; min-width: 120px; padding: 4px;
+    background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / .2); font-size: 13px;
+  }
+  #fmt-menu button {
+    display: flex; width: 100%; gap: 8px; border: none; background: none; color: inherit;
+    padding: 5px 10px; border-radius: 5px; text-align: left; cursor: pointer;
+  }
+  #fmt-menu button:hover, #fmt-menu button:focus-visible { background: var(--line); outline: none; }
+  #fmt-menu .check { width: 1em; }
+  /* Rows are selected with a click on their names and reordered by
+     dragging them, as Logix Waveforms' rows: a pointer, no grab hand, and
+     the moved row stays as it is while a line shows where it goes. */
+  td.name, #plot.on-name { cursor: pointer; user-select: none; }
+  body.dragging, body.dragging * { cursor: pointer !important; user-select: none; }
+  #drive tr.sel td { background: var(--sel); }
+  /* A row's color (--row, one of the --s colors) on its whole line: the
+     name, the bits, the format, the state and the controls' text. A driven
+     state keeps its border and gets a light tint, so it still stands out
+     from a released one. */
+  #drive td, #drive select, #drive input[type=text], #drive button,
+  #drive .pill.on, #drive .pill.off { color: var(--row, var(--text)); }
+  #drive input[type=text]::placeholder { color: color-mix(in srgb, var(--row, var(--muted)) 55%, transparent); }
+  #drive .pill.on { border-color: var(--row, var(--on)); background: color-mix(in srgb, var(--row, var(--on)) 12%, transparent); }
+  #drive tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--row, var(--text)); }
+  #drive tr.drop-before td { box-shadow: inset 0 2px 0 var(--accent); }
+  #drive tr.drop-after td { box-shadow: inset 0 -2px 0 var(--accent); }
+  #fmt-menu .lbl { padding: 4px 10px 6px; color: var(--muted); font-size: 12px; }
+  #fmt-menu .swatches { display: flex; gap: 8px; padding: 0 10px 6px; }
+  #fmt-menu .swatches button { width: 22px; height: 22px; padding: 0; border-radius: 6px; background: var(--c); }
+  #fmt-menu .swatches button.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--c); }
+  select.fmt { font-size: 13px; padding: 1px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <span id="status"></span>
+  <button id="refresh" data-tip="Read the watched nets once, now">Read now</button>
+  <!-- Only when the page's host offers it (Logix IDE's debug window). -->
+  <button id="choose-nets" data-tip="Choose the nets to watch and drive, and rebuild" hidden>Choose nets…</button>
+  <div class="right">
+    <!-- Shown only when several debug sessions are open, such as two boards. -->
+    <span class="meta" id="session-box" hidden>Session <select id="session"></select></span>
+    <!-- The serial port of the debugger's link. Choosing another moves the
+         session there and checks the board runs this build. -->
+    <span class="meta">Port <select id="port" data-tip="The debugger's serial port"></select></span>
+  </div>
+</header>
+<main>
+  <div id="link" role="status" hidden></div>
+  <div id="error" role="alert"><span id="error-text"></span><button id="error-close" data-tip="Dismiss" aria-label="Dismiss">×</button></div>
+  <details class="section" id="section-drive" open>
+    <summary>Drive<span class="count" id="count-drive"></span></summary>
+    <div class="card">
+      <div class="scroll" id="drive-table"><table id="drive">
+        <thead><tr><th>Name</th><th class="num">Bits</th><th class="center">Format</th><th>State</th><th>Value</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="empty" id="no-drive" hidden>The debug configuration drives no nets: choose some to drive and debug again.</div>
+    </div>
+  </details>
+  <details class="section" id="section-watch" open>
+    <summary>Watch<span class="count" id="count-watch"></span></summary>
+    <!-- With no watched nets, only a message, no controls. -->
+    <div class="card" id="no-watch" hidden><div class="empty">The debug configuration watches no nets: choose some to watch and debug again.</div></div>
+    <div class="plot-tools" id="plot-tools">
+      <!-- What the panel reads, at its refresh rate: a strip chart, not a
+           logic analyzer; changes faster than the refresh don't show. -->
+      Read
+      <!-- Not round periods: a design's own periods, such as a blinky's half
+           second, would otherwise show the same phase at every read. -->
+      <select id="rate" data-tip="How often the panel reads the watched nets">
+        <option value="19">50 per second</option>
+        <option value="47">20 per second</option>
+        <option value="97">10 per second</option>
+        <option value="197">5 per second</option>
+        <option value="491">2 per second</option>
+        <option value="973" selected>every 1 sec</option>
+        <option value="1973">every 2 secs</option>
+        <option value="4931">every 5 secs</option>
+        <option value="9967">every 10 secs</option>
+        <option value="29959">every 30 secs</option>
+        <option value="59957">every 60 secs</option>
+      </select>
+      <span class="gap"></span>Show
+      <select id="plot-window" data-tip="How much time the plot shows">
+        <option value="10000">10 secs</option>
+        <option value="30000" selected>30 secs</option>
+        <option value="60000">1 minute</option>
+        <option value="300000">5 minutes</option>
+      </select>
+      <span class="gap"></span><button id="plot-clear" data-tip="Start the plot over">Clear</button>
+    </div>
+    <div class="card plot-card" id="plot-card"><canvas id="plot" height="60"></canvas></div>
+  </details>
+  <!-- Test points: nets the build wires to FPGA pins, for a scope or a logic
+       analyzer at full speed. Fixed by the build: nothing to control here. -->
+  <details class="section" id="section-test-point" open>
+    <summary>Test points<span class="count" id="count-test-point"></span></summary>
+    <div class="card">
+      <div class="scroll" id="test-point-table"><table id="test-point">
+        <thead><tr><th>Name</th><th class="num">Bits</th><th>Pins</th><th id="test-point-io">I/O standard</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="empty" id="no-test-point" hidden>The debug configuration has no test points: choose some to wire to pins and debug again.</div>
+    </div>
+  </details>
+</main>
+<div id="fmt-menu" role="menu"></div>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const token = params.get("t") || "";
+  let session = params.get("session") || "";
+  let built = "";      // the session and build the tables were made for
+  // Each section's number of nets, by its element's id, from the last build.
+  const sectionNets = { "section-drive": 0, "section-watch": 0, "section-test-point": 0 };
+  // Whether the user folded a section, as this browser remembers it.
+  function folded(id) {
+    try { return localStorage.getItem(`logix-debug-panel.${id}`) === "closed"; } catch { return false; }
+  }
+  let busy = false;
+  let timer = null;
+  let paused = false;
+  let lastRead = null;  // when the last read came back, in ms
+  let linkProblem = null;  // why the session has no link, if it has none
+  const $ = (id) => document.getElementById(id);
+
+  // The page's host, when it has one (Logix IDE's debug window): what it
+  // offers is in its features list. In a browser there is none, and the
+  // order, rate and span aren't saved in the debug file.
+  const host = window.logixHost;
+  const hostHas = (call) => Boolean(host && Array.isArray(host.features) && host.features.includes(call));
+
+  // True while the page can't reach the program serving it, whose name
+  // comes from /api/about, asked at load.
+  let offline = false;
+  let server = { name: "the server" };
+
+  // A request to the server. A failure to reach it at all (it stopped)
+  // and an error it reports (such as the board not answering) give
+  // different messages.
+  function api(path, opts = {}) {
+    const sep = path.includes("?") ? "&" : "?";
+    return fetch(`${path}${sep}t=${encodeURIComponent(token)}`, opts).then(async (r) => {
+      offline = false;
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error?.message || `${server.name} answered HTTP ${r.status}.`);
+      return body;
+    }, () => {
+      offline = true;
+      showStatus();
+      throw new Error(`Can't reach ${server.name}: it was stopped or closed.`);
+    });
+  }
+
+  // The error banner. A dismissed message stays hidden while it repeats
+  // (each refresh may report it again); a different one shows, and so does
+  // the same one once things went well in between.
+  let dismissed = null;
+  function showError(e) {
+    const el = $("error");
+    if (!e) {
+      dismissed = null;
+      el.style.display = "none";
+      return;
+    }
+    const text = e.message || String(e);
+    if (text === dismissed) return;
+    $("error-text").textContent = text;
+    el.style.display = "flex";
+  }
+  $("error-close").onclick = () => {
+    dismissed = $("error-text").textContent;
+    $("error").style.display = "none";
+  };
+
+  function cell(text, cls) {
+    const td = document.createElement("td");
+    if (cls) td.className = cls;
+    td.textContent = text;
+    return td;
+  }
+
+  // The name, with the net's path as its hover text when the name isn't
+  // the path already.
+  function nameCell(name, net) {
+    const td = cell(name, "name");
+    if (String(net) !== name) td.dataset.tip = net;
+    return td;
+  }
+
+  // --- The rows' order, the refresh rate and the plot's span ---------------
+  // Rows start in the debug file's order. Dragging a name moves its row;
+  // the order is kept in this browser for the build, and the host, when
+  // it offers saveDebugLayout, writes it, the rate and the span into the
+  // debug file, for the next build.
+  const ORDER_KEY = "logix-debug-panel.order.";
+  let buildId = "";
+  function driveNames() {
+    return [...$("drive").tBodies[0].rows].map((tr) => tr.dataset.name);
+  }
+  function saveLayout() {
+    const layout = {
+      watch: watchRows.map((r) => r.name),
+      drive: driveNames(),
+      refresh_ms: Number($("rate").value),
+      window_s: Number($("plot-window").value) / 1000,
+      // Each row's format and color, where the debug file gives one or
+      // it isn't the default; the host removes the others' from the file.
+      formats: {},
+      colors: {},
+    };
+    for (const name of [...layout.watch, ...layout.drive]) {
+      const f = formatOf(name, widths[name], fileFormats[name]);
+      if (fileFormats[name] || f !== defaultFormat(widths[name])) layout.formats[name] = f;
+      const c = colorOf(name);
+      if (fileColors[name] || c !== 7) layout.colors[name] = COLOR_NAMES[c];
+    }
+    try { localStorage.setItem(ORDER_KEY + buildId, JSON.stringify({ watch: layout.watch, drive: layout.drive })); } catch { /* not kept */ }
+    if (hostHas("saveDebugLayout")) {
+      try { host.saveDebugLayout(layout); } catch { /* the host didn't take it */ }
+    }
+  }
+  // Items in a saved order of their names; new names after, as they were.
+  function ordered(items, names) {
+    if (!Array.isArray(names)) return items;
+    const at = new Map(names.map((n, i) => [n, i]));
+    return items.map((x, i) => [x, at.has(x.name) ? at.get(x.name) : names.length + i])
+      .sort((a, b) => a[1] - b[1]).map(([x]) => x);
+  }
+  // The option of a select nearest a value.
+  function nearest(sel, value) {
+    let best = null;
+    for (const o of sel.options) {
+      if (best === null || Math.abs(Number(o.value) - value) < Math.abs(Number(best.value) - value)) best = o;
+    }
+    if (best) sel.value = best.value;
+  }
+
+  // Each row's format and color, watched or driven. With a host that
+  // saves the layout (saveDebugLayout), the debug file wins: a choice in
+  // a menu is written into the file at once, and kept in this browser
+  // for the build only while the file still gives what it gave when it
+  // was chosen, so a hand edit of the file wins too. Without one, a
+  // choice is remembered by name in this browser and wins over the
+  // file. Else the file's, else the default: decimal for one bit and
+  // hex for more, and black.
+  const FORMATS = [["hex", "Hex"], ["dec", "Decimal"], ["bin", "Binary"]];
+  const FORMATS_KEY = "logix-debug-panel.formats";
+  const PICKS_KEY = "logix-debug-panel.picks.";
+  const saves = () => hostHas("saveDebugLayout");
+  let formats = {};
+  try { formats = JSON.parse(localStorage.getItem(FORMATS_KEY) || "{}") || {}; } catch { formats = {}; }
+  // The debug file's values and the rows' widths, by name; and, with a
+  // host that saves, this build's choices ({ "format:<name>": { file, chosen } }).
+  let fileFormats = {}, fileColors = {}, widths = {}, picks = {};
+  const defaultFormat = (width) => (width === 1 ? "dec" : "hex");
+  function picked(kind, name, file) {
+    const p = picks[`${kind}:${name}`];
+    return p && p.file === (file || "") ? p.chosen : null;
+  }
+  function pick(kind, name, file, chosen) {
+    picks[`${kind}:${name}`] = { file: file || "", chosen };
+    try { localStorage.setItem(PICKS_KEY + buildId, JSON.stringify(picks)); } catch { /* kept for this page only */ }
+  }
+  function formatOf(name, width, fileFormat) {
+    if (saves()) return picked("format", name, fileFormat) || fileFormat || defaultFormat(width);
+    return formats[name] || fileFormat || defaultFormat(width);
+  }
+  function saveFormat(name, fmt) {
+    if (saves()) {
+      pick("format", name, fileFormats[name], fmt);
+      saveLayout();
+      return;
+    }
+    formats[name] = fmt;
+    try { localStorage.setItem(FORMATS_KEY, JSON.stringify(formats)); } catch { /* kept for this page only */ }
+  }
+
+  // The selected row, { section: "drive" | "watch", name }, shown with a
+  // tinted background, as Logix Waveforms' selected rows.
+  let selected = null;
+  function select(section, name) {
+    selected = { section, name };
+    document.querySelectorAll("#drive tr.sel").forEach((r) => r.classList.remove("sel"));
+    if (section === "drive") document.querySelector(`#drive tr[data-name="${CSS.escape(name)}"]`)?.classList.add("sel");
+    drawPlot();
+  }
+  const isSelected = (section, name) => selected?.section === section && selected.name === name;
+
+  // Rows' colors (1 to 7, the --s colors: Logix Waveforms' six, then
+  // black, the default, which is the text color, so white in the dark
+  // theme), by name, for Watch and Drive rows alike, chosen with a
+  // right-click on a name; kept as the formats are. COLOR_NAMES are the
+  // debug file's names for them.
+  const COLOR_NAMES = ["", "green", "blue", "orange", "purple", "magenta", "teal", "default"];
+  const colorNumber = (n) => Math.max(0, COLOR_NAMES.indexOf(n || "")) || 0;
+  const COLORS_KEY = "logix-debug-panel.colors";
+  let colors = {};
+  try { colors = JSON.parse(localStorage.getItem(COLORS_KEY) || "{}") || {}; } catch { colors = {}; }
+  function colorOf(name) {
+    const file = colorNumber(fileColors[name]);
+    if (saves()) return picked("color", name, fileColors[name]) || file || 7;
+    return colors[name] || file || 7;
+  }
+  // A Drive or Test points row's --row: unset for black, so its state keeps the usual
+  // driven and released colors.
+  function rowColor(tr, c) {
+    if (c === 7) tr.style.removeProperty("--row");
+    else tr.style.setProperty("--row", `var(--s${c})`);
+  }
+  function saveColor(name, c) {
+    if (saves()) {
+      pick("color", name, fileColors[name], c);
+      saveLayout();
+      return;
+    }
+    colors[name] = c;
+    try { localStorage.setItem(COLORS_KEY, JSON.stringify(colors)); } catch { /* kept for this page only */ }
+  }
+
+  // A value, from its bits (most significant first), in a format.
+  function shown(bits, fmt) {
+    if (!bits) return "";
+    if (fmt === "bin") return bits;
+    const n = BigInt("0b" + bits);
+    if (fmt === "dec") return n.toString();
+    return "0x" + n.toString(16).padStart(Math.ceil(bits.length / 4), "0");
+  }
+
+  // A row's format menu; onChange gets the new format.
+  function formatCell(name, width, fileFormat, onChange) {
+    const td = document.createElement("td");
+    const sel = document.createElement("select");
+    sel.className = "fmt";
+    sel.dataset.tip = `Format of ${name}`;
+    for (const [v, label] of FORMATS) {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = label;
+      sel.append(o);
+    }
+    sel.value = formatOf(name, width, fileFormat);
+    sel.onchange = () => {
+      saveFormat(name, sel.value);
+      onChange(sel.value);
+    };
+    td.append(sel);
+    return td;
+  }
+
+  // A typed drive value, read in the row's format unless it has its own
+  // 0x or 0b prefix, as the text write_debug takes.
+  function typedValue(text, fmt) {
+    const t = text.trim().replace(/_/g, "");
+    if (/^0[xb]/i.test(t) || fmt === "dec") return t;
+    return (fmt === "hex" ? "0x" : "0b") + t;
+  }
+  const PLACEHOLDERS = { hex: "hex", dec: "decimal", bin: "binary" };
+  const VALUE_TIP = "A value in the row's format, or with a 0x or 0b prefix";
+  const BASE_NAMES = { hex: "hex", dec: "decimal", bin: "binary" };
+
+  // Why a typed value can't be driven on a net of `width` bits, or null.
+  // An empty box is an error only when `onDrive`.
+  function valueError(text, fmt, width, onDrive) {
+    const t = text.trim().replace(/_/g, "");
+    if (!t) return onDrive ? "Enter a value first." : null;
+    let base = fmt;
+    let digits = t;
+    if (/^0x/i.test(t)) { base = "hex"; digits = t.slice(2); }
+    else if (/^0b/i.test(t)) { base = "bin"; digits = t.slice(2); }
+    const ok = { hex: /^[0-9a-f]+$/i, dec: /^[0-9]+$/, bin: /^[01]+$/ }[base];
+    if (!ok.test(digits)) return `Not a ${BASE_NAMES[base]} number.`;
+    const prefix = base === "hex" ? "0x" : base === "bin" ? "0b" : "";
+    const max = (1n << BigInt(width)) - 1n;
+    if (BigInt(prefix + digits) > max) {
+      const radix = { hex: 16, dec: 10, bin: 2 }[base];
+      return `Too large for ${width} bit${width === 1 ? "" : "s"}: at most ${prefix}${max.toString(radix)}.`;
+    }
+    return null;
+  }
+
+  // The page's one hover text, for every element with data-tip and the
+  // plot's names: shown next to the pointer after it rests a moment, as
+  // the browser's own title text would, but the same everywhere (the
+  // browser's comes late or not at all, and looks different).
+  const TIP_DELAY_MS = 600;
+  const tip = document.createElement("div");
+  tip.id = "tip";
+  document.body.append(tip);
+  let tipText = "";
+  let tipTimer = null;
+  let pointer = { x: 0, y: 0 };
+  function placeTip() {
+    const x = Math.min(pointer.x + 12, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${pointer.y + 16}px`;
+  }
+  // The text under the pointer ("" for none); a new text waits again.
+  function setTip(text, mono = false) {
+    if (text === tipText) return;
+    tipText = text;
+    clearTimeout(tipTimer);
+    tip.style.display = "none";
+    if (!text) return;
+    tipTimer = setTimeout(() => {
+      tip.textContent = tipText;
+      tip.classList.toggle("mono", mono);
+      tip.style.display = "block";
+      placeTip();
+    }, TIP_DELAY_MS);
+  }
+  // Hidden until the pointer moves to another text (a click, a menu).
+  function hideTip() {
+    clearTimeout(tipTimer);
+    tip.style.display = "none";
+  }
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest?.("[data-tip]");
+    if (el) setTip(el.dataset.tip, el.classList.contains("name"));
+    else if (e.target !== $("plot")) setTip("");
+  });
+  document.addEventListener("mousemove", (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    if (tip.style.display === "block") placeTip();
+  });
+  document.addEventListener("mousedown", hideTip);
+
+  function build(info) {
+    const ob = $("drive").tBodies[0];
+    ob.replaceChildren();
+    buildId = info.build_id;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(ORDER_KEY + buildId) || "{}") || {}; } catch { saved = {}; }
+    try { picks = JSON.parse(localStorage.getItem(PICKS_KEY + buildId) || "{}") || {}; } catch { picks = {}; }
+    fileFormats = {}; fileColors = {}; widths = {};
+    for (const i of [...info.watch, ...info.drive]) {
+      widths[i.name] = i.width;
+      if (i.format) fileFormats[i.name] = i.format;
+      if (i.color) fileColors[i.name] = i.color;
+    }
+    watchRows = ordered(info.watch.map((i) => ({ name: i.name, net: i.net, width: i.width, fileFormat: i.format })), saved.watch);
+    // The debug file's rate and span, the nearest the panel offers.
+    const panel = info.panel || {};
+    if (panel.refresh_ms) {
+      const before = $("rate").value;
+      nearest($("rate"), panel.refresh_ms);
+      if ($("rate").value !== before) schedule();
+    }
+    if (panel.window_s) nearest($("plot-window"), panel.window_s * 1000);
+    for (const o of ordered(info.drive, saved.drive)) {
+      const tr = document.createElement("tr");
+      tr.dataset.name = o.name;
+      if (isSelected("drive", o.name)) tr.classList.add("sel");
+      rowColor(tr, colorOf(o.name));
+      const state = cell("");
+      state.className = "state";
+      const ctl = document.createElement("td");
+      let inp = null;
+      let check = () => null;
+      const fmtCell = formatCell(o.name, o.width, o.format, (fmt) => {
+        if (inp) {
+          inp.placeholder = PLACEHOLDERS[fmt];
+          check(false);
+        }
+        showDriveState(tr);
+      });
+      const box = document.createElement("div");
+      box.className = "controls";
+      if (o.width === 1) {
+        for (const v of ["0", "1"]) {
+          const b = document.createElement("button");
+          b.textContent = v;
+          b.dataset.tip = `Drive ${o.name} to ${v}`;
+          b.onclick = () => write({ name: o.name, value: Number(v) });
+          box.append(b);
+        }
+        const p = document.createElement("button");
+        p.textContent = "Pulse";
+        p.dataset.tip = `Flip ${o.name} for one clock, driven or released`;
+        p.onclick = async () => { if (await write({ name: o.name, pulse: true })) flash(tr); };
+        box.append(p);
+      } else {
+        inp = document.createElement("input");
+        inp.type = "text";
+        inp.placeholder = PLACEHOLDERS[fmtCell.firstChild.value];
+        inp.dataset.tip = VALUE_TIP;
+        const b = document.createElement("button");
+        b.textContent = "Drive";
+        // Checked as typed; an empty box only when Drive is pressed.
+        check = (onDrive) => {
+          const err = valueError(inp.value, fmtCell.firstChild.value, o.width, onDrive);
+          inp.classList.toggle("invalid", Boolean(err));
+          inp.dataset.tip = err || VALUE_TIP;
+          return err;
+        };
+        inp.oninput = () => check(false);
+        const go = () => {
+          if (check(true)) {
+            inp.focus();
+            return;
+          }
+          write({ name: o.name, value: typedValue(inp.value, fmtCell.firstChild.value) });
+        };
+        b.onclick = go;
+        inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
+        box.append(inp, b);
+      }
+      const r = document.createElement("button");
+      r.textContent = "Release";
+      r.className = "release";
+      r.dataset.tip = `Give ${o.name} back to the design`;
+      r.onclick = () => write({ name: o.name, release: true });
+      box.append(r);
+      ctl.append(box);
+      tr.append(nameCell(o.name, o.net), cell(String(o.width), "num"),
+        fmtCell, state, ctl);
+      ob.append(tr);
+    }
+    // The test points, with their pins, most significant bit first.
+    const test_points = info.test_point || [];
+    const tb = $("test-point").tBodies[0];
+    tb.replaceChildren();
+    // The I/O standard column only when a test point has one: iCE40 pin
+    // files name none, and a dash said nothing (the user's request,
+    // 2026-12-05).
+    const io = test_points.some((t) => t.io_standard);
+    $("test-point-io").hidden = !io;
+    for (const t of test_points) {
+      const tr = document.createElement("tr");
+      tr.dataset.name = t.name;
+      rowColor(tr, colorOf(t.name));
+      // One line per bit with a pin, "bit N → pin P", most significant
+      // first, with the bit numbers and pins in aligned columns; bits left
+      // off the pins aren't listed (the user's choice, 2026-12-05). One
+      // bit: just its pin.
+      const pins = cell(t.pins.length === 1 ? t.pins[0] : "");
+      if (t.pins.length > 1) {
+        const grid = document.createElement("div");
+        grid.className = "bit-pins";
+        t.pins.forEach((p, i) => {
+          if (!p) return;
+          for (const [text, cls] of [["bit", "lbl"], [String(t.pins.length - 1 - i), "n"],
+            ["→ pin", "lbl"], [p, "n"]]) {
+            const span = document.createElement("span");
+            span.className = cls;
+            span.textContent = text;
+            grid.append(span);
+          }
+        });
+        pins.append(grid);
+      }
+      tr.append(nameCell(t.name, t.members ? t.members.join(", ") : t.net),
+        cell(String(t.width), "num"), pins);
+      if (io) tr.append(cell(t.io_standard || "—"));
+      tb.append(tr);
+    }
+    // No test points: only a message, as Drive and Watch with no nets.
+    $("no-test-point").hidden = test_points.length > 0;
+    $("test-point-table").hidden = test_points.length === 0;
+    // A section with no nets shows only its message: no table, no plot.
+    watching = info.watch.length > 0;
+    const driving = info.drive.length > 0;
+    // Nothing to read: no read status or Read now.
+    $("refresh").hidden = !watching;
+    showStatus();
+    $("no-watch").hidden = watching;
+    $("plot-tools").hidden = !watching;
+    $("plot-card").hidden = !watching;
+    $("no-drive").hidden = driving;
+    $("drive-table").hidden = !driving;
+    $("section-drive").classList.toggle("reorder", info.drive.length > 1);
+    $("section-watch").classList.toggle("reorder", info.watch.length > 1);
+    // A folded section's number of nets; none for an empty one.
+    const count = (n) => (n ? ` (${n})` : "");
+    $("count-drive").textContent = count(info.drive.length);
+    $("count-watch").textContent = count(info.watch.length);
+    $("count-test-point").textContent = count((info.test_point || []).length);
+    // A section with no nets opens folded; one with nets as it was left.
+    sectionNets["section-drive"] = info.drive.length;
+    sectionNets["section-watch"] = info.watch.length;
+    sectionNets["section-test-point"] = (info.test_point || []).length;
+    for (const [id, n] of Object.entries(sectionNets)) $(id).open = n > 0 && !folded(id);
+  }
+
+  // Dragging a drive row by its name.
+  $("drive").addEventListener("mousedown", (e) => {
+    const td = e.target.closest("td.name");
+    if (e.button !== 0 || !td) return;
+    if (!$("section-drive").classList.contains("reorder")) { select("drive", td.parentElement.dataset.name); return; }
+    e.preventDefault();
+    const tr = td.parentElement, body = tr.parentElement;
+    select("drive", tr.dataset.name);
+    const y0 = e.clientY;
+    let target = null;  // [row, "before" | "after"]
+    const clear = () => body.querySelectorAll(".drop-before, .drop-after").forEach((r) => r.classList.remove("drop-before", "drop-after"));
+    const move = (m) => {
+      if (!target && Math.abs(m.clientY - y0) < 4) return;
+      document.body.classList.add("dragging");
+      hideTip();
+      const rows = [...body.rows];
+      let over = rows.find((r) => m.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      target = over ? [over, "before"] : [rows[rows.length - 1], "after"];
+      clear();
+      if (target[0] !== tr && !(target[1] === "before" && target[0] === tr.nextElementSibling)) target[0].classList.add(`drop-${target[1]}`);
+    };
+    const up = () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
+      document.body.classList.remove("dragging");
+      clear();
+      if (!target) return;
+      const before = driveNames().join("\n");
+      if (target[1] === "before") target[0].before(tr); else target[0].after(tr);
+      if (driveNames().join("\n") !== before) saveLayout();
+    };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  });
+
+  // A drive row's state, in its format: read back from the board, or, when
+  // it couldn't be, what was last written, marked unconfirmed.
+  function showDriveState(tr) {
+    const td = tr.querySelector(".state");
+    const driven = tr.dataset.driven === "1";
+    const fmt = tr.querySelector(".fmt").value;
+    const text = (driven ? `driven ${shown(tr.dataset.bits, fmt)}` : "released")
+      + (tr.dataset.verified ? "" : " (unconfirmed)");
+    let pill = td.firstChild;
+    if (!pill) {
+      pill = document.createElement("span");
+      td.append(pill);
+    }
+    // classList, not className, so a running flash isn't cut short.
+    pill.classList.add("pill");
+    pill.classList.toggle("on", driven);
+    pill.classList.toggle("off", !driven);
+    if (pill.textContent !== text) pill.textContent = text;
+    if (tr.dataset.verified) delete pill.dataset.tip;
+    else pill.dataset.tip = "Not read from the board (it didn't answer): what was last written.";
+    const rel = tr.querySelector(".release");
+    if (rel) rel.disabled = !driven;
+  }
+
+  // Flashes a drive row's state pill, from the start on every call.
+  function flash(tr) {
+    const pill = tr.querySelector(".state .pill");
+    if (!pill) return;
+    pill.classList.remove("flash");
+    void pill.offsetWidth;  // restarts the animation
+    pill.classList.add("flash");
+    pill.addEventListener("animationend", () => pill.classList.remove("flash"), { once: true });
+  }
+
+  function setText(td, text) {
+    if (td.textContent !== text) td.textContent = text;
+  }
+
+  // t: when the board was read (the request's middle), for the plot.
+  function render(state, t = Date.now()) {
+    const info = state.info;
+    const key = `${info.session}/${info.build_id}`;
+    if (key !== built) { build(info); built = key; }
+    // The board is in the title (a host's window shows its own).
+    document.title = `Logix Debug · ${info.board}`;
+    showPort(info.port);
+    showLink(info.link_problem);
+    for (const o of info.drive) {
+      const tr = $("drive").querySelector(`tr[data-name="${CSS.escape(o.name)}"]`);
+      if (!tr) continue;
+      tr.dataset.driven = o.driven ? "1" : "";
+      tr.dataset.bits = o.bits;
+      tr.dataset.verified = info.verified ? "1" : "";
+      showDriveState(tr);
+    }
+    if (state.values.length) {
+      lastRead = t;
+      showStatus();
+      addSample(lastRead, state.values);
+    }
+  }
+
+  async function refresh(read = true) {
+    if (busy || !session) return;
+    busy = true;
+    try {
+      const sent = Date.now();
+      const state = await api(`/api/state?session=${encodeURIComponent(session)}&read=${read ? 1 : 0}`);
+      render(state, Math.round((sent + Date.now()) / 2));
+      showError(null);
+    } catch (e) {
+      showError(e);
+      if (read) addGap(Date.now());
+    } finally {
+      busy = false;
+    }
+  }
+
+  // Writes, then refreshes; true when the board took it.
+  async function write(body) {
+    let ok = false;
+    try {
+      await api("/api/write", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session, ...body }),
+      });
+      showError(null);
+      ok = true;
+    } catch (e) {
+      showError(e);
+    }
+    refresh(!paused);
+    return ok;
+  }
+
+  // The panel's status: "Live" while reads keep coming, "Paused", or
+  // how old the data is in coarse steps, so the text changes rarely. The
+  // exact time of the last read is in its tooltip.
+  function age(ms) {
+    const s = Math.floor(ms / 1000);
+    if (s < 30) return `${Math.max(5, Math.floor(s / 5) * 5)} s ago`;
+    if (s < 60) return "30 s ago";
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m} min ago`;
+    return `${Math.floor(m / 60)} h ago`;
+  }
+
+  // Whether the build watches any nets (none: nothing to read, so no read
+  // status unless the link or the engine is down).
+  let watching = true;
+  function showStatus() {
+    const el = $("status");
+    let text;
+    let kind = "";
+    el.hidden = !watching && !offline && !linkProblem;
+    if (offline) {
+      text = `${server.name} stopped`;
+      kind = "offline";
+    } else if (linkProblem) {
+      text = "No link";
+      kind = "offline";
+    } else if (paused) text = "Paused";
+    else if (lastRead === null) text = "Reading…";
+    else {
+      const ms = Date.now() - lastRead;
+      const live = ms < staleAfter();
+      text = live ? "Live" : age(ms);
+      kind = live ? "live" : "stale";
+    }
+    if (el.textContent !== text) el.textContent = text;
+    // Toggles like Pause, except while the link or the engine is down.
+    const toggle = watching && !offline && !linkProblem;
+    el.className = toggle ? `${kind} toggle` : kind;
+    el.tabIndex = toggle ? 0 : -1;
+    el.setAttribute("role", toggle ? "button" : "status");
+    const last = lastRead === null ? "Not read yet" : `Last read at ${new Date(lastRead).toLocaleTimeString()}`;
+    el.dataset.tip = offline ? `The page can't reach ${server.name}. ${last}.` : toggle ? "Click to toggle live/paused." : `${last}.`;
+  }
+  setInterval(showStatus, 1000);
+
+  // Reads at the refresh rate, on a steady beat: each read is due one
+  // period after the one before it was due, not after it ended, so a
+  // slower read doesn't push the next ones late. One that ran past its
+  // successor's turn is followed at once, and the beat goes on from there;
+  // one that comes while another call has the board waits for it, rather
+  // than being skipped.
+  let due = 0;
+  function schedule() {
+    clearTimeout(timer);
+    timer = null;
+    if (paused) return;
+    due = Date.now() + Number($("rate").value);
+    timer = setTimeout(tick, due - Date.now());
+  }
+  async function tick() {
+    const mine = timer;
+    if (busy) { timer = setTimeout(tick, 5); return; }
+    await refresh(true);
+    if (paused || timer !== mine) return;  // paused or rescheduled meanwhile
+    const now = Date.now();
+    due = Math.max(due + Number($("rate").value), now);
+    timer = setTimeout(tick, due - now);
+  }
+
+  async function sessions() {
+    try {
+      const { sessions } = await api("/api/sessions");
+      const sel = $("session");
+      sel.replaceChildren();
+      for (const s of sessions) {
+        const o = document.createElement("option");
+        o.value = o.textContent = s;
+        sel.append(o);
+      }
+      if (!sessions.includes(session)) session = sessions[0] || "";
+      sel.value = session;
+      $("session-box").hidden = sessions.length < 2;
+      if (!session) showError(new Error("No debug session is open. Open one with open_debug, then reload."));
+    } catch (e) {
+      showError(e);
+    }
+  }
+
+  // The port menu: the system's serial ports, with the session's own even
+  // when it isn't listed (unplugged, or not a USB port).
+  let ports = [];
+  let shownPort = null;
+  function showPort(port, force = false) {
+    if (port === shownPort && !force) return;
+    shownPort = port;
+    const sel = $("port");
+    sel.replaceChildren();
+    const list = ports.some((p) => p.port === port) ? ports : [{ port, description: "" }, ...ports];
+    for (const p of list) {
+      const o = document.createElement("option");
+      o.value = p.port;
+      // The port alone: descriptions are long. The description is the
+      // option's and, for the chosen port, the menu's hover text.
+      o.textContent = p.port || "(none)";
+      if (p.description) o.title = p.description;
+      sel.append(o);
+    }
+    sel.value = port;
+    const chosen = list.find((p) => p.port === port);
+    sel.dataset.tip = chosen && chosen.description ? `${port}: ${chosen.description}` : "The debugger's serial port";
+  }
+  function showLink(problem) {
+    linkProblem = problem || null;
+    const el = $("link");
+    el.hidden = !linkProblem;
+    if (linkProblem) {
+      const text = `${linkProblem}\nChoose the debugger's serial port in Port, above.`;
+      if (el.textContent !== text) el.textContent = text;
+    }
+    showStatus();
+  }
+  // The ports are scanned again as the pointer or the focus reaches the
+  // menu, before it opens (a menu that is open can't change), and every few
+  // seconds while the page is in view, so a port plugged in shows up with no
+  // rescan button. The menu is rebuilt only when the list changed.
+  let portsKey = "";
+  async function loadPorts(quiet = false) {
+    try {
+      const list = (await api("/api/ports")).ports || [];
+      const key = JSON.stringify(list);
+      if (key === portsKey) return;
+      portsKey = key;
+      ports = list;
+      if (shownPort !== null) showPort(shownPort, true);
+    } catch (e) {
+      // The timer's scans stay quiet: a failing one would cover the
+      // panel's own errors every few seconds.
+      if (!quiet) showError(e);
+    }
+  }
+  for (const ev of ["pointerenter", "focus"]) $("port").addEventListener(ev, () => loadPorts());
+  setInterval(() => { if (document.visibilityState === "visible") loadPorts(true); }, 3000);
+  $("port").onchange = async (e) => {
+    const port = e.target.value;
+    $("port").disabled = true;
+    try {
+      await api("/api/port", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session, port }),
+      });
+      showError(null);
+      // The host may remember it, as the port to start with next time.
+      if (hostHas("debugPortChanged")) host.debugPortChanged(port);
+    } catch (err) {
+      showError(err);
+    } finally {
+      $("port").disabled = false;
+      shownPort = null;  // shown again from the session's state
+      built = "";
+      refresh(!paused);
+    }
+  };
+
+  $("session").onchange = (e) => { session = e.target.value; built = ""; refresh(true); };
+  // Each section's folded state, remembered in this browser, for when it
+  // has nets: an empty one opens folded (build), and unfolding or folding
+  // it isn't remembered.
+  for (const id of Object.keys(sectionNets)) {
+    const el = $(id);
+    el.open = !folded(id);
+    el.addEventListener("toggle", () => {
+      if (!sectionNets[id]) return;
+      try { localStorage.setItem(`logix-debug-panel.${id}`, el.open ? "open" : "closed"); } catch { /* not kept */ }
+    });
+  }
+
+  // The status badge's click: pause or resume the reads.
+  function togglePause() {
+    // Resumed: the values before the pause end at it (or at a read made
+    // with Refresh while paused), not staleAfter later.
+    if (paused) addGap(Math.max(pausedAt, samples.length ? samples[samples.length - 1].t : 0));
+    paused = !paused;
+    pausedAt = paused ? Date.now() : null;
+    showStatus();
+    schedule();
+  }
+  $("status").onclick = () => {
+    if ($("status").classList.contains("toggle")) togglePause();
+  };
+  $("status").onkeydown = (e) => {
+    if ((e.key === "Enter" || e.key === " ") && $("status").classList.contains("toggle")) {
+      e.preventDefault();
+      togglePause();
+    }
+  };
+  $("rate").onchange = () => { schedule(); saveLayout(); };
+  $("choose-nets").hidden = !hostHas("chooseNets");
+  // With the host's Choose nets…, the empty sections point to it.
+  if (hostHas("chooseNets")) {
+    $("no-drive").textContent = "The debug configuration drives no nets: click Choose nets… to select nets to drive.";
+    $("no-watch").firstElementChild.textContent = "The debug configuration watches no nets: click Choose nets… to select nets to watch.";
+    $("no-test-point").textContent = "The debug configuration has no test points: click Choose nets… to select nets to wire to pins.";
+  }
+  $("choose-nets").onclick = () => { try { host.chooseNets(); } catch (e) { showError(e); } };
+  $("refresh").onclick = async () => {
+    // Paused: the values from before the pause end at it, and the plot
+    // moves on to end at this read, so it shows.
+    if (paused && samples.length && samples[samples.length - 1].t < pausedAt) addGap(pausedAt);
+    const before = lastRead;
+    await refresh(true);
+    if (paused && lastRead !== before) { pausedAt = lastRead; drawPlot(); }
+  };
+
+  api("/api/about").then((about) => { if (about.name) server = about; }).catch(() => {});
+  // --- Watch: the live plot ------------------------------------------------
+  // Every read's watched values, with their time, kept for the longest
+  // window; drawn as a row per net: its name, its number of bits, one bit
+  // as a high/low trace, more as a stepped line scaled to the values in
+  // view, and the value at the right in the row's format, which a
+  // right-click on it chooses. A pointer over it shows that moment's time
+  // and values. Paused, it stays at the moment of the pause, or of the last
+  // read made with Read now.
+
+  const PLOT_KEEP = 300000;  // ms: the longest window
+  let samples = [];          // { t, bits: { name: "0101" } }
+  let pausedAt = null;
+  let hoverX = null;
+  let watchRows = [];        // { name, net, width, fileFormat }, in the debug file's order
+  // Column widths, fitted to the names and the widest values at each draw.
+  const BITS_W = 48;
+  let NAME_W = 150, LABEL_W = NAME_W + BITS_W, VALUE_W = 190;
+  // ROW_H follows the Drive rows' height (measured on each draw, kept
+  // while Drive is hidden), so both sections' rows line up alike.
+  let ROW_H = 46;
+  const HEAD_H = 26, AXIS_H = 24;
+
+  // Late by three periods (at least 5 s): no longer live. A sample's
+  // values hold on the plot until the next read, a failed read or this,
+  // whichever comes first: past that there is no data, so no line.
+  function staleAfter() {
+    return Math.max(3 * Number($("rate").value), 5000);
+  }
+
+  function keep(entry) {
+    samples.push(entry);
+    const oldest = entry.t - PLOT_KEEP;
+    if (samples[0].t < oldest) samples = samples.filter((x) => x.t >= oldest);
+    drawPlot();
+  }
+
+  function addSample(t, values) {
+    const bits = {};
+    // Only the watched nets: a net both watched and driven also comes back
+    // as driven, with the value the debugger writes, under the same name.
+    for (const v of values) if (v.driven == null) bits[v.name] = v.bits;
+    keep({ t, bits });
+  }
+
+  // A failed read or a pause: the values before it end there.
+  function addGap(t) {
+    if (samples.length && !samples[samples.length - 1].gap) keep({ t, gap: true });
+  }
+
+  // A color token, resolved (a token made with color-mix() of other
+  // tokens comes back as its formula, which a canvas can't read).
+  const probe = document.createElement("span");
+  probe.hidden = true;
+  document.body.append(probe);
+  function cssVar(name) {
+    probe.style.color = `var(${name})`;
+    return getComputedStyle(probe).color;
+  }
+
+  // The watched rows, with their formats.
+  function plotRows() {
+    return watchRows.map((r) => ({ ...r, fmt: formatOf(r.name, r.width, r.fileFormat) }));
+  }
+
+  // The sample whose values hold at t (by binary search), or null where
+  // there is no data.
+  function sampleAt(t) {
+    let lo = 0, hi = samples.length - 1, found = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (samples[mid].t <= t) { found = samples[mid]; lo = mid + 1; } else hi = mid - 1;
+    }
+    return found && !found.gap && t - found.t <= staleAfter() ? found : null;
+  }
+
+  function lastSample() {
+    for (let k = samples.length - 1; k >= 0; k--) if (!samples[k].gap) return samples[k];
+    return null;
+  }
+
+  // Draws at the next frame, once however many asked since the last:
+  // a pointer moving over the plot doesn't hold up the reads.
+  let drawQueued = false;
+  function drawPlot() {
+    if (drawQueued) return;
+    drawQueued = true;
+    requestAnimationFrame(() => { drawQueued = false; drawNow(); });
+  }
+
+  function drawNow() {
+    const canvas = $("plot");
+    if (!$("section-watch").open) return;
+    const rows = plotRows();
+    const cssW = canvas.clientWidth;
+    const driveRow = document.querySelector("#drive tbody tr");
+    if (driveRow?.offsetParent) ROW_H = Math.round(driveRow.getBoundingClientRect().height);
+    const cssH = HEAD_H + Math.max(1, rows.length) * ROW_H + AXIS_H;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      canvas.style.height = `${cssH}px`;
+    }
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, cssW, cssH);
+    const text = cssVar("--text"), muted = cssVar("--muted"), line = cssVar("--line"), accent = cssVar("--accent");
+    const mono = getComputedStyle(document.body).getPropertyValue("--mono") || "monospace";
+    // The tables' fonts, so a name reads the same in every section.
+    const bodyStyle = getComputedStyle(document.body);
+    const FONT_PX = bodyStyle.fontSize, TEXT_FONT = `${FONT_PX} ${bodyStyle.fontFamily}`;
+    const HEAD_FONT = `12px ${bodyStyle.fontFamily}`;
+    // The name column fits the longest name; the value column the widest
+    // value a row can show in its format (all its bits at 1), with room
+    // on its left so values stand apart from the traces.
+    g.font = TEXT_FONT;
+    NAME_W = Math.ceil(Math.max(g.measureText("Name").width, ...rows.map((r) => g.measureText(r.name).width)) + 24);
+    NAME_W = Math.min(Math.max(NAME_W, 80), 320);
+    LABEL_W = NAME_W + BITS_W;
+    g.font = `${FONT_PX} ${mono}`;
+    VALUE_W = Math.ceil(Math.max(40, ...rows.map((r) => g.measureText(shown("1".repeat(r.width), r.fmt)).width)) + 36);
+    VALUE_W = Math.min(VALUE_W, Math.max(120, cssW - LABEL_W - 200));
+    const span = Number($("plot-window").value);
+    const end = pausedAt ?? Date.now();
+    const start = end - span;
+    const x0 = LABEL_W, x1 = Math.max(x0 + 50, cssW - VALUE_W);
+    const xOf = (t) => x0 + ((t - start) / span) * (x1 - x0);
+    const hoverT = hoverX !== null && hoverX >= x0 && hoverX <= x1 ? start + ((hoverX - x0) / (x1 - x0)) * span : null;
+    const shownAt = hoverT !== null ? sampleAt(hoverT) : lastSample();
+    const limit = staleAfter();
+
+    // The samples in view, and the one just before, so lines start at the
+    // left edge.
+    let first = samples.findIndex((x) => x.t >= start);
+    if (first === -1) first = samples.length;
+    const view = samples.slice(Math.max(0, first - 1)).filter((x) => x.t <= end);
+
+    g.textBaseline = "middle";
+    // The column titles, as the tables' headers.
+    g.font = `500 ${HEAD_FONT}`;
+    g.fillStyle = muted;
+    g.fillText("Name", 12, HEAD_H / 2);
+    g.textAlign = "right";
+    g.fillText("Bits", NAME_W + BITS_W - 12, HEAD_H / 2);
+    g.fillText("Value", cssW - 12, HEAD_H / 2);
+    g.textAlign = "left";
+    g.strokeStyle = line;
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, HEAD_H - 0.5); g.lineTo(cssW, HEAD_H - 0.5); g.stroke();
+    // A column line between the names and their numbers of bits.
+    g.beginPath(); g.moveTo(NAME_W - 0.5, 0); g.lineTo(NAME_W - 0.5, HEAD_H + Math.max(1, rows.length) * ROW_H); g.stroke();
+    g.font = TEXT_FONT;
+    if (!rows.length) {
+      g.fillStyle = muted;
+      g.fillText("The debug configuration watches no nets.", 12, HEAD_H + ROW_H / 2);
+    }
+    rows.forEach((row, i) => {
+      const top = HEAD_H + i * ROW_H, yHi = top + 8, yLo = top + ROW_H - 8;
+      g.strokeStyle = line;
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, top + ROW_H + 0.5); g.lineTo(cssW, top + ROW_H + 0.5); g.stroke();
+      const color = cssVar(`--s${colorOf(row.name)}`);
+      // The selected row: a tinted background and a bar of its color.
+      if (isSelected("watch", row.name)) {
+        g.fillStyle = cssVar("--sel");
+        g.fillRect(0, top, cssW, ROW_H);
+        g.fillStyle = color;
+        g.fillRect(0, top, 2, ROW_H);
+      }
+      // The whole row in its color: name, bits, trace and value.
+      g.fillStyle = color;
+      g.fillText(row.name, 12, top + ROW_H / 2, NAME_W - 24);
+      g.textAlign = "right";
+      g.fillText(String(row.width), NAME_W + BITS_W - 12, top + ROW_H / 2);
+      g.textAlign = "left";
+      // The values in view, as numbers (null at failed reads).
+      const pts = view.filter((x) => x.gap || x.bits[row.name] !== undefined)
+        .map((x) => ({ t: x.t, n: x.gap ? null : Number(BigInt("0b" + x.bits[row.name])) }));
+      const ns = pts.filter((p) => p.n !== null).map((p) => p.n);
+      if (ns.length) {
+        let lo = 0, hi = 1;
+        if (row.width > 1) {
+          lo = Math.min(...ns);
+          hi = Math.max(...ns);
+        }
+        const yOf = (n) => (hi === lo ? (yHi + yLo) / 2 : yLo - ((n - lo) / (hi - lo)) * (yLo - yHi));
+        g.save();
+        g.beginPath(); g.rect(x0, top, x1 - x0, ROW_H); g.clip();
+        g.strokeStyle = color;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        pts.forEach((p, k) => {
+          if (p.n === null) return;
+          // Each value holds until the next read, a failed read or
+          // staleAfter, and the last up to now (or the pause).
+          const next = pts[k + 1], prev = pts[k - 1];
+          const until = Math.min(next ? next.t : end, p.t + limit);
+          const x = Math.max(x0, xOf(p.t)), y = yOf(p.n);
+          // Joined to the previous value only when it held up to here.
+          if (prev && prev.n !== null && p.t - prev.t <= limit) g.lineTo(x, y);
+          else g.moveTo(x, y);
+          g.lineTo(Math.min(x1, xOf(until)), y);
+        });
+        g.stroke();
+        g.restore();
+      }
+      const b = shownAt?.bits[row.name];
+      if (b !== undefined) {
+        g.fillStyle = color;
+        g.font = `${hoverT !== null ? "600 " : ""}${FONT_PX} ${mono}`;
+        g.textAlign = "right";
+        g.fillText(shown(b, row.fmt), cssW - 12, top + ROW_H / 2, VALUE_W - 36);
+        g.textAlign = "left";
+        g.font = TEXT_FONT;
+      }
+    });
+
+    // The time axis: seconds before now (or the pause).
+    const bottom = HEAD_H + rows.length * ROW_H;
+    const axisY = bottom + AXIS_H / 2;
+    g.fillStyle = muted;
+    g.font = "12px system-ui, -apple-system, sans-serif";
+    const step = span / 5;
+    for (let k = 0; k <= 5; k++) {
+      const t = start + k * step, x = xOf(t);
+      g.strokeStyle = line;
+      g.beginPath(); g.moveTo(x + 0.5, HEAD_H); g.lineTo(x + 0.5, bottom); g.stroke();
+      const ago = (end - t) / 1000;
+      const label = k === 5 ? (pausedAt ? "paused" : "now") : ago >= 60 ? `−${ago / 60} min` : `−${ago} s`;
+      g.textAlign = k === 0 ? "left" : k === 5 ? "right" : "center";
+      g.fillText(label, x, axisY);
+    }
+    g.textAlign = "left";
+
+    // Where a dragged row would go.
+    if (rowDrag && rowDrag.to !== null) {
+      g.strokeStyle = accent;
+      g.lineWidth = 2;
+      const y = HEAD_H + rowDrag.to * ROW_H;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(cssW, y); g.stroke();
+    }
+
+    // The pointer's moment.
+    if (hoverT !== null) {
+      g.strokeStyle = accent;
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(hoverX + 0.5, HEAD_H); g.lineTo(hoverX + 0.5, bottom); g.stroke();
+      const ago = ((end - hoverT) / 1000).toFixed(1);
+      g.fillStyle = accent;
+      g.textAlign = "right";
+      g.fillText(`−${ago} s`, cssW - 12, axisY);
+      g.textAlign = "left";
+    }
+  }
+
+  // Where a pointer is on the plot: its row (or null) and column.
+  function plotSpot(e) {
+    const r = $("plot").getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const i = Math.floor((y - HEAD_H) / ROW_H);
+    const row = y >= HEAD_H && i < watchRows.length ? watchRows[i] : null;
+    const col = x < NAME_W ? "name" : x < LABEL_W ? "bits" : x > r.width - VALUE_W ? "value" : "trace";
+    return { x, row, col };
+  }
+
+  // Dragging a watched row by its name: rowDrag is { from, to, y0 }, to
+  // the index of the gap it would go into (null until it moves).
+  let rowDrag = null;
+  $("plot").addEventListener("mousedown", (e) => {
+    const spot = plotSpot(e);
+    if (e.button !== 0 || !spot.row || spot.col !== "name") return;
+    e.preventDefault();
+    select("watch", spot.row.name);
+    if (watchRows.length < 2) return;
+    rowDrag = { from: watchRows.indexOf(spot.row), to: null, y0: e.clientY };
+    const move = (m) => {
+      if (rowDrag.to === null && Math.abs(m.clientY - rowDrag.y0) < 4) return;
+      document.body.classList.add("dragging");
+      hideTip();
+      const r = $("plot").getBoundingClientRect();
+      rowDrag.to = Math.max(0, Math.min(watchRows.length, Math.round((m.clientY - r.top - HEAD_H) / ROW_H)));
+      drawPlot();
+    };
+    const up = () => {
+      document.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseup", up);
+      document.body.classList.remove("dragging");
+      const { from, to } = rowDrag;
+      rowDrag = null;
+      if (to !== null && to !== from && to !== from + 1) {
+        const [row] = watchRows.splice(from, 1);
+        watchRows.splice(to > from ? to - 1 : to, 0, row);
+        saveLayout();
+      }
+      drawPlot();
+    };
+    document.addEventListener("mousemove", move);
+    document.addEventListener("mouseup", up);
+  });
+
+  $("plot").addEventListener("mousemove", (e) => {
+    if (rowDrag) return;
+    const spot = plotSpot(e);
+    hoverX = spot.x;
+    // Over a name, the net's path, when the name isn't the path already.
+    const text = spot.row && spot.col === "name" && String(spot.row.net) !== spot.row.name ? spot.row.net : "";
+    setTip(text, true);
+    const onName = Boolean(spot.row) && spot.col === "name";
+    $("plot").classList.toggle("on-name", onName);
+    $("plot").style.cursor = spot.col === "trace" ? "crosshair" : spot.row && spot.col === "value" ? "context-menu" : onName ? "" : "default";
+    drawPlot();
+  });
+  $("plot").addEventListener("mouseleave", () => { hoverX = null; setTip(""); drawPlot(); });
+
+  // A right-click on a watched value: its format menu.
+  const menu = $("fmt-menu");
+  function closeMenu() { menu.style.display = "none"; }
+  $("plot").addEventListener("contextmenu", (e) => {
+    const { row, col } = plotSpot(e);
+    if (row && col === "name") { e.preventDefault(); colorMenu("watch", row.name, e); return; }
+    if (!row || col !== "value") return;
+    e.preventDefault();
+    hideTip();
+    const current = formatOf(row.name, row.width, row.fileFormat);
+    menu.replaceChildren();
+    for (const [v, label] of FORMATS) {
+      const b = document.createElement("button");
+      b.setAttribute("role", "menuitemradio");
+      b.setAttribute("aria-checked", String(v === current));
+      const check = document.createElement("span");
+      check.className = "check";
+      check.textContent = v === current ? "✓" : "";
+      b.append(check, label);
+      b.onclick = () => { saveFormat(row.name, v); closeMenu(); drawPlot(); };
+      menu.append(b);
+    }
+    menu.style.display = "block";
+    menu.style.left = `${Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8))}px`;
+    menu.querySelector("button[aria-checked=true]")?.focus();
+  });
+  // A right-click on a row's name, watched, driven or a test point: its
+  // color, as in Logix Waveforms. Colors go by name, so a net's color
+  // shows in every section it's in.
+  function colorMenu(section, name, e) {
+    hideTip();
+    select(section, name);
+    const lbl = document.createElement("div");
+    lbl.className = "lbl";
+    lbl.textContent = "Color";
+    const sw = document.createElement("div");
+    sw.className = "swatches";
+    for (let c = 1; c <= 7; c++) {
+      const b = document.createElement("button");
+      b.style.setProperty("--c", `var(--s${c})`);
+      b.className = colorOf(name) === c ? "on" : "";
+      b.setAttribute("aria-label", c === 7 ? "Default (black)" : COLOR_NAMES[c][0].toUpperCase() + COLOR_NAMES[c].slice(1));
+      b.onclick = () => {
+        saveColor(name, c);
+        closeMenu();
+        const n = CSS.escape(name);
+        document.querySelectorAll(`#drive tr[data-name="${n}"], #test-point tr[data-name="${n}"]`)
+          .forEach((tr) => rowColor(tr, c));
+        drawPlot();
+      };
+      sw.append(b);
+    }
+    menu.replaceChildren(lbl, sw);
+    menu.style.display = "block";
+    menu.style.left = `${Math.max(8, Math.min(e.clientX, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(e.clientY, window.innerHeight - menu.offsetHeight - 8))}px`;
+    sw.querySelector(".on")?.focus();
+  }
+  $("drive").addEventListener("contextmenu", (e) => {
+    const td = e.target.closest("td.name");
+    if (!td) return;
+    e.preventDefault();
+    colorMenu("drive", td.parentElement.dataset.name, e);
+  });
+  $("test-point").addEventListener("contextmenu", (e) => {
+    const td = e.target.closest("td.name");
+    if (!td) return;
+    e.preventDefault();
+    colorMenu("test-point", td.parentElement.dataset.name, e);
+  });
+  document.addEventListener("mousedown", (e) => { if (!menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  window.addEventListener("blur", closeMenu);
+  window.addEventListener("scroll", closeMenu, true);
+  $("plot-window").onchange = () => { drawPlot(); saveLayout(); };
+  $("plot-clear").onclick = () => { samples = []; drawPlot(); };
+  $("section-watch").addEventListener("toggle", drawPlot);
+  window.addEventListener("resize", drawPlot);
+  // The time axis moves on between reads.
+  setInterval(() => { if (!pausedAt) drawPlot(); }, 250);
+
+  Promise.all([sessions(), loadPorts()]).then(() => { refresh(true); schedule(); });
+})();
+</script>
+</body>
+</html>

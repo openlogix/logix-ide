@@ -30,9 +30,27 @@ which one it will run. The testbench runs to the end even when a check fails, an
 opens zoomed in around the first failure, with the check's message above the
 signals, so you can see what led up to it.
 
-![A testbench's signals in the Waveforms window: the clock, the LEDs, and the design's counter over time](images/waveforms.png)
+![A testbench's signals in the Waveforms window, its parts numbered as in the list below](images/waveforms-numbered.png){ .numbered }
 
-In the Waveforms window:
+1. **Signal list**: hides or shows the list on the left (11).
+1. **Undo** and **Redo**: for what you change in the window.
+1. **Zoom** out and in, and **Fit**, which shows the whole simulation.
+1. **Previous** and **next change** of the selected signal.
+1. **Marker**: puts the marker at the cursor, to measure time from it.
+1. **Time** or **Cycles**: what the time line counts.
+1. **Clock**: the clock whose cycles are counted.
+1. **Export**: copies or saves the waves, to share.
+1. **?**: what the mouse and the keys do.
+1. **View settings**, such as the grid lines and the height of the rows.
+1. **Signals in the file**: tick a signal to show it, open a module to see its
+    signals, or find one by its name.
+1. **Signal**: the signals shown. Drag them to reorder them.
+1. **Value**: each signal's value at the cursor.
+1. **The waves** over time, with the time line above them and the cursor's
+    line across them.
+1. **Status**: the cursor's time and the time shown.
+
+What you can do in it:
 
 - **Zoom** with the mouse wheel or a pinch on the trackpad, around the
   pointer: zoom out, move the pointer to what you want to see, and zoom in.
