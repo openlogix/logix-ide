@@ -6,5 +6,8 @@
 // prod promotes it (it must be stable first; then set latest in
 // prod-channel.jsonc of the newest config version too).
 {
-  "$schema": "https://www.openlogix.org/schemas/logix-assign-v1.json"
+  "$schema": "https://www.openlogix.org/schemas/logix-assign-v1.json",
+  // 2026-12-24, config 003's first promotion: Code Wizards (Milestone 8), on
+  // Logix Engine 2026-12-23.
+  "prod": ["2026-12-23"]
 }
