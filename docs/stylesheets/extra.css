@@ -44,9 +44,12 @@
 }
 
 /* The list of the toolbar's buttons: each icon is its line's bullet. The board
-   selector, which has no icon, is a box drawn like the toolbar's own. */
+   selector and the board options, which have no icon, are boxes drawn like the
+   toolbar's own, and the status has its dot. */
 .md-typeset li:has(> img.toolbar-icon:first-child),
-.md-typeset li:has(> .toolbar-board) {
+.md-typeset li:has(> .toolbar-board:first-child),
+.md-typeset li:has(> .toolbar-info:first-child),
+.md-typeset li:has(> .toolbar-status:first-child) {
   list-style: none;
 }
 .md-typeset .toolbar-board {
@@ -55,4 +58,17 @@
   border: 1px solid var(--md-default-fg-color--light);
   border-radius: 4px;
   font-weight: 700;
+}
+/* As wide as the icons, so the names line up. */
+.md-typeset .toolbar-info,
+.md-typeset .toolbar-status {
+  display: inline-block;
+  width: 1.5em;
+  text-align: center;
+}
+.md-typeset .toolbar-info {
+  color: var(--md-primary-fg-color);
+}
+.md-typeset .toolbar-status {
+  color: #4caf50;
 }

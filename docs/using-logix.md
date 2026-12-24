@@ -12,6 +12,9 @@
     - ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**
     - ![](images/icon-stop.png){ .toolbar-icon } **Stop**
     - <span class="toolbar-board">Board selector ▾</span>
+    - <span class="toolbar-info">ⓘ</span> **Board Explorer**
+    - <span class="toolbar-board">Board options ▾</span>, such as **USB · Flash**
+    - <span class="toolbar-status">●</span> **Detected** or **Not detected**: whether Upload can find the board
 
 - **Tabs**: one per file of the project. A dot marks unsaved changes
   (with auto save, only when saving failed). A
