@@ -4297,6 +4297,7 @@
   .banner button.close {
     display: flex;
     flex: none;
+    margin-left: 12px;
     padding: 4px;
     border-color: transparent;
   }
