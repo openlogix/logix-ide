@@ -12,17 +12,27 @@ export interface AppInfo {
   platformSupported: boolean;
 }
 
-/** Error returned by backend commands (see `UserError` in Rust). */
 /** A newer Logix IDE, for the banner under the toolbar (`newer.rs`). */
 export interface NewerIde {
-  /** The newer release's version, yyyy.mm.dd. */
+  /** The version to get, yyyy.mm.dd: the channel's newest release. */
   version: string;
   /** This build's version. */
   current: string;
   /** The release's page, where its installers and install steps are. */
   url: string;
+  /** This build's date is wrong, too far after `version` (`newer.rs`). */
+  wrongDate: boolean;
 }
 
+/** What Help > Check for Updates found. */
+export interface UpdatesFound {
+  /** What changed, a line each, or a line saying everything is up to date;
+   * empty when only a newer Logix IDE was found. */
+  changes: string[];
+  newer: NewerIde | null;
+}
+
+/** Error returned by backend commands (see `UserError` in Rust). */
 export interface UserError {
   /** Short plain-language message for the user. */
   message: string;
@@ -1089,18 +1099,14 @@ export const backend = {
   /**
    * Help > Check for Updates: reads Logix IDE's remote config now, switches
    * to a new Logix Engine release if it names one, and has the engine check
-   * its own packages. Progress goes to the console (`tool-output`); returns
-   * what changed, a line each, or a line saying everything is up to date.
+   * its own packages, then looks for a newer Logix IDE. Progress goes to the
+   * console (`tool-output`); `onProgress` gets what downloads meanwhile,
+   * with its percentage (`progress` events), for the status bar.
    */
-  /**
-   * Help > Check for Updates: the lines saying what changed. `onProgress`
-   * gets what downloads meanwhile, with its percentage (`progress` events),
-   * for the status bar.
-   */
-  checkForUpdates: (onProgress: (event: TaskEvent) => void): Promise<string[]> => {
+  checkForUpdates: (onProgress: (event: TaskEvent) => void): Promise<UpdatesFound> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onProgress;
-    return invoke<string[]>("check_for_updates", { onProgress: channel });
+    return invoke<UpdatesFound>("check_for_updates", { onProgress: channel });
   },
 
   /**
@@ -1110,7 +1116,7 @@ export const backend = {
    */
   newerIdeNotice: (): Promise<NewerIde | null> => invoke<NewerIde | null>("newer_ide_notice"),
 
-  /** The banner's Dismiss: it stays away for a week. */
+  /** The banner's x: it stays away for a week. */
   dismissNewerIde: (): Promise<void> => invoke<void>("dismiss_newer_ide"),
 
   /** The banner's Download: the newer release's page, in the browser. */

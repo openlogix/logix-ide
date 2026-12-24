@@ -12,6 +12,7 @@
     | "open"
     | "example"
     | "folder"
+    | "close"
     | "chip"
     | "board"
     | "error"
@@ -115,6 +116,10 @@
     <path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
     <line x1="12" y1="9" x2="12" y2="13.5" />
     <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+  {:else if name === "close"}
+    <!-- An x -->
+    <line x1="5.5" y1="5.5" x2="18.5" y2="18.5" />
+    <line x1="18.5" y1="5.5" x2="5.5" y2="18.5" />
   {:else if name === "folder"}
     <!-- Closed folder -->
     <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
