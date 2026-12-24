@@ -42,3 +42,17 @@
   border-radius: 50%;
   box-shadow: none;
 }
+
+/* The list of the toolbar's buttons: each icon is its line's bullet. The board
+   selector, which has no icon, is a box drawn like the toolbar's own. */
+.md-typeset li:has(> img.toolbar-icon:first-child),
+.md-typeset li:has(> .toolbar-board) {
+  list-style: none;
+}
+.md-typeset .toolbar-board {
+  display: inline-block;
+  padding: 0 0.6em;
+  border: 1px solid var(--md-default-fg-color--light);
+  border-radius: 4px;
+  font-weight: 700;
+}

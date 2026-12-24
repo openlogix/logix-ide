@@ -10,7 +10,7 @@
     - ![](images/icon-test.png){ .toolbar-icon } **Run Tests**
     - ![](images/icon-simulate.png){ .toolbar-icon } **Simulate**
     - ![](images/icon-stop.png){ .toolbar-icon } **Stop**
-    - The board list
+    - <span class="toolbar-board">Board selector ▾</span>
 
 - **Tabs**: one per file of the project. A dot marks unsaved changes
   (with auto save, only when saving failed). A
