@@ -42,3 +42,29 @@
   border-radius: 50%;
   box-shadow: none;
 }
+
+/* The list right after a numbered picture (images/*-numbered.png, made by
+   ui/e2e/docs.shots.ts), its numbers like the picture's. */
+.md-typeset p:has(> img.numbered) + ol {
+  counter-reset: part;
+}
+.md-typeset p:has(> img.numbered) + ol > li {
+  counter-increment: part;
+  position: relative;
+  list-style: none;
+  margin-left: 2.2em;
+}
+.md-typeset p:has(> img.numbered) + ol > li::before {
+  content: counter(part);
+  position: absolute;
+  left: -2.4em;
+  top: 0.05em;
+  width: 1.8em;
+  border-radius: 50%;
+  background: #c2410c;
+  color: #fff;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.8em;
+  text-align: center;
+}

@@ -1,6 +1,6 @@
 // Screenshots for the user documentation (docs/images). Not a test: run
 // with `npm run docs:screenshots` after UI changes, and check the images.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // Relative to the repo root, where npm runs the tests.
 const IMAGES = "docs/images";
@@ -69,6 +69,191 @@ test("main window after Verify", async ({ page }) => {
   await shot(page, "main");
 });
 
+/**
+ * A part of a numbered picture: its element, and where its number goes: above
+ * the picture, with a line down to the part, or on the picture, just before or
+ * after the part, inside its right end or its top right corner, or at a place
+ * in it, as fractions of its width and height. Keep numbers off the text.
+ */
+type Part = [Locator, "above" | "before" | "after" | "end" | "corner" | [number, number]];
+
+/**
+ * A picture with a number on each part, for the numbered list that follows it
+ * in the docs (`.numbered` in docs/stylesheets/extra.css): keep the parts and
+ * the list in the same order. The numbers are placed from the real elements,
+ * so they follow UI changes. `crop` keeps only that part of the page.
+ */
+async function numbered(page: Page, name: string, parts: Part[], crop?: Locator) {
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(300);
+  const view = page.viewportSize()!;
+  // Not boundingBox(), which is off for SVG text (WebKit).
+  const box = (l: Locator) =>
+    l.first().evaluate((e) => {
+      const { x, y, width, height } = e.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+  const clip = crop ? await box(crop) : { x: 0, y: 0, width: view.width, height: view.height };
+  // The space above the picture, for the numbers there.
+  const strip = parts.some(([, side]) => side === "above") ? 54 : 0;
+  let marks = "";
+  for (const [n, [part, side]] of parts.entries()) {
+    const b = await box(part);
+    const [left, top] = [b.x - clip.x, b.y - clip.y + strip];
+    const middle = top + b.height / 2;
+    const [x, y] = Array.isArray(side)
+      ? [left + b.width * side[0], top + b.height * side[1]]
+      : {
+          above: [left + b.width / 2, 20],
+          before: [left - 18, middle],
+          after: [left + b.width + 18, middle],
+          end: [left + b.width - 40, middle],
+          corner: [left + b.width - 40, top + 24],
+        }[side];
+    if (side === "above") marks += `<i style="left:${x}px;top:${y}px;height:${top - y}px"></i>`;
+    marks += `<b style="left:${x}px;top:${y}px">${n + 1}</b>`;
+  }
+  const image = (await page.screenshot({ clip })).toString("base64");
+  const sheet = await page.context().newPage();
+  await sheet.setViewportSize({ width: Math.round(clip.width), height: Math.round(clip.height) + strip });
+  await sheet.setContent(
+    `<style>
+      body { margin: 0; background: #f3f4f6; }
+      img { position: absolute; left: 0; top: ${strip}px; width: ${clip.width}px; }
+      b, i { position: absolute; transform: translateX(-50%); }
+      b { width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
+          background: #c2410c; color: #fff; font: 700 17px/28px system-ui;
+          text-align: center; box-shadow: 0 0 0 2px #fff; }
+      i { width: 2px; background: #c2410c; }
+    </style><img src="data:image/png;base64,${image}">${marks}`,
+  );
+  await shot(sheet, `${name}-numbered`);
+  await sheet.close();
+}
+
+test("the window, numbered", async ({ page }) => {
+  await startWithBoard(page);
+  await verify(page, /^Build succeeded/);
+  await numbered(page, "main", [
+    [page.getByTitle(/^Verify/), "above"],
+    [page.getByTitle(/^Upload:/), "above"],
+    [page.getByTitle(/^Debug:/), "above"],
+    [page.getByTitle(/^Add a Wizard module/), "above"],
+    [page.getByTitle(/^Run tests/), "above"],
+    [page.getByTitle(/^Simulate/), "above"],
+    [page.getByTitle(/^Stop/), "above"],
+    [page.locator(".board-button"), "above"],
+    [page.locator(".board-explorer"), "above"],
+    [page.getByTitle(/Click to change how the board is programmed/), "above"],
+    [page.locator(".board-link"), "above"],
+    [page.locator(".tab-add"), "after"],
+    [page.locator("main.editor"), "end"],
+    [page.locator(".console"), "end"],
+    [page.getByRole("tab", { name: "Serial Monitor" }), "after"],
+    [page.locator(".status-text"), "end"],
+  ]);
+});
+
+test("the Debugger, numbered", async ({ page }) => {
+  // Logix Engine's debug panel (fixtures/debug-panel.html) as the Debugger
+  // window shows it for the iCESugar v1.5's debug-demo, whose nets' values
+  // are worked out here as the design does: a fade up and down, 30 seconds
+  // of it on a clock that runs fast.
+  await page.setViewportSize({ width: 1100, height: 690 });
+  await page.clock.install({ time: new Date("2026-12-01T10:00:00") });
+  await page.addInitScript(() => {
+    const port = "/dev/cu.usbmodem114202";
+    const net = (name: string, width: number, format: string, color?: string) => ({ name, net: name, width, format, color });
+    const watch = [
+      net("main.speed", 8, "dec", "purple"),
+      net("main.level", 8, "dec", "green"),
+      net("main.brightness", 8, "dec", "blue"),
+      net("main.direction", 1, "bin", "orange"),
+    ];
+    const drive = [
+      net("main.pwm", 1, "bin"),
+      net("main.brightness", 8, "dec", "blue"),
+      net("main.speed", 8, "dec", "purple"),
+      net("main.reverse", 1, "bin"),
+    ].map((d) => ({ ...d, driven: false, bits: "0".repeat(d.width) }));
+    const state = () => {
+      const t = (Date.now() / 3000) % 2;
+      const level = Math.round(255 * (t < 1 ? t : 2 - t));
+      const values = [22, level, (level * level) >> 8, t < 1 ? 0 : 1];
+      return {
+        info: {
+          session: "s", build_id: "b", board: "iCESugar v1.5", port, verified: true, watch, drive,
+          panel: { refresh_ms: 100, window_s: 30 },
+        },
+        values: watch.map((w, i) => ({ name: w.name, bits: values[i].toString(2).padStart(w.width, "0") })),
+      };
+    };
+    window.fetch = async (url) => {
+      const path = String(url);
+      const body = path.startsWith("/api/state") ? state()
+        : path.startsWith("/api/sessions") ? { sessions: ["s"] }
+        : path.startsWith("/api/ports") ? { ports: [{ port, description: "" }] }
+        : { name: "Logix Engine" };
+      return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+    };
+    Object.assign(window, { logixHost: { version: 1, features: ["chooseNets"], chooseNets: () => {} } });
+  });
+  await page.goto("/e2e/fixtures/debug-panel.html");
+  await expect(page.locator("#drive tbody tr")).toHaveCount(4);
+  await page.clock.runFor(31_000);
+  await expect(page.locator("#status")).toHaveText("Live");
+  await numbered(page, "debugger", [
+    [page.locator("#status"), "above"],
+    [page.locator("#refresh"), "above"],
+    [page.locator("#choose-nets"), "above"],
+    [page.locator("#port"), "above"],
+    [page.locator("#section-drive summary"), "after"],
+    [page.locator("#plot-clear"), "after"],
+    [page.locator("#plot-card"), [0.5, 0.055]],
+    [page.locator("#section-test-point summary"), "after"],
+  ]);
+});
+
+test("choosing the nets to debug, numbered", async ({ page }) => {
+  // The debug-demo example's nets, as Logix Engine lists them.
+  await page.setViewportSize({ width: 1100, height: 860 });
+  await startWithBoard(page);
+  await page.evaluate(() => {
+    const port = "It is a port of the top module: debug files can watch it, but drive internal nets only.";
+    const inside = (path: string, width: number) => ({ path, width, kind: "internal", can_watch: true, can_drive: true });
+    (window as unknown as { __fake: { debugNets: unknown[] } }).__fake.debugNets = [
+      { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12, why_not: port },
+      inside("main.brightness", 8),
+      inside("main.direction", 1),
+      inside("main.level", 8),
+      inside("main.pwm", 1),
+      inside("main.reverse", 1),
+      inside("main.speed", 8),
+    ];
+  });
+  await page.getByTitle(/^Debug:/).click();
+  const picker = page.getByRole("dialog", { name: "Choose the Nets to Debug" });
+  const all = picker.getByLabel("All nets", { exact: true });
+  await all.getByLabel("Watch main.level", { exact: true }).check();
+  await all.getByLabel("Drive main.speed", { exact: true }).check();
+  await all.getByLabel("Test point main.pwm", { exact: true }).check();
+  const chosen = picker.getByLabel("Chosen nets", { exact: true });
+  await chosen.getByLabel("Test point main.pwm bit 0 pin", { exact: true }).fill("10");
+  await page.keyboard.press("Enter");
+  await picker.getByRole("heading", { name: "Debug which nets?" }).click();
+  await expect(chosen.getByLabel("Test point main.pwm pins")).toHaveText("10");
+  await numbered(page, "debug-nets", [
+    [picker.getByLabel("Debugger settings", { exact: true }), "end"],
+    [chosen.getByRole("button", { name: "Chosen Nets" }), "after"],
+    [chosen.getByLabel("Drive main.speed", { exact: true }), "after"],
+    [chosen.getByLabel("Watch main.level", { exact: true }), "after"],
+    [chosen.getByLabel("Test point main.pwm pins"), "after"],
+    [all.getByRole("button", { name: "All Nets" }), "after"],
+    [all.getByLabel("Filter nets"), "end"],
+    [picker.getByRole("button", { name: "Cancel" }), "before"],
+  ], picker);
+});
+
 test("the build report", async ({ page }) => {
   await startWithBoard(page);
   await verify(page, /^Build succeeded/);
@@ -111,6 +296,20 @@ test("diagram", async ({ page }) => {
   await page.goto("/e2e/fixtures/diagram.html");
   await expect(page.locator("svg.logix-diagram")).toBeVisible();
   await shot(page, "diagram");
+  const text = (t: RegExp) => page.locator("svg.logix-diagram text", { hasText: t });
+  await numbered(page, "diagram", [
+    [page.locator("#crumbs"), "above"],
+    [page.locator("#fit"), "above"],
+    [page.locator("#findBtn"), "above"],
+    [page.locator("#exportBtn"), "above"],
+    [page.locator("#helpBtn"), "above"],
+    [page.locator("[data-pin=clk] .nodelabel"), "after"],
+    [page.locator(".cat-reg .nodelabel"), "after"],
+    [page.locator("[data-kind=split]"), [0.5, -0.5]],
+    [text(/^24$/), "after"],
+    [page.locator("[data-label=l0]"), "before"],
+    [page.locator(".cat-fpga"), [0.5, 0.5]],
+  ]);
 });
 
 test("waveforms", async ({ page }) => {
@@ -128,6 +327,23 @@ test("waveforms", async ({ page }) => {
   await page.mouse.click(box.x + box.width * 0.62, box.y + 45);
   await page.mouse.move(box.x + box.width * 0.62, box.y + 200);
   await shot(page, "waveforms");
+  await numbered(page, "waveforms", [
+    [page.locator("#sideBtn"), "above"],
+    [page.locator("#undoBtn"), "above"],
+    [page.locator("#zoomIn"), "above"],
+    [page.locator("#nextEdge"), "above"],
+    [page.locator("#setMarker"), "above"],
+    [page.locator("#tbTime"), "above"],
+    [page.locator("#clockPick"), "above"],
+    [page.locator("#imageBtn"), "above"],
+    [page.locator("#helpBtn"), "above"],
+    [page.locator("#settingsBtn"), "above"],
+    [page.locator("#browser"), "corner"],
+    [page.locator("#names"), [0.8, 0.86]],
+    [page.locator("#vals"), [0.35, 0.86]],
+    [page.locator("#waves"), [0.12, 0.82]],
+    [page.locator("#status"), "end"],
+  ]);
 });
 
 test("settings", async ({ page }) => {
@@ -167,7 +383,17 @@ test("serial monitor", async ({ page }) => {
   await expect(monitor.locator(".line").nth(-2)).toHaveText("Hello from your FPGA board");
   // In its default mode, each key sent as it's typed.
   await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeVisible();
-  await shot(page, "serial-monitor");
+  const check = (label: string) => page.locator(".monitor .check", { hasText: label });
+  await numbered(page, "serial-monitor", [
+    [page.getByLabel("Serial port"), "above"],
+    [page.getByLabel("Baud rate"), "above"],
+    [page.getByRole("switch", { name: "Connection" }), "above"],
+    [page.getByLabel("Line ending"), "above"],
+    [check("Line buffer"), "above"],
+    [check("Local echo"), "above"],
+    [check("Timestamps"), "above"],
+    [monitor, [0.5, 0.5]],
+  ], page.locator(".monitor"));
 });
 
 test("project options after a board change", async ({ page }) => {
@@ -185,6 +411,13 @@ test("board explorer", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Board Explorer" });
   await expect(dialog.getByLabel("Details")).toContainText("ICE40UP5K-SG48");
   await shot(page, "board-explorer");
+  await numbered(page, "board-explorer", [
+    [dialog.getByLabel("Search"), "end"],
+    [dialog.getByRole("tablist"), [0.5, 0.5]],
+    [dialog.locator(".list"), [0.5, 0.03]],
+    [dialog.getByLabel("Details"), "corner"],
+    [dialog.getByRole("button", { name: "Close" }).last(), "before"],
+  ], dialog);
 });
 
 test("wizards", async ({ page }) => {
@@ -201,7 +434,16 @@ test("wizards", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: /^UART Wizard/ });
   await expect(dialog.getByLabel("Generated code")).toContainText("module uart");
   await page.mouse.move(0, 0);
-  await shot(page, "wizard");
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await numbered(page, "wizard", [
+    [dialog.locator(".symbol-pane"), [0.5, 1.12]],
+    [dialog.getByLabel("Module name:"), "after"],
+    [dialog.locator(".rows"), "end"],
+    [dialog.getByRole("table", { name: "Results" }), "end"],
+    [dialog.getByLabel("Generated code"), "corner"],
+    [dialog.getByRole("button", { name: "Close" }).last(), "before"],
+  ], dialog);
+  await page.setViewportSize({ width: 1100, height: 640 });
   // Added to wizards.sv: its Wizards page.
   await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
   const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
