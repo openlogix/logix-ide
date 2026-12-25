@@ -1649,9 +1649,10 @@ mod tests {
             "module alu(input a,output b);assign b=a;\n  endmodule\n",
         )
         .unwrap();
-        let ok = super::super::format_file(&engine, &format_dir, "alu.v", |l| println!("{l:?}"))
-            .await
-            .unwrap();
+        let ok =
+            super::super::format_file(&engine, &format_dir, "alu.v", &[], |l| println!("{l:?}"))
+                .await
+                .unwrap();
         assert!(ok.ok);
         assert!(std::fs::read_to_string(&messy)
             .unwrap()
@@ -1661,9 +1662,10 @@ mod tests {
             "module x;\ninitial begin\nend end\nendmodule\n",
         )
         .unwrap();
-        let bad = super::super::format_file(&engine, &format_dir, "bad.v", |l| println!("{l:?}"))
-            .await
-            .unwrap();
+        let bad =
+            super::super::format_file(&engine, &format_dir, "bad.v", &[], |l| println!("{l:?}"))
+                .await
+                .unwrap();
         println!("{bad:?}");
         assert!(!bad.ok);
         assert!(bad

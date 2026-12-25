@@ -567,6 +567,7 @@ const fake = {
   taskVariant: null as Real.Variant | null,
   /** The build settings of the last task run (`runTask`). */
   taskSettings: null as Real.BuildSettings | null,
+  formatSettings: null as Real.BuildSettings | null,
   /** The board and variant last saved (`saveProject`, Save As). */
   saved: null as { board: string | null; variant: Real.Variant; build: Real.BuildSettings } | null,
   /** Each Save into the project's folder (`saveProject`): the files written and deleted. */
@@ -1221,7 +1222,8 @@ export const backend: typeof Real.backend = {
       ? backend.openProjectAt("/Users/you/Documents/OpenLogix/IDE/counter")
       : null,
 
-  formatFile: async (name, text) => {
+  formatFile: async (name, text, settings) => {
+    fake.formatSettings = settings;
     handlers.output?.(
       plain(`\x1b[2m$ verible-verilog-format --nofailsafe_success --inplace ${name}\x1b[0m`),
     );

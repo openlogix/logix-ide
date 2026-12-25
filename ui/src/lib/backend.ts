@@ -196,6 +196,10 @@ export interface BuildSettings {
   /** Print all that synthesis, and place and route, say. */
   verboseSynthesis: boolean;
   verbosePnr: boolean;
+  /** Spaces per level, in Auto Format and the editor; null for 2. */
+  indentation: number | null;
+  /** Auto Format's line length and the editor's vertical line; null for 80. */
+  lineLength: number | null;
   macros: { name: string; value: string }[];
   /** The first value in the file that isn't right (after an edit by hand). */
   problem: string | null;
@@ -1284,8 +1288,9 @@ export const backend = {
   formatFile: (
     name: string,
     text: string,
+    settings: BuildSettings,
   ): Promise<FormatResult> =>
-    invoke<FormatResult>("format_file", { name, text }),
+    invoke<FormatResult>("format_file", { name, text, settings }),
 
   /**
    * File > New Project: an unsaved project for `board`

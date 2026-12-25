@@ -83,7 +83,7 @@
   import BuildReportDialog from "./lib/BuildReport.svelte";
   import { outputReport } from "./lib/buildReport";
   import ProjectSettings from "./lib/ProjectSettings.svelte";
-  import type { LastClocks } from "./lib/projectSettings";
+  import { DEFAULT_INDENTATION, DEFAULT_LINE_LENGTH, type LastClocks } from "./lib/projectSettings";
   import DevicePicker from "./lib/DevicePicker.svelte";
   import TestbenchPicker from "./lib/TestbenchPicker.svelte";
   import NetPicker from "./lib/NetPicker.svelte";
@@ -1083,7 +1083,7 @@
     status = { text: "Formatting…", kind: "info" };
     log(`Formatting ${file}…`);
     try {
-      const result = await backend.formatFile(file, before);
+      const result = await backend.formatFile(file, before, $state.snapshot(p.build));
       if (project !== p) return; // Another project was opened meanwhile.
       // Old markers in this file no longer match its lines: it's the file
       // Logix Engine checked.
@@ -4044,6 +4044,8 @@
           {dark}
           {lsp}
           projectDir={project?.dir ?? null}
+          indentation={project?.build.indentation ?? DEFAULT_INDENTATION}
+          lineLength={project?.build.lineLength ?? DEFAULT_LINE_LENGTH}
         />
       </div>
       {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null}

@@ -12,6 +12,9 @@
     clockRows,
     editedSettings,
     fromText,
+    choicesWith,
+    DEFAULT_INDENTATION,
+    DEFAULT_LINE_LENGTH,
     marginChoices,
     mhzNumber,
     moved,
@@ -46,6 +49,10 @@
   let warningsAsErrors = $state(start.warningsAsErrors);
   let verboseSynthesis = $state(start.verboseSynthesis);
   let verbosePnr = $state(start.verbosePnr);
+  let indentation = $state(start.indentation ?? DEFAULT_INDENTATION);
+  let lineLength = $state(start.lineLength ?? DEFAULT_LINE_LENGTH);
+  const indentations = choicesWith([2, 4, 8], untrack(() => indentation));
+  const lineLengths = choicesWith([80, 100, 120, 160], untrack(() => lineLength));
   let macros = $state(start.macros.map((m) => ({ ...m })));
   let error = $state<string | null>(start.problem);
   let macroList = $state<HTMLElement | null>(null);
@@ -83,7 +90,7 @@
     // Without DSP blocks to use there's no switch, and what's kept stays.
     const dspChoice = dspDefault === null ? start.dsp : dsp;
     const switches = { warningsAsErrors, verboseSynthesis, verbosePnr };
-    onSave(editedSettings(check, rows, dspChoice, dspDefault, switches, macros));
+    onSave(editedSettings(check, rows, dspChoice, dspDefault, switches, { indentation, lineLength }, macros));
     onClose();
   }
 
@@ -231,6 +238,28 @@
       </section>
 
       <section>
+        <h3>Auto Format</h3>
+        <div class="style">
+          <label>
+            Indentation
+            <select bind:value={indentation}>
+              {#each indentations as n (n)}<option value={n}>{n} {n === 1 ? "space" : "spaces"}</option>{/each}
+            </select>
+          </label>
+          <label>
+            Line length
+            <select bind:value={lineLength}>
+              {#each lineLengths as n (n)}<option value={n}>{n} characters</option>{/each}
+            </select>
+          </label>
+        </div>
+        <p class="hint">
+          The editor indents by the same number of spaces, and shows the line length as a thin
+          vertical line. Auto Format wraps longer lines where it can.
+        </p>
+      </section>
+
+      <section>
         <h3>Macros</h3>
         <p class="hint">
           Defined in every Verilog file, as with `define: in builds, tests, simulations and diagrams.
@@ -358,6 +387,15 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+  .style {
+    display: flex;
+    gap: 24px;
+  }
+  .style label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .check + .check {
     margin-top: 6px;

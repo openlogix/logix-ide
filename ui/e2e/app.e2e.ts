@@ -3013,7 +3013,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, macros: [], problem: null } });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, indentation: null, lineLength: null, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -4448,6 +4448,7 @@ test("a menu command that opens something closes the dialog that's open, but not
 test("Project Settings: clock check, targets, DSP blocks and macros", async ({ page }) => {
   type Fake = {
     taskSettings: unknown;
+    formatSettings: unknown;
     saved: { build: { checkClocks: boolean } } | null;
   };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
@@ -4501,6 +4502,8 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await dialog.getByLabel("Use DSP blocks for multiplication").check();
   await dialog.getByLabel("Treat warnings as errors").check();
   await dialog.getByLabel("Verbose synthesis").check();
+  await dialog.getByLabel("Indentation").selectOption("4");
+  await dialog.getByLabel("Line length").selectOption("120");
   // Enter goes from a macro's name to its value, then to the next macro, and
   // never closes the window.
   await dialog.getByRole("button", { name: "+ Add a macro" }).click();
@@ -4540,9 +4543,32 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
     warningsAsErrors: true,
     verboseSynthesis: true,
     verbosePnr: false,
+    indentation: 4,
+    lineLength: 120,
     macros: [{ name: "WIDTH", value: "8" }],
     problem: null,
   });
+  // The vertical line moves to the line length: after 120 characters.
+  const ruler = await page.locator(".cm-content").evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(120);
+    probe.style.position = "absolute";
+    el.parentElement!.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { x: parseFloat(getComputedStyle(el).backgroundPositionX.replace(/^calc\(/, "")), width };
+  });
+  expect(Math.abs(ruler.x - ruler.width - 6)).toBeLessThan(2);
+  // Auto Format gets the style, and Tab in the editor indents the same.
+  await page.locator(".cm-line").nth(1).click();
+  const line = page.locator(".cm-activeLine");
+  const before = (await line.textContent()) ?? "";
+  await page.keyboard.press("Tab");
+  await expect(line).toHaveText(`    ${before}`, { useInnerText: false });
+  await page.keyboard.press("Shift+Tab");
+  await menu(page, "auto-format");
+  await expect(status(page)).toContainText("Auto Format");
+  expect((await fake()).formatSettings).toMatchObject({ indentation: 4, lineLength: 120 });
   await menu(page, "build-report");
   await expect(report).toContainText("Clock check: on, 1 of 1 clocks failed");
   await expect(report.getByRole("table", { name: "Clocks" })).toContainText("Too slow");

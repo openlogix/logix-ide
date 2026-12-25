@@ -389,6 +389,11 @@ two tools print, in the output pane, such as when you want to see what became
 of a part of your design. It can be thousands of lines. The project is then
 built each time, even with no changes.
 
+**Auto Format.** **Indentation** is how many spaces Auto Format, and the Tab
+key in the editor, indent by. **Line length** is the thin vertical line in the
+editor, and where Auto Format wraps longer lines, where it can. Changing them leaves your files as they are until
+you run **Tools > Auto Format**.
+
 **Macros.** Names the whole project sees, as if every Verilog file started
 with a `` `define ``: in builds, tests, simulations and diagrams. For example,
 `WIDTH` with the value `8` is used in the code as `` `WIDTH ``, and a name
@@ -566,7 +571,9 @@ Drive `speed` to change it, or pulse `reverse` to turn it around.
 ## Auto Format
 
 **Tools > Auto Format** tidies up the indentation and spacing of
-the open Verilog file. **Edit > Undo** restores the previous text.
+the open Verilog file. **Edit > Undo** restores the previous text. How many
+spaces it indents by, and how long lines may be, are in **Project > Project
+Settings…**.
 
 ## Diagram
 

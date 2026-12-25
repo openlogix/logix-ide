@@ -1,8 +1,8 @@
 //! The project's build settings, which people edit in Project > Project
 //! Settings… (`ui/src/lib/ProjectSettings.svelte`) and the project file
 //! (`logix-ide.toml`) keeps: the clock check and the clocks' targets
-//! (`[clocks]`), the build's options (`[build]`) and the macros
-//! (`[macros]`). Logix Engine takes them as request fields
+//! (`[clocks]`), the build's options (`[build]`), Auto Format's style
+//! (`[format]`) and the macros (`[macros]`). Logix Engine takes them as request fields
 //! (`engine_build_fields`, `defines`), never the file.
 //!
 //! ```toml
@@ -17,6 +17,10 @@
 //! warnings_as_errors = true
 //! verbose_synthesis = true
 //! verbose_pnr = true
+//!
+//! [format]
+//! indentation = 4
+//! line_length = 120
 //!
 //! [macros]
 //! WIDTH = "8"
@@ -45,6 +49,10 @@ pub struct ClockTarget {
     pub margin: Option<f64>,
 }
 
+/// The longest line the examples and the Wizards' modules have, so Auto
+/// Format leaves them as they are.
+const DEFAULT_LINE_LENGTH: u32 = 80;
+
 /// A Verilog macro; an empty value defines it with no text, for `` `ifdef ``.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Macro {
@@ -65,6 +73,11 @@ pub struct BuildSettings {
     /// Print all that synthesis, and place and route, say (off by default).
     pub verbose_synthesis: bool,
     pub verbose_pnr: bool,
+    /// Auto Format's spaces per level, and the editor's; `None` is 2.
+    pub indentation: Option<u32>,
+    /// Auto Format's longest line where it can wrap it, and the editor's
+    /// vertical line; `None` is `DEFAULT_LINE_LENGTH`.
+    pub line_length: Option<u32>,
     /// In the file's order.
     pub macros: Vec<Macro>,
     /// The first value in the file that isn't right, for the build to
@@ -140,6 +153,27 @@ impl BuildSettings {
             Ok(None) => {}
             Err(e) => wrong(e),
         }
+        let (mut indentation, mut line_length) = (None, None);
+        match section(file, "format") {
+            Ok(Some(table)) => {
+                let mut number = |key: &str, range: std::ops::RangeInclusive<i64>| {
+                    let v = table.get(key)?;
+                    let n = v.as_integer().filter(|n| range.contains(n));
+                    if n.is_none() {
+                        wrong(format!(
+                            "{key} in [format] must be a whole number from {} to {}.",
+                            range.start(),
+                            range.end()
+                        ));
+                    }
+                    n.map(|n| n as u32)
+                };
+                indentation = number("indentation", 1..=8);
+                line_length = number("line_length", 40..=400);
+            }
+            Ok(None) => {}
+            Err(e) => wrong(e),
+        }
         match section(file, "macros") {
             Ok(Some(table)) => {
                 for (name, v) in table.iter() {
@@ -169,6 +203,8 @@ impl BuildSettings {
             warnings_as_errors,
             verbose_synthesis,
             verbose_pnr,
+            indentation,
+            line_length,
             macros,
             problem: s.problem,
         }
@@ -246,6 +282,18 @@ impl BuildSettings {
                 build.remove(key);
             }
         }
+        let format = table(file, "format");
+        for (key, n) in [
+            ("indentation", self.indentation),
+            ("line_length", self.line_length),
+        ] {
+            match n {
+                Some(n) => set(format, key, i64::from(n).into()),
+                None => {
+                    format.remove(key);
+                }
+            }
+        }
         let macros = table(file, "macros");
         let gone: Vec<String> = macros
             .iter()
@@ -275,7 +323,7 @@ impl BuildSettings {
                 }
             }
         }
-        for name in ["clocks", "build", "macros"] {
+        for name in ["clocks", "build", "format", "macros"] {
             if file[name].as_table_like().is_some_and(|t| t.is_empty()) {
                 file.remove(name);
             }
@@ -289,6 +337,23 @@ impl BuildSettings {
             .map(|m| (m.name.clone(), json!(m.value)))
             .collect::<serde_json::Map<_, _>>()
             .into()
+    }
+
+    /// `format`'s `verible_options`.
+    pub fn verible_options(&self) -> Vec<String> {
+        let mut options = Vec::new();
+        if let Some(n) = self.indentation {
+            options.push(format!("--indentation_spaces={n}"));
+            // The ports and wrapped lines, 4 spaces in unless the levels
+            // are wider.
+            if n > 4 {
+                options.push(format!("--wrap_spaces={n}"));
+            }
+        }
+        // Always: Verible's own default is 100.
+        let length = self.line_length.unwrap_or(DEFAULT_LINE_LENGTH);
+        options.push(format!("--column_limit={length}"));
+        options
     }
 
     /// The options of `[build]` that are off by default, by their name in
@@ -417,6 +482,8 @@ mod tests {
             warnings_as_errors: true,
             verbose_synthesis: true,
             verbose_pnr: false,
+            indentation: Some(4),
+            line_length: Some(120),
             macros: vec![
                 Macro {
                     name: "WIDTH".into(),
@@ -445,6 +512,10 @@ dsp = true
 warnings_as_errors = true
 verbose_synthesis = true
 
+[format]
+indentation = 4
+line_length = 120
+
 [macros]
 WIDTH = "8"
 USE_PLL = ""
@@ -470,7 +541,7 @@ USE_PLL = ""
             .split_once("[macros]\n")
             .unwrap()
             .1,
-            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\n"
+            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\n\n[format]\nindentation = 4\nline_length = 120\n"
         );
         // Targets alone need no [clocks] line.
         let targets = BuildSettings {
@@ -478,6 +549,8 @@ USE_PLL = ""
             dsp: None,
             warnings_as_errors: false,
             verbose_synthesis: false,
+            indentation: None,
+            line_length: None,
             macros: vec![],
             ..sample()
         };
@@ -558,5 +631,46 @@ WIDTH = 8 # bits
                 "pix_clk": {"mhz": 48.0, "margin_percent": 10.0}, "div[1]": {"mhz": 25.175}}})
         );
         assert_eq!(sample().defines(), json!({"WIDTH": "8", "USE_PLL": ""}));
+        assert_eq!(
+            BuildSettings::default().verible_options(),
+            ["--column_limit=80"]
+        );
+        assert_eq!(
+            sample().verible_options(),
+            ["--indentation_spaces=4", "--column_limit=120"]
+        );
+        let wide = BuildSettings {
+            indentation: Some(8),
+            ..Default::default()
+        };
+        assert_eq!(
+            wide.verible_options(),
+            [
+                "--indentation_spaces=8",
+                "--wrap_spaces=8",
+                "--column_limit=80"
+            ]
+        );
+    }
+
+    #[test]
+    fn refuses_a_style_out_of_range() {
+        for (text, wrong) in [
+            (
+                "indentation = 0",
+                "indentation in [format] must be a whole number from 1 to 8.",
+            ),
+            (
+                "indentation = \"4\"",
+                "indentation in [format] must be a whole number from 1 to 8.",
+            ),
+            (
+                "line_length = 10",
+                "line_length in [format] must be a whole number from 40 to 400.",
+            ),
+        ] {
+            let problem = read(&format!("[format]\n{text}\n")).problem.unwrap();
+            assert!(problem.ends_with(wrong), "{problem}");
+        }
     }
 }

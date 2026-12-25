@@ -807,6 +807,8 @@ mod tests {
         warnings_as_errors: false,
         verbose_synthesis: false,
         verbose_pnr: false,
+        indentation: None,
+        line_length: None,
         macros: Vec::new(),
         problem: None,
     };

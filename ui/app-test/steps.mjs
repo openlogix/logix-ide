@@ -160,6 +160,24 @@ export const steps = [
     await undo(app);
     await app.until("the code without it", () => !document.querySelector(".cm-content").innerText.includes("narrow"));
   }],
+  ["Auto Format uses the project's indentation", async (app) => {
+    const set = async (spaces) => {
+      await app.menu("project-settings");
+      await app.page((n) => {
+        const menu = [...document.querySelectorAll(".style select")][0];
+        menu.value = [...menu.options].find((o) => o.text.startsWith(`${n} `)).value;
+        menu.dispatchEvent(new Event("change", { bubbles: true }));
+      }, spaces);
+      await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    };
+    const indent = () => app.page(() => [...document.querySelectorAll(".cm-line")].map((l) => l.textContent).find((l) => l.includes("reg [N-1:0] counter")).search(/\S/));
+    check((await indent()) === 2, "blinky isn't indented by 2 spaces");
+    for (const spaces of [4, 2]) {
+      await set(spaces);
+      await app.task(() => app.menu("auto-format"));
+      check((await indent()) === spaces, `${await indent()} spaces, not ${spaces}`);
+    }
+  }],
   ["Macros reach the testbench, with and without a value", async (app) => {
     await example(app, "macros");
     const blinks = (output) => output.split("One blink checked.").length - 1;

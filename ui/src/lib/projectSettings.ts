@@ -25,6 +25,8 @@ export const NO_BUILD_SETTINGS: BuildSettings = {
   warningsAsErrors: false,
   verboseSynthesis: false,
   verbosePnr: false,
+  indentation: null,
+  lineLength: null,
   macros: [],
   problem: null,
 };
@@ -151,6 +153,15 @@ export function settingsProblem(rows: ClockRow[], macros: BuildSettings["macros"
   return null;
 }
 
+/** The style when the project doesn't set it: the examples' and the Wizards' modules'. */
+export const DEFAULT_INDENTATION = 2;
+export const DEFAULT_LINE_LENGTH = 80;
+
+/** A menu's choices, with the current value among them when the file has another. */
+export function choicesWith(choices: number[], current: number): number[] {
+  return [...new Set([...choices, current])].sort((a, b) => a - b);
+}
+
 /** The settings to keep: only what differs from the defaults and the known speeds. */
 export function editedSettings(
   check: boolean,
@@ -158,6 +169,7 @@ export function editedSettings(
   dsp: boolean | null,
   dspDefault: boolean | null,
   switches: Pick<BuildSettings, "warningsAsErrors" | "verboseSynthesis" | "verbosePnr">,
+  style: { indentation: number; lineLength: number },
   macros: BuildSettings["macros"],
 ): BuildSettings {
   const clocks: Record<string, ClockTarget> = {};
@@ -176,6 +188,8 @@ export function editedSettings(
     // On an FPGA without DSP blocks there's no choice: what's kept stays.
     dsp: dspDefault !== null && dsp === dspDefault ? null : dsp,
     ...switches,
+    indentation: style.indentation === DEFAULT_INDENTATION ? null : style.indentation,
+    lineLength: style.lineLength === DEFAULT_LINE_LENGTH ? null : style.lineLength,
     macros: macros
       .filter((m) => m.name.trim() !== "")
       .map((m) => ({ name: m.name.trim(), value: m.value })),

@@ -23,11 +23,13 @@ pub struct FormatOutcome {
 }
 
 /// Formats `folder/file` in place, with Verible's lines in the console
-/// (`on_event`, with their locations for links).
+/// (`on_event`, with their locations for links). `verible_options` is the
+/// project's style (`BuildSettings::verible_options`).
 pub async fn format_file<F>(
     engine: &Engine,
     folder: &Path,
     file: &str,
+    verible_options: &[String],
     on_event: F,
 ) -> Result<FormatOutcome>
 where
@@ -44,6 +46,7 @@ where
             json!({
                 "source_folder": folder.to_string_lossy(),
                 "source_files": [file],
+                "verible_options": verible_options,
             }),
             options,
         )

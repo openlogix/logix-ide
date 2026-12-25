@@ -310,6 +310,10 @@ warnings_as_errors = true                 # fail the build on any warning
 verbose_synthesis = true                  # print all that yosys says
 verbose_pnr = true                        # print all that nextpnr says
 
+[format]
+indentation = 4                           # spaces per level (1 to 8)
+line_length = 120                         # wrap longer lines (40 to 400)
+
 [macros]
 WIDTH = "8"
 USE_PLL = ""
@@ -322,6 +326,8 @@ USE_PLL = ""
 | `[build]` `dsp` | `build`'s `use_dsp` |
 | `[build]` `warnings_as_errors` | `build`'s `warnings_as_errors` (off by default): send `lint` too, as Logix IDE does |
 | `[build]` `verbose_synthesis`, `verbose_pnr` | `build`'s fields of the same names (off by default), for a person to read: leave them out |
+| `[format]` `indentation` | `format`'s `verible_options`: `--indentation_spaces` (2 when left out; above 4, `--wrap_spaces` too) |
+| `[format]` `line_length` | `format`'s `verible_options`: `--column_limit` (80 when left out: send it, since Verible's own default is 100) |
 | `[macros]` | `defines`, in `build` and every other tool that takes it |
 
 Clocks go by their `name` in `build`'s `clocks_summary`, which also says the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { choicesWith,
   clockRows,
   editedSettings,
   fromText,
@@ -25,6 +25,7 @@ const last: LastClocks = {
 };
 
 const OFF = { warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false };
+const STYLE = { indentation: 2, lineLength: 80 };
 
 describe("project settings", () => {
   it("lists the last build's clocks with their known speeds, then the ones not in it", () => {
@@ -45,7 +46,7 @@ describe("project settings", () => {
 
   it("keeps only what differs from the known speed and the defaults", () => {
     const rows = clockRows(NO_BUILD_SETTINGS, last);
-    expect(editedSettings(false, rows, true, true, OFF, [])).toEqual(NO_BUILD_SETTINGS);
+    expect(editedSettings(false, rows, true, true, OFF, STYLE, [])).toEqual(NO_BUILD_SETTINGS);
     rows[0].mhz = " 25.175 ";
     expect(isChanged(rows[0])).toBe(true);
     // Still the board's clock, with its own speed in view.
@@ -54,7 +55,7 @@ describe("project settings", () => {
     expect(fromText(rows[2])).toBe("");
     rows[1].margin = 0;
     rows[2].mhz = "3";
-    expect(editedSettings(true, rows, false, true, { ...OFF, warningsAsErrors: true, verbosePnr: true }, [{ name: " W ", value: "8" }, { name: "", value: "" }])).toEqual({
+    expect(editedSettings(true, rows, false, true, { ...OFF, warningsAsErrors: true, verbosePnr: true }, { indentation: 4, lineLength: 80 }, [{ name: " W ", value: "8" }, { name: "", value: "" }])).toEqual({
       checkClocks: true,
       clocks: {
         clk: { mhz: 25.175, margin: null },
@@ -65,13 +66,20 @@ describe("project settings", () => {
       warningsAsErrors: true,
       verboseSynthesis: false,
       verbosePnr: true,
+      indentation: 4,
+      lineLength: null,
       macros: [{ name: "W", value: "8" }],
       problem: null,
     });
     // An emptied field goes back to the known speed.
     rows[0].mhz = "";
     expect(withMargin(rows[0])).toBeCloseTo(14.4);
-    expect(editedSettings(true, rows, true, true, OFF, []).clocks.clk).toBeUndefined();
+    expect(editedSettings(true, rows, true, true, OFF, STYLE, []).clocks.clk).toBeUndefined();
+  });
+
+  it("offers a value of the file's own", () => {
+    expect(choicesWith([2, 4, 8], 4)).toEqual([2, 4, 8]);
+    expect(choicesWith([2, 4, 8], 3)).toEqual([2, 3, 4, 8]);
   });
 
   it("orders the macros by hand and by name", () => {

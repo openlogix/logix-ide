@@ -1931,12 +1931,17 @@ pub async fn format_file(
     state: State<'_, AppState>,
     name: String,
     text: String,
+    settings: BuildSettings,
 ) -> Result<FormatResult, UserError> {
     if !project::is_hdl_source(&name) {
         return Err(anyhow!(
             "Auto Format works on Verilog and SystemVerilog files (.v .sv .vh .svh)."
         )
         .into());
+    }
+    // As a build does with a value it can't use.
+    if let Some(problem) = settings.problem {
+        return Err(anyhow!(problem).into());
     }
     let _formatting = state.format.lock().await;
     // Auto Format runs beside a task: the engine checks its packages only
@@ -1958,9 +1963,15 @@ pub async fn format_file(
         build_dir::prepare_single(&root, &file).context("Couldn't prepare formatting.")
     })
     .await??;
-    let outcome = engine::format_file(&engine, &dir, &name, console_events(&app))
-        .await
-        .context("Couldn't run Logix Engine.")?;
+    let outcome = engine::format_file(
+        &engine,
+        &dir,
+        &name,
+        &settings.verible_options(),
+        console_events(&app),
+    )
+    .await
+    .context("Couldn't run Logix Engine.")?;
     let text = if outcome.ok {
         let path = dir.join(&name);
         Some(
