@@ -4250,10 +4250,10 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   }
   await page.evaluate(() => window.getSelection()!.removeAllRanges());
   // Selecting a word highlights it everywhere in both parts, ignoring case,
-  // and only whole words; an empty selection clears it.
+  // inside longer names too; an empty selection clears it.
   const highlighted = () => page.evaluate(() => CSS.highlights.get("wizard-word")?.size ?? 0);
   const expected = await code.locator("pre").evaluateAll((els) =>
-    els.reduce((n, el) => n + (el.textContent!.match(/(?<![\w$])pll(?![\w$])/gi) ?? []).length, 0),
+    els.reduce((n, el) => n + (el.textContent!.match(/pll/gi) ?? []).length, 0),
   );
   expect(expected).toBeGreaterThan(2);
   await code.getByLabel("Instantiation").evaluate((el) => {
@@ -4370,6 +4370,15 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   await code.getByRole("button", { name: "Search", exact: true }).click();
   expect((await code.locator("header").boundingBox())!.height).toBe(header);
   const search = code.getByRole("textbox", { name: "Search the code" });
+  // Away from the window's ×, with an × of its own.
+  const own = code.getByRole("button", { name: "Close the search" });
+  const windowX = (await code.getByTitle("Close", { exact: true }).boundingBox())!;
+  const ownX = (await own.boundingBox())!;
+  expect(windowX.x - (ownX.x + ownX.width)).toBeGreaterThan(80);
+  await own.click();
+  await expect(search).toHaveCount(0);
+  await expect(code).toBeVisible();
+  await code.getByRole("button", { name: "Search", exact: true }).click();
   await search.fill("pll");
   const all = await matches(code, "pll");
   const at = code.locator(".count");
