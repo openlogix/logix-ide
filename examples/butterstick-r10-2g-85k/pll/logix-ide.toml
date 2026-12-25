@@ -4,3 +4,6 @@ summary = "Blinks LED 0 in green once a second, from a 24 MHz clock the FPGA's P
 notes = [
   "Not yet tried on the board.",
 ]
+
+[clocks]
+check = true

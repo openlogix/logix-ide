@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "edu-ciaa-fpga"
 summary = "An AND gate, in SystemVerilog"
+
+[clocks]
+check = true

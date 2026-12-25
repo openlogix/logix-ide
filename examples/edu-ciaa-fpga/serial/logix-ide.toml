@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "edu-ciaa-fpga"
 summary = "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet."
+
+[clocks]
+check = true

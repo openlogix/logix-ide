@@ -1267,10 +1267,7 @@ mod tests {
             }]
         );
         assert_eq!(r.text, "The design uses 27 of 7680 logic cells (0.4%).");
-        assert_eq!(
-            r.summary_line,
-            "Uses 0.4% of logic cells, max clock 194.4 MHz."
-        );
+        assert_eq!(r.summary_line, "Uses 0.4% of logic cells.");
     }
 
     #[test]

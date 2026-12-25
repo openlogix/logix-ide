@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "sipeed-tang-nano-9k"
 summary = "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes."
+
+[clocks]
+check = true

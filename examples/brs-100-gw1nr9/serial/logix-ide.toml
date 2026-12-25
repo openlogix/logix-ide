@@ -4,3 +4,6 @@ summary = "Echoes what you type over the USB serial port, shows it on the LEDs, 
 
 [serial]
 baud = 115200
+
+[clocks]
+check = true

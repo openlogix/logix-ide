@@ -4,3 +4,6 @@ summary = "Shows Wizard modules: a design built from five of them, generic and s
 notes = [
   "The design breathes the RGB LED in green, along a sine. On boards from older batches, green and blue are swapped, so it breathes blue.",
 ]
+
+[clocks]
+check = true

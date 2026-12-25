@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "sipeed-tang-nano"
 summary = "Blinks the LED about once a second."
+
+[clocks]
+check = true

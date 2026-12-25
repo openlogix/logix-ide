@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "qmtech-xc7a100t-ft2232h"
 summary = "Blinks LED 0 about once a second."
+
+[clocks]
+check = true

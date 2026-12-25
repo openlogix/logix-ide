@@ -4,3 +4,6 @@ summary = "Demonstrates the use of custom board definitions (the boards folder)"
 notes = [
   "Defines a new board, Alhambra II (iceprog), in boards/alhambra-ii-iceprog.json. To use it, switch to it in the board list after opening the example.",
 ]
+
+[clocks]
+check = true

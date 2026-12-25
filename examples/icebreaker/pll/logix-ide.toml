@@ -4,3 +4,6 @@ summary = "Blinks LED 0, the red one once a second, from a 24 MHz clock the FPGA
 notes = [
   "Not yet tried on the board.",
 ]
+
+[clocks]
+check = true

@@ -5,3 +5,6 @@ notes = [
   "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast.",
   "Not yet tried on the board.",
 ]
+
+[clocks]
+check = true

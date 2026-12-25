@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "fomu"
 summary = "Blinks the RGB LED in green about once a second."
+
+[clocks]
+check = true
