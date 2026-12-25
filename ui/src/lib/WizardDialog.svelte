@@ -20,6 +20,7 @@
     type WizardParameter,
   } from "./backend";
   import { wordHighlight } from "./wordHighlight";
+  import CodeSearch from "./CodeSearch.svelte";
   import ModuleSymbol from "./ModuleSymbol.svelte";
   import ComboField from "./ComboField.svelte";
   import { textMenu } from "./textMenu";
@@ -413,6 +414,7 @@
         {#if formName}{wizard.name}:<span class="title-name">{" "}{formName}</span
           >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
       </h2>
+      <CodeSearch />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description}</p>

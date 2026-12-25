@@ -28,6 +28,7 @@
   import WizardMenu from "./WizardMenu.svelte";
   import { textMenu } from "./textMenu";
   import { wordHighlight } from "./wordHighlight";
+  import CodeSearch from "./CodeSearch.svelte";
 
   let {
     text,
@@ -98,6 +99,11 @@
     rowMenu = null;
     if (m) action(m);
   }
+  /** So that Escape reaches View code's window as soon as it opens. */
+  function focusOnOpen(node: HTMLElement) {
+    node.focus({ preventScroll: true });
+  }
+
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
   /** View's instantiation: null while it's asked for, or the reason there's none. */
@@ -458,6 +464,7 @@
     <div
       class="dialog"
       use:wordHighlight={"pre"}
+      use:focusOnOpen
       role="dialog"
       aria-modal="true"
       aria-label={`${v.module_name}'s code`}
@@ -467,6 +474,7 @@
     >
       <header>
         <h2>{v.module_name}</h2>
+        <CodeSearch />
         <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
       </header>
       <!-- Both parts scroll as one (the user's request, 2026-12-23). -->
