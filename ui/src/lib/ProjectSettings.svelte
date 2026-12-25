@@ -332,7 +332,7 @@
               {/if}
               <input
                 class="macro-name"
-                placeholder="Name"
+                placeholder="MACRO_NAME"
                 spellcheck="false"
                 autocomplete="off"
                 autocapitalize="off"
