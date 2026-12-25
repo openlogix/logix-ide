@@ -664,11 +664,22 @@ iCESugar need none.
   driver restores the board's original Windows driver, if it had one, for
   example for the board maker's tools.
 
-Only the USB interface the programmer uses gets WinUSB: a board's serial
-port keeps its driver. Windows gives drivers by USB IDs, not per board, so
+Only the USB interface the programmer uses gets WinUSB, so on most boards
+the serial port keeps its driver. Windows gives drivers by USB IDs, not per board, so
 other devices with the same USB IDs (such as another board with the same
 FTDI chip) use the same driver. If one is connected while installing,
 Logix IDE says so: unplug it, or continue for all.
+
+If Windows asks you to restart, try unplugging the board and plugging it in
+again first.
+
+**Boards without a serial port while the driver is installed.** The ULX3S
+boards, Icepi Zero, UPduino v3.0 and v3.1 and VSDSquadron FPGA Mini use the
+same USB connection to program the FPGA and as their serial port. While
+WinUSB is installed, Windows shows no serial port for them, so the Serial
+Monitor and the debugger can't use it. To use the serial port, remove the
+driver in **Tools > Connected Devices…**, then unplug the board and plug it
+in again. Before the next upload, install the driver again.
 
 ### udev rules on Linux
 

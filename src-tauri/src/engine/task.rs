@@ -832,6 +832,11 @@ fn message(error: &Value) -> String {
     if error["action"]["code"] == FIX_CLOCKS || error["action"]["code"] == FIX_WARNINGS {
         return format!("{message} See Project > Project Settings.");
     }
+    // What to do, for people: the action's description is for AI agents,
+    // such as which tool to call.
+    if let Some(fix) = error["data"]["fix"].as_str() {
+        return format!("{message} {fix}");
+    }
     match error["action"]["description"].as_str() {
         Some(action) => format!("{message} {action}"),
         None => message.to_string(),
@@ -1104,6 +1109,17 @@ mod tests {
         let (err, _) = pick_device(&locked).unwrap_err();
         assert_eq!(err["action"]["code"], "fix_device_permissions");
         assert!(err["message"].as_str().unwrap().contains("Allow it."));
+    }
+
+    #[test]
+    fn a_fix_for_people_replaces_the_agents_action() {
+        let error = json!({"message": "The UPduino v3.1 was found but can't be opened.",
+            "action": {"code": "install_drivers", "description": "Install it with install_driver (ask the user first)."},
+            "data": {"fix": "It needs its driver first, so it can be programmed."}});
+        assert_eq!(
+            message(&error),
+            "The UPduino v3.1 was found but can't be opened. It needs its driver first, so it can be programmed."
+        );
     }
 
     // Linux: a board without a udev rule can't be opened. Upload picks it,
