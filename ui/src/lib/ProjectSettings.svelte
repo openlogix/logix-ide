@@ -359,6 +359,9 @@
     align-items: center;
     gap: 6px;
   }
+  .check + .check {
+    margin-top: 6px;
+  }
   .hint {
     margin: 6px 0;
     color: var(--muted);
