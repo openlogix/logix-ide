@@ -1200,7 +1200,7 @@ pub async fn scan_devices(
     // against the catalog only, and gives the problems in
     // `custom_boards_problem`, which Logix IDE leaves to the boards folder's
     // own check (`project_boards`), as for every device scan.
-    let list = engine::list_devices(&engine, file.as_ref(), board.as_deref())
+    let list = engine::list_devices(&engine, file.as_ref(), board.as_deref(), false)
         .await
         .context("Couldn't list the connected devices.")?;
     Ok(Devices {
@@ -1320,7 +1320,7 @@ pub async fn connected_devices(
     // The project's boards too, as the engine matched them; with problems
     // in the folder, the catalog's only (`custom_boards_problem`, left to
     // the boards folder's own check, which shows them).
-    let list = engine::list_devices(&engine, file.as_ref(), None)
+    let list = engine::list_devices(&engine, file.as_ref(), None, true)
         .await
         .context("Couldn't list the connected devices.")?;
     let found = engine::connected_devices(&list.devices);
@@ -1380,18 +1380,20 @@ pub struct SerialChoice {
 }
 
 /// The connected devices' serial ports, the selected board's UART first
-/// (by the engine: `list_devices` with the board).
+/// (by the engine: `list_devices` with the board). `polled`: asked for every
+/// few seconds, not to open a port now.
 #[tauri::command]
 pub async fn serial_ports(
     state: State<'_, AppState>,
     folder: Option<String>,
     saved: bool,
     board: Option<String>,
+    polled: bool,
 ) -> Result<Vec<SerialChoice>, UserError> {
     let engine = ready_engine(&state).await?;
     let file = boards_file(folder.as_deref(), saved);
     // As in connected_devices: a boards folder with problems still lists.
-    let list = engine::list_devices(&engine, file.as_ref(), board.as_deref())
+    let list = engine::list_devices(&engine, file.as_ref(), board.as_deref(), polled)
         .await
         .context("Couldn't list the serial ports.")?;
     let mut choices: Vec<SerialChoice> = list

@@ -1301,7 +1301,7 @@ export const backend: typeof Real.backend = {
           Number(a.role === "programmer") - Number(b.role === "programmer"),
       ),
   serialOpen: async (port, baud, device) => {
-    if (!(await backend.serialPorts(null, false, null)).some((p) => p.port === port)) {
+    if (!(await backend.serialPorts(null, false, null, false)).some((p) => p.port === port)) {
       throw { message: `Can't open the serial port ${port}: it isn't there. Is the board plugged in?`, details: "" };
     }
     fake.serialOpened.push({ port, baud, device });

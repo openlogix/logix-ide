@@ -1414,10 +1414,16 @@ export const backend = {
 
   /**
    * The connected devices' serial ports, the selected board's UART first
-   * (Logix Engine finds it from the board's data).
+   * (Logix Engine finds it from the board's data). `polled`: asked for every
+   * few seconds, so only newly connected devices are opened.
    */
-  serialPorts: (folder: string | null, saved: boolean, board: string | null): Promise<SerialChoice[]> =>
-    invoke<SerialChoice[]>("serial_ports", { folder, saved, board }),
+  serialPorts: (
+    folder: string | null,
+    saved: boolean,
+    board: string | null,
+    polled: boolean,
+  ): Promise<SerialChoice[]> =>
+    invoke<SerialChoice[]>("serial_ports", { folder, saved, board, polled }),
   /**
    * Opens the Serial Monitor's port (closing one already open); what arrives
    * comes through `onSerial`. `device` lets Logix Engine pause it during

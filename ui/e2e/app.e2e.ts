@@ -768,6 +768,38 @@ test("changing the board offers project options: the current project first", asy
   await expect(boardButton(page)).toHaveText(/iCEBreaker/);
 });
 
+test("the board's Detected status follows it while another window is in front, not while out of sight", async ({
+  page,
+}) => {
+  await start(page);
+  await chooseBoard(page);
+  const link = page.locator(".board-link");
+  await expect(link).toHaveText("Not detected");
+  /** Plugs the board in or out, with no focus event; in front, the timer is all there is. */
+  const plug = (connected: boolean, hidden: boolean) =>
+    page.evaluate(
+      ([connected, hidden]) => {
+        document.hasFocus = () => false;
+        Object.defineProperty(document, "hidden", { value: hidden, configurable: true });
+        const w = window as unknown as { __fake: { connected: unknown[] } };
+        const boards = [{ board: "icesugar-1-5", level: "strong", variants: [{}] }];
+        w.__fake.connected = connected ? [{ id: "usb:1-1", name: "DAPLink", serial: "1", boards }] : [];
+      },
+      [connected, hidden],
+    );
+  await plug(true, false);
+  await expect(link).toHaveText("Detected");
+  // Out of sight nothing is looked for; back in sight, at once.
+  await plug(false, true);
+  await page.waitForTimeout(3500);
+  await expect(link).toHaveText("Detected");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(link).toHaveText("Not detected", { timeout: 1000 });
+});
+
 test("shows if the board is detected, and lists recently used boards first", async ({ page }) => {
   await start(page);
   await chooseBoard(page);

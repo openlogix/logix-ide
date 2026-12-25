@@ -270,11 +270,14 @@ pub struct DeviceStatus {
 }
 
 /// The connected USB devices, with the boards they may be: the catalog's
-/// and the project's own, from its custom boards file.
+/// and the project's own, from its custom boards file. `polled`: for a list
+/// asked for every few seconds, the engine opens only newly connected
+/// devices, to stay out of the way of another program that uses a board.
 pub async fn list_devices(
     engine: &Engine,
     boards_file: Option<&super::BoardsFolder>,
     board: Option<&str>,
+    polled: bool,
 ) -> Result<DeviceList> {
     let mut args = match boards_file {
         Some(file) => json!({
@@ -287,6 +290,9 @@ pub async fn list_devices(
     // devices first.
     if let Some(board) = board {
         args["board"] = json!(board);
+    }
+    if polled {
+        args["cached_names_ok"] = json!(true);
     }
     let result = engine
         .call("list_devices", args, None)

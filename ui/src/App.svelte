@@ -628,17 +628,25 @@
     backend.dismissNewerIde().catch(() => {});
   }
 
-  // As in Arduino IDE 2: notice boards being plugged in and out.
+  // As in Arduino IDE 2: notice boards being plugged in and out, also while
+  // another window is in front, since the label is in view then too. Not
+  // while this window is out of sight (minimized, or fully covered), but at
+  // once when it's back.
   $effect(() => {
     if (!ready) return;
     untrack(refreshConnected);
     const timer = setInterval(() => {
-      if (document.hasFocus()) refreshConnected();
+      if (!document.hidden) refreshConnected();
     }, 3000);
+    const onVisible = () => {
+      if (!document.hidden) refreshConnected();
+    };
     window.addEventListener("focus", refreshConnected);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", refreshConnected);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   });
 
