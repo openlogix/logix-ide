@@ -4617,4 +4617,18 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await menu(page, "project-settings");
   await expect(dialog.getByLabel("Check clock speeds")).toBeChecked();
   await expect(dialog.getByLabel("Macro name")).toHaveValue("WIDTH");
+  await page.keyboard.press("Escape");
+
+  // Without a build's clocks none is shown, and OK keeps the targets.
+  await pickBoard(page, "iCEBreaker");
+  await page.getByRole("dialog").getByRole("button", { name: /^Change the board of/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Change (the )?Board/ }).click();
+  await menu(page, "project-settings");
+  await expect(dialog).toContainText("Build the project to see its clocks.");
+  await expect(dialog.getByRole("table", { name: "Clocks" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Remove clk" })).toHaveCount(0);
+  await ok.click();
+  await page.getByTitle(/^Verify/).click();
+  await expect(status(page)).toContainText("Build succeeded");
+  expect((await fake()).taskSettings).toMatchObject({ clocks: { clk: { mhz: 70, margin: 10 } } });
 });

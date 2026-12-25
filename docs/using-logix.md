@@ -355,7 +355,7 @@ tick. Check **Check clock speeds** and the build fails when a clock is too
 slow, so you find out before you upload. It's off in a new project; the
 speeds are shown either way, in red when a clock is too slow.
 
-The table lists every clock of the last build:
+Once the project is built, a table lists every clock of the last build:
 
 - **Target speed** is how fast the clock should run. Logix IDE fills it in
   when it knows it: the board's clock, or one a PLL or the FPGA's oscillator

@@ -89,9 +89,9 @@ export function isChanged(row: ClockRow): boolean {
   return known !== null && text !== "" && text !== mhzNumber(known);
 }
 
-/** What the clock check says about a row now; null when all is well. */
-export function rowProblem(row: ClockRow, built: boolean): string | null {
-  if (!row.clock) return built ? "Not in the design" : null;
+/** What the clock check says about a row after a build; null when all is well. */
+export function rowProblem(row: ClockRow): string | null {
+  if (!row.clock) return "Not in the design";
   const required = withMargin(row);
   if (required === null) return "Speed required";
   return row.clock.maxMhz < required ? "Too slow" : null;
