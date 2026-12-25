@@ -306,6 +306,9 @@ pix_clk = { mhz = 48, margin = 20 }
 
 [build]
 dsp = true                                # multiply with the FPGA's DSP blocks
+warnings_as_errors = true                 # fail the build on any warning
+verbose_synthesis = true                  # print all that yosys says
+verbose_pnr = true                        # print all that nextpnr says
 
 [macros]
 WIDTH = "8"
@@ -317,6 +320,8 @@ USE_PLL = ""
 | `[clocks]` `check` | `build`'s `check_clocks` (off by default) |
 | `[clocks.targets]` | `build`'s `clocks`: `mhz` as `mhz`, `margin` as `margin_percent` |
 | `[build]` `dsp` | `build`'s `use_dsp` |
+| `[build]` `warnings_as_errors` | `build`'s `warnings_as_errors` (off by default): send `lint` too, as Logix IDE does |
+| `[build]` `verbose_synthesis`, `verbose_pnr` | `build`'s fields of the same names (off by default), for a person to read: leave them out |
 | `[macros]` | `defines`, in `build` and every other tool that takes it |
 
 Clocks go by their `name` in `build`'s `clocks_summary`, which also says the

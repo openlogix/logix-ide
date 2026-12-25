@@ -2394,6 +2394,12 @@ pub async fn ask_save_changes(app: AppHandle, name: String) -> Result<String, Us
     const SAVE: &str = "Save";
     const DISCARD: &str = "Don't Save";
     const CANCEL: &str = "Cancel";
+    // The app test can't answer a system dialog, and macOS keeps it on the
+    // screen after the test's app is closed.
+    if cfg!(feature = "test-control") {
+        crate::log!("Test control: doesn't save the changes to {name}");
+        return Ok("discard".into());
+    }
     let dialog = app
         .dialog()
         .message("Your changes will be lost if you don't save them.")

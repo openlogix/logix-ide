@@ -24,14 +24,15 @@ async function example(app, name) {
   await app.until("the example", (n) => !document.querySelector("[role=dialog]") && new RegExp(`Opened example \\S+/${n}\\.`).test(document.querySelector(".console")?.innerText), 15, name);
 }
 
-/** Types at the start of the open file. */
-const typeInEditor = (app, text) =>
-  app.page((t) => {
+/** Types at the start of the open file, or of its first line with some text. */
+const typeInEditor = (app, text, line = "") =>
+  app.page(([t, has]) => {
     const editor = document.querySelector(".cm-content");
     editor.focus();
-    getSelection().setBaseAndExtent(editor.querySelector(".cm-line"), 0, editor.querySelector(".cm-line"), 0);
+    const at = [...editor.querySelectorAll(".cm-line")].find((l) => l.innerText.includes(has));
+    getSelection().setBaseAndExtent(at, 0, at, 0);
     document.execCommand("insertText", false, t);
-  }, text);
+  }, [text, line]);
 
 const undo = (app) =>
   app.page(() => {
@@ -130,6 +131,34 @@ export const steps = [
     const output = await app.task(() => app.click(TOOLBAR("Run tests")));
     has(output, "passed");
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
+  }],
+  ["Project Settings: warnings as errors, and verbose tools", async (app) => {
+    const setting = async (label) => {
+      await app.menu("project-settings");
+      await app.click(`${DIALOG}//label[contains(., "${label}")]/input`);
+      await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    };
+    const verify = () => app.task(() => app.click(TOOLBAR("Verify")));
+    // A width mismatch: only a warning, until the setting's on.
+    await typeInEditor(app, "  wire [3:0] narrow = 8'd1;", "reg [N-1:0] counter");
+    has(await verify(), "Build succeeded");
+    await setting("Treat warnings as errors");
+    has(await verify(), "treated as");
+    check(await app.page(() => !!document.querySelector(".status-bar.error")), "the build passed");
+    await app.picture("warnings-as-errors");
+    await setting("Treat warnings as errors");
+    // Each tool's own output, though nothing changed.
+    const count = (output) => output.split("\n").length;
+    const quiet = count(await verify());
+    await setting("Verbose synthesis");
+    const synthesis = await verify();
+    check(count(synthesis) > quiet + 100, `${count(synthesis)} lines, ${quiet} without`);
+    await setting("Verbose synthesis");
+    await setting("Verbose place and route");
+    has(await verify(), "Device utilisation");
+    await setting("Verbose place and route");
+    await undo(app);
+    await app.until("the code without it", () => !document.querySelector(".cm-content").innerText.includes("narrow"));
   }],
   ["Macros reach the testbench, with and without a value", async (app) => {
     await example(app, "macros");

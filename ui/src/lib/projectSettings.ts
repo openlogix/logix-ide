@@ -22,6 +22,9 @@ export const NO_BUILD_SETTINGS: BuildSettings = {
   checkClocks: false,
   clocks: {},
   dsp: null,
+  warningsAsErrors: false,
+  verboseSynthesis: false,
+  verbosePnr: false,
   macros: [],
   problem: null,
 };
@@ -154,6 +157,7 @@ export function editedSettings(
   rows: ClockRow[],
   dsp: boolean | null,
   dspDefault: boolean | null,
+  switches: Pick<BuildSettings, "warningsAsErrors" | "verboseSynthesis" | "verbosePnr">,
   macros: BuildSettings["macros"],
 ): BuildSettings {
   const clocks: Record<string, ClockTarget> = {};
@@ -171,6 +175,7 @@ export function editedSettings(
     clocks,
     // On an FPGA without DSP blocks there's no choice: what's kept stays.
     dsp: dspDefault !== null && dsp === dspDefault ? null : dsp,
+    ...switches,
     macros: macros
       .filter((m) => m.name.trim() !== "")
       .map((m) => ({ name: m.name.trim(), value: m.value })),

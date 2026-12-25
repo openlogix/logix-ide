@@ -804,6 +804,9 @@ mod tests {
         check_clocks: false,
         clocks: BTreeMap::new(),
         dsp: None,
+        warnings_as_errors: false,
+        verbose_synthesis: false,
+        verbose_pnr: false,
         macros: Vec::new(),
         problem: None,
     };

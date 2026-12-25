@@ -1910,13 +1910,13 @@
         buildReportOpen = false;
       }
       if (outcome.report) {
-        // The clock check failed: the design built, so its report shows
-        // which clocks are too slow.
-        const clocksFailed = outcome.action === "fix_clocks";
-        if ((outcome.ok || clocksFailed) && outcome.report.text) {
+        // Only the project's checks failed (its clocks, or its warnings,
+        // treated as errors): the design built, so its report shows.
+        const checksFailed = outcome.action === "fix_clocks" || outcome.action === "fix_warnings";
+        if ((outcome.ok || checksFailed) && outcome.report.text) {
           log("", ...outputReport(outcome.report));
           const links: OutputLink[] = [{ text: "Board Utilization", opens: "report" }];
-          if (clocksFailed) links.push({ text: "Project Settings", opens: "settings" });
+          if (checksFailed) links.push({ text: "Project Settings", opens: "settings" });
           logLinks(`Details: ${links.map((l) => l.text).join(", ")}`, links);
         }
         // Not a debug build's, whose clocks the debugger slows down.
@@ -1924,7 +1924,7 @@
         const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         const boardName = boards.find((b) => b.id === board)?.description ?? board;
         buildReport = { report: outcome.report, title: `${p.name} · ${boardName} · ${when}` };
-        if (task === "report" && (outcome.ok || clocksFailed)) buildReportOpen = true;
+        if (task === "report" && (outcome.ok || checksFailed)) buildReportOpen = true;
       }
       if (programs && needsDriver(outcome)) {
         // Not a failure: Upload goes on once the user agrees to the driver

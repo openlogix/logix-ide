@@ -43,6 +43,9 @@
   let check = $state(start.checkClocks);
   let rows = $state(untrack(() => clockRows(start, last)));
   let dsp = $state(untrack(() => start.dsp ?? dspDefault));
+  let warningsAsErrors = $state(start.warningsAsErrors);
+  let verboseSynthesis = $state(start.verboseSynthesis);
+  let verbosePnr = $state(start.verbosePnr);
   let macros = $state(start.macros.map((m) => ({ ...m })));
   let error = $state<string | null>(start.problem);
   let macroList = $state<HTMLElement | null>(null);
@@ -78,7 +81,9 @@
     error = settingsProblem(rows, macros);
     if (error) return;
     // Without DSP blocks to use there's no switch, and what's kept stays.
-    onSave(editedSettings(check, rows, dspDefault === null ? start.dsp : dsp, dspDefault, macros));
+    const dspChoice = dspDefault === null ? start.dsp : dsp;
+    const switches = { warningsAsErrors, verboseSynthesis, verbosePnr };
+    onSave(editedSettings(check, rows, dspChoice, dspDefault, switches, macros));
     onClose();
   }
 
@@ -194,9 +199,14 @@
         {/if}
       </section>
 
-      {#if dspDefault !== null}
-        <section>
-          <h3>Build</h3>
+      <section>
+        <h3>Build</h3>
+        <label class="check">
+          <input type="checkbox" bind:checked={warningsAsErrors} />
+          Treat warnings as errors
+        </label>
+        <p class="hint">The build fails when the design has a warning, a likely mistake.</p>
+        {#if dspDefault !== null}
           <label class="check">
             <input type="checkbox" bind:checked={dsp} />
             Use DSP blocks for multiplication
@@ -205,8 +215,20 @@
             DSP blocks are the FPGA's built-in multipliers. Without them, multiplications use logic
             cells.
           </p>
-        </section>
-      {/if}
+        {/if}
+        <label class="check">
+          <input type="checkbox" bind:checked={verboseSynthesis} />
+          Verbose synthesis
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={verbosePnr} />
+          Verbose place and route
+        </label>
+        <p class="hint">
+          Show everything these tools print, in the output pane. The project is then built each time,
+          even with no changes.
+        </p>
+      </section>
 
       <section>
         <h3>Macros</h3>

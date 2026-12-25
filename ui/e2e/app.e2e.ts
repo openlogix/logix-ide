@@ -3013,7 +3013,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, macros: [], problem: null } });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -4499,6 +4499,8 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await expect(row).not.toContainText("Too slow");
   await dialog.getByLabel("Check clock speeds").check();
   await dialog.getByLabel("Use DSP blocks for multiplication").check();
+  await dialog.getByLabel("Treat warnings as errors").check();
+  await dialog.getByLabel("Verbose synthesis").check();
   // Enter goes from a macro's name to its value, then to the next macro, and
   // never closes the window.
   await dialog.getByRole("button", { name: "+ Add a macro" }).click();
@@ -4535,6 +4537,9 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
     checkClocks: true,
     clocks: { clk: { mhz: 70, margin: null } },
     dsp: true,
+    warningsAsErrors: true,
+    verboseSynthesis: true,
+    verbosePnr: false,
     macros: [{ name: "WIDTH", value: "8" }],
     problem: null,
   });

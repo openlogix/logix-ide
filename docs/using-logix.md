@@ -348,7 +348,7 @@ fit, so there's no percentage. **Copy** copies the report as text.
 
 **Project > Project Settings…** holds the settings of this project's builds.
 
-![The Project Settings window: the clock check with the design's clock, the DSP blocks option, and the macros](images/project-settings.png)
+![The Project Settings window: the clock check with the design's clock, the build options, and the macros](images/project-settings.png)
 
 **Clocks.** A design works only if the FPGA can run it as fast as its clocks
 tick. Check **Check clock speeds** and the build fails when a clock is too
@@ -375,10 +375,19 @@ divider), or split the work of its longest path over two clock cycles. A
 smaller margin helps when the clock is just short. Debug builds aren't
 checked, since the debugger adds logic of its own.
 
-**Build.** **Use DSP blocks for multiplication** makes `*` use the FPGA's
+**Build.** With **Treat warnings as errors**, a build with any warning fails,
+in Verify and Upload, so a likely mistake can't go unnoticed. It's off by
+default, and Debug ignores it.
+
+**Use DSP blocks for multiplication** makes `*` use the FPGA's
 built-in multipliers, which saves logic cells. It's shown only for FPGAs that
 have them. It's on by default, except on the iCE40 UltraPlus, which has only
 a few.
+
+**Verbose synthesis** and **Verbose place and route** show everything these
+two tools print, in the output pane, such as when you want to see what became
+of a part of your design. It can be thousands of lines. The project is then
+built each time, even with no changes.
 
 **Macros.** Names the whole project sees, as if every Verilog file started
 with a `` `define ``: in builds, tests, simulations and diagrams. For example,

@@ -35,6 +35,10 @@ const UDEV_RULE: &str = "udev-rule";
 /// The engine's action when the build failed its clock check.
 pub const FIX_CLOCKS: &str = "fix_clocks";
 
+/// Its action when the build has warnings and the project treats them as
+/// errors.
+pub const FIX_WARNINGS: &str = "fix_warnings";
+
 /// Upload's outcome action when several devices fit the board.
 pub const SELECT_DEVICE: &str = "select_device";
 
@@ -363,7 +367,11 @@ where
             "constraint_file": constraint_file,
             "build_folder": self.build_folder(),
             "defines": self.defines,
-            "lint": task == Task::Build && input.lint,
+            // Upload too when warnings are errors, so it doesn't program
+            // what Verify refuses.
+            "lint": input.lint
+                && (task == Task::Build
+                    || (task == Task::Upload && input.settings.warnings_as_errors)),
         });
         // The clock check, the clocks' targets and the build's options.
         input.settings.add_to_build(&mut args);
@@ -386,13 +394,13 @@ where
             Err(e) if is_cancelled(&e) => return Ok(false),
             Err(e) => {
                 self.failed(outcome, &e);
-                // The clock check: the design built, so its report shows
-                // which clocks failed.
+                // The clock check or warnings as errors: the design built, so
+                // its report shows, such as which clocks failed. Its
+                // warnings are the error's, which `failed` took.
                 let build = &e["data"]["build"];
-                if outcome.action.as_deref() == Some(FIX_CLOCKS) && build.is_object() {
-                    outcome
-                        .diagnostics
-                        .extend(diagnostics(&build["diagnostics"]));
+                if matches!(outcome.action.as_deref(), Some(FIX_CLOCKS | FIX_WARNINGS))
+                    && build.is_object()
+                {
                     outcome.report = Some(report(build));
                 }
             }
@@ -821,7 +829,7 @@ fn message(error: &Value) -> String {
     if error["action"]["code"] == "download_packages" {
         return format!("{message} {}", download_hint(error));
     }
-    if error["action"]["code"] == FIX_CLOCKS {
+    if error["action"]["code"] == FIX_CLOCKS || error["action"]["code"] == FIX_WARNINGS {
         return format!("{message} See Project > Project Settings.");
     }
     match error["action"]["description"].as_str() {

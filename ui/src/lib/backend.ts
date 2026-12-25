@@ -191,6 +191,11 @@ export interface BuildSettings {
   clocks: Record<string, ClockTarget>;
   /** Multiply with DSP blocks; null for the FPGA's default. */
   dsp: boolean | null;
+  /** Fail the build on any warning. */
+  warningsAsErrors: boolean;
+  /** Print all that synthesis, and place and route, say. */
+  verboseSynthesis: boolean;
+  verbosePnr: boolean;
   macros: { name: string; value: string }[];
   /** The first value in the file that isn't right (after an edit by hand). */
   problem: string | null;

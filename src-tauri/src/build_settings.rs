@@ -14,6 +14,9 @@
 //!
 //! [build]
 //! dsp = true
+//! warnings_as_errors = true
+//! verbose_synthesis = true
+//! verbose_pnr = true
 //!
 //! [macros]
 //! WIDTH = "8"
@@ -57,6 +60,11 @@ pub struct BuildSettings {
     pub clocks: BTreeMap<String, ClockTarget>,
     /// Multiply with DSP blocks; `None` is the FPGA's default.
     pub dsp: Option<bool>,
+    /// Fail the build on any warning (off by default).
+    pub warnings_as_errors: bool,
+    /// Print all that synthesis, and place and route, say (off by default).
+    pub verbose_synthesis: bool,
+    pub verbose_pnr: bool,
     /// In the file's order.
     pub macros: Vec<Macro>,
     /// The first value in the file that isn't right, for the build to
@@ -73,7 +81,8 @@ impl BuildSettings {
         };
         let mut clocks = BTreeMap::new();
         let mut macros = Vec::new();
-        let (mut check_clocks, mut dsp) = (false, None);
+        let (mut check_clocks, mut dsp, mut warnings_as_errors) = (false, None, false);
+        let (mut verbose_synthesis, mut verbose_pnr) = (false, false);
         match section(file, "clocks") {
             Ok(Some(table)) => {
                 match table.get("check").map(|v| v.as_bool()) {
@@ -115,11 +124,19 @@ impl BuildSettings {
             Err(e) => wrong(e),
         }
         match section(file, "build") {
-            Ok(Some(table)) => match table.get("dsp").map(|v| v.as_bool()) {
-                Some(Some(on)) => dsp = Some(on),
-                Some(None) => wrong("dsp in [build] must be true or false.".into()),
-                None => {}
-            },
+            Ok(Some(table)) => {
+                let mut switch = |key: &str| {
+                    let on = table.get(key)?.as_bool();
+                    if on.is_none() {
+                        wrong(format!("{key} in [build] must be true or false."));
+                    }
+                    on
+                };
+                dsp = switch("dsp");
+                warnings_as_errors = switch("warnings_as_errors").unwrap_or(false);
+                verbose_synthesis = switch("verbose_synthesis").unwrap_or(false);
+                verbose_pnr = switch("verbose_pnr").unwrap_or(false);
+            }
             Ok(None) => {}
             Err(e) => wrong(e),
         }
@@ -149,6 +166,9 @@ impl BuildSettings {
             check_clocks,
             clocks,
             dsp,
+            warnings_as_errors,
+            verbose_synthesis,
+            verbose_pnr,
             macros,
             problem: s.problem,
         }
@@ -219,6 +239,13 @@ impl BuildSettings {
                 build.remove("dsp");
             }
         }
+        for (key, on) in self.build_switches() {
+            if on {
+                set(build, key, true.into());
+            } else {
+                build.remove(key);
+            }
+        }
         let macros = table(file, "macros");
         let gone: Vec<String> = macros
             .iter()
@@ -264,6 +291,16 @@ impl BuildSettings {
             .into()
     }
 
+    /// The options of `[build]` that are off by default, by their name in
+    /// the file, which is the engine's too.
+    fn build_switches(&self) -> [(&'static str, bool); 3] {
+        [
+            ("warnings_as_errors", self.warnings_as_errors),
+            ("verbose_synthesis", self.verbose_synthesis),
+            ("verbose_pnr", self.verbose_pnr),
+        ]
+    }
+
     /// Adds `build`'s own fields to its request, those that aren't the
     /// engine's defaults.
     pub fn add_to_build(&self, args: &mut Value) {
@@ -286,6 +323,11 @@ impl BuildSettings {
         }
         if let Some(dsp) = self.dsp {
             args["use_dsp"] = json!(dsp);
+        }
+        for (key, on) in self.build_switches() {
+            if on {
+                args[key] = json!(true);
+            }
         }
     }
 }
@@ -372,6 +414,9 @@ mod tests {
                 ),
             ]),
             dsp: Some(true),
+            warnings_as_errors: true,
+            verbose_synthesis: true,
+            verbose_pnr: false,
             macros: vec![
                 Macro {
                     name: "WIDTH".into(),
@@ -397,6 +442,8 @@ pix_clk = { mhz = 48, margin = 10 }
 
 [build]
 dsp = true
+warnings_as_errors = true
+verbose_synthesis = true
 
 [macros]
 WIDTH = "8"
@@ -423,12 +470,14 @@ USE_PLL = ""
             .split_once("[macros]\n")
             .unwrap()
             .1,
-            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\n"
+            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\n"
         );
         // Targets alone need no [clocks] line.
         let targets = BuildSettings {
             check_clocks: false,
             dsp: None,
+            warnings_as_errors: false,
+            verbose_synthesis: false,
             macros: vec![],
             ..sample()
         };
@@ -505,7 +554,7 @@ WIDTH = 8 # bits
         sample().add_to_build(&mut args);
         assert_eq!(
             args,
-            json!({"check_clocks": true, "use_dsp": true, "clocks": {
+            json!({"check_clocks": true, "use_dsp": true, "warnings_as_errors": true, "verbose_synthesis": true, "clocks": {
                 "pix_clk": {"mhz": 48.0, "margin_percent": 10.0}, "div[1]": {"mhz": 25.175}}})
         );
         assert_eq!(sample().defines(), json!({"WIDTH": "8", "USE_PLL": ""}));
