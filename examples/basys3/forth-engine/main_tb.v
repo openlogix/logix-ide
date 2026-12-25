@@ -8,7 +8,7 @@
 //   - SAVE says this board can't, and EMPTY forgets your words.
 //
 // To keep the run short, it uses a fast baud rate (5 Mbit/s), so a bit is 20
-// cycles of the board's 100 MHz clock (16 of the CPU's 80 MHz), and a short
+// cycles of the board's 100 MHz clock (12 of the CPU's 60 MHz), and a short
 // millisecond. Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
