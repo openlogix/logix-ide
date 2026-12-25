@@ -10,8 +10,8 @@ it to each board.
 | --- | --- |
 | `README.md` | This file: how examples are made, checked and kept up to date |
 | `COMMON.md` | What every standard example shares: files, board data, pin files, style, testbenches |
-| `<example>.md` | One standard example each, named like its folder: [`bare-minimum.md`](bare-minimum.md), [`blinky.md`](blinky.md), [`macros.md`](macros.md), [`serial.md`](serial.md), [`rgb-led.md`](rgb-led.md), [`rgb-fade.md`](rgb-fade.md), [`debug-demo.md`](debug-demo.md) |
-| `<example>/` | Files an example copies unchanged into every board's folder, when it has any: [`serial/`](serial/), only its `reference/`; [`rgb-fade/`](rgb-fade/), the gamma table (`gamma.v`) with its testbench; [`debug-demo/`](debug-demo/), only its `reference/` |
+| `<example>.md` | One standard example each, named like its folder: [`bare-minimum.md`](bare-minimum.md), [`blinky.md`](blinky.md), [`macros.md`](macros.md), [`serial.md`](serial.md), [`rgb-led.md`](rgb-led.md), [`rgb-fade.md`](rgb-fade.md), [`debugger-demo.md`](debugger-demo.md) |
+| `<example>/` | Files an example copies unchanged into every board's folder, when it has any: [`serial/`](serial/), only its `reference/`; [`rgb-fade/`](rgb-fade/), the gamma table (`gamma.v`) with its testbench; [`debugger-demo/`](debugger-demo/), only its `reference/` |
 | `CATALOG.json` | The boards the examples were last written from (see When to run) |
 
 Shared files have capital names, examples lowercase ones. Since macOS and

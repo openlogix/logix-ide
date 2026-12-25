@@ -156,7 +156,7 @@ test("the window, numbered", async ({ page }) => {
 
 test("the Debugger, numbered", async ({ page }) => {
   // Logix Engine's debug panel (fixtures/debug-panel.html) as the Debugger
-  // window shows it for the iCESugar v1.5's debug-demo, whose nets' values
+  // window shows it for the iCESugar v1.5's debugger-demo, whose nets' values
   // are worked out here as the design does: a fade up and down, 30 seconds
   // of it on a clock that runs fast.
   await page.setViewportSize({ width: 1100, height: 690 });
@@ -215,7 +215,7 @@ test("the Debugger, numbered", async ({ page }) => {
 });
 
 test("choosing the nets to debug, numbered", async ({ page }) => {
-  // The debug-demo example's nets, as Logix Engine lists them.
+  // The debugger-demo example's nets, as Logix Engine lists them.
   await page.setViewportSize({ width: 1100, height: 860 });
   await startWithBoard(page);
   await page.evaluate(() => {

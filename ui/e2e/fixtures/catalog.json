@@ -13530,7 +13530,7 @@
     },
     {
       "board": "alchitry-au",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13583,7 +13583,7 @@
     },
     {
       "board": "alchitry-au-plus",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13636,7 +13636,7 @@
     },
     {
       "board": "alchitry-cu",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13709,7 +13709,7 @@
     },
     {
       "board": "alhambra-ii",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13823,7 +13823,7 @@
     },
     {
       "board": "arty-a7-100t",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13882,7 +13882,7 @@
     },
     {
       "board": "arty-a7-35t",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13937,7 +13937,7 @@
     },
     {
       "board": "arty-s7-25",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -13996,7 +13996,7 @@
     },
     {
       "board": "arty-s7-50",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14055,7 +14055,7 @@
     },
     {
       "board": "azukar2",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14099,7 +14099,7 @@
     },
     {
       "board": "basys3",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14158,7 +14158,7 @@
     },
     {
       "board": "brs-100-gw1nr9",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14240,7 +14240,7 @@
     },
     {
       "board": "cmod-a7-35t",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14469,7 +14469,7 @@
     },
     {
       "board": "colorlight-i5-v7-0",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14513,7 +14513,7 @@
     },
     {
       "board": "colorlight-i9-v7-2",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14677,7 +14677,7 @@
     },
     {
       "board": "edu-ciaa-fpga",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14879,7 +14879,7 @@
     },
     {
       "board": "go-board",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -14921,7 +14921,7 @@
     },
     {
       "board": "ice40-hx8k",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15042,7 +15042,7 @@
     },
     {
       "board": "icebreaker",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15220,7 +15220,7 @@
     },
     {
       "board": "icepi-zero",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15273,7 +15273,7 @@
     },
     {
       "board": "icestick",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15325,7 +15325,7 @@
     },
     {
       "board": "icesugar-1-5",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": [
         "On boards from older batches, green and blue are swapped, so the LED breathes blue."
@@ -15407,7 +15407,7 @@
     },
     {
       "board": "icesugar-nano",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15443,7 +15443,7 @@
     },
     {
       "board": "icesugar-pro",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15492,7 +15492,7 @@
     },
     {
       "board": "icezum",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15594,7 +15594,7 @@
     },
     {
       "board": "mimas-a7",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15676,7 +15676,7 @@
     },
     {
       "board": "nexys-a7-100t",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15735,7 +15735,7 @@
     },
     {
       "board": "nexys-a7-50t",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -15921,7 +15921,7 @@
     },
     {
       "board": "pico-ice",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16159,7 +16159,7 @@
     },
     {
       "board": "sipeed-tang-nano-20k",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16250,7 +16250,7 @@
     },
     {
       "board": "sipeed-tang-nano-9k",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16299,7 +16299,7 @@
     },
     {
       "board": "sipeed-tang-primer-20k-dock",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16457,7 +16457,7 @@
     },
     {
       "board": "thetamachines-eth4k",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16501,7 +16501,7 @@
     },
     {
       "board": "ulx3s-12f",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16560,7 +16560,7 @@
     },
     {
       "board": "ulx3s-25f",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16619,7 +16619,7 @@
     },
     {
       "board": "ulx3s-45f",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16678,7 +16678,7 @@
     },
     {
       "board": "ulx3s-85f",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
@@ -16799,7 +16799,7 @@
     },
     {
       "board": "versa",
-      "name": "debug-demo",
+      "name": "debugger-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
     },
