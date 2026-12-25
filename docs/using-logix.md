@@ -221,29 +221,36 @@ you use the module in your design by its ports. In the PLL Wizard, **In
 simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
 
-`wizards.sv`'s tab shows the **Code Wizards page**: each module with what it
-makes (such as **12 MHz → 48 MHz, SB_PLL40_PAD**), grouped as in the menu. Click a
-module's arrow to see its values. A module you've just added or updated is
-highlighted. Its buttons:
+`wizards.sv`'s tab shows the **Code Wizards page**, with the project's
+modules grouped as in the menu. A module you've just added or updated is
+highlighted.
 
-![The Code Wizards page with a UART module: its switch, its name and what it makes, and its buttons](images/wizards-page.png)
+![The Code Wizards page with a UART module, its parts numbered as in the list below](images/wizards-page-numbered.png){ .numbered }
 
-- **Edit** opens its Code Wizard with its values; **Update** puts the new
-  code in place of the old. The Code Wizard's title names the module, and
-  what it was named when you change its name, such as
-  **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Code Wizard
-  says what else happens: code that uses the old name needs the new one,
-  and another module of the new name is turned off. **Add to wizards.sv**
-  says so too when the project has a module of that name.
-- **View code** shows the lines that use the module (its instantiation), ready
-  to paste into your design, and the module's code, each with **Copy**.
-  The two scroll together. Right-click either for **Select All**, which selects just that part, and
-  **Copy**, which copies what you've selected.
-  To find something in the code, press Ctrl+F (⌘F on a Mac) or the magnifier next
-  to the title: Enter goes to the next match, and Shift+Enter to the previous one.
-  A Code Wizard's own window has the same search.
-- **Duplicate** adds a copy, turned off, to try other values.
-- **Delete** removes it.
+1. **Add Wizard Module** adds another module.
+1. **The arrow** shows the module's values.
+1. **The switch**: a module that's off stays in the file but isn't built.
+    Only one module of a name is on, so turning one on turns off the others
+    of its name: an easy way to try two versions of a PLL.
+1. **Name**, and what the module makes, such as **12 MHz → 48 MHz, SB_PLL40_PAD**.
+1. **Status**: **OK**, or what needs your attention, such as **Update
+    available** or **Edited by hand**.
+1. **Edit** opens its Code Wizard with its values; **Update** there puts the new
+    code in place of the old. The Code Wizard's title names the module, and
+    what it was named when you change its name, such as
+    **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Code Wizard
+    says what else happens: code that uses the old name needs the new one,
+    and another module of the new name is turned off. **Add to wizards.sv**
+    says so too when the project has a module of that name.
+1. **View code** shows the lines that use the module (its instantiation), ready
+    to paste into your design, and the module's code, each with **Copy**.
+    The two scroll together. Right-click either for **Select All**, which selects just that part, and
+    **Copy**, which copies what you've selected.
+    To find something in the code, press Ctrl+F (⌘F on a Mac) or the magnifier next
+    to the title: Enter goes to the next match, and Shift+Enter to the previous one.
+    A Code Wizard's own window has the same search.
+1. **Duplicate** adds a copy, turned off, to try other values.
+1. **Delete** removes it.
 
 When a newer Logix Catalog makes a Code Wizard's code better, the modules it
 made earlier show **Update available**. A module's **Update** button, or
@@ -251,10 +258,7 @@ made earlier show **Update available**. A module's **Update** button, or
 now and the module's own values. Nothing changes until you ask, and a
 module you changed by hand is replaced only after you agree.
 
-Each module has a switch: a module that's off stays in the file but isn't
-built. Only one module of a name is on, so turning one on turns off the
-others of its name: an easy way to try two versions of a PLL. **Edit >
-Undo** undoes any change.
+**Edit > Undo** undoes any change on this page.
 
 The code a Code Wizard makes starts and ends with comment lines naming the
 Code Wizard, and keeps the values it was made with. Logix IDE recognizes
@@ -276,11 +280,15 @@ iCESugar-Pro or the Arty A7); for these, choose the option there or in
 **Tools > Board Connection** and **Tools > Board Memory**. The project
 remembers it.
 
-![The ButterStick's options, open next to the board: Connection (DFU bootloader, FT2232H adapter, FT232H adapter) and Memory (Flash, RAM), with a note about the bootloader](images/board-options.png)
+![The ButterStick's options, open next to the board, its parts numbered as in the list below](images/board-options-numbered.png){ .numbered }
 
-- **Flash** keeps your design when the board is powered off.
-- **RAM** uploads faster, but the design is lost when the board is powered
-  off.
+1. **The board's options** now. Click them to open the panel.
+1. **Connection**: what programs the board. The text under the choices says
+    what the chosen one is.
+1. **Memory**: **Flash** keeps your design when the board is powered off.
+    **RAM** uploads faster, but the design is lost when the board is powered
+    off.
+1. **Note**: what else to know about the choice, on boards that have a note.
 
 If an option hasn't been tried on a real board yet, the panel says so under
 **Note**. If you try it, please report whether it works.
@@ -294,16 +302,19 @@ A new project starts with the board's default options. Changing them doesn't
 count as a change to your project, but saving the project keeps them, so it
 opens with them next time.
 
-**File > Examples…** lists the examples for each board, with a search box.
-The boards are grouped by FPGA family in the same way.
+**File > Examples…** lists the examples for each board.
 
-![The Examples window: boards on the left, the selected board's examples on the right](images/examples.png)
+![The Examples window, its parts numbered as in the list below](images/examples-numbered.png){ .numbered }
+
+1. **Search**: finds boards and examples by name.
+1. **Boards**, grouped by FPGA family, each with its number of examples.
+1. **Examples** of the selected board, with what each does.
+1. **New Project** opens the selected example as a new, unsaved project;
+    saving it asks where to put it.
 
 Every board's list starts with **bare-minimum**: the board's pins and a design that does nothing yet: its LEDs are off. It leaves
 the board's serial port out, so Debug can use it (the **serial** example shows
 how a design uses it). Your design goes where its comment says.
-
-An example opens as a new, unsaved project; saving it asks where to put it.
 
 ## Verify and Upload
 
@@ -329,30 +340,42 @@ button ![Stop button](images/icon-stop.png){ .toolbar-icon } stops a build or up
 
 For every resource the design uses, choose **Project > Board
 Utilization…**. It builds the design first, as it is in the editor, so the
-report is always up to date (when nothing changed, that's instant). Each
-resource has
-the name the FPGA tools use, such as `ICESTORM_LC` or `SLICE_LUTX` (the
-name to search for), a short description, how many the design uses and
-how many the FPGA has.
+report is always up to date (when nothing changed, that's instant).
 
-The design's clocks follow: the speed each should run at, the margin on top,
-and **Max speed**, the fastest it can run in this build. The line above them
-says whether the clock check is on, and **Set clock targets** opens
-[Project Settings](#project-settings), where you change it. A max speed in
-red is too slow for its target.
+![The Board Utilization window, its parts numbered as in the list below](images/board-utilization-numbered.png){ .numbered }
 
-The report lists the used resources. Check **Show also unused resources** to
-see them all (an FPGA has many kinds, most unused), or type in the filter
-box, such as `ram`. **n/a** means the tools reported numbers that don't
-fit, so there's no percentage. **Copy** copies the report as text.
-
-![The Board Utilization window: the used resources with their descriptions, then the clock](images/board-utilization.png)
+1. **Show also unused resources**: the report lists the used ones; check this to
+    see them all (an FPGA has many kinds, most unused).
+1. **Filter**: type part of a name, such as `ram`.
+1. **Resources**: the name the FPGA tools use, such as `ICESTORM_LC` or
+    `SLICE_LUTX` (the name to search for), how many the design uses, how many
+    the FPGA has, and a short description. **n/a** means the tools reported
+    numbers that don't fit, so there's no percentage.
+1. **Set clock targets** opens [Project Settings](#project-settings), where you
+    change the clocks' speeds and the clock check. The text before it says
+    whether the check is on.
+1. **Clocks** of the design: the speed each should run at, the margin on top,
+    and **Max speed**, the fastest it can run in this build. A max speed in
+    red is too slow for its target.
+1. **Copy** copies the report as text.
 
 ### Project Settings
 
 **Project > Project Settings…** holds the settings of this project's builds.
 
-![The Project Settings window: the clock check with the design's clock, the build options, and the macros](images/project-settings.png)
+![The Project Settings window, its parts numbered as in the list below](images/project-settings-numbered.png){ .numbered }
+
+1. **Check clock speeds**: the build fails when a clock is too slow.
+1. **Target speed**: how fast each clock should run.
+1. **Margin**: how much faster than that it must be able to run.
+1. **With margin** and **Last build**: the speed the build must reach, and the
+    one it reached.
+1. **Treat warnings as errors**: the build fails when it has any warning.
+1. **Use DSP blocks for multiplication**: `*` uses the FPGA's built-in multipliers.
+1. **Verbose synthesis**: shows everything the synthesis tool prints.
+1. **Verbose place and route**: the same for the place and route tool.
+1. **Indentation** and **Line length**: for the editor and Auto Format.
+1. **Macros**: names the whole project sees.
 
 **Clocks.** A design works only if the FPGA can run it as fast as its clocks
 tick. Check **Check clock speeds** and the build fails when a clock is too
@@ -630,18 +653,20 @@ the one you came from.
 ## Connected devices
 
 **Tools > Connected Devices…** lists the USB devices connected to the
-computer, which helps when Upload can't find the board. Under each device,
-**USB values** gives the values the device reports, in the standard USB
-terms: its vendor and product IDs (**idVendor**, **idProduct**), its release
-(**bcdDevice**) and the names it gives itself (**iManufacturer**,
-**iProduct**, **iSerialNumber**), then its serial ports. **Matching boards** lists the boards it most
-likely is, and **Other possible boards** the boards it could also be. Click a
-heading to open or close it, or a device to skip it. Click a board's name to
-select it. **Copy** puts all of it on the clipboard as text, to paste into a
-problem report, and you can also select and copy any part, such as a serial
-number.
+computer, which helps when Upload can't find the board.
 
-![The Connected Devices window with an iCESugar v1.5 board](images/devices.png)
+![The Connected Devices window with an iCESugar v1.5 board, its parts numbered as in the list below](images/devices-numbered.png){ .numbered }
+
+1. **Refresh** looks for the devices again.
+1. **Device**, by the name it gives itself. Click it to open or close its details.
+1. **USB values**: the values the device reports, in the standard USB
+    terms: its vendor and product IDs (**idVendor**, **idProduct**), its release
+    (**bcdDevice**) and the names it gives itself (**iManufacturer**,
+    **iProduct**, **iSerialNumber**), then its serial ports.
+1. **Matching boards**: the boards it most likely is. Click a board's name to
+    select it. **Other possible boards**, when shown, are boards it could also be.
+1. **Copy** puts all of it on the clipboard as text, to paste into a problem
+    report. You can also select and copy any part, such as a serial number.
 
 ### Drivers on Windows
 
@@ -820,22 +845,22 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 
 **Logix IDE > Settings…** (on Windows and Linux, **File > Settings…**):
 
-![The Settings window](images/settings.png)
+![The Settings window, its parts numbered as in the list below](images/settings-numbered.png){ .numbered }
 
-- **Projects folder location**: where new projects go.
-- **Editor font size**.
-- **Interface scale**: make everything bigger or smaller.
-- **Theme**: System, Light or Dark.
-- **Show the output**: when the hidden output comes back by itself: **When
-  a command starts** (such as Verify or Upload; the default),
-  **Only on errors**, or **Never automatically**.
-- **Save changes automatically**: on by default (see Auto save, above).
-  Turn it off to keep changes until you choose **Save Project**.
-- **Show lint warnings on Verify**: turn off to skip the lint step.
-- **Check code while typing**: underline syntax errors as you type. On by
-  default.
-    - **Show info when hovering**: hovering over a name shows what it is,
-      e.g. its type. Off by default.
+1. **Projects folder location**: where new projects go.
+1. **Editor font size**.
+1. **Interface scale**: make everything bigger or smaller.
+1. **Theme**: System, Light or Dark.
+1. **Show the output**: when the hidden output comes back by itself: **When
+    a command starts** (such as Verify or Upload; the default),
+    **Only on errors**, or **Never automatically**.
+1. **Save changes automatically**: on by default (see Auto save, above).
+    Turn it off to keep changes until you choose **Save Project**.
+1. **Show lint warnings on Verify**: turn off to skip the lint step.
+1. **Check code while typing**: underline syntax errors as you type. On by
+    default.
+1. **Show info when hovering**: hovering over a name shows what it is,
+    e.g. its type. Off by default.
 
 ## Keyboard shortcuts
 
