@@ -79,16 +79,14 @@
 
 <svelte:window onkeydown={onKey} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="overlay" onclick={onClose}>
+<!-- A click outside doesn't close the window: it would lose the changes. -->
+<div class="overlay">
   <div
     class="dialog"
     role="dialog"
     aria-modal="true"
     aria-label="Settings"
     tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
   >
     <header>
       <h2>Settings</h2>

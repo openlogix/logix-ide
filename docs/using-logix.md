@@ -366,9 +366,9 @@ The table lists every clock of the last build:
 - **With margin** is the speed the build must reach, and **Last build** the
   one it reached.
 
-With the check on, the build also fails when a clock has no target speed, or
-when you set one for a clock that's no longer in the design (**Remove** takes
-it off the list).
+A speed in red is too slow. With the check on, the build also fails when a
+clock has no target speed, or when you set one for a clock that's no longer in
+the design (**Remove** takes it off the list).
 
 If a clock is too slow, run it slower (such as with a PLL or a clock
 divider), or split the work of its longest path over two clock cycles. A
@@ -376,8 +376,7 @@ smaller margin helps when the clock is just short. Debug builds aren't
 checked, since the debugger adds logic of its own.
 
 **Build.** With **Treat warnings as errors**, a build with any warning fails,
-in Verify and Upload, so a likely mistake can't go unnoticed. It's off by
-default, and Debug ignores it.
+in Verify and Upload. It's off by default, and Debug ignores it.
 
 **Use DSP blocks for multiplication** makes `*` use the FPGA's
 built-in multipliers, which saves logic cells. It's shown only for FPGAs that
@@ -398,8 +397,8 @@ you run **Tools > Auto Format**.
 with a `` `define ``: in builds, tests, simulations and diagrams. For example,
 `WIDTH` with the value `8` is used in the code as `` `WIDTH ``, and a name
 without a value works with `` `ifdef ``. **Enter** goes from the name to the
-value, then to **Add a macro**; the arrows change the order, and **Sort by
-name** sorts the list. The **macros** example shows how to use them: two
+value, then to **Add a macro**. Drag a macro by its dots to change the order,
+or choose **Sort by name**. The **macros** example shows how to use them: two
 macros set how long its LED is on and off, and two more are only for its
 testbench.
 
