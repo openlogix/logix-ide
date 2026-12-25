@@ -85,6 +85,20 @@ describe("build report window", () => {
       "\x1b[31mClock pix_clk: Too slow.\x1b[0m",
       "\x1b[31mClock old: not in the design.\x1b[0m",
     ]);
+    // With the check off, a clock too slow for its target is red too.
+    const off: BuildReport = {
+      ...failed,
+      clocks: failed.clocks.map((c) => ({ ...c, result: null })),
+      clockCheck: "off",
+      unusedClocks: [],
+      text: "Clock sys_clk: max 194.4 MHz.\nClock pix_clk: max 194.4 MHz.",
+    };
+    const red = (r: BuildReport) => outputReport(r).filter((l) => l.startsWith("\x1b[31m"));
+    expect(red(off)).toEqual([
+      "\x1b[31mClock pix_clk: max 194.4 MHz, target 200 MHz + 20% = 240 MHz.\x1b[0m",
+    ]);
+    // Not in a debug build, which the debugger slows down.
+    expect(red({ ...off, clockCheck: "skipped" })).toEqual([]);
     const copied = reportText("T", [], failed);
     expect(copied).toContain("Clock check: on, 2 of 3 clocks failed");
     expect(copied).toMatch(/pix_clk +200\.0 MHz +20% +240\.0 MHz +194\.4 MHz +Too slow +sys_clk\$/);

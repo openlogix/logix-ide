@@ -209,9 +209,9 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
   // The start screen's output: Logix IDE's own first lines (opening a project
   // clears them).
   await page.goto("/");
-  await expect(output(page)).toContainText("394 examples available.");
+  await expect(output(page)).toContainText("475 examples available.");
   await start(page);
-  await expect(output(page)).not.toContainText("394 examples available.");
+  await expect(output(page)).not.toContainText("475 examples available.");
   // Logix Engine's 81 boards, grouped by FPGA family. Only the current
   // board's group starts expanded; searching shows matches in all groups.
   await boardButton(page).click();
@@ -4487,11 +4487,41 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await speed.fill("70");
   await expect(row).toContainText("84.0 MHz");
   await expect(row).toContainText("Too slow");
-  await expect(row).toContainText("Reset to 12 MHz");
+  // Still the board's clock, with its own speed; empty goes back to it.
+  await expect(row).toContainText("Board clock, 12 MHz");
+  await speed.fill("");
+  await expect(row).toContainText("14.4 MHz");
+  await speed.fill("70");
+  // Red with the check off too, but no result then.
+  const tooSlow = row.locator("td.bad", { hasText: "79.7 MHz" });
+  await dialog.getByLabel("Check clock speeds").uncheck();
+  await expect(tooSlow).toHaveCount(1);
+  await expect(row).not.toContainText("Too slow");
+  await dialog.getByLabel("Check clock speeds").check();
   await dialog.getByLabel("Use DSP blocks for multiplication").check();
+  // Enter goes from a macro's name to its value, then to the next macro, and
+  // never closes the window.
   await dialog.getByRole("button", { name: "+ Add a macro" }).click();
-  await dialog.getByLabel("Macro name").fill("WIDTH");
-  await dialog.getByLabel("Macro value").fill("8");
+  const names = dialog.getByLabel("Macro name");
+  await expect(names).toBeFocused();
+  await page.keyboard.type("WIDTH");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Macro value")).toBeFocused();
+  await page.keyboard.type("8");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(names).toHaveCount(2);
+  await expect(names.nth(1)).toBeFocused();
+  await page.keyboard.type("depth");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Macro value").nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  // Sorted by name, letter case aside, then moved by hand.
+  await dialog.getByRole("button", { name: "Sort by name" }).click();
+  await expect(names.nth(0)).toHaveValue("depth");
+  await dialog.getByRole("button", { name: "Move macro WIDTH up" }).click();
+  await expect(names.nth(0)).toHaveValue("WIDTH");
+  await dialog.getByRole("button", { name: "Remove macro depth" }).click();
   await ok.click();
   await expect(dialog).toHaveCount(0);
 

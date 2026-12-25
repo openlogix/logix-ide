@@ -571,6 +571,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(UPLOAD, "Upload", "CmdOrCtrl+U")?)
         .item(&item(DEBUG, "Debug…", NO_KEY)?)
         .separator()
+        // First, above Add Wizard Module (the user's request, 2026-12-24).
+        .item(&item(PROJECT_SETTINGS, "Project Settings…", NO_KEY)?)
         // Before Run Tests, as on the toolbar (the user's request, 2026-12-18).
         .item(&wizards_entry(app, &state)?)
         .item(&item(RUN_TESTS, "Run Tests", "CmdOrCtrl+Shift+T")?)
@@ -593,7 +595,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .enabled(is_enabled(BUILD_REPORT, &state))
                 .build(app)?,
         )
-        .item(&item(PROJECT_SETTINGS, "Project Settings…", NO_KEY)?)
         .separator()
         .item(&item(STOP, "Stop", NO_KEY)?)
         .separator()

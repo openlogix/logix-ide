@@ -334,7 +334,8 @@ how many the FPGA has.
 The design's clocks follow: the speed each should run at, the margin on top,
 and **Max speed**, the fastest it can run in this build. The line above them
 says whether the clock check is on, and **Set clock targets** opens
-[Project Settings](#project-settings), where you change it.
+[Project Settings](#project-settings), where you change it. A max speed in
+red is too slow for its target.
 
 The report lists the used resources. Check **Show also unused resources** to
 see them all (an FPGA has many kinds, most unused), or type in the filter
@@ -352,13 +353,14 @@ fit, so there's no percentage. **Copy** copies the report as text.
 **Clocks.** A design works only if the FPGA can run it as fast as its clocks
 tick. Check **Check clock speeds** and the build fails when a clock is too
 slow, so you find out before you upload. It's off in a new project; the
-speeds are shown either way.
+speeds are shown either way, in red when a clock is too slow.
 
 The table lists every clock of the last build:
 
 - **Target speed** is how fast the clock should run. Logix IDE fills it in
   when it knows it: the board's clock, or one a PLL or the FPGA's oscillator
   makes. For any other, such as a clock your design divides, type it in.
+  Empty the field to go back to the speed Logix IDE knows.
 - **Margin** is how much faster than that the clock must be able to run, to
   be on the safe side. 20% is a good choice.
 - **With margin** is the speed the build must reach, and **Last build** the
@@ -381,7 +383,10 @@ a few.
 **Macros.** Names the whole project sees, as if every Verilog file started
 with a `` `define ``: in builds, tests, simulations and diagrams. For example,
 `WIDTH` with the value `8` is used in the code as `` `WIDTH ``, and a name
-without a value works with `` `ifdef ``.
+without a value works with `` `ifdef ``. **Enter** goes from the name to the
+value, then to **Add a macro**; the arrows change the order, and **Sort by
+name** sorts the list. The **macros** example shows how to use them: two
+macros set how long its LED is on and off.
 
 ## Debug
 

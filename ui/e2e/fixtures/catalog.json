@@ -13545,6 +13545,14 @@
     },
     {
       "board": "alchitry-au",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "alchitry-au",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13589,6 +13597,14 @@
     },
     {
       "board": "alchitry-au-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "alchitry-au-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13629,6 +13645,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "alchitry-cu",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -13703,6 +13727,14 @@
     },
     {
       "board": "alhambra-ii",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "alhambra-ii",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13732,6 +13764,14 @@
     },
     {
       "board": "alinx-ax7035",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "alinx-ax7035",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13752,6 +13792,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "arice1",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "arice1",
@@ -13780,6 +13828,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "arty-a7-100t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -13829,6 +13885,14 @@
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LEDs.",
       "notes": [
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "arty-a7-35t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -13880,6 +13944,14 @@
     },
     {
       "board": "arty-s7-25",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "arty-s7-25",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13930,6 +14002,14 @@
     },
     {
       "board": "arty-s7-50",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "arty-s7-50",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13968,6 +14048,14 @@
       "name": "debug-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
+    },
+    {
+      "board": "azukar2",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "azukar2",
@@ -14021,6 +14109,14 @@
     },
     {
       "board": "basys3",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "basys3",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14056,6 +14152,14 @@
     },
     {
       "board": "brs-100-gw1nr9",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "brs-100-gw1nr9",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14088,6 +14192,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "butterstick-r10-2g-85k",
+      "name": "macros",
+      "summary": "Blinks LED 0 in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "butterstick-r10-2g-85k",
@@ -14129,6 +14241,14 @@
     },
     {
       "board": "cmod-a7-35t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "cmod-a7-35t",
       "name": "rgb-led",
       "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
@@ -14156,6 +14276,14 @@
     },
     {
       "board": "colorlight-5a-75b-v61",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v61",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14176,6 +14304,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75b-v7",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "colorlight-5a-75b-v7",
@@ -14214,6 +14350,14 @@
     },
     {
       "board": "colorlight-5a-75b-v8",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v8",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14234,6 +14378,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75e-v6",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "colorlight-5a-75e-v6",
@@ -14266,6 +14418,14 @@
     },
     {
       "board": "colorlight-5a-75e-v71",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75e-v71",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14295,6 +14455,14 @@
     },
     {
       "board": "colorlight-i5-v7-0",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-i5-v7-0",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14330,6 +14498,14 @@
     },
     {
       "board": "colorlight-i9-v7-2",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-i9-v7-2",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14359,6 +14535,14 @@
     },
     {
       "board": "colorlight-i9plus",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "colorlight-i9plus",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14383,10 +14567,27 @@
       ]
     },
     {
+      "board": "ecp5-evaluation-board",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
       "board": "ecp5-mini-12",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "ecp5-mini-12",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "ecp5-mini-12",
@@ -14410,6 +14611,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "ecp5-mini-25",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "ecp5-mini-25",
@@ -14454,6 +14663,14 @@
     },
     {
       "board": "edu-ciaa-fpga",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "edu-ciaa-fpga",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14483,6 +14700,14 @@
     },
     {
       "board": "epm11",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "epm11",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14506,6 +14731,14 @@
     },
     {
       "board": "fleafpga-ohm",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "fleafpga-ohm",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14526,6 +14759,14 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "fomu",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "fomu",
@@ -14561,6 +14802,14 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "fpga101",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "fpga101",
@@ -14608,6 +14857,14 @@
       "name": "leds",
       "summary": "Turns on all the LEDs",
       "notes": []
+    },
+    {
+      "board": "go-board",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "go-board",
@@ -14653,6 +14910,14 @@
     },
     {
       "board": "ice40-hx8k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "ice40-hx8k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14685,6 +14950,14 @@
       "name": "led-green",
       "summary": "Turns the RGB LED green",
       "notes": []
+    },
+    {
+      "board": "ice40-up5k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "ice40-up5k",
@@ -14756,6 +15029,14 @@
     },
     {
       "board": "icebreaker",
+      "name": "macros",
+      "summary": "Blinks LED 0, the red one, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icebreaker",
       "name": "pll",
       "summary": "Blinks LED 0, the red one once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14799,6 +15080,14 @@
     },
     {
       "board": "icebreaker-bitsy0",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icebreaker-bitsy0",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14834,6 +15123,14 @@
     },
     {
       "board": "icebreaker-bitsy1",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icebreaker-bitsy1",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14863,6 +15160,14 @@
     },
     {
       "board": "icenode",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icenode",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14888,6 +15193,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icepi-zero",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -14930,6 +15243,14 @@
       "name": "leds",
       "summary": "Turns on all the LEDs",
       "notes": []
+    },
+    {
+      "board": "icestick",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "icestick",
@@ -14978,6 +15299,15 @@
         "On boards from older batches, green and blue are swapped, so 2 LED! lights it blue.",
         "SWITCHES not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icesugar-1-5",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "On boards from older batches, green and blue are swapped, so the LED blinks blue."
       ]
     },
     {
@@ -15042,6 +15372,14 @@
     },
     {
       "board": "icesugar-nano",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icesugar-nano",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
@@ -15073,6 +15411,14 @@
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and SAVE them in the board's flash.",
       "notes": [
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icesugar-pro",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -15123,6 +15469,14 @@
     },
     {
       "board": "icezum",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "icezum",
       "name": "marcha-imperial",
       "summary": "Project template for the icezum board",
       "notes": []
@@ -15164,6 +15518,14 @@
     },
     {
       "board": "microphase-a7-lite",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "microphase-a7-lite",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15193,6 +15555,14 @@
     },
     {
       "board": "mimas-a7",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "mimas-a7",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15219,6 +15589,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "mimas-ecp5-mini",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "mimas-ecp5-mini",
@@ -15262,6 +15640,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "nexys-a7-100t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -15312,6 +15698,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "nexys-a7-50t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -15353,6 +15747,15 @@
     },
     {
       "board": "odt-icyblue-feather",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "The design uses the FPGA's internal oscillator: no board clock is described."
+      ]
+    },
+    {
+      "board": "odt-icyblue-feather",
       "name": "rgb-led",
       "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": [
@@ -15367,6 +15770,14 @@
     },
     {
       "board": "ok-ice40pro",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "ok-ice40pro",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15378,6 +15789,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "orangecrab-r02-25f",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "orangecrab-r02-25f",
@@ -15407,6 +15826,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "orangecrab-r02-85f",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "orangecrab-r02-85f",
@@ -15447,6 +15874,15 @@
     },
     {
       "board": "pico-ice",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "The design uses the FPGA's internal oscillator: no board clock is described."
+      ]
+    },
+    {
+      "board": "pico-ice",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -15473,6 +15909,14 @@
     },
     {
       "board": "pynq-z1",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "pynq-z1",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15499,6 +15943,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "pynq-z2",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "pynq-z2",
@@ -15528,6 +15980,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "qmtech-xc7a100t-ft2232h",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "qmtech-xc7a100t-ft2232h",
@@ -15551,6 +16011,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "sipeed-tang-nano",
@@ -15586,6 +16054,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-1k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "sipeed-tang-nano-1k",
@@ -15639,6 +16115,14 @@
     },
     {
       "board": "sipeed-tang-nano-20k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-20k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15665,6 +16149,14 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-4k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "sipeed-tang-nano-4k",
@@ -15711,6 +16203,14 @@
     },
     {
       "board": "sipeed-tang-nano-9k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-9k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": []
@@ -15752,6 +16252,14 @@
     },
     {
       "board": "sipeed-tang-primer-20k-dock",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "sipeed-tang-primer-20k-dock",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15782,10 +16290,27 @@
       ]
     },
     {
+      "board": "sipeed-tang-primer-20k-lite",
+      "name": "macros",
+      "summary": "Blinks a segment of a 7-segment PMOD, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "soan-papdi",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "soan-papdi",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "soan-papdi",
@@ -15809,6 +16334,14 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "soan-papdi-mini",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "soan-papdi-mini",
@@ -15864,6 +16397,14 @@
     },
     {
       "board": "thetamachines-eth4k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "thetamachines-eth4k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15914,6 +16455,14 @@
     },
     {
       "board": "ulx3s-12f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "ulx3s-12f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15954,6 +16503,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "ulx3s-25f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -16008,6 +16565,14 @@
     },
     {
       "board": "ulx3s-45f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "ulx3s-45f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16058,6 +16623,14 @@
     },
     {
       "board": "ulx3s-85f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "ulx3s-85f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16089,6 +16662,15 @@
     },
     {
       "board": "upduino3",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
+      "board": "upduino3",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -16108,6 +16690,15 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": [
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
+      "board": "upduino31",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
         "No clock works as shipped: the design uses the FPGA's internal oscillator."
       ]
     },
@@ -16146,6 +16737,14 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "versa",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
       ]
     },
     {
@@ -16176,6 +16775,15 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": [
+        "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast."
+      ]
+    },
+    {
+      "board": "vsdsquadron-fm",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
         "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast."
       ]
     },
@@ -16221,6 +16829,14 @@
     },
     {
       "board": "zedboard",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "zedboard",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16244,6 +16860,14 @@
     },
     {
       "board": "zxtres",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "zxtres",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16267,6 +16891,14 @@
     },
     {
       "board": "zxtres-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "zxtres-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16290,6 +16922,14 @@
     },
     {
       "board": "zxtres-plus-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
+    },
+    {
+      "board": "zxtres-plus-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16310,6 +16950,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zybo-z7-10",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "zybo-z7-10",
@@ -16339,6 +16987,14 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zybo-z7-20",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+      ]
     },
     {
       "board": "zybo-z7-20",

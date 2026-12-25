@@ -12,11 +12,12 @@
     clockRows,
     editedSettings,
     fromText,
-    isChanged,
     marginChoices,
     mhzNumber,
+    moved,
     rowProblem,
     settingsProblem,
+    sortedMacros,
     withMargin,
     type LastClocks,
   } from "./projectSettings";
@@ -45,13 +46,32 @@
   let macros = $state(start.macros.map((m) => ({ ...m })));
   let error = $state<string | null>(start.problem);
   let macroList = $state<HTMLElement | null>(null);
+  let addButton = $state<HTMLButtonElement | null>(null);
+
+  /** Puts the cursor in a macro's name or value, once it's drawn. */
+  function focusMacro(i: number, field: "name" | "value") {
+    setTimeout(
+      () => macroList?.querySelectorAll<HTMLInputElement>(`input.macro-${field}`)[i]?.focus(),
+      0,
+    );
+  }
 
   function addMacro() {
     macros.push({ name: "", value: "" });
-    setTimeout(() => {
-      const names = macroList?.querySelectorAll<HTMLInputElement>("input.macro-name");
-      names?.[names.length - 1]?.focus();
-    }, 0);
+    focusMacro(macros.length - 1, "name");
+  }
+
+  /** Enter in a macro's name goes to its value; in its value, the macro is done. */
+  function onMacroKey(e: KeyboardEvent, i: number, field: "name" | "value") {
+    if (e.key !== "Enter" || e.isComposing) return;
+    // Or the button that gets the focus would take this Enter as a click.
+    e.preventDefault();
+    if (field === "name") focusMacro(i, "value");
+    else addButton?.focus();
+  }
+
+  function moveMacro(i: number, by: -1 | 1) {
+    macros = moved(macros, i, by);
   }
 
   function ok() {
@@ -66,10 +86,8 @@
     if (e.key === "Escape") {
       e.preventDefault();
       onClose();
-    } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      ok();
     }
+    // Enter never closes the window: only a click on OK does.
   }
 </script>
 
@@ -119,6 +137,8 @@
                 {@const required = withMargin(row)}
                 {@const problem = rowProblem(row, last !== null)}
                 {@const known = row.clock?.knownMhz ?? null}
+                <!-- Red also with the check off, so people see what they'd miss. -->
+                {@const tooSlow = problem === "Too slow"}
                 <tr>
                   <td class="name">{row.name}</td>
                   <td class="speed">
@@ -128,17 +148,12 @@
                       spellcheck="false"
                       autocomplete="off"
                       aria-label="Target speed of {row.name} in MHz"
+                      placeholder={known === null ? "" : mhzNumber(known)}
                       bind:value={row.mhz}
                     /> MHz
                   </td>
                   <td class="from">
-                    {#if known !== null && isChanged(row)}
-                      <button class="link" onclick={() => (row.mhz = mhzNumber(known))}
-                        >Reset to {mhzNumber(known)} MHz</button
-                      >
-                    {:else}
-                      {fromText(row.clock)}
-                    {/if}
+                    {fromText(row)}
                   </td>
                   <td>
                     {#if required !== null}
@@ -150,7 +165,12 @@
                     {/if}
                   </td>
                   <td class="num">{required === null ? "" : `${required.toFixed(1)} MHz`}</td>
-                  <td class="num">{row.clock ? `${row.clock.maxMhz.toFixed(1)} MHz` : ""}</td>
+                  <td
+                    class="num"
+                    class:bad={tooSlow}
+                    title={tooSlow ? "Slower than the target speed with the margin" : undefined}
+                    >{row.clock ? `${row.clock.maxMhz.toFixed(1)} MHz` : ""}</td
+                  >
                   <td class="result">
                     {#if check && problem}<span class="bad">{problem}</span>
                     {:else if !row.clock && last}<span class="muted">Not in the design</span>{/if}
@@ -204,7 +224,9 @@
                 autocapitalize="off"
                 aria-label="Macro name"
                 bind:value={m.name}
+                onkeydown={(e) => onMacroKey(e, i, "name")}
               />
+              <span class="equals">=</span>
               <input
                 class="macro-value"
                 placeholder="Value (may be empty)"
@@ -213,13 +235,31 @@
                 autocapitalize="off"
                 aria-label="Macro value"
                 bind:value={m.value}
+                onkeydown={(e) => onMacroKey(e, i, "value")}
               />
+              <button
+                class="move"
+                title="Move up"
+                aria-label="Move macro {m.name} up"
+                disabled={i === 0}
+                onclick={() => moveMacro(i, -1)}>↑</button
+              >
+              <button
+                class="move"
+                title="Move down"
+                aria-label="Move macro {m.name} down"
+                disabled={i === macros.length - 1}
+                onclick={() => moveMacro(i, 1)}>↓</button
+              >
               <button class="link" aria-label="Remove macro {m.name}" onclick={() => macros.splice(i, 1)}
                 >Remove</button
               >
             </div>
           {/each}
-          <button class="link add" onclick={addMacro}>+ Add a macro</button>
+          <button class="link" bind:this={addButton} onclick={addMacro}>+ Add a macro</button>
+          {#if macros.length > 1}
+            <button class="link sort" onclick={() => (macros = sortedMacros(macros))}>Sort by name</button>
+          {/if}
         </div>
       </section>
     </div>
@@ -377,6 +417,30 @@
   .macro-value {
     flex: 1;
     min-width: 0;
+    margin-right: 16px;
+  }
+  .equals {
+    color: var(--muted);
+  }
+  button.move {
+    padding: 0 4px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  button.move:disabled {
+    color: var(--muted);
+    opacity: 0.4;
+    cursor: default;
+  }
+  .macro button.link {
+    margin-left: 8px;
+  }
+  button.sort {
+    margin-left: 20px;
   }
   button.link {
     padding: 0;

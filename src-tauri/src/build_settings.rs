@@ -237,6 +237,17 @@ impl BuildSettings {
                 set(macros, &m.name, m.value.as_str().into());
             }
         }
+        // In the list's order, each with its comments.
+        let order: Vec<String> = macros.iter().map(|(k, _)| k.to_string()).collect();
+        if let Some(table) = file["macros"].as_table_mut() {
+            if !order.iter().eq(self.macros.iter().map(|m| &m.name)) {
+                for m in &self.macros {
+                    if let Some((key, item)) = table.remove_entry(&m.name) {
+                        table.insert_formatted(&key, item);
+                    }
+                }
+            }
+        }
         for name in ["clocks", "build", "macros"] {
             if file[name].as_table_like().is_some_and(|t| t.is_empty()) {
                 file.remove(name);
@@ -400,6 +411,19 @@ USE_PLL = ""
         assert_eq!(
             write(&BuildSettings::default(), SAMPLE),
             "board = \"icesugar-1-5\"\n"
+        );
+        // Another order of the macros, each with its comments.
+        let mut swapped = sample();
+        swapped.macros.reverse();
+        assert_eq!(
+            write(
+                &swapped,
+                "[macros]\n# The bus.\nWIDTH = \"8\" # Bits.\nUSE_PLL = \"\"\n"
+            )
+            .split_once("[macros]\n")
+            .unwrap()
+            .1,
+            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\n"
         );
         // Targets alone need no [clocks] line.
         let targets = BuildSettings {

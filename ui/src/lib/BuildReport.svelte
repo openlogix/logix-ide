@@ -9,6 +9,7 @@
   import { backend, type BuildReport } from "./backend";
   import {
     clockCheckText,
+    isTooSlow,
     mhzText,
     percentText,
     reportRows,
@@ -142,7 +143,12 @@
                 <td class="num">{c.targetMhz === null ? "" : mhzText(c.targetMhz)}</td>
                 <td class="num">{c.targetMhz === null ? "" : `${c.marginPercent}%`}</td>
                 <td class="num">{c.requiredMhz === null ? "" : mhzText(c.requiredMhz)}</td>
-                <td class="num">{mhzText(c.maxMhz)}</td>
+                <td
+                  class="num"
+                  class:bad={isTooSlow(c)}
+                  title={isTooSlow(c) ? "Slower than the target speed with the margin" : undefined}
+                  >{mhzText(c.maxMhz)}</td
+                >
                 {#if checked}<td class:bad={c.result !== "ok"}>{resultText(c)}</td>{/if}
               </tr>
             {/each}

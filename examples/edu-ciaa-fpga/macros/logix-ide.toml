@@ -1,0 +1,13 @@
+# Logix IDE project settings.
+board = "edu-ciaa-fpga"
+summary = "Blinks LED 0, with its on and off times set by macros."
+notes = [
+  "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+]
+
+[clocks]
+check = true
+
+[macros]
+ON_MS = "200"
+OFF_MS = "800"

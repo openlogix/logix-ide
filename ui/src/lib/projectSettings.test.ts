@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   clockRows,
   editedSettings,
+  fromText,
   isChanged,
   marginChoices,
+  moved,
   NO_BUILD_SETTINGS,
   rowProblem,
   settingsProblem,
+  sortedMacros,
   withMargin,
   type LastClocks,
   type ReportClock,
@@ -43,6 +46,10 @@ describe("project settings", () => {
     expect(editedSettings(false, rows, true, true, [])).toEqual(NO_BUILD_SETTINGS);
     rows[0].mhz = " 25.175 ";
     expect(isChanged(rows[0])).toBe(true);
+    // Still the board's clock, with its own speed in view.
+    expect(fromText(rows[0])).toBe("Board clock, 12 MHz");
+    expect(fromText(rows[1])).toBe("Board clock");
+    expect(fromText(rows[2])).toBe("");
     rows[1].margin = 0;
     rows[2].mhz = "3";
     expect(editedSettings(true, rows, false, true, [{ name: " W ", value: "8" }, { name: "", value: "" }])).toEqual({
@@ -58,7 +65,18 @@ describe("project settings", () => {
     });
     // An emptied field goes back to the known speed.
     rows[0].mhz = "";
+    expect(withMargin(rows[0])).toBeCloseTo(14.4);
     expect(editedSettings(true, rows, true, true, []).clocks.clk).toBeUndefined();
+  });
+
+  it("orders the macros by hand and by name", () => {
+    const names = (list: { name: string }[]) => list.map((m) => m.name).join(" ");
+    const list = ["b", "", "C", "a"].map((name) => ({ name, value: "" }));
+    expect(names(sortedMacros(list))).toBe("a b C ");
+    expect(names(moved(list, 2, -1))).toBe("b C  a");
+    expect(names(moved(list, 0, 1))).toBe(" b C a");
+    expect(moved(list, 0, -1)).toBe(list);
+    expect(moved(list, 3, 1)).toBe(list);
   });
 
   it("refuses speeds and macro names that can't be", () => {

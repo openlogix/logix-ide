@@ -60,10 +60,13 @@ export function clockRows(settings: BuildSettings, last: LastClocks | null): Clo
   return [...built.map((c) => row(c.name, c)), ...others.map((name) => row(name, null))];
 }
 
-/** The target speed a row's field holds: null when empty, NaN when it isn't a speed. */
+/**
+ * The target speed a row's field holds: NaN when it isn't a speed. Empty is
+ * the speed Logix Engine knows the clock has, null when it knows none.
+ */
 export function rowMhz(row: ClockRow): number | null {
   const text = row.mhz.trim();
-  if (text === "") return null;
+  if (text === "") return row.clock?.knownMhz ?? null;
   const n = Number(text);
   return n > 0 ? n : NaN;
 }
@@ -77,7 +80,8 @@ export function withMargin(row: ClockRow): number | null {
 /** Whether the target differs from the speed Logix Engine knows the clock has. */
 export function isChanged(row: ClockRow): boolean {
   const known = row.clock?.knownMhz ?? null;
-  return known !== null && row.mhz.trim() !== mhzNumber(known);
+  const text = row.mhz.trim();
+  return known !== null && text !== "" && text !== mhzNumber(known);
 }
 
 /** What the clock check says about a row now; null when all is well. */
@@ -93,11 +97,35 @@ export function marginChoices(margin: number): number[] {
   return MARGINS.includes(margin) ? MARGINS : [...MARGINS, margin].sort((a, b) => a - b);
 }
 
-const FROM: Record<string, string> = { board: "Board", pll: "PLL", oscillator: "Oscillator" };
+const FROM: Record<string, string> = { board: "Board clock", pll: "PLL", oscillator: "Oscillator" };
 
-/** Where a clock's known speed comes from, for people. */
-export function fromText(clock: ReportClock | null): string {
-  return clock?.knownFrom ? (FROM[clock.knownFrom] ?? "") : "";
+/**
+ * What the clock is, for people: also when its target is another speed,
+ * with the known one then ("Board clock, 12 MHz").
+ */
+export function fromText(row: ClockRow): string {
+  const from = row.clock?.knownFrom ? (FROM[row.clock.knownFrom] ?? "") : "";
+  const known = row.clock?.knownMhz ?? null;
+  return from && known !== null && isChanged(row) ? `${from}, ${mhzNumber(known)} MHz` : from;
+}
+
+/** A list with the entry at `i` moved by one, up (-1) or down (1). */
+export function moved<T>(list: T[], i: number, by: -1 | 1): T[] {
+  const to = i + by;
+  if (to < 0 || to >= list.length) return list;
+  const next = [...list];
+  [next[i], next[to]] = [next[to], next[i]];
+  return next;
+}
+
+/** The macros by name, letter case aside; those without a name yet stay last. */
+export function sortedMacros<T extends { name: string }>(macros: T[]): T[] {
+  const key = (m: T) => m.name.trim().toLowerCase();
+  return [...macros].sort((a, b) => {
+    const [x, y] = [key(a), key(b)];
+    if (x === "" || y === "") return Number(x === "") - Number(y === "");
+    return x < y ? -1 : x > y ? 1 : 0;
+  });
 }
 
 /** The first thing in the window that isn't right, or null. */

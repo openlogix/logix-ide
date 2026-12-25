@@ -269,8 +269,11 @@ test("the project settings", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Project Settings" });
   await dialog.getByLabel("Check clock speeds").check();
   await dialog.getByRole("button", { name: "+ Add a macro" }).click();
-  await dialog.getByLabel("Macro name").fill("WIDTH");
-  await dialog.getByLabel("Macro value").fill("8");
+  await dialog.getByLabel("Macro name").fill("ON_MS");
+  await dialog.getByLabel("Macro value").fill("200");
+  await dialog.getByRole("button", { name: "+ Add a macro" }).click();
+  await dialog.getByLabel("Macro name").nth(1).fill("OFF_MS");
+  await dialog.getByLabel("Macro value").nth(1).fill("800");
   await dialog.getByRole("heading", { name: "Project Settings" }).click();
   await shot(page, "project-settings");
 });
