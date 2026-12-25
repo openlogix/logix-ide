@@ -674,6 +674,7 @@ function engineDriver(d: RawDriver, who: string): Real.Driver {
           "It takes a minute or two.",
           "Only the part of the board that programs the FPGA changes. Its other parts, such as a serial port, keep working as before.",
           "Other connected boards of the same kind get the driver too.",
+          "If Windows asks you to restart, try unplugging the board and plugging it in again first.",
         ],
         note: "You can remove the driver later.",
         confirm: "Install Driver",
