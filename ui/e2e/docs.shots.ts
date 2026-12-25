@@ -15,7 +15,11 @@ const menu = (page: Page, id: string) =>
 async function startWithBoard(page: Page, query = "") {
   await page.goto(`/${query}`);
   await expect(page.locator(".console")).toContainText("Ready.");
-  // Open the iCESugar v1.5 blinky from the start screen's Examples….
+  await openBlinky(page);
+}
+
+/** Opens the iCESugar v1.5 blinky from the start screen's Examples…. */
+async function openBlinky(page: Page) {
   await expect(page.locator(".board-button")).toHaveText(/iCESugar v1\.5/);
   await page.getByRole("button", { name: "Examples…" }).click();
   const examples = page.getByRole("dialog", { name: "Examples" });
@@ -57,10 +61,37 @@ test("the start screen", async ({ page }) => {
 });
 
 test("the board picker", async ({ page }) => {
-  await startWithBoard(page);
-  await page.locator(".board-button").click();
-  await expect(page.getByRole("listbox")).toBeVisible();
+  // Three boards picked earlier, from the start screen: Recently used.
+  await page.goto("/");
+  await expect(page.locator(".console")).toContainText("Ready.");
+  const button = page.locator(".board-button");
+  for (const name of ["Arty A7-35T", "iCEBreaker", "iCESugar v1.5"]) {
+    await button.click();
+    await page.getByRole("combobox").fill(name);
+    await page.getByRole("option", { name }).first().click();
+    await page.getByRole("dialog", { name: "Examples" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(button).toContainText(name);
+  }
+  await openBlinky(page);
+  await button.click();
+  const list = page.getByRole("listbox");
+  const group = (label: string) => list.locator(".group", { hasText: label });
+  await expect(group("Recently used")).toContainText("3");
+  await list.evaluate((e) => (e.scrollTop = 0));
   await shot(page, "boards");
+  // Without the code and the output, cut off behind the list.
+  await page.addStyleTag({ content: "main.editor, .console { visibility: hidden; }" });
+  const panel = page.locator(".picker .panel");
+  const area = (await panel.boundingBox())!;
+  const link = (await page.locator(".board-link").boundingBox())!;
+  const x = area.x - 12;
+  await numbered(page, "boards", [
+    [button, "above"],
+    [page.locator(".board-link"), "above"],
+    [panel.getByRole("combobox"), "end"],
+    [group("Recently used"), [0.6, 0.5]],
+    [group("Lattice iCE40"), [0.6, 0.5]],
+  ], { x, y: 0, width: Math.max(area.x + area.width, link.x + link.width) + 16 - x, height: area.y + area.height + 16 });
 });
 
 test("main window after Verify", async ({ page }) => {
@@ -473,8 +504,13 @@ test("project options after a board change", async ({ page }) => {
   await page.locator(".board-button").click();
   await page.getByRole("combobox").fill("iCEBreaker");
   await page.getByRole("option", { name: "iCEBreaker", exact: true }).first().click();
-  await expect(page.getByRole("dialog", { name: "Examples" })).toContainText("Project options for board “iCEBreaker”");
-  await shot(page, "project-options");
+  const dialog = page.getByRole("dialog", { name: "Examples" });
+  await expect(dialog).toContainText("Project options for board “iCEBreaker”");
+  await numbered(page, "project-options", [
+    [dialog.getByRole("button", { name: /^Change the board of the current project/ }), "end"],
+    [dialog.locator(".section", { hasText: "New project" }), "end"],
+    [dialog.getByRole("button", { name: "Cancel" }), "before"],
+  ], dialog);
 });
 
 test("board options", async ({ page }) => {
