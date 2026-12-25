@@ -89,8 +89,8 @@ test("the board picker", async ({ page }) => {
     [button, "above"],
     [page.locator(".board-link"), "above"],
     [panel.getByRole("combobox"), "end"],
-    [group("Recently used"), [0.6, 0.5]],
-    [group("Lattice iCE40"), [0.6, 0.5]],
+    [group("Recently used"), [0.6, 0.5], { x: 3 }],
+    [group("Lattice iCE40"), [0.6, 0.5], { x: 3 }],
   ], { x, y: 0, width: Math.max(area.x + area.width, link.x + link.width) + 16 - x, height: area.y + area.height + 16 });
 });
 
@@ -103,10 +103,13 @@ test("main window after Verify", async ({ page }) => {
 /**
  * A part of a numbered picture: its element, and where its number goes: above
  * the picture, with a line down to the part, or on the picture, just before or
- * after the part, after its text (a part wider than its text), inside its right end or its top right corner, or at a place
- * in it, as fractions of its width and height. Keep numbers off the text.
+ * after the part, after its text (a part wider than its text), inside its
+ * right end or its top right corner, or at a place in it, as fractions of its
+ * width and height. Then, to line numbers up in a column or a row, the number
+ * whose own `x` or `y` it takes: `{ x: 1 }` is number 1's column. Keep numbers
+ * off the text.
  */
-type Part = [Locator, "above" | "before" | "after" | "text" | "end" | "corner" | [number, number]];
+type Part = [Locator, "above" | "before" | "after" | "text" | "end" | "corner" | [number, number], { x?: number; y?: number }?];
 
 /**
  * A picture with a number on each part, for the numbered list that follows it
@@ -135,8 +138,8 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator 
   const clip = crop ? ("x" in crop ? crop : await box(crop)) : { x: 0, y: 0, width: view.width, height: view.height };
   // The space above the picture, for the numbers there.
   const strip = parts.some(([, side]) => side === "above") ? 54 : 0;
-  let marks = "";
-  for (const [n, [part, side]] of parts.entries()) {
+  const spots: { x: number; y: number; top: number }[] = [];
+  for (const [part, side] of parts) {
     const b = await box(part);
     const [left, top] = [b.x - clip.x, b.y - clip.y + strip];
     const middle = top + b.height / 2;
@@ -150,6 +153,13 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator 
           end: [left + b.width - 40, middle],
           corner: [left + b.width - 40, top + 24],
         }[side];
+    spots.push({ x, y, top });
+  }
+  let marks = "";
+  for (const [n, [, side, line]] of parts.entries()) {
+    const { top } = spots[n];
+    const x = spots[(line?.x ?? n + 1) - 1].x;
+    const y = spots[(line?.y ?? n + 1) - 1].y;
     if (side === "above") marks += `<i style="left:${x}px;top:${y}px;height:${top - y}px"></i>`;
     marks += `<b style="left:${x}px;top:${y}px">${n + 1}</b>`;
   }
@@ -187,8 +197,8 @@ test("the window, numbered", async ({ page }) => {
     [page.getByTitle(/Click to change how the board is programmed/), "above"],
     [page.locator(".board-link"), "above"],
     [page.locator(".tab-add"), "after"],
-    [page.locator("main.editor"), "end"],
-    [page.locator(".console"), "end"],
+    [page.locator("main.editor"), "end", { x: 16 }],
+    [page.locator(".console"), "end", { x: 16 }],
     [page.getByRole("tab", { name: "Serial Monitor" }), "after"],
     [page.locator(".status-text"), "end"],
   ]);
@@ -247,9 +257,9 @@ test("the Debugger, numbered", async ({ page }) => {
     [page.locator("#refresh"), "above"],
     [page.locator("#choose-nets"), "above"],
     [page.locator("#port"), "above"],
-    [page.locator("#section-drive summary"), "after"],
+    [page.locator("#section-drive summary"), "after", { x: 8 }],
     [page.locator("#plot-clear"), "after"],
-    [page.locator("#plot-card"), [0.5, 0.055]],
+    [page.locator("#plot-card"), [0.5, 0.055], { x: 6 }],
     [page.locator("#section-test-point summary"), "after"],
   ]);
 });
@@ -283,12 +293,12 @@ test("choosing the nets to debug, numbered", async ({ page }) => {
   await picker.getByRole("heading", { name: "Debug which nets?" }).click();
   await expect(chosen.getByLabel("Test point main.pwm pins")).toHaveText("10");
   await numbered(page, "debug-nets", [
-    [picker.getByLabel("Debugger settings", { exact: true }), "end"],
+    [picker.getByLabel("Debugger settings", { exact: true }), "end", { x: 7 }],
     [chosen.getByRole("button", { name: "Chosen Nets" }), "after"],
-    [chosen.getByLabel("Drive main.speed", { exact: true }), "after"],
+    [chosen.getByLabel("Drive main.level", { exact: true }), "after"],
     [chosen.getByLabel("Watch main.level", { exact: true }), "after"],
-    [chosen.getByLabel("Test point main.pwm pins"), "after"],
-    [all.getByRole("button", { name: "All Nets" }), "after"],
+    [chosen.getByLabel("Test point main.level", { exact: true }), "after"],
+    [all.getByRole("button", { name: "All Nets" }), "after", { x: 2 }],
     [all.getByLabel("Filter nets"), "end"],
     [picker.getByRole("button", { name: "Cancel" }), "before"],
   ], picker);
@@ -303,10 +313,10 @@ test("the build report", async ({ page }) => {
   await shot(page, "board-utilization");
   await numbered(page, "board-utilization", [
     [dialog.locator(".tools label"), "after"],
-    [dialog.getByLabel("Filter resources"), "end"],
-    [dialog.locator(".resources thead"), "end"],
-    [dialog.getByRole("button", { name: "Set clock targets" }), "after"],
-    [dialog.locator(".clocks thead"), [0.16, 0.5]],
+    [dialog.getByLabel("Filter resources"), "end", { y: 1 }],
+    [dialog.locator(".resources thead"), "end", { x: 2 }],
+    [dialog.getByRole("button", { name: "Set clock targets" }), "after", { x: 1 }],
+    [dialog.locator(".clocks thead"), [0.16, 0.5], { x: 6 }],
     [dialog.getByRole("button", { name: "Copy" }), "before"],
   ], dialog);
 });
@@ -331,14 +341,14 @@ test("the project settings", async ({ page }) => {
   await numbered(page, "project-settings", [
     [check("Check clock speeds"), "end"],
     [dialog.getByLabel("Clocks").getByText("Target speed", { exact: true }), [0.62, 0.5]],
-    [dialog.getByLabel("Clocks").getByText("Margin", { exact: true }), [0.62, 0.5]],
-    [dialog.getByLabel("Clocks").getByText("With margin", { exact: true }), [0.2, 0.5]],
+    [dialog.getByLabel("Clocks").getByText("Margin", { exact: true }), [0.62, 0.5], { y: 2 }],
+    [dialog.getByLabel("Clocks").getByText("With margin", { exact: true }), [0.2, 0.5], { y: 2 }],
     [check("Treat warnings as errors"), "end"],
     [check("Use DSP blocks"), "end"],
     [check("Verbose synthesis"), "end"],
     [check("Verbose place and route"), "end"],
-    [dialog.locator(".style label").last(), "after"],
-    [dialog.getByRole("heading", { name: "Macros" }), "text"],
+    [dialog.locator(".style label").last(), "after", { x: 1 }],
+    [dialog.getByRole("heading", { name: "Macros" }), "text", { x: 1 }],
   ], dialog);
 });
 
@@ -363,7 +373,7 @@ test("examples", async ({ page }) => {
   await numbered(page, "examples", [
     [dialog.getByPlaceholder("Search boards and examples"), "end"],
     [dialog.getByLabel("Boards", { exact: true }), [0.6, 0.035]],
-    [dialog.getByLabel("Examples", { exact: true }), "corner"],
+    [dialog.getByLabel("Examples", { exact: true }), "corner", { x: 1, y: 2 }],
     [dialog.getByRole("button", { name: "New Project" }), [1, 0]],
   ], dialog);
 });
@@ -390,8 +400,8 @@ test("diagram", async ({ page }) => {
     [page.locator("#exportBtn"), "above"],
     [page.locator("#helpBtn"), "above"],
     [page.locator("[data-pin=clk] .nodelabel"), "after"],
-    [page.locator(".cat-reg .nodelabel"), "after"],
-    [page.locator("[data-kind=split]"), [0.5, -0.5]],
+    [page.locator(".cat-reg .nodelabel"), "after", { y: 6 }],
+    [page.locator("[data-kind=split]"), [0.5, -0.5], { y: 6 }],
     [text(/^24$/), "after"],
     [page.locator("[data-label=l0]"), "before"],
     [page.locator(".cat-fpga"), [0.5, 0.5]],
@@ -425,8 +435,8 @@ test("waveforms", async ({ page }) => {
     [page.locator("#settingsBtn"), "above"],
     [page.locator("#browser"), "corner"],
     [page.locator("#names"), [0.8, 0.86]],
-    [page.locator("#vals"), [0.35, 0.86]],
-    [page.locator("#waves"), [0.12, 0.82]],
+    [page.locator("#vals"), [0.35, 0.86], { y: 11 }],
+    [page.locator("#waves"), [0.12, 0.82], { y: 11 }],
     [page.locator("#status"), "end"],
   ]);
 });
@@ -439,14 +449,14 @@ test("settings", async ({ page }) => {
   const check = (label: string) => dialog.locator(".check", { hasText: label });
   await numbered(page, "settings", [
     [dialog.getByLabel("Projects folder location:"), "end"],
-    [dialog.getByLabel("Editor font size:"), "after"],
-    [dialog.locator(".control", { hasText: "Automatic" }).getByText("%"), "after"],
-    [dialog.getByLabel("Theme:"), "after"],
-    [dialog.getByLabel("Show the output:"), "after"],
-    [check("Save changes automatically"), "after"],
-    [check("Show lint warnings on Verify"), "after"],
-    [check("Check code while typing"), "after"],
-    [check("Show info when hovering"), "after"],
+    [dialog.getByLabel("Editor font size:"), "after", { x: 1 }],
+    [dialog.locator(".control", { hasText: "Automatic" }).getByText("%"), "after", { x: 1 }],
+    [dialog.getByLabel("Theme:"), "after", { x: 1 }],
+    [dialog.getByLabel("Show the output:"), "after", { x: 1 }],
+    [check("Save changes automatically"), "after", { x: 1 }],
+    [check("Show lint warnings on Verify"), "after", { x: 1 }],
+    [check("Check code while typing"), "after", { x: 1 }],
+    [check("Show info when hovering"), "after", { x: 1 }],
   ], dialog);
 });
 
@@ -461,8 +471,8 @@ test("connected devices", async ({ page }) => {
   await numbered(page, "devices", [
     [dialog.getByRole("button", { name: "Refresh" }), "before"],
     [dialog.locator(".device-toggle"), "text"],
-    [dialog.getByRole("button", { name: "USB values" }), "text"],
-    [dialog.getByRole("button", { name: /^Matching boards/ }), "text"],
+    [dialog.getByRole("button", { name: "USB values" }), "text", { x: 2 }],
+    [dialog.getByRole("button", { name: /^Matching boards/ }), "text", { x: 2 }],
     [dialog.getByRole("button", { name: "Copy" }), "before"],
   ], dialog);
 });
@@ -551,8 +561,8 @@ test("board explorer", async ({ page }) => {
   await numbered(page, "board-explorer", [
     [dialog.getByLabel("Search"), "end"],
     [dialog.getByRole("tablist"), [0.5, 0.5]],
-    [dialog.locator(".list"), [0.5, 0.03]],
-    [dialog.getByLabel("Details"), "corner"],
+    [dialog.locator(".list"), [0.5, 0.03], { x: 2 }],
+    [dialog.getByLabel("Details"), "corner", { x: 1, y: 2 }],
     [dialog.getByRole("button", { name: "Close" }).last(), "before"],
   ], dialog);
 });
@@ -574,10 +584,10 @@ test("wizards", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
   await numbered(page, "wizard", [
     [dialog.locator(".symbol-pane"), [0.5, 1.12]],
-    [dialog.getByLabel("Module name:"), "after"],
-    [dialog.locator(".rows"), "end"],
-    [dialog.getByRole("table", { name: "Results" }), "end"],
-    [dialog.getByLabel("Generated code"), "corner"],
+    [dialog.getByLabel("Module name:"), "after", { x: 3 }],
+    [dialog.locator(".rows"), "end", { y: 1 }],
+    [dialog.getByRole("table", { name: "Results" }), "end", { x: 3 }],
+    [dialog.getByLabel("Generated code"), "corner", { x: 3 }],
     [dialog.getByRole("button", { name: "Close" }).last(), "before"],
   ], dialog);
   await page.setViewportSize({ width: 1100, height: 640 });
@@ -593,14 +603,14 @@ test("wizards", async ({ page }) => {
   const line = (await row.boundingBox())!;
   await numbered(page, "wizards-page", [
     [wizardsPage.getByRole("button", { name: "Add Wizard Module" }), "after"],
-    [row.locator(".chevron"), [0.5, 1.35]],
-    [row.locator(".switch"), under],
-    [row.locator(".name"), under],
-    [row.locator(".pill"), under],
+    [row.locator(".chevron"), [0.5, 1.35], { y: 6 }],
+    [row.locator(".switch"), under, { y: 6 }],
+    [row.locator(".name"), under, { y: 6 }],
+    [row.locator(".pill"), under, { y: 6 }],
     [row.getByRole("button", { name: "Edit" }), under],
-    [row.getByRole("button", { name: "View code" }), under],
-    [row.getByRole("button", { name: "Duplicate" }), under],
-    [row.getByRole("button", { name: "Delete" }), under],
+    [row.getByRole("button", { name: "View code" }), under, { y: 6 }],
+    [row.getByRole("button", { name: "Duplicate" }), under, { y: 6 }],
+    [row.getByRole("button", { name: "Delete" }), under, { y: 6 }],
   ], { ...whole, height: line.y + line.height + 48 - whole.y });
 });
 
