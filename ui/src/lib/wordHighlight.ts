@@ -1,8 +1,10 @@
 // Highlights every instance of a selected word in read-only code, such as a
 // Wizard's code in its dialog and in the Wizards page's View (the user's
-// request, 2026-12-16): selecting a word marks it wherever it appears in the
-// code elements of the same container, ignoring case (Verilog names are case
-// sensitive, but a reader looking for a name wants its look-alikes too).
+// request, 2026-12-16): selecting a word, or a part of one, marks it wherever
+// it appears in the code elements of the same container, inside longer names
+// too (the user's request, 2026-12-24; whole words only before), ignoring
+// case (Verilog names are case sensitive, but a reader looking for a name
+// wants its look-alikes too).
 //
 // It uses the CSS Custom Highlight API, which marks text without changing the
 // DOM, so the selection stays as it is. Where the web view lacks it, nothing is
@@ -12,7 +14,6 @@
 export const HIGHLIGHT_NAME = "wizard-word";
 
 const WORD = /^[A-Za-z0-9_$]+$/;
-const WORD_CHAR = /[A-Za-z0-9_$]/;
 
 /** The word a selection names, or null: one word, spaces around it aside. */
 export function selectedWord(selection: string): string | null {
@@ -21,28 +22,8 @@ export function selectedWord(selection: string): string | null {
 }
 
 /**
- * Where `word` appears in `text` as a whole word, ignoring case: each match's
- * start and end offsets.
- */
-export function wordRanges(text: string, word: string): [number, number][] {
-  const out: [number, number][] = [];
-  if (!word) return out;
-  const hay = text.toLowerCase();
-  const needle = word.toLowerCase();
-  let at = hay.indexOf(needle);
-  while (at !== -1) {
-    const end = at + needle.length;
-    const before = at > 0 ? text[at - 1] : "";
-    const after = end < text.length ? text[end] : "";
-    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) out.push([at, end]);
-    at = hay.indexOf(needle, end);
-  }
-  return out;
-}
-
-/**
  * Where `query` appears in `text`, inside words too, ignoring case: each
- * match's start and end offsets (CodeSearch.svelte).
+ * match's start and end offsets. For the selected word and CodeSearch.svelte.
  */
 export function textMatches(text: string, query: string): [number, number][] {
   const out: [number, number][] = [];
@@ -111,7 +92,7 @@ export function wordHighlight(node: HTMLElement, selector = "pre") {
       clear();
       return;
     }
-    const ranges = codeRanges(node, current, (text) => wordRanges(text, word));
+    const ranges = codeRanges(node, current, (text) => textMatches(text, word));
     api.highlights.set(HIGHLIGHT_NAME, new api.Highlight(...ranges));
   };
 

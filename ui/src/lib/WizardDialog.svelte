@@ -644,7 +644,6 @@
     padding: 14px 20px 6px;
   }
   h2 {
-    flex: 1;
     margin: 0;
     font-size: 16px;
     font-weight: 600;

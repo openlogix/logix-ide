@@ -167,12 +167,19 @@
 
 <svelte:window onkeydowncapture={onKey} />
 
-<div class="search" bind:this={root}>
+<!-- Next to the title, away from the window's ×, in a box with an × of its
+     own: at the right it read as if the window's × closed the search (the
+     user's report, 2026-12-24). -->
+<div class="search" class:open bind:this={root}>
+  <button
+    title={open ? "Close the search (Esc)" : `Search the code (${mac ? "⌘F" : "Ctrl+F"})`}
+    aria-label="Search"
+    aria-pressed={open}
+    onclick={() => (open ? closeSearch() : openSearch())}
+  >
+    <Icon name="search" size={16} />
+  </button>
   {#if open}
-    <!-- Not role=status: the dialogs have their own. -->
-    <span class="count" class:none={query !== "" && !count} aria-live="polite"
-      >{#if query}{count ? `${current + 1} of ${count}` : "No matches"}{/if}</span
-    >
     <input
       type="text"
       placeholder="Search the code"
@@ -184,36 +191,47 @@
       bind:value={query}
       oninput={typed}
     />
+    <!-- Not role=status: the dialogs have their own. -->
+    <span class="count" class:none={query !== "" && !count} aria-live="polite"
+      >{#if query}{count ? `${current + 1} of ${count}` : "No matches"}{/if}</span
+    >
     <button title="Previous match (Shift+Enter)" aria-label="Previous match" disabled={!count} onclick={() => go(-1)}>
       <Icon name="up" size={16} />
     </button>
     <button title="Next match (Enter)" aria-label="Next match" disabled={!count} onclick={() => go(1)}>
       <Icon name="down" size={16} />
     </button>
+    <button title="Close the search (Esc)" aria-label="Close the search" onclick={closeSearch}>
+      <Icon name="close" size={12} />
+    </button>
   {/if}
-  <button
-    class:on={open}
-    title={open ? "Close the search (Esc)" : `Search the code (${mac ? "⌘F" : "Ctrl+F"})`}
-    aria-label="Search"
-    aria-pressed={open}
-    onclick={() => (open ? closeSearch() : openSearch())}
-  >
-    <Icon name="search" size={16} />
-  </button>
 </div>
 
 <style>
   .search {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: 4px;
     /* The header keeps its height when the field shows. */
-    height: 26px;
-    margin: -4px 10px -4px auto;
+    height: 28px;
+    margin: -5px auto -5px 14px;
     flex: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
   }
+  .search.open {
+    padding-right: 2px;
+    border-color: var(--border);
+  }
+  .search.open:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+  /* Room for "100 of 100", so the buttons stay in place. */
   .count {
-    margin-right: 6px;
+    min-width: 76px;
+    margin-right: 4px;
+    text-align: right;
     font-size: 12px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
@@ -224,27 +242,23 @@
   }
   input {
     box-sizing: border-box;
-    width: 190px;
-    height: 26px;
+    width: 160px;
+    height: 24px;
     margin: 0;
-    padding: 0 8px;
+    padding: 0 4px;
     font: inherit;
     font-size: 13px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--bg);
+    border: none;
+    outline: none;
+    background: none;
     color: var(--fg);
-  }
-  input:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
   }
   button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 26px;
-    height: 26px;
+    height: 24px;
     padding: 0;
     border: none;
     border-radius: 4px;
@@ -255,9 +269,6 @@
   button:hover:not(:disabled) {
     background: var(--tabs-bg);
     color: var(--fg);
-  }
-  button.on {
-    color: var(--accent);
   }
   button:disabled {
     opacity: 0.4;
