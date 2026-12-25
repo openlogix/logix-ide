@@ -72,18 +72,20 @@ test("main window after Verify", async ({ page }) => {
 /**
  * A part of a numbered picture: its element, and where its number goes: above
  * the picture, with a line down to the part, or on the picture, just before or
- * after the part, inside its right end or its top right corner, or at a place
+ * after the part, after its text (a part wider than its text), inside its right end or its top right corner, or at a place
  * in it, as fractions of its width and height. Keep numbers off the text.
  */
-type Part = [Locator, "above" | "before" | "after" | "end" | "corner" | [number, number]];
+type Part = [Locator, "above" | "before" | "after" | "text" | "end" | "corner" | [number, number]];
 
 /**
  * A picture with a number on each part, for the numbered list that follows it
  * in the docs (`.numbered` in docs/stylesheets/extra.css): keep the parts and
  * the list in the same order. The numbers are placed from the real elements,
- * so they follow UI changes. `crop` keeps only that part of the page.
+ * so they follow UI changes. `crop` keeps only that part of the page, an
+ * element or a box.
  */
-async function numbered(page: Page, name: string, parts: Part[], crop?: Locator) {
+type Box = { x: number; y: number; width: number; height: number };
+async function numbered(page: Page, name: string, parts: Part[], crop?: Locator | Box) {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
   const view = page.viewportSize()!;
@@ -93,7 +95,13 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator)
       const { x, y, width, height } = e.getBoundingClientRect();
       return { x, y, width, height };
     });
-  const clip = crop ? await box(crop) : { x: 0, y: 0, width: view.width, height: view.height };
+  const textEnd = (l: Locator) =>
+    l.first().evaluate((e) => {
+      const range = document.createRange();
+      range.selectNodeContents(e);
+      return range.getBoundingClientRect().right;
+    });
+  const clip = crop ? ("x" in crop ? crop : await box(crop)) : { x: 0, y: 0, width: view.width, height: view.height };
   // The space above the picture, for the numbers there.
   const strip = parts.some(([, side]) => side === "above") ? 54 : 0;
   let marks = "";
@@ -107,6 +115,7 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator)
           above: [left + b.width / 2, 20],
           before: [left - 18, middle],
           after: [left + b.width + 18, middle],
+          text: [side === "text" ? (await textEnd(part)) - clip.x + 18 : 0, middle],
           end: [left + b.width - 40, middle],
           corner: [left + b.width - 40, top + 24],
         }[side];
@@ -258,11 +267,22 @@ test("the build report", async ({ page }) => {
   await startWithBoard(page);
   await verify(page, /^Build succeeded/);
   await menu(page, "build-report");
-  await expect(page.getByRole("dialog", { name: "Board Utilization" })).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Board Utilization" });
+  await expect(dialog).toBeVisible();
   await shot(page, "board-utilization");
+  await numbered(page, "board-utilization", [
+    [dialog.locator(".tools label"), "after"],
+    [dialog.getByLabel("Filter resources"), "end"],
+    [dialog.locator(".resources thead"), "end"],
+    [dialog.getByRole("button", { name: "Set clock targets" }), "after"],
+    [dialog.locator(".clocks thead"), [0.16, 0.5]],
+    [dialog.getByRole("button", { name: "Copy" }), "before"],
+  ], dialog);
 });
 
 test("the project settings", async ({ page }) => {
+  // Tall enough for all of them, with the window's own limit off (below).
+  await page.setViewportSize({ width: 1100, height: 1040 });
   await startWithBoard(page);
   await verify(page, /^Build succeeded/);
   await menu(page, "project-settings");
@@ -275,7 +295,20 @@ test("the project settings", async ({ page }) => {
   await dialog.getByLabel("Macro name").nth(1).fill("OFF_MS");
   await dialog.getByLabel("Macro value").nth(1).fill("800");
   await dialog.getByRole("heading", { name: "Project Settings" }).click();
-  await shot(page, "project-settings");
+  const check = (label: string) => dialog.locator(".check", { hasText: label });
+  await dialog.evaluate((e) => ((e as HTMLElement).style.maxHeight = "none"));
+  await numbered(page, "project-settings", [
+    [check("Check clock speeds"), "end"],
+    [dialog.getByLabel("Clocks").getByText("Target speed", { exact: true }), [0.62, 0.5]],
+    [dialog.getByLabel("Clocks").getByText("Margin", { exact: true }), [0.62, 0.5]],
+    [dialog.getByLabel("Clocks").getByText("With margin", { exact: true }), [0.2, 0.5]],
+    [check("Treat warnings as errors"), "end"],
+    [check("Use DSP blocks"), "end"],
+    [check("Verbose synthesis"), "end"],
+    [check("Verbose place and route"), "end"],
+    [dialog.locator(".style label").last(), "after"],
+    [dialog.getByRole("heading", { name: "Macros" }), "text"],
+  ], dialog);
 });
 
 test("an error marked in the editor", async ({ page }) => {
@@ -296,6 +329,12 @@ test("examples", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Examples" });
   await dialog.getByText("blinky", { exact: true }).click();
   await shot(page, "examples");
+  await numbered(page, "examples", [
+    [dialog.getByPlaceholder("Search boards and examples"), "end"],
+    [dialog.getByLabel("Boards", { exact: true }), [0.6, 0.035]],
+    [dialog.getByLabel("Examples", { exact: true }), "corner"],
+    [dialog.getByRole("button", { name: "New Project" }), [1, 0]],
+  ], dialog);
 });
 
 test("run tests", async ({ page }) => {
@@ -364,8 +403,20 @@ test("waveforms", async ({ page }) => {
 test("settings", async ({ page }) => {
   await startWithBoard(page);
   await menu(page, "settings");
-  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-  await shot(page, "settings");
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  await expect(dialog).toBeVisible();
+  const check = (label: string) => dialog.locator(".check", { hasText: label });
+  await numbered(page, "settings", [
+    [dialog.getByLabel("Projects folder location:"), "end"],
+    [dialog.getByLabel("Editor font size:"), "after"],
+    [dialog.locator(".control", { hasText: "Automatic" }).getByText("%"), "after"],
+    [dialog.getByLabel("Theme:"), "after"],
+    [dialog.getByLabel("Show the output:"), "after"],
+    [check("Save changes automatically"), "after"],
+    [check("Show lint warnings on Verify"), "after"],
+    [check("Check code while typing"), "after"],
+    [check("Show info when hovering"), "after"],
+  ], dialog);
 });
 
 // The canonical board, an iCESugar v1.5, with the USB names captured from a
@@ -373,10 +424,16 @@ test("settings", async ({ page }) => {
 test("connected devices", async ({ page }) => {
   await startWithBoard(page);
   await menu(page, "devices");
-  await expect(page.getByRole("dialog", { name: "Connected Devices" })).toContainText(
-    "DAPLink CMSIS-DAP (MuseLab, 1d50:602b)",
-  );
+  const dialog = page.getByRole("dialog", { name: "Connected Devices" });
+  await expect(dialog).toContainText("DAPLink CMSIS-DAP (MuseLab, 1d50:602b)");
   await shot(page, "devices");
+  await numbered(page, "devices", [
+    [dialog.getByRole("button", { name: "Refresh" }), "before"],
+    [dialog.locator(".device-toggle"), "text"],
+    [dialog.getByRole("button", { name: "USB values" }), "text"],
+    [dialog.getByRole("button", { name: /^Matching boards/ }), "text"],
+    [dialog.getByRole("button", { name: "Copy" }), "before"],
+  ], dialog);
 });
 
 test("serial monitor", async ({ page }) => {
@@ -440,10 +497,13 @@ test("board options", async ({ page }) => {
   await page.waitForTimeout(300);
   const [board, options] = [(await page.locator(".board-button").boundingBox())!, (await panel.boundingBox())!];
   const x = board.x - 12;
-  await page.screenshot({
-    path: `${IMAGES}/board-options.png`,
-    clip: { x, y: 0, width: options.x + options.width + 16 - x, height: options.y + options.height + 16 },
-  });
+  const rows = panel.locator(".row");
+  await numbered(page, "board-options", [
+    [page.getByTitle(/Click to change how the board is programmed/), "above"],
+    [rows.nth(0).locator(".label"), "end"],
+    [rows.nth(1).locator(".label"), "end"],
+    [rows.nth(2).locator(".label"), "end"],
+  ], { x, y: 0, width: options.x + options.width + 16 - x, height: options.y + options.height + 16 });
 });
 
 test("board explorer", async ({ page }) => {
@@ -490,7 +550,22 @@ test("wizards", async ({ page }) => {
   const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   await expect(wizardsPage.locator(".row")).toHaveCount(1);
   await page.mouse.move(0, 0);
-  await shot(page, "wizards-page");
+  // Each number under its part of the module's row.
+  const row = wizardsPage.locator(".row");
+  const under: [number, number] = [0.5, 2];
+  const whole = (await wizardsPage.boundingBox())!;
+  const line = (await row.boundingBox())!;
+  await numbered(page, "wizards-page", [
+    [wizardsPage.getByRole("button", { name: "Add Wizard Module" }), "after"],
+    [row.locator(".chevron"), [0.5, 1.35]],
+    [row.locator(".switch"), under],
+    [row.locator(".name"), under],
+    [row.locator(".pill"), under],
+    [row.getByRole("button", { name: "Edit" }), under],
+    [row.getByRole("button", { name: "View code" }), under],
+    [row.getByRole("button", { name: "Duplicate" }), under],
+    [row.getByRole("button", { name: "Delete" }), under],
+  ], { ...whole, height: line.y + line.height + 48 - whole.y });
 });
 
 test("toolbar icons", async ({ page }) => {
