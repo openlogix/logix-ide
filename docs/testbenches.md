@@ -32,13 +32,13 @@ signals, so you can see what led up to it.
 
 ![A testbench's signals in the Waveforms window, its parts numbered as in the list below](images/waveforms-numbered.png){ .numbered }
 
-1. **Signal list**: hides or shows the list on the left (11).
+1. **Signal list**: hides or shows the list on the left (10).
 1. **Undo** and **Redo**: for what you change in the window.
 1. **Zoom** out and in, and **Fit**, which shows the whole simulation.
 1. **Previous** and **next change** of the selected signal.
 1. **Marker**: puts the marker at the cursor, to measure time from it.
-1. **Time** or **Cycles**: what the time line counts.
-1. **Clock**: the clock whose cycles are counted.
+1. **Time** or **Cycles**: what the time line counts. With **Cycles**, the clock
+    whose cycles are counted shows next to it, to choose another one.
 1. **Export**: copies or saves the waves, to share.
 1. **?**: what the mouse and the keys do.
 1. **View settings**, such as the grid lines and the height of the rows.
