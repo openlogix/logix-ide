@@ -171,6 +171,18 @@ pub struct WizardResult {
     pub emphasize: bool,
 }
 
+/// Other values a Wizard suggests for a parameter, such as exact
+/// frequencies near one the PLL can't make: the dialog shows them after the
+/// results, each a click away.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BetterValues {
+    pub parameter: String,
+    pub label: String,
+    pub values: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
 /// `run_wizard`'s answer: the text, and for a module its file name and how
 /// to instantiate it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -182,6 +194,8 @@ pub struct WizardOutput {
     pub instantiation: Option<String>,
     #[serde(default)]
     pub results: Vec<WizardResult>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub better_values: Vec<BetterValues>,
     #[serde(default)]
     pub warnings: Vec<String>,
     /// The module name the Wizard suggests for these values, such as
@@ -467,6 +481,9 @@ mod tests {
                 {"id": "output_mhz", "label": "You get", "value": 48.5, "unit": "MHz", "emphasize": true},
                 {"id": "vco_mhz", "label": "VCO", "value": 776.0, "unit": "MHz"}
             ],
+            "better_values": [
+                {"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}
+            ],
             "module_name": "pll_48mhz", "module_text": "module pll;\nendmodule"
         }))
         .unwrap();
@@ -476,6 +493,10 @@ mod tests {
         assert!(out.results[0].emphasize && !out.results[1].emphasize);
         let to_ui = serde_json::to_value(&out).unwrap();
         assert_eq!(to_ui["results"][0]["emphasize"], true);
+        assert_eq!(
+            to_ui["better_values"],
+            json!([{"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}])
+        );
         assert!(out.warnings.is_empty());
         // The dialog's Module name follows the suggested name, and it shows
         // the code without its marks.

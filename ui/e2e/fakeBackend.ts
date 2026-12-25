@@ -1719,6 +1719,9 @@ export const backend: typeof Real.backend = {
         { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },
       ],
+      ...(exact
+        ? {}
+        : { better_values: [{ parameter: "output_mhz", label: "Exact nearby", values: [99, 100.5, 102], unit: "MHz" }] }),
       warnings: [],
       ...(fake.wizardSuggestsNames ? { module_name: `pll_${output}mhz` } : {}),
       module_text: code.join("\n"),

@@ -190,7 +190,8 @@ the PLL Wizard on a board whose FPGA has no PLL, is greyed out.
 The PLL Wizard, for example, takes your board's clock and the frequency
 you want, and gives the PLL code for the selected board's FPGA, with the
 frequency you actually get, how far it is from the one you asked for, and
-any warnings.
+any warnings. When the PLL can't make your frequency exactly, **Exact
+nearby** lists a few close ones that it can: click one to use it.
 
 ![The UART Wizard, its parts numbered as in the list below](images/wizard-numbered.png){ .numbered }
 
