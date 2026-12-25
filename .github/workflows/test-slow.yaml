@@ -53,11 +53,13 @@ jobs:
   test-slow:
     name: test-slow (${{ matrix.os }}, ${{ matrix.channel }})
     needs: channels
-    # The test workflow's platforms.
+    # The test workflow's platforms, but only the newest macOS (the user's
+    # decision, 2026-12-24): GitHub often has too few Macs, a job takes about
+    # two hours, and the test workflow covers each macOS version.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
+        os: [macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
         channel: ${{ fromJSON(needs.channels.outputs.channels) }}
     runs-on: ${{ matrix.os }}
     # Windows takes over 2 hours (stopped at 120 min, 2026-12-21), about half
