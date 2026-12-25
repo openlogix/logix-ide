@@ -100,8 +100,11 @@ clear names; comments that say what each part does and why, in plain words,
 without repeating the code. When readability and brevity conflict,
 readability wins.
 
-- Verilog-2005, two-space indents, lines of at most 100 characters (the
-  testbench's one-line `EXPECT_EQ` macro is the one exception).
+- Verilog-2005, two-space indents, lines of at most 80 characters (the user's
+  rule, 2026-12-24: the editor's vertical line and Auto Format's default),
+  comments included, broken where they read well. `usb_serial.v` is the one
+  exception: most of it is somebody else's code, unchanged. A test in
+  `examples.rs` checks every file.
 - `main.v` starts with a comment: what the design does, on which board, in
   plain words. Each block has a short comment saying what it does and why.
 - Ports are declared in the module header, one per line, each with a
@@ -147,8 +150,11 @@ readability wins.
 
 `main_tb.v` follows Logix Engine's guidelines (its docs/tool-api.md,
 Writing testbenches) and the IDE's convention: failures are reported with
-a one-line `EXPECT_EQ(actual_val, expected_val)` macro that calls `$error`
-with both values.
+an `EXPECT_EQ(value, wanted)` macro that calls `$error` with both values. Its
+`$error` must stay on the macro's first line: the simulator counts a macro's
+lines, so further down it would report a failed check on the wrong line. Its
+parameters' names must not be words of its message, where the simulator would
+replace them too.
 
 - `` `timescale 1ns / 1ps ``, module `main_tb`, the design instantiated as
   `dut`, with small parameters so the run is short.

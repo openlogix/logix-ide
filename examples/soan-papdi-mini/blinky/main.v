@@ -20,12 +20,12 @@ module main #(
   wire green_on = counter[N-1];
   wire blue_on = 1'b0;
 
-  // The RGB LED driver. The board wires red to its RGB1 pad, green to RGB2 and blue to RGB0.
-  // A PWM input of 1 lights its color.
+  // The RGB LED driver. The board wires red to its RGB1 pad, green to RGB2
+  // and blue to RGB0. A PWM input of 1 lights its color.
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),       // Half current mode.
-    .RGB0_CURRENT("0b000001"),  // The lowest current on each pad: bright enough.
+    .RGB0_CURRENT("0b000001"),  // The lowest current, which is bright enough.
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) driver (

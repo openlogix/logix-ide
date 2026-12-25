@@ -7,7 +7,8 @@
 `timescale 1ns / 1ps
 
 // Reports a failed check with the actual and expected values. Not fatal.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("%s is %0h, expected %0h", `"actual_val`", (actual_val), (expected_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "%s is %0h, expected %0h", `"value`", (value), (wanted));
 
 module main_tb;
 
@@ -72,8 +73,8 @@ module main_tb;
     #1;
     `EXPECT_EQ(dut.brightness, 8'd63)
 
-    // The PWM: over 256 clock cycles, the LED's green is lit as many clock cycles as
-    // the PWM count was below the brightness.
+    // The PWM: over 256 clock cycles, the LED's green is lit as many clock
+    // cycles as the PWM count was below the brightness.
     wait (dut.level == 8'd200);
     repeat (256) begin
       @(negedge clk);

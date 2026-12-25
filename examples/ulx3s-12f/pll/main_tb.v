@@ -10,7 +10,8 @@
 `timescale 1ns / 1ps
 
 // Reports a failed check with the actual and expected values. Not fatal.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("%s is %0h, expected %0h", `"actual_val`", (actual_val), (expected_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "%s is %0h, expected %0h", `"value`", (value), (wanted));
 
 module main_tb;
 
@@ -19,7 +20,8 @@ module main_tb;
   wire [7:0] led;
   wire wifi_gpio0;
 
-  // A tiny CLOCKS_PER_BLINK, so the LED changes every 8 cycles of the PLL's clock.
+  // A tiny CLOCKS_PER_BLINK, so the LED changes every 8 cycles of the PLL's
+  // clock.
   main #(.CLOCKS_PER_BLINK(16)) dut (
     .clk_25mhz(clk_25mhz),
     .led(led),

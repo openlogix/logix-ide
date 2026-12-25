@@ -8,7 +8,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %b, got %b", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %b, got %b", (wanted), (value));
 
 module main_tb;
 
@@ -20,7 +21,8 @@ module main_tb;
 
   // The design, with 2 clock cycles in a millisecond.
   main #(.CYCLES_PER_MS(2)) dut (
-    .clki(clki), .rgb(rgb), .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu)
+    .clki(clki), .rgb(rgb),
+    .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu)
   );
 
   // The board's 48 MHz clock.

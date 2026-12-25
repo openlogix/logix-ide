@@ -38,12 +38,12 @@ module main #(
   // Which LEDs are lit: LED 0 while lit is 1.
   wire [2:0] led_on = {2'b00, lit};
 
-  // The RGB LED driver. The board wires bit 0 to its RGB0 pad, bit 1 to RGB1 and bit 2 to RGB2.
-  // A PWM input of 1 lights its LED.
+  // The RGB LED driver. The board wires bit 0 to its RGB0 pad, bit 1 to RGB1
+  // and bit 2 to RGB2. A PWM input of 1 lights its LED.
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),       // Half current mode.
-    .RGB0_CURRENT("0b000001"),  // The lowest current on each pad: bright enough.
+    .RGB0_CURRENT("0b000001"),  // The lowest current, which is bright enough.
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) driver (

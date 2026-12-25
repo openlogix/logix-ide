@@ -20,7 +20,7 @@ module app (
     output reg [7:0] tx_data  = 8'd0,
     output reg       tx_valid = 1'b0,
     input            tx_ready,
-    output reg [2:0] led      = 3'd0     // [0] red, [1] green, [2] blue, lit when 1
+    output reg [2:0] led      = 3'd0     // {blue, green, red}, lit when 1
 );
 
   // Take a new byte only once the last answer has gone.

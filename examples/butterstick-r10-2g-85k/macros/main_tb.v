@@ -8,7 +8,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %b, got %b", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %b, got %b", (wanted), (value));
 
 module main_tb;
 
@@ -17,7 +18,9 @@ module main_tb;
   wire [2:0] leds_colors;
 
   // The design, with 2 clock cycles in a millisecond.
-  main #(.CYCLES_PER_MS(2)) dut (.clk_in(clk_in), .leds(leds), .leds_colors(leds_colors));
+  main #(.CYCLES_PER_MS(2)) dut (
+    .clk_in(clk_in), .leds(leds), .leds_colors(leds_colors)
+  );
 
   // The board's 30 MHz clock.
   always #16.667 clk_in = ~clk_in;

@@ -1,8 +1,9 @@
 /*
  * Area Test Module for ice40hx8k FPGA
  * 
- * This module is designed to utilize approximately 60-70% of the ice40hx8k FPGA resources
- * through a combination of multipliers, register arrays, BRAM instances, and combinational logic.
+ * This module is designed to utilize approximately 60-70% of the ice40hx8k
+ * FPGA resources through a combination of multipliers, register arrays, BRAM
+ * instances, and combinational logic.
  * 
  * Features:
  * - Pattern generation counters: 6 x 32-bit counters for generating patterns
@@ -26,14 +27,16 @@
  * X: @cavearr | FPGAwars: charliva@gmail.com
  *
  * -- License:
- * This work is dedicated to the public domain under the Creative Commons Zero (CC0) 1.0 Universal.
- * To the extent possible under law, the author(s) have waived all copyright and related or neighboring
- * rights to this work worldwide. No rights are reserved.
+ * This work is dedicated to the public domain under the Creative Commons Zero
+ * (CC0) 1.0 Universal.
+ * To the extent possible under law, the author(s) have waived all copyright
+ * and related or neighboring rights to this work worldwide. No rights are
+ * reserved.
  * Full text: https://creativecommons.org/publicdomain/zero/1.0/
  */
 module main (
-    input  wire       clk,      // 12MHz clock
-    output wire [7:0] led       // Active high.
+    input  wire       clk,  // 12MHz clock
+    output wire [7:0] led   // Active high.
 );
 
   // Pattern generation counters: all start at 0 (some FPGAs, such as the
@@ -93,10 +96,12 @@ module main (
     for (k = 0; k < 32; k = k + 1) begin : bram_array
       // Control signals for each BRAM
       assign bram_cs_n[k] = 1'b0;  // Always enabled
-      assign bram_wr_n[k] = ~(counter1[k%32] ^ counter2[k%32]);  // Write enable logic
+      // Write enable logic
+      assign bram_wr_n[k] = ~(counter1[k%32] ^ counter2[k%32]);
       assign bram_rd_n[k] = 1'b0;  // Always reading
 
-      assign bram_data_in[k] = counter1[15:0] ^ counter2[15:0] ^ {11'b0, k[4:0]};
+      assign bram_data_in[k] =
+          counter1[15:0] ^ counter2[15:0] ^ {11'b0, k[4:0]};
 
       // Instantiate BRAM module - each BRAM uses its own continuous address
       bram #(
@@ -128,7 +133,8 @@ module main (
   wire [31:0] mult_set2[0:3];
   generate
     for (i = 0; i < 4; i = i + 1) begin : mult_array2
-      assign mult_set2[i] = bram_data_out[i+16][15:0] * bram_data_out[i+20][15:0];
+      assign mult_set2[i] =
+          bram_data_out[i+16][15:0] * bram_data_out[i+20][15:0];
     end
   endgenerate
 
@@ -136,7 +142,8 @@ module main (
   wire [31:0] mult_set3[0:3];
   generate
     for (i = 0; i < 4; i = i + 1) begin : mult_array3
-      assign mult_set3[i] = bram_data_out[i+24][15:0] * bram_data_out[i+28][15:0];
+      assign mult_set3[i] =
+          bram_data_out[i+24][15:0] * bram_data_out[i+28][15:0];
     end
   endgenerate
 
@@ -184,11 +191,12 @@ module main (
   assign all_bram_combined = {16'b0, bram_xor_final};
 
   // Multiplication results combined - all 18 multipliers
-  wire [31:0] all_mult_combined = mult_result[0] ^ mult_result[1] ^ mult_result[2] ^ mult_result[3] ^
-                                   mult_result[4] ^ mult_result[5] ^ mult_result[6] ^ mult_result[7] ^
-                                   mult_set2[0] ^ mult_set2[1] ^ mult_set2[2] ^ mult_set2[3] ^
-                                   mult_set3[0] ^ mult_set3[1] ^ mult_set3[2] ^ mult_set3[3] ^
-                                   mult_set4[0] ^ mult_set4[1];
+  wire [31:0] all_mult_combined =
+      mult_result[0] ^ mult_result[1] ^ mult_result[2] ^ mult_result[3] ^
+      mult_result[4] ^ mult_result[5] ^ mult_result[6] ^ mult_result[7] ^
+      mult_set2[0] ^ mult_set2[1] ^ mult_set2[2] ^ mult_set2[3] ^
+      mult_set3[0] ^ mult_set3[1] ^ mult_set3[2] ^ mult_set3[3] ^
+      mult_set4[0] ^ mult_set4[1];
 
   // Rotating shift registers for LED output
   reg [15:0] bram_shift_reg = 16'h0;
@@ -197,10 +205,13 @@ module main (
 
   always @(posedge clk) begin
     // Rotate BRAM data through shift register
-    bram_shift_reg <= {bram_shift_reg[14:0], bram_shift_reg[15]} ^ all_bram_combined[15:0];
+    bram_shift_reg <=
+        {bram_shift_reg[14:0], bram_shift_reg[15]} ^ all_bram_combined[15:0];
     // Rotate multiplication data through shift register  
-    mult_shift_reg <= {mult_shift_reg[14:0], mult_shift_reg[15]} ^ all_mult_combined[15:0];
-    // Increment bit selector to rotate through all 16 bits of multiplication result
+    mult_shift_reg <= {mult_shift_reg[14:0], mult_shift_reg[15]} ^
+        all_mult_combined[15:0];
+    // Increment bit selector to rotate through all 16 bits of multiplication
+    // result
     mult_bit_selector <= mult_bit_selector + 1'b1;
   end
 
@@ -208,19 +219,22 @@ module main (
   wire [3:0] mult_rotating_bits;
   wire [4:0] extended_selector = {1'b0, mult_bit_selector};
   assign mult_rotating_bits[0] = all_mult_combined[extended_selector];
-  assign mult_rotating_bits[1] = all_mult_combined[(extended_selector+5'd4)%5'd16];
-  assign mult_rotating_bits[2] = all_mult_combined[(extended_selector+5'd8)%5'd16];
-  assign mult_rotating_bits[3] = all_mult_combined[(extended_selector+5'd12)%5'd16];
+  assign mult_rotating_bits[1] =
+      all_mult_combined[(extended_selector+5'd4)%5'd16];
+  assign mult_rotating_bits[2] =
+      all_mult_combined[(extended_selector+5'd8)%5'd16];
+  assign mult_rotating_bits[3] =
+      all_mult_combined[(extended_selector+5'd12)%5'd16];
 
   // Register arrays - expanded to 64 registers of 16 bits each.
   // (* mem2reg *) makes them registers on purpose, using the FPGA's
   // flip-flops rather than its RAM blocks, so yosys doesn't warn about it.
-  (* mem2reg *) reg [15:0] reg_array1[0:63];
-  (* mem2reg *) reg [15:0] reg_array2[0:63];
-  (* mem2reg *) reg [15:0] reg_array3[0:63];
-  (* mem2reg *) reg [15:0] reg_array4[0:63];
-  (* mem2reg *) reg [15:0] reg_array5[0:63];
-  (* mem2reg *) reg [15:0] reg_array6[0:63];
+  (* mem2reg *)reg [15:0] reg_array1[0:63];
+  (* mem2reg *)reg [15:0] reg_array2[0:63];
+  (* mem2reg *)reg [15:0] reg_array3[0:63];
+  (* mem2reg *)reg [15:0] reg_array4[0:63];
+  (* mem2reg *)reg [15:0] reg_array5[0:63];
+  (* mem2reg *)reg [15:0] reg_array6[0:63];
 
 `ifndef SYNTHESIS
   // Simulation only: start the register arrays and BRAM addresses at 0, as
@@ -258,7 +272,8 @@ module main (
       else if (j < 12) reg_array2[j] <= mult_set4[j-10][31:16] + reg_array2[j];
       else if (j < 28) reg_array2[j] <= counter5[15:0] ^ reg_array2[j];
       else if (j < 44) reg_array2[j] <= counter6[15:0] ^ reg_array2[j];
-      else if (j < 60) reg_array2[j] <= {8'b0, bram_data_out[j-44][7:0]} ^ reg_array2[j];
+      else if (j < 60)
+        reg_array2[j] <= {8'b0, bram_data_out[j-44][7:0]} ^ reg_array2[j];
       else reg_array2[j] <= {8'b0, bram_data_out[j-44][15:8]} + reg_array2[j];
     end
 
@@ -267,16 +282,22 @@ module main (
       if (j < 4) reg_array3[j] <= mult_set3[j][15:0] ^ reg_array3[j];
       else if (j < 8) reg_array3[j] <= mult_set3[j-4][31:16] + reg_array3[j];
       else if (j < 24) reg_array3[j] <= counter3[15:0] ^ reg_array3[j];
-      else if (j < 40) reg_array3[j] <= reg_array1[j] ^ reg_array2[j] ^ {10'b0, j[5:0]};
-      else if (j < 56) reg_array3[j] <= reg_array1[j-16] + reg_array2[j-16] ^ {8'b0, counter1[7:0]};
+      else if (j < 40)
+        reg_array3[j] <= reg_array1[j] ^ reg_array2[j] ^ {10'b0, j[5:0]};
+      else if (j < 56)
+        reg_array3[j] <=
+            reg_array1[j-16] + reg_array2[j-16] ^ {8'b0, counter1[7:0]};
       else reg_array3[j] <= bram_data_out[j-56][15:0] & reg_array3[j];
     end
 
     // Update fourth array with complex combinations
     for (j = 0; j < 64; j = j + 1) begin
-      if (j < 16) reg_array4[j] <= reg_array1[j] & reg_array2[j] ^ reg_array3[j];
-      else if (j < 32) reg_array4[j] <= reg_array1[j] | reg_array2[j] + reg_array3[j];
-      else if (j < 48) reg_array4[j] <= reg_array1[j] ^ reg_array2[j] & reg_array3[j];
+      if (j < 16)
+        reg_array4[j] <= reg_array1[j] & reg_array2[j] ^ reg_array3[j];
+      else if (j < 32)
+        reg_array4[j] <= reg_array1[j] | reg_array2[j] + reg_array3[j];
+      else if (j < 48)
+        reg_array4[j] <= reg_array1[j] ^ reg_array2[j] & reg_array3[j];
       else reg_array4[j] <= reg_array1[j] + reg_array2[j] | reg_array3[j];
     end
 
@@ -284,18 +305,24 @@ module main (
     for (j = 0; j < 64; j = j + 1) begin
       if (j < 32) reg_array5[j] <= bram_data_out[j][15:0] ^ reg_array4[j];
       else
-        reg_array5[j] <= {8'b0, bram_data_out[j-32][7:0]} + reg_array4[j-32] ^ {8'b0, counter4[7:0]};
+        reg_array5[j] <= {8'b0, bram_data_out[j-32][7:0]} + reg_array4[j-32] ^
+            {8'b0, counter4[7:0]};
     end
 
     // Update sixth array with all combinations
     for (j = 0; j < 64; j = j + 1) begin
       if (j < 16)
-        reg_array6[j] <= reg_array1[j] ^ reg_array2[j] ^ reg_array3[j] ^ reg_array4[j] ^ reg_array5[j];
+        reg_array6[j] <= reg_array1[j] ^ reg_array2[j] ^ reg_array3[j] ^
+            reg_array4[j] ^ reg_array5[j];
       else if (j < 32)
-        reg_array6[j] <= reg_array1[j] + reg_array2[j] & reg_array3[j] | reg_array4[j];
+        reg_array6[j] <=
+            reg_array1[j] + reg_array2[j] & reg_array3[j] | reg_array4[j];
       else if (j < 48)
-        reg_array6[j] <= reg_array2[j] & reg_array3[j] + reg_array4[j] ^ reg_array5[j];
-      else reg_array6[j] <= reg_array3[j] | reg_array4[j] ^ reg_array5[j] + {8'b0, counter6[7:0]};
+        reg_array6[j] <=
+            reg_array2[j] & reg_array3[j] + reg_array4[j] ^ reg_array5[j];
+      else
+        reg_array6[j] <= reg_array3[j] | reg_array4[j] ^ reg_array5[j] +
+            {8'b0, counter6[7:0]};
     end
   end
 
@@ -336,7 +363,8 @@ module main (
       wire [31:0] reg_concat_32 = reg_concat[31:0];
       wire [31:0] mult_upper = {16'b0, mult_result[i%8][31:16]};
 
-      assign complex_combo[i] = combo_concat ^ reg_concat_32 ^ counter1 ^ counter2 ^ mult_upper;
+      assign complex_combo[i] =
+          combo_concat ^ reg_concat_32 ^ counter1 ^ counter2 ^ mult_upper;
     end
   endgenerate
 
@@ -355,9 +383,12 @@ module main (
     accumulator2 <= accumulator2 ^ complex_combo[2] ^ complex_combo[3];
     accumulator3 <= accumulator3 ^ complex_combo[4] ^ complex_combo[5];
     accumulator4 <= accumulator4 ^ complex_combo[6] ^ complex_combo[7];
-    accumulator5 <= accumulator5 ^ {16'b0, counter1[15:0]} ^ {16'b0, mult_result[0][15:0]};
-    accumulator6 <= accumulator6 ^ {16'b0, counter3[15:0]} ^ {16'b0, mult_set2[0][15:0]};
-    accumulator7 <= accumulator7 ^ {16'b0, counter4[15:0]} ^ {16'b0, mult_set3[0][15:0]};
+    accumulator5 <=
+        accumulator5 ^ {16'b0, counter1[15:0]} ^ {16'b0, mult_result[0][15:0]};
+    accumulator6 <=
+        accumulator6 ^ {16'b0, counter3[15:0]} ^ {16'b0, mult_set2[0][15:0]};
+    accumulator7 <=
+        accumulator7 ^ {16'b0, counter4[15:0]} ^ {16'b0, mult_set3[0][15:0]};
     accumulator8 <= accumulator8 ^ {16'b0, counter5[15:0]} ^ all_bram_combined;
   end
 
@@ -366,7 +397,8 @@ module main (
   wire [31:0] extra_logic2 = accumulator4 | accumulator5 + accumulator6;
   wire [31:0] extra_logic3 = extra_logic1 ^ extra_logic2 + counter4;
   wire [31:0] extra_logic4 = (extra_logic1 + extra_logic2) ^ counter5;
-  wire [31:0] extra_logic5 = (extra_logic3 & counter6) | (extra_logic4 & counter1);
+  wire [31:0] extra_logic5 =
+      (extra_logic3 & counter6) | (extra_logic4 & counter1);
   wire [31:0] extra_logic6 = extra_logic5 ^ extra_logic1 + extra_logic2;
   wire [31:0] extra_logic7 = extra_logic6 & extra_logic3 | extra_logic4;
 
@@ -374,15 +406,17 @@ module main (
   wire [31:0] bram_combined = all_bram_combined;
 
   // Final result
-  wire [31:0] final_result = extra_logic7 ^ accumulator1 ^ accumulator2 ^ counter1 ^ bram_combined;
+  wire [31:0] final_result =
+      extra_logic7 ^ accumulator1 ^ accumulator2 ^ counter1 ^ bram_combined;
 
-  // LED assignment with rotating outputs
-  // 4 MSB LEDs show rotating BRAM data, 4 LSB LEDs show rotating multiplication data
+  // LED assignment with rotating outputs: 4 MSB LEDs show rotating BRAM data,
+  // 4 LSB LEDs show rotating multiplication data
   assign led[7] = bram_shift_reg[15];  // MSB from BRAM data
   assign led[6] = bram_shift_reg[14];
   assign led[5] = bram_shift_reg[13];
   assign led[4] = bram_shift_reg[12];
-  assign led[3] = mult_rotating_bits[3];  // Rotating bits from all 18 multipliers
+  // Rotating bits from all 18 multipliers
+  assign led[3] = mult_rotating_bits[3];
   assign led[2] = mult_rotating_bits[2];
   assign led[1] = mult_rotating_bits[1];
   assign led[0] = mult_rotating_bits[0];

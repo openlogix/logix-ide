@@ -7,7 +7,8 @@
 `timescale 1ns / 1ps
 
 // Reports a failed check with the actual and expected values. Not fatal.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("%s is %0h, expected %0h", `"actual_val`", (actual_val), (expected_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "%s is %0h, expected %0h", `"value`", (value), (wanted));
 
 module main_tb;
 

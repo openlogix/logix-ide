@@ -195,6 +195,37 @@ mod tests {
     use super::*;
     use crate::project;
 
+    /// Lines fit left of the editor's vertical line, and Auto Format, whose
+    /// default is the same, doesn't wrap them (`spec/examples/COMMON.md`).
+    #[test]
+    fn verilog_lines_have_at_most_80_characters() {
+        let mut long = Vec::new();
+        for board in std::fs::read_dir(root().unwrap()).unwrap().flatten() {
+            let Ok(examples) = std::fs::read_dir(board.path()) else {
+                continue;
+            };
+            for example in examples.flatten() {
+                let Ok(files) = std::fs::read_dir(example.path()) else {
+                    continue;
+                };
+                for file in files.flatten() {
+                    let name = file.file_name().into_string().unwrap();
+                    // usb_serial.v holds another project's code, unchanged.
+                    if !project::is_hdl_source(&name) || name == "usb_serial.v" {
+                        continue;
+                    }
+                    let text = std::fs::read_to_string(file.path()).unwrap();
+                    for (i, line) in text.lines().enumerate() {
+                        if line.chars().count() > 80 {
+                            long.push(format!("{}:{}", file.path().display(), i + 1));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(long.is_empty(), "{long:#?}");
+    }
+
     #[test]
     fn lists_the_examples_with_summaries_and_notes() {
         let list = all();

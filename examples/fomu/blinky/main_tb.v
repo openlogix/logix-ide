@@ -6,7 +6,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %b, got %b", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %b, got %b", (wanted), (value));
 
 module main_tb;
 
@@ -17,7 +18,10 @@ module main_tb;
   wire usb_dp_pu;
 
   // The design, with a 4-bit counter so the LED changes every 8 cycles.
-  main #(.N(4)) dut (.clki(clki), .rgb(rgb), .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu));
+  main #(.N(4)) dut (
+    .clki(clki), .rgb(rgb),
+    .usb_dp(usb_dp), .usb_dn(usb_dn), .usb_dp_pu(usb_dp_pu)
+  );
 
   // The board's 48 MHz clock.
   always #10.417 clki = ~clki;

@@ -13,12 +13,14 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %h, got %h", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %h, got %h", (wanted), (value));
 
 module main_tb;
 
   localparam CYCLES_PER_BIT = 25;  // 25 MHz / 1 Mbit/s.
-  localparam QUIET = 500 * CYCLES_PER_BIT;  // Quiet time before a greeting: 500 bits.
+  // The quiet time before a greeting: 500 bits.
+  localparam QUIET = 500 * CYCLES_PER_BIT;
 
   reg clk = 1'b0;
   reg uart_rx = 1'b1;   // The computer's TX line, idle high.

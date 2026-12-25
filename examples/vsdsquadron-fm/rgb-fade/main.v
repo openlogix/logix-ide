@@ -1,10 +1,10 @@
-// rgb-fade for the VSDSquadron FPGA Mini: fades the RGB LED in and out, one color at
-// a time: red, then green, then blue, then red again. Each color rises
-// from off to its highest brightness and falls back to off, and the LED
+// rgb-fade for the VSDSquadron FPGA Mini: fades the RGB LED in and out, one
+// color at a time: red, then green, then blue, then red again. Each color
+// rises from off to its highest brightness and falls back to off, and the LED
 // moves to the next color each time it's off. Red and green, which look
 // brighter at the same power, go less high than blue, so the three look
-// alike. The fade follows a 2.5 gamma curve (gamma.v), so it looks even
-// to the eye from off to the top.
+// alike. The fade follows a 2.5 gamma curve (gamma.v), so it looks even to
+// the eye from off to the top.
 //
 // Try it: Upload, and watch the RGB LED fade in and out, red, then green,
 // then blue. Run Tests checks the design and the gamma table; Simulate
@@ -24,7 +24,8 @@
 // the power looks 25% dimmer.
 module main #(
     parameter integer STEP = 11724,
-    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much
+    // brighter.
     parameter [11:0] RED_MAX = 484,
     parameter [11:0] GREEN_MAX = 304,
     parameter [11:0] BLUE_MAX = 972
@@ -88,7 +89,8 @@ module main #(
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge hw_clk) duty <= product[27:16];  // gamma_out * color_max / 65536
+  // gamma_out * color_max / 65536
+  always @(posedge hw_clk) duty <= product[27:16];
 
   // Each color's PWM: on while the counter is below the duty, in the
   // fade's color only.

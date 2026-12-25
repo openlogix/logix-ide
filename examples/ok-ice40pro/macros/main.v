@@ -43,7 +43,7 @@ module main #(
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),       // Half current mode.
-    .RGB0_CURRENT("0b000001"),  // The lowest current on each pad: bright enough.
+    .RGB0_CURRENT("0b000001"),  // The lowest current, which is bright enough.
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) driver (

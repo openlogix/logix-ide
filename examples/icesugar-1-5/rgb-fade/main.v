@@ -87,7 +87,8 @@ module main #(
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge clk) duty <= product[27:16];  // gamma_out * color_max / 65536
+  // gamma_out * color_max / 65536
+  always @(posedge clk) duty <= product[27:16];
 
   // Each color's PWM: on while the counter is below the duty, in the
   // fade's color only.

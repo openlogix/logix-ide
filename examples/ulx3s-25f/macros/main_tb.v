@@ -8,7 +8,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %b, got %b", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %b, got %b", (wanted), (value));
 
 module main_tb;
 
@@ -17,7 +18,9 @@ module main_tb;
   wire wifi_gpio0;
 
   // The design, with 2 clock cycles in a millisecond.
-  main #(.CYCLES_PER_MS(2)) dut (.clk_25mhz(clk_25mhz), .led(led), .wifi_gpio0(wifi_gpio0));
+  main #(.CYCLES_PER_MS(2)) dut (
+    .clk_25mhz(clk_25mhz), .led(led), .wifi_gpio0(wifi_gpio0)
+  );
 
   // The board's 25 MHz clock.
   always #20 clk_25mhz = ~clk_25mhz;

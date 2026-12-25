@@ -14,7 +14,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %h, got %h", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %h, got %h", (wanted), (value));
 
 module main_tb;
 
@@ -142,7 +143,8 @@ module main_tb;
 
     // The greeting comes on the first Enter.
     type_char(8'd13);
-    expect_text("\015\012Forth on the Cmod A7-35T. Type HELP for help.\015\012");
+    expect_text({"\015\012Forth on the Cmod A7-35T.",
+                 " Type HELP for help.\015\012"});
     expect_text("ok\015\012");
 
     // An empty line: ok at the start of the line.
@@ -162,14 +164,16 @@ module main_tb;
     run_line("  2 * ;  21 TWICE .", " 42 ok\015\012");
 
     // A system word's help.
-    run_line("HELP DUP", " \015\012DUP ( n -- n n ) copies the top value\015\012ok\015\012");
+    run_line("HELP DUP", {" \015\012DUP ( n -- n n ) copies the top value",
+                          "\015\012ok\015\012"});
 
     // LED!: 3 lights both LEDs.
     run_line("3 LED!", " ok\015\012");
     `EXPECT_EQ(ld, 2'd3)
 
     // A loop.
-    run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP", " 0 1 2 3 4 ok\015\012");
+    run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP",
+             " 0 1 2 3 4 ok\015\012");
 
     // An unknown word, as typed, then the stack is cleared.
     run_line("1 2 Oops", " Oops ?\015\012");

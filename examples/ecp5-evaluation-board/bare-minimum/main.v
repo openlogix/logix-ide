@@ -7,7 +7,7 @@
 module main (
   output [7:0] led,       // 8 LEDs, lit when 0.
   input button_1,         // Button, 0 when pressed.
-  input sw2,              // Button SW2, 0 when pressed; also the FPGA's GSRN reset.
+  input sw2,              // Button SW2, 0 when pressed; also the GSRN reset.
   input [2:0] sw5_bank6,  // 3 switches, 0 when on.
   input [4:0] sw5_bank1   // 5 more switches, 0 when on.
 );

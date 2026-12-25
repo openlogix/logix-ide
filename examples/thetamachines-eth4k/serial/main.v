@@ -10,15 +10,16 @@
 //     character you type starts the 5 seconds over, so the greeting waits
 //     while you type. After you've typed, the greeting starts on a new line.
 //
-// The serial port is the module uart in wizards.sv, made by the UART Wizard. To
-// see or change its values, open wizards.sv and click Edit on it. To add a serial
-// port to a design of your own, use Project > Add Wizard Module.
+// The serial port is the module uart in wizards.sv, made by the UART Wizard.
+// To see or change its values, open wizards.sv and click Edit on it. To add a
+// serial port to a design of your own, use Project > Add Wizard Module.
 //
 // To try it: upload it, then open Tools > Serial Monitor (115200 baud).
 
 module main #(
   parameter BAUD = 115_200,         // Serial speed, in bits per second.
-  parameter QUIET_CYCLES = 125_000_000 // Clock cycles of quiet before a greeting: 5 s at 25 MHz.
+  // Clock cycles of quiet before a greeting: 5 s at 25 MHz.
+  parameter QUIET_CYCLES = 125_000_000
 ) (
   input clk_25mhz,    // 25 MHz clock.
   output uart_tx,     // Serial line to the computer.
@@ -36,13 +37,13 @@ module main #(
   wire [7:0] rx_data;     // The last character received.
   wire rx_valid;          // 1 for one cycle when a character arrives.
 
-  // A Wizard module, defined in wizards.sv by the UART Wizard. The module is made
-  // for this board's 25 MHz clock; the baud rate is set here.
+  // A Wizard module, defined in wizards.sv by the UART Wizard. The module is
+  // made for this board's 25 MHz clock; the baud rate is set here.
   uart #(
       .BAUD(BAUD)
   ) serial_port (
       .clk     (clk_25mhz),
-      .reset   (1'b0),      // Not needed: the FPGA starts with every register at 0.
+      .reset   (1'b0),      // Not needed: every register starts at 0.
       .tx_data (tx_data),
       .tx_valid(tx_valid),
       .tx_ready(tx_ready),
@@ -87,8 +88,10 @@ module main #(
   // end the greeting's own line. The first character is in the highest 8
   // bits.
   localparam LENGTH = 30;
-  localparam [8*LENGTH-1:0] GREETING = "\015\012Hello from your FPGA board\015\012";
-  localparam [4:0] FIRST = 5'd0;   // Where the greeting starts after typing: the new line.
+  localparam [8*LENGTH-1:0] GREETING =
+      "\015\012Hello from your FPGA board\015\012";
+  // Where the greeting starts after typing: the new line.
+  localparam [4:0] FIRST = 5'd0;
   localparam [4:0] HELLO = 5'd2;   // Where it starts otherwise: "Hello".
   localparam [4:0] LAST = LENGTH - 1;
 
@@ -97,8 +100,8 @@ module main #(
   reg [26:0] quiet_cycles = 27'd0;
 
   reg sending_greeting = 1'b0;   // 1 while the greeting is being sent.
-  reg [4:0] char_number = 5'd0;  // Which character of the greeting is next (0 first).
-  reg typed = 1'b0;              // 1 if a character was received since the last greeting.
+  reg [4:0] char_number = 5'd0;  // The greeting's next character (0 first).
+  reg typed = 1'b0;              // 1 if you typed since the last greeting.
 
   // The greeting's next character: 8 bits, counted from the top.
   wire [7:0] greeting_char = GREETING[8*(LENGTH-1-char_number) +: 8];

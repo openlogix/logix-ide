@@ -3,7 +3,8 @@
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected 'h%h, actual 'h%h", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected 'h%h, actual 'h%h", (wanted), (value));
 
 `timescale 1ns / 1ps
 

@@ -7,9 +7,9 @@
 module main (
   input clki,           // 48 MHz clock.
   output [2:0] rgb,     // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
-  output usb_dp,        // Held low: disconnects the board from the computer's USB.
-  output usb_dn,        // Held low: disconnects the board from the computer's USB.
-  output usb_dp_pu      // Held low: disconnects the board from the computer's USB.
+  output usb_dp,        // Held low: disconnects the board's USB.
+  output usb_dn,        // Held low: disconnects the board's USB.
+  output usb_dp_pu      // Held low: disconnects the board's USB.
 );
 
   // Held low in every design: they disconnect the board from the computer's
@@ -23,12 +23,12 @@ module main (
   wire green_on = 1'b0;
   wire blue_on = 1'b0;
 
-  // The RGB LED driver. The board wires red to its RGB1 pad, green to RGB2 and blue to RGB0.
-  // A PWM input of 1 lights its color.
+  // The RGB LED driver. The board wires red to its RGB1 pad, green to RGB2
+  // and blue to RGB0. A PWM input of 1 lights its color.
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),       // Half current mode.
-    .RGB0_CURRENT("0b000001"),  // The lowest current on each pad: bright enough.
+    .RGB0_CURRENT("0b000001"),  // The lowest current, which is bright enough.
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) driver (

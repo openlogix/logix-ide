@@ -27,7 +27,7 @@ module main (
     inout        usb_dp,       // micro-USB data lines
     inout        usb_dn,
     output       usb_pull_up,  // micro-USB pull-up, active high
-    output [2:0] rgb_led       // RGB LED: [0] red, [1] green, [2] blue, lit when 0
+    output [2:0] rgb_led       // RGB LED: {blue, green, red}, lit when 0
 );
 
   // 48 MHz for the USB, made by the PLL from the board's 12 MHz clock.

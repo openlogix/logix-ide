@@ -1,28 +1,31 @@
-// RGB LED fade, on the Sipeed Tang Nano 1k: the RGB LED fades in and out, one color at a time, red,
-// then green, then blue, about 4 seconds each, and looks even to the eye from off to the top.
+// RGB LED fade, on the Sipeed Tang Nano 1k: the RGB LED fades in and out, one
+// color at a time, red, then green, then blue, about 4 seconds each, and
+// looks even to the eye from off to the top.
 //
-// The LED's brightness is set by PWM: it's switched on and off thousands of times a second, and the
-// share of time it's on, the duty, sets how bright it looks. The fade moves in equal steps, and the
-// gamma table (gamma.v) turns each step into a duty that looks evenly brighter to the eye.
+// The LED's brightness is set by PWM: it's switched on and off thousands of
+// times a second, and the share of time it's on, the duty, sets how bright it
+// looks. The fade moves in equal steps, and the gamma table (gamma.v) turns
+// each step into a duty that looks evenly brighter to the eye.
 //
-// RED_MAX, GREEN_MAX and BLUE_MAX are each color's top duty, in PWM steps out of 4096, so the three
-// look alike and not too bright: 4 times those tuned by eye on an iCESugar v1.5, whose LED is
-// brighter. To tune them, raise or lower one and compare the colors. To make all three look X times
-// as bright, multiply each by X^2.5: they then take X^2.5 times the power (twice as bright, about
-// 5.7 times as much).
+// RED_MAX, GREEN_MAX and BLUE_MAX are each color's top duty, in PWM steps out
+// of 4096, so the three look alike and not too bright: 4 times those tuned by
+// eye on an iCESugar v1.5, whose LED is brighter. To tune them, raise or
+// lower one and compare the colors. To make all three look X times as bright,
+// multiply each by X^2.5: they then take X^2.5 times the power (twice as
+// bright, about 5.7 times as much).
 
 module main #(
-    // Clock cycles per fade step: a color rises and falls in 4,094 steps, so 26380 at 27 MHz makes
-    // a fade about 4 seconds long.
+    // Clock cycles per fade step: a color rises and falls in 4,094 steps, so
+    // 26380 at 27 MHz makes a fade about 4 seconds long.
     parameter STEP = 26380,
-    // Each color's top duty, out of 4096 (see above).
-    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+    // Each color's top duty, out of 4096 (see above): 4 times the iCESugar
+    // v1.5's, whose LED is much brighter.
     parameter RED_MAX = 484,
     parameter GREEN_MAX = 304,
     parameter BLUE_MAX = 972
 ) (
     input        clk,     // 27 MHz clock
-    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
   // PWM: a free-running 12-bit counter. The LED is on while it's below the
@@ -54,7 +57,7 @@ module main #(
         if (fade == 11'd2046) falling <= 1;  // the top, 2047, is next: turn
       end else begin
         fade <= fade - 1'b1;
-        if (fade == 11'd1) begin  // back at 0 next: rise again in the next color
+        if (fade == 11'd1) begin  // back at 0 next: rise in the next color
           falling <= 0;
           color <= (color == 2'd2) ? 2'd0 : color + 1'b1;
         end
@@ -79,7 +82,9 @@ module main #(
   // gamma_out * color_max / 65536. This board's FPGA (GW1NZ-1) has no
   // multipliers, so the product is a sum of shifted copies of gamma_out,
   // one for each 1 bit of color_max.
-  wire [11:0] color_max = (color == 2'd0) ? RED_MAX : (color == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire [11:0] color_max = (color == 2'd0) ? RED_MAX
+                        : (color == 2'd1) ? GREEN_MAX
+                        : BLUE_MAX;
   wire [27:0] scaled =
       (color_max[0]  ? {12'd0, gamma_out}       : 28'd0) +
       (color_max[1]  ? {11'd0, gamma_out, 1'b0} : 28'd0) +

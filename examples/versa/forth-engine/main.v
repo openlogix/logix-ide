@@ -71,7 +71,7 @@ module main #(
 
 `ifdef SYNTHESIZE
   EHXPLLL #(
-    .CLKI_DIV(2),                  // 100 MHz / 2: 50 MHz into the phase detector
+    .CLKI_DIV(2),                  // 100 MHz / 2: 50 MHz to the phase detector
     .CLKFB_DIV(1),
     .CLKOP_DIV(12),                // A 600 MHz oscillator / 12: 50 MHz
     .CLKOP_CPHASE(5),
@@ -251,7 +251,8 @@ module main #(
   // The millisecond counter
   // ---------------------------------------------------------------------
 
-  localparam [31:0] MS_LAST = CYCLES_PER_MS - 1;  // The millisecond's last cycle.
+  // The millisecond's last cycle.
+  localparam [31:0] MS_LAST = CYCLES_PER_MS - 1;
 
   reg [15:0] ms_cycles = 16'd0;  // Clock cycles into the current millisecond.
   reg [15:0] ms = 16'd0;         // Milliseconds since the start.

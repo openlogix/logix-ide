@@ -40,7 +40,7 @@ module usb_serial #(
     input        app_clk,    // 12 MHz: the clock of the byte streams below
     inout        usb_dp,     // USB data lines
     inout        usb_dn,
-    output       usb_pull_up, // USB pull-up, active high: tells the computer a device is there
+    output       usb_pull_up, // 1: the computer sees that a device is there
     // From the computer, as in app.v.
     output [7:0] rx_data,
     output       rx_valid,

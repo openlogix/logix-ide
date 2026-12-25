@@ -5,7 +5,8 @@
 // Project Settings…, then upload again: the code stays as it is.
 
 module main #(
-  parameter CYCLES_PER_MS = 125000  // Clock cycles in a millisecond, at 125 MHz.
+  // Clock cycles in a millisecond, at 125 MHz.
+  parameter CYCLES_PER_MS = 125000
 ) (
   input sysclk,      // 125 MHz clock.
   output [3:0] ld    // 4 LEDs, lit when 1.

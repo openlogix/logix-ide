@@ -27,7 +27,7 @@ module main (
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),          // Half current mode
-    .RGB0_CURRENT("0b000001"),     // The lowest current, plenty for a status LED
+    .RGB0_CURRENT("0b000001"),     // The lowest current: plenty for an LED
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) status_driver (

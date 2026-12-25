@@ -22,8 +22,8 @@ module app (
     output reg [7:0] tx_data  = 8'd0,
     output reg       tx_valid = 1'b0,
     input            tx_ready,
-    output reg [2:0] led      = 3'd0,    // [0] red, [1] green, [2] blue, lit when 1
-    output reg       restart  = 1'b0     // 1 after Ctrl-D: restart in the bootloader
+    output reg [2:0] led      = 3'd0,    // {blue, green, red}, lit when 1
+    output reg       restart  = 1'b0     // 1 after Ctrl-D: restart to upload
 );
 
   // Take a new byte only once the last answer has gone.

@@ -4,7 +4,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %b, got %b", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %b, got %b", (wanted), (value));
 
 module main_tb;
 
@@ -15,7 +16,10 @@ module main_tb;
   reg btn = 1'b1;               // Not pressed.
   reg [2:0] pmod_btn = 3'b000;  // Not pressed.
 
-  main dut (.clk(clk), .led(led), .pmod_led(pmod_led), .rgb_led(rgb_led), .btn(btn), .pmod_btn(pmod_btn));
+  main dut (
+    .clk(clk), .led(led), .pmod_led(pmod_led), .rgb_led(rgb_led),
+    .btn(btn), .pmod_btn(pmod_btn)
+  );
 
   // The board's 12 MHz clock.
   always #41.667 clk = ~clk;
