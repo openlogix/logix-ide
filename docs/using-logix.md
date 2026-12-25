@@ -386,7 +386,8 @@ with a `` `define ``: in builds, tests, simulations and diagrams. For example,
 without a value works with `` `ifdef ``. **Enter** goes from the name to the
 value, then to **Add a macro**; the arrows change the order, and **Sort by
 name** sorts the list. The **macros** example shows how to use them: two
-macros set how long its LED is on and off.
+macros set how long its LED is on and off, and two more are only for its
+testbench.
 
 ## Debug
 

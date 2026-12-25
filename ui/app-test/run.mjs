@@ -3,7 +3,7 @@
 // its data and results, then the catalog IDs of the connected boards to test
 // on, whose designs the test replaces, and --only-boards to skip the rest.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { App } from "./driver.mjs";
 import { boardSteps, steps } from "./steps.mjs";
@@ -41,6 +41,26 @@ for (const folder of [
 mkdirSync(projects);
 mkdirSync(results);
 
+// This checkout's newest remote config, on the dev channel, with the newest
+// promoted Logix IDE as its latest: until a config version's first
+// promotion, none of its files names one, and there'd be no newer one to tell
+// about.
+const configs = "remote-config/logix-ide";
+const versions = readdirSync(configs).filter((n) => /^\d+$/.test(n)).sort((a, b) => b - a);
+const read = (version, channel) => readFileSync(`${configs}/${version}/${channel}-channel.jsonc`, "utf8");
+const promoted = versions.find((v) => existsSync(`${configs}/${v}/prod-channel.jsonc`));
+const latest = read(promoted, "prod").match(/^ *"latest": \{[^}]*\},?/m)[0].replace(/,?$/, ",");
+const channel = existsSync(`${configs}/${versions[0]}/dev-channel.jsonc`) ? "dev" : "prod";
+// In a folder named as the version, where Logix IDE looks for the newest.
+rmSync(`${work}/remote-config`, { recursive: true, force: true });
+const config = `${work}/remote-config/${versions[0]}`;
+mkdirSync(config, { recursive: true });
+copyFileSync(`${configs}/${versions[0]}/assign.jsonc`, `${config}/assign.jsonc`);
+writeFileSync(
+  `${config}/dev-channel.jsonc`,
+  read(versions[0], channel).replace(/^ *"latest": \{[^}]*\},?/m, "").replace(/^ *"dependencies"/m, `${latest}\n$&`),
+);
+
 let failed = 0;
 async function run(title, folder, list, lastBoard) {
   console.log(`\n${title}`);
@@ -48,7 +68,7 @@ async function run(title, folder, list, lastBoard) {
   writeFileSync(`${home}/settings.json`, JSON.stringify({ projectsDir: projects, lastBoard }));
   rmSync(storage, { recursive: true, force: true });
   const started = Date.now();
-  const app = await App.start({ binary: program, home, folder: `${results}/${folder}`, env: { LOGIX_IDE_CHANNEL: "prod" } });
+  const app = await App.start({ binary: program, home, folder: `${results}/${folder}`, env: { LOGIX_IDE_CHANNEL: "dev", LOGIX_IDE_DEV_REMOTE_CONFIG: config } });
   try {
     for (const [name, step] of list) {
       const t = Date.now();

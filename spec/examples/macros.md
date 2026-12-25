@@ -33,20 +33,28 @@ come from the project. The first comment says where they're set.
 
 ## Testbench
 
-With `CYCLES_PER_MS` set to 2: `blinky`'s checks, the LED off at first, on
-after `` 2 * `OFF_MS `` clock cycles, off again after `` 2 * `ON_MS `` more,
-then another blink. It uses the macros, never their values, so it passes
-whatever the user sets.
+With `CYCLES_PER_MS` set to 2: `blinky`'s checks, the LED off at first, then,
+`` `TB_BLINKS `` times, on after `` 2 * `OFF_MS `` clock cycles and off again
+after `` 2 * `ON_MS `` more. It uses the macros, never their values, so it
+passes whatever the user sets.
+
+It also shows macros that only a testbench uses, one of each kind (the
+user's request, 2026-12-24): `TB_BLINKS`, with a value, and `TB_VERBOSE`,
+without one: under `` `ifdef TB_VERBOSE ``, each blink ends with
+`$display("One blink checked.");`.
 
 ## logix-ide.toml
 
 `summary`: what blinks, then "with its on and off times set by macros.", such
 as "Blinks LED 0, with its on and off times set by macros." The first note
 says "Set the times with ON_MS and OFF_MS, in milliseconds, in Project >
-Project Settings…."; `blinky`'s notes follow. The file ends with:
+Project Settings….", the second says what TB_BLINKS and TB_VERBOSE do;
+`blinky`'s notes follow. The file ends with:
 
 ```toml
 [macros]
 ON_MS = "200"
 OFF_MS = "800"
+TB_BLINKS = "2"
+TB_VERBOSE = ""
 ```

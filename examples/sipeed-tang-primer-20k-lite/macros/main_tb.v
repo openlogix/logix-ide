@@ -1,7 +1,9 @@
 // Testbench for the Sipeed Tang Primer 20K Lite's macros example. With 2
 // clock cycles in a millisecond, so the simulation is short, it checks that
-// the segment is off for OFF_MS milliseconds, then on for ON_MS. It uses the
-// project's macros too, so it passes whatever their values.
+// the segment is off for OFF_MS milliseconds, then on for ON_MS, TB_BLINKS
+// times. A testbench sees the project's macros as the design does: it takes
+// the times from them, so it passes whatever their values, and TB_BLINKS and
+// TB_VERBOSE are only for the testbench.
 
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
@@ -38,18 +40,21 @@ module main_tb;
     `EXPECT_EQ(segs_n, 7'b111_1111)
     `EXPECT_EQ(digit_sel, 1'b1)
 
-    // Segment A is on (low) after OFF_MS milliseconds.
-    repeat (2 * `OFF_MS) @(posedge clk);
-    #1;
-    `EXPECT_EQ(segs_n, 7'b111_1110)
+    repeat (`TB_BLINKS) begin
+      // Segment A is on (low) after OFF_MS milliseconds.
+      repeat (2 * `OFF_MS) @(posedge clk);
+      #1;
+      `EXPECT_EQ(segs_n, 7'b111_1110)
 
-    // Off again after ON_MS more.
-    repeat (2 * `ON_MS) @(posedge clk);
-    #1;
-    `EXPECT_EQ(segs_n, 7'b111_1111)
+      // Off again after ON_MS more.
+      repeat (2 * `ON_MS) @(posedge clk);
+      #1;
+      `EXPECT_EQ(segs_n, 7'b111_1111)
 
-    // Run on for another blink.
-    repeat (2 * (`OFF_MS + `ON_MS)) @(posedge clk);
+`ifdef TB_VERBOSE
+      $display("One blink checked.");
+`endif
+    end
 
     $display("End of simulation");
     $finish;

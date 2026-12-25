@@ -1,7 +1,9 @@
 // Testbench for the Sipeed Tang Nano 9k's macros example. With 2 clock cycles
 // in a millisecond, so the simulation is short, it checks that the LED is off
-// for OFF_MS milliseconds, then on for ON_MS. It uses the project's macros
-// too, so it passes whatever their values.
+// for OFF_MS milliseconds, then on for ON_MS, TB_BLINKS times. A testbench
+// sees the project's macros as the design does: it takes the times from them,
+// so it passes whatever their values, and TB_BLINKS and TB_VERBOSE are only
+// for the testbench.
 
 `timescale 1ns / 1ps
 
@@ -30,20 +32,23 @@ module main_tb;
     #1;
     `EXPECT_EQ(led, 6'b111111)
 
-    // On after OFF_MS milliseconds.
-    repeat (2 * `OFF_MS) @(posedge clk);
-    #1;
-    `EXPECT_EQ(led, 6'b111110)
+    repeat (`TB_BLINKS) begin
+      // On after OFF_MS milliseconds.
+      repeat (2 * `OFF_MS) @(posedge clk);
+      #1;
+      `EXPECT_EQ(led, 6'b111110)
 
-    // Off again after ON_MS more.
-    repeat (2 * `ON_MS) @(posedge clk);
-    #1;
-    `EXPECT_EQ(led, 6'b111111)
+      // Off again after ON_MS more.
+      repeat (2 * `ON_MS) @(posedge clk);
+      #1;
+      `EXPECT_EQ(led, 6'b111111)
+
+`ifdef TB_VERBOSE
+      $display("One blink checked.");
+`endif
+    end
 
     // Add your own checks here.
-
-    // Run on for another blink.
-    repeat (2 * (`OFF_MS + `ON_MS)) @(posedge clk);
 
     $display("End of simulation");
     $finish;

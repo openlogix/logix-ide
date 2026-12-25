@@ -1,7 +1,9 @@
 // Testbench for the ICENode's macros example. With 2 clock cycles in a
 // millisecond, so the simulation is short, it checks that the LED is off for
-// OFF_MS milliseconds, then on for ON_MS. It uses the project's macros too,
-// so it passes whatever their values.
+// OFF_MS milliseconds, then on for ON_MS, TB_BLINKS times. A testbench sees
+// the project's macros as the design does: it takes the times from them, so
+// it passes whatever their values, and TB_BLINKS and TB_VERBOSE are only for
+// the testbench.
 
 `timescale 1ns / 1ps
 
@@ -28,11 +30,17 @@ module main_tb;
     $dumpvars(0, main_tb);
 
     #1 `EXPECT_EQ(rgb, 3'b111)  // All off (lit when 0).
-    cycles(2 * `OFF_MS);
-    #1 `EXPECT_EQ(rgb, 3'b110)  // LED 0 lit.
-    cycles(2 * `ON_MS);
-    #1 `EXPECT_EQ(rgb, 3'b111)  // Off again.
-    cycles(2 * (`OFF_MS + `ON_MS));
+
+    repeat (`TB_BLINKS) begin
+      cycles(2 * `OFF_MS);
+      #1 `EXPECT_EQ(rgb, 3'b110)  // LED 0 lit.
+      cycles(2 * `ON_MS);
+      #1 `EXPECT_EQ(rgb, 3'b111)  // Off again.
+
+`ifdef TB_VERBOSE
+      $display("One blink checked.");
+`endif
+    end
 
     // Add your own checks here.
 

@@ -13548,7 +13548,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13600,7 +13601,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13652,7 +13654,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13730,7 +13733,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13767,7 +13771,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13798,7 +13803,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13835,7 +13841,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13892,7 +13899,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13947,7 +13955,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14005,7 +14014,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14054,7 +14064,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14112,7 +14123,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14155,7 +14167,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14198,7 +14211,8 @@
       "name": "macros",
       "summary": "Blinks LED 0 in green, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14244,7 +14258,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14279,7 +14294,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14310,7 +14326,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14353,7 +14370,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14384,7 +14402,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14421,7 +14440,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14458,7 +14478,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14501,7 +14522,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14538,7 +14560,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14572,6 +14595,7 @@
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "No clock works as shipped: the design uses the FPGA's internal oscillator."
       ]
     },
@@ -14586,7 +14610,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14617,7 +14642,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14666,7 +14692,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14703,7 +14730,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14734,7 +14762,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14765,7 +14794,8 @@
       "name": "macros",
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14808,7 +14838,8 @@
       "name": "macros",
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14863,7 +14894,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14913,7 +14945,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14956,7 +14989,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15032,7 +15066,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, the red one, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15083,7 +15118,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15126,7 +15162,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15163,7 +15200,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15200,7 +15238,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15249,7 +15288,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15307,6 +15347,7 @@
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "On boards from older batches, green and blue are swapped, so the LED blinks blue."
       ]
     },
@@ -15375,7 +15416,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15418,7 +15460,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15472,7 +15515,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15521,7 +15565,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15558,7 +15603,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15595,7 +15641,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15647,7 +15694,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15705,7 +15753,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15751,6 +15800,7 @@
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "The design uses the FPGA's internal oscillator: no board clock is described."
       ]
     },
@@ -15773,7 +15823,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15795,7 +15846,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15832,7 +15884,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15878,6 +15931,7 @@
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "The design uses the FPGA's internal oscillator: no board clock is described."
       ]
     },
@@ -15912,7 +15966,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15949,7 +16004,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15986,7 +16042,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16017,7 +16074,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16060,7 +16118,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16118,7 +16177,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16155,7 +16215,8 @@
       "name": "macros",
       "summary": "Blinks the LED, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16206,7 +16267,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16255,7 +16317,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16295,6 +16358,7 @@
       "summary": "Blinks a segment of a 7-segment PMOD, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "Not yet tried on the board."
       ]
     },
@@ -16309,7 +16373,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16340,7 +16405,8 @@
       "name": "macros",
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16400,7 +16466,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16458,7 +16525,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16510,7 +16578,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16568,7 +16637,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16626,7 +16696,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16666,6 +16737,7 @@
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "No clock works as shipped: the design uses the FPGA's internal oscillator."
       ]
     },
@@ -16699,6 +16771,7 @@
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "No clock works as shipped: the design uses the FPGA's internal oscillator."
       ]
     },
@@ -16744,7 +16817,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16784,6 +16858,7 @@
       "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
       "notes": [
         "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast."
       ]
     },
@@ -16832,7 +16907,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16863,7 +16939,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16894,7 +16971,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16925,7 +17003,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16956,7 +17035,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16993,7 +17073,8 @@
       "name": "macros",
       "summary": "Blinks LED 0, with its on and off times set by macros.",
       "notes": [
-        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings…."
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
