@@ -35,12 +35,10 @@ describe("project settings", () => {
     expect(rows.map((r) => [r.name, r.mhz, r.margin])).toEqual([
       ["clk", "12", 20], ["pix_clk", "48", 10], ["slow", "", 20], ["old", "5", 20],
     ]);
-    expect(rows.map((r) => rowProblem(r, true))).toEqual([null, null, "Speed required", "Not in the design"]);
+    expect(rows.map((r) => rowProblem(r))).toEqual([null, null, "Speed required", "Not in the design"]);
     expect(withMargin(rows[1])).toBeCloseTo(52.8);
     rows[1].margin = 20;
-    expect(rowProblem(rows[1], true)).toBe("Too slow");
-    // Nothing built yet: no word on whether it's in the design.
-    expect(rowProblem(clockRows({ ...NO_BUILD_SETTINGS, clocks: { a: { mhz: 1, margin: null } } }, null)[0], false)).toBeNull();
+    expect(rowProblem(rows[1])).toBe("Too slow");
   });
 
   it("keeps only what differs from the known speed and the defaults", () => {

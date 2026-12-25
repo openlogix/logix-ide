@@ -160,7 +160,9 @@
         <p class="hint">
           The build fails when a clock can't run at its target speed with the margin added.
         </p>
-        {#if rows.length > 0}
+        <!-- Without a build there's no telling which clocks the design has: the
+             targets the project keeps stay as they are, out of sight. -->
+        {#if last && rows.length > 0}
           {@const removable = rows.some((r) => !r.clock)}
           <table aria-label="Clocks">
             <thead>
@@ -176,7 +178,7 @@
             <tbody>
               {#each rows as row, i (row.name)}
                 {@const required = withMargin(row)}
-                {@const problem = rowProblem(row, last !== null)}
+                {@const problem = rowProblem(row)}
                 {@const known = row.clock?.knownMhz ?? null}
                 <!-- Red also with the check off, so people see what they'd miss. -->
                 {@const tooSlow = problem === "Too slow"}
@@ -213,7 +215,7 @@
                       >{row.clock.maxMhz.toFixed(1)} MHz</td
                     >
                   {:else}
-                    <td class="num {check ? 'bad' : 'muted'}">{last ? "Not in the design" : ""}</td>
+                    <td class="num {check ? 'bad' : 'muted'}">Not in the design</td>
                   {/if}
                   {#if removable}
                     <td class="remove">
