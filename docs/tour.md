@@ -32,6 +32,7 @@ To get it, see [Installing Logix IDE](installing.md).
 1. **Run Tests**: runs all the project's testbenches.
 1. **Simulate**: shows the signals over time in the Waveforms window.
 1. **Stop**: stops whatever is running.
+1. **Find in Project**: finds and replaces text in all the project's files.
 1. **Board selector**: picks your board; the ones you used recently come first.
 1. **Board Explorer**: shows the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed.

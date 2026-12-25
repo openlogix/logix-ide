@@ -11,6 +11,7 @@
 1. **Run Tests**: runs all the project's testbenches.
 1. **Simulate**: shows the signals over time in the Waveforms window.
 1. **Stop**: stops whatever is running.
+1. **[Find in Project](#find-in-project)**: finds and replaces text in all the project's files.
 1. **Board selector**: the board your project is for.
 1. **Board Explorer**: the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed, such as **USB · Flash**.
@@ -601,6 +602,36 @@ To try it, open the **debugger-demo** example (**debug-demo** in Logix IDE
 breathes, and Debug shows the fade as it runs.
 Drive `speed` to change it, or pulse `reverse` to turn it around.
 
+## Find in Project
+
+The **Find in Project** button ![Find in Project button](images/icon-find.png){ .toolbar-icon },
+or **Edit > Find in Project…**, finds a text in all the project's files, and
+can replace it. It opens as a tab of the bottom pane. If you select a text
+in the editor first, it looks for that text.
+
+![Find in Project, its parts numbered as in the list below](images/find-in-project-numbered.png){ .numbered }
+
+1. **Find**: the text to find. ++enter++ goes to the next match and
+    ++shift+enter++ to the previous one.
+1. **Match case** (**Aa**): capital and small letters differ. **Whole word**
+    (**ab**): `clk` isn't found in `clk_out`.
+1. **Replace with**: the new text. Each match then shows its old text
+    crossed out and the new one next to it. Nothing changes yet.
+1. **Replace All**: replaces every match in the project.
+1. **Undo**: takes back the last replacement, in every file, as long as
+    those files haven't changed since. **Edit > Undo** works too, one file
+    at a time.
+1. **The matches**, by file. Click one to go to it. To replace only that
+    match, or only those in a file, point at it and click **Replace** or
+    **Replace in file**.
+
+It searches the files as they are in the editor, saved or not. The code in
+`wizards.sv` is searched but never replaced here: change it on the
+[Code Wizards page](#code-wizards).
+
+To find a text only in the open file, use ++cmd+f++ (++ctrl+f++ on Windows
+and Linux).
+
 ## Auto Format
 
 **Tools > Auto Format** tidies up the indentation and spacing of
@@ -889,6 +920,7 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Select All (editor or output) | ++cmd+a++ | ++ctrl+a++ |
 | Go to Definition | ++f12++ (on a Mac keyboard, ++fn+f12++) | ++f12++ |
 | Go to File | ++cmd+p++ | ++ctrl+p++ |
+| Find in Project | ++shift+cmd+f++ | ++ctrl+shift+f++ |
 | Settings | ++cmd+comma++ | ++ctrl+comma++ |
 | Close Window | ++shift+cmd+w++ | ++ctrl+shift+w++ |
 

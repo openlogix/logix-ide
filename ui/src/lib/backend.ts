@@ -1128,6 +1128,7 @@ export type MenuId =
   | "settings"
   | "go-to-definition"
   | "go-to-file"
+  | "find-in-project"
   | "toggle-comment"
   | "select-all"
   | "text-select-all"

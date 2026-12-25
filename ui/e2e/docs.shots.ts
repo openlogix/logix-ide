@@ -192,6 +192,7 @@ test("the window, numbered", async ({ page }) => {
     [page.getByTitle(/^Run tests/), "above"],
     [page.getByTitle(/^Simulate/), "above"],
     [page.getByTitle(/^Stop/), "above"],
+    [page.getByTitle(/^Find in Project:/), "above"],
     [page.locator(".board-button"), "above"],
     [page.locator(".board-explorer"), "above"],
     [page.getByTitle(/Click to change how the board is programmed/), "above"],
@@ -509,6 +510,25 @@ test("serial monitor", async ({ page }) => {
   ], page.locator(".monitor"));
 });
 
+test("Find in Project, numbered", async ({ page }) => {
+  await startWithBoard(page);
+  await menu(page, "find-in-project");
+  await page.getByLabel("Find in the project").fill("clk");
+  await page.getByRole("button", { name: "Whole word" }).click();
+  await page.getByLabel("Replace with").fill("clock");
+  const found = page.getByRole("region", { name: "Matches" });
+  await expect(found.locator("ins").first()).toHaveText("clock");
+  await numbered(page, "find-in-project", [
+    [page.getByLabel("Find in the project"), "above"],
+    // For both buttons, Match case and Whole word: they're too close for two.
+    [page.getByRole("button", { name: "Whole word" }), "above"],
+    [page.getByLabel("Replace with"), "above"],
+    [page.getByRole("button", { name: "Replace All" }), "above"],
+    [page.getByRole("button", { name: "Undo" }), "above"],
+    [found, [0.6, 0.4]],
+  ], page.locator(".search"));
+});
+
 test("project options after a board change", async ({ page }) => {
   await startWithBoard(page);
   await page.locator(".board-button").click();
@@ -634,6 +654,7 @@ test("toolbar icons", async ({ page }) => {
     ["test", /^Run tests/],
     ["simulate", /^Simulate/],
     ["stop", /^Stop/],
+    ["find", /^Find in Project:/],
   ];
   for (const [name, title] of buttons) {
     const button = page.getByTitle(title);

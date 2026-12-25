@@ -17,7 +17,13 @@
     lineNumbers,
     rectangularSelection,
   } from "@codemirror/view";
-  import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+  import {
+    defaultKeymap,
+    history,
+    historyKeymap,
+    indentWithTab,
+    isolateHistory,
+  } from "@codemirror/commands";
   import {
     bracketMatching,
     defaultHighlightStyle,
@@ -42,6 +48,7 @@
     type Diagnostic as LintDiagnostic,
   } from "@codemirror/lint";
   import type { Diagnostic } from "./backend";
+  import type { Match } from "./projectSearch";
   import { WIZARDS_FILE } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
@@ -356,6 +363,60 @@
       effects: EditorView.scrollIntoView(pos, { y: "center" }),
     });
     view.focus();
+  }
+
+  /** A Find in Project match's place in a document, kept inside it. */
+  function matchRange(state: EditorState, m: Match): { from: number; to: number } {
+    const line = state.doc.line(Math.min(m.line, state.doc.lines));
+    const from = Math.min(line.from + m.column, line.to);
+    return { from, to: Math.min(from + m.length, line.to) };
+  }
+
+  /** Shows a Find in Project match, selected, and moves there with `focus`. */
+  export function revealMatch(m: Match, focus: boolean) {
+    if (shown !== m.file) show(m.file);
+    if (!view) return;
+    const { from, to } = matchRange(view.state, m);
+    view.dispatch({
+      selection: { anchor: from, head: to },
+      effects: EditorView.scrollIntoView(from, { y: "center" }),
+    });
+    if (focus) view.focus();
+  }
+
+  /**
+   * Replaces a file's Find in Project matches with a text, as one edit that
+   * Undo takes back by itself. Gives the file's text before and after, or
+   * null if it has no such file.
+   */
+  export function replaceMatches(
+    file: string,
+    matches: Match[],
+    insert: string,
+  ): { before: string; after: string } | null {
+    stashShown();
+    const state = docs.get(file);
+    if (!state) return null;
+    const spec = {
+      changes: matches.map((m) => ({ ...matchRange(state, m), insert })),
+      annotations: isolateHistory.of("full"),
+    };
+    if (view && shown === file) {
+      view.dispatch(spec);
+      stashShown();
+    } else {
+      docs.set(file, state.update(spec).state);
+      syncLsp();
+    }
+    return { before: state.doc.toString(), after: docs.get(file)!.doc.toString() };
+  }
+
+  /** The text selected in the shown file, if it's within one line. */
+  export function selectedText(): string | null {
+    if (!view) return null;
+    const { from, to } = view.state.selection.main;
+    const text = view.state.sliceDoc(from, to);
+    return text.trim() && !text.includes("\n") ? text : null;
   }
 
   export function focus() {

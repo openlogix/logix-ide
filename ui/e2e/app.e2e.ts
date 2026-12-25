@@ -2876,6 +2876,116 @@ test("many files: the tabs scroll by themselves, and All files and Go to File li
   await expect(tab(page, "main.v").first()).toHaveClass(/active/);
 });
 
+test("Find in Project finds and replaces in every file, and undoes it", async ({ page }) => {
+  await start(page);
+  const button = page.getByRole("button", { name: "Find in Project", exact: true });
+  for (const [name, text] of [
+    ["one.v", "wire abc; wire abc_out;"],
+    ["two.v", "wire ABC;"],
+  ]) {
+    await page.getByTitle(/^New file/).click();
+    await page.locator(".tab-input").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(tab(page, name)).toHaveClass(/active/);
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(text);
+  }
+  const editor = page.locator(".cm-content");
+  const found = page.getByRole("region", { name: "Matches" });
+  const findTab = page.getByRole("tab", { name: "Find in Project" });
+  const field = page.getByLabel("Find in the project");
+  await expect(findTab).toHaveCount(0);
+
+  // The toolbar's magnifier, right between Stop and the board.
+  const order = await page
+    .locator(".toolbar > *")
+    .evaluateAll((all) => all.map((e) => e.getAttribute("title") ?? e.className));
+  const at = order.findIndex((t) => t.startsWith("Find in Project"));
+  expect(order[at - 1]).toContain("Stop");
+  await button.click();
+  await expect(findTab).toHaveAttribute("aria-selected", "true");
+  await expect(field).toBeFocused();
+  await page.keyboard.type("abc");
+  await expect(found.locator(".file")).toHaveText([/^one\.v\s*2/, /^two\.v\s*1/]);
+  await expect(page.getByText("3 found in 2 files")).toBeVisible();
+  // Whole word leaves out abc_out, Match case ABC.
+  await page.getByRole("button", { name: "Whole word" }).click();
+  await expect(found.locator(".row")).toHaveCount(2);
+  await page.getByRole("button", { name: "Match case" }).click();
+  await expect(found.locator(".row")).toHaveCount(1);
+  await page.getByRole("button", { name: "Match case" }).click();
+
+  // Enter goes through the matches and stays in the field; a click moves to
+  // the editor, on the match.
+  await field.focus();
+  await page.keyboard.press("Enter");
+  await expect(tab(page, "one.v")).toHaveClass(/active/);
+  await page.keyboard.press("Enter");
+  await expect(tab(page, "two.v")).toHaveClass(/active/);
+  await expect(field).toBeFocused();
+  await found.getByTitle("Go to one.v line 1").click();
+  await expect(tab(page, "one.v")).toHaveClass(/active/);
+  await expect(editor).toBeFocused();
+
+  // Replace shows the new text first, and changes the files not shown too.
+  const all = page.getByRole("button", { name: "Replace All" });
+  await expect(all).toBeDisabled();
+  await page.getByLabel("Replace with").fill("xyz");
+  await expect(found.locator("ins").first()).toHaveText("xyz");
+  await all.click();
+  await expect(page.getByText("Replaced 2 in 2 files. Not found")).toBeVisible();
+  await expect(editor).toHaveText("wire xyz; wire abc_out;");
+  await tab(page, "two.v").click();
+  await expect(editor).toHaveText("wire xyz;");
+  // Undo in the editor takes back this file's.
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(editor).toHaveText("wire ABC;");
+  // The pane's Undo is for the whole replacement, as it was made: off now.
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeDisabled();
+  await found.locator(".row").hover();
+  await found.getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(editor).toHaveText("wire xyz;");
+  await undo.click();
+  await expect(editor).toHaveText("wire ABC;");
+
+  // It opens for the selected text, and a command's output takes its place.
+  await tab(page, "one.v").click();
+  await editor.dblclick({ position: { x: 60, y: 10 } });
+  await menu(page, "find-in-project");
+  await expect(field).toHaveValue("xyz");
+  await menu(page, "verify");
+  await expect(output(page)).toBeVisible();
+  await expect(findTab).toHaveAttribute("aria-selected", "false");
+  // Escape closes it, and closing the project does too.
+  await findTab.click();
+  await field.focus();
+  await page.keyboard.press("Escape");
+  await expect(findTab).toHaveCount(0);
+  await expect(output(page)).toBeVisible();
+  await expect(editor).toBeFocused();
+});
+
+test("Find in Project finds Wizard code but never replaces it", async ({ page }) => {
+  await start(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Add to wizards.sv/ }).click();
+  await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
+  await tab(page, "main.v").first().click();
+  await menu(page, "find-in-project");
+  await page.getByLabel("Find in the project").fill("Begin Open Logix Wizard");
+  await page.getByLabel("Replace with").fill("x");
+  const found = page.getByRole("region", { name: "Matches" });
+  await expect(found.locator(".file")).toContainText("never replaced here");
+  await expect(found.locator("ins")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Replace All" })).toBeDisabled();
+  await expect(found.getByRole("button", { name: /^Replace/ })).toHaveCount(0);
+  await found.locator(".match").click();
+  await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
+});
+
 test("renaming a design file offers to rename its testbench too", async ({ page }) => {
   await start(page);
   for (const name of ["adder.v", "adder_tb.v", "shift.v", "shift_tb.v"]) {
