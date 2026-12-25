@@ -350,7 +350,6 @@ test("waveforms", async ({ page }) => {
     [page.locator("#nextEdge"), "above"],
     [page.locator("#setMarker"), "above"],
     [page.locator("#tbTime"), "above"],
-    [page.locator("#clockPick"), "above"],
     [page.locator("#imageBtn"), "above"],
     [page.locator("#helpBtn"), "above"],
     [page.locator("#settingsBtn"), "above"],
