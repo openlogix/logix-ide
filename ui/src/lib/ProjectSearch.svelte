@@ -355,16 +355,20 @@
     color: var(--muted);
   }
   .row {
+    position: relative;
     display: flex;
     align-items: center;
+    gap: 8px;
     padding: 0 12px 0 20px;
   }
   .row:hover,
   .row.current {
     background: color-mix(in srgb, var(--accent) 16%, transparent);
   }
+  /* As wide as its text, so Replace is right after it (the user's request,
+     2026-12-25)… */
   .match {
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     display: flex;
     gap: 12px;
@@ -377,6 +381,12 @@
     text-align: left;
     white-space: pre;
     cursor: pointer;
+  }
+  /* …but a click anywhere in the row goes to the match. */
+  .match::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
   .line {
     flex: none;
@@ -402,6 +412,8 @@
   }
   /* Replace, beside the match or the file the mouse or the keyboard is on. */
   .one {
+    position: relative;
+    z-index: 1;
     flex: none;
     padding: 0 6px;
     border: none;
