@@ -209,7 +209,7 @@
     if (looking || connecting) return;
     looking = true;
     try {
-      const found = await backend.serialPorts(boardsFolder, boardsSaved, board);
+      const found = await backend.serialPorts(boardsFolder, boardsSaved, board, true);
       if (!(away || asking) || connecting) return;
       setChoices(found);
       const wanted = away ? awayPort : null;
@@ -232,12 +232,12 @@
   });
   // Otherwise too, while a port is open or closed, the menu has the ports
   // there now, so another can always be chosen (the user's report,
-  // 2026-12-22).
+  // 2026-12-22), also while another window is in front.
   async function refresh() {
-    if (looking || connecting || busy || !document.hasFocus()) return;
+    if (looking || connecting || busy || document.hidden) return;
     looking = true;
     try {
-      const found = await backend.serialPorts(boardsFolder, boardsSaved, board);
+      const found = await backend.serialPorts(boardsFolder, boardsSaved, board, true);
       if (!connecting) setChoices(found);
     } catch {
       // Kept as they were.
@@ -266,7 +266,7 @@
     let pick: SerialChoice | undefined;
     const forBoard = board;
     try {
-      setChoices(await backend.serialPorts(boardsFolder, boardsSaved, forBoard));
+      setChoices(await backend.serialPorts(boardsFolder, boardsSaved, forBoard, false));
       const saved = savedPort(stored(chosenKey(forBoard), ""));
       const wanted = choice ?? saved;
       pick = portToOpen(choices, wanted);
