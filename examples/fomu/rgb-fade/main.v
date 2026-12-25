@@ -44,38 +44,15 @@ module main #(
   assign usb_dp_pu = 1'b0;
 
   // The clock everything below runs on: 16 MHz, made by the FPGA's PLL
-  // from the board's 48 MHz (settings from icepll -i 48 -o 16). The
-  // gamma scaling below is too slow for 48 MHz, and the PLL can't go
-  // lower than 16 MHz.
+  // from the board's 48 MHz. The gamma scaling below is too slow for 48 MHz,
+  // and the PLL can't go lower than 16 MHz. The PLL is in wizards.sv, made
+  // by the PLL Wizard. In simulation the design runs on the board's clock.
   wire clk;
-
-`ifdef SYNTHESIZE
-  SB_PLL40_CORE #(
-      .FEEDBACK_PATH("SIMPLE"),
-      .DIVR(4'd2),  // 48 MHz / 3: 16 MHz into the PLL's phase detector
-      .DIVF(7'd63),  // x 64: 1024 MHz
-      .DIVQ(3'd6),  // / 64: 16 MHz
-      .FILTER_RANGE(3'd1)
-  ) pll (
-      .REFERENCECLK(clki),
-      .PLLOUTCORE(clk),
-      .RESETB(1'b1),
-      .BYPASS(1'b0),
-      // Unused.
-      .LOCK(),
-      .PLLOUTGLOBAL(),
-      .EXTFEEDBACK(1'b0),
-      .DYNAMICDELAY(8'd0),
-      .LATCHINPUTVALUE(1'b0),
-      .SDI(1'b0),
-      .SCLK(1'b0),
-      .SDO()
+  pll pll_i (
+      .clk_in (clki),
+      .clk_out(clk),
+      .locked ()
   );
-`else
-  // Simulation only: the simulator has no model of the PLL, so the design
-  // runs on the board's clock.
-  assign clk = clki;
-`endif
 
   // The PWM counter: the LED is on while it's below the duty.
   reg [11:0] pwm = 0;

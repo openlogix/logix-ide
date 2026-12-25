@@ -33,7 +33,7 @@
 //     make-image.py.
 //   - uart.v: the serial port, with a 256-byte queue for what you type.
 //   - The LEDs and a millisecond counter.
-//   - wizards.sv: the PLL, which makes the 80 MHz clock everything runs on.
+//   - wizards.sv: the PLL, which makes the 60 MHz clock everything runs on.
 //
 // The CPU sees everything at byte addresses (hex):
 //
@@ -48,7 +48,7 @@
 //   F030       Milliseconds since the start (counts up, wraps around).
 
 module main #(
-  parameter CLK_HZ = 80_000_000,      // The CPU's clock frequency.
+  parameter CLK_HZ = 60_000_000,      // The CPU's clock frequency.
   parameter BAUD = 115_200,           // Serial speed, in bits per second.
   parameter CYCLES_PER_MS = CLK_HZ / 1000  // Clock cycles in a millisecond.
 ) (
@@ -59,10 +59,10 @@ module main #(
 );
 
   // The board's 100 MHz is close to the fastest the CPU can run, so the
-  // FPGA's PLL makes an 80 MHz clock from it, for a comfortable margin. The
+  // FPGA's PLL makes a 60 MHz clock from it, for a comfortable margin. The
   // PLL is in wizards.sv, made by the PLL Wizard. To change the speed, change
   // its frequency there, and CLK_HZ above to match.
-  wire cpu_clk;           // The 80 MHz clock everything below runs on.
+  wire cpu_clk;           // The 60 MHz clock everything below runs on.
   wire pll_locked;        // 1 once the PLL's clock is steady.
   pll pll_i (
       .clk_in (clk),

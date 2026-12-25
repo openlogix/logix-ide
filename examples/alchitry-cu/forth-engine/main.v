@@ -33,6 +33,7 @@
 //   - spi.v: the port to the board's flash memory, where SAVE keeps your
 //     words.
 //   - The LEDs and a millisecond counter.
+//   - wizards.sv: the PLL, which makes the 50 MHz clock everything runs on.
 //
 // The CPU sees everything at byte addresses (hex):
 //
@@ -66,33 +67,17 @@ module main #(
 );
 
   // The board's 100 MHz is faster than the CPU can run, so the FPGA's PLL
-  // makes a 50 MHz clock from it (settings from icepll -i 100 -o 50).
+  // makes a 50 MHz clock from it. The PLL is in wizards.sv, made by the PLL
+  // Wizard. To change the speed, change its frequency there, and CLK_HZ above
+  // to match. In simulation the design runs on the board's clock (the
+  // testbench sets CLK_HZ to match).
   wire cpu_clk;           // The 50 MHz clock everything below runs on.
   wire pll_locked;        // 1 once the PLL's clock is steady.
-
-`ifdef SYNTHESIZE
-  SB_PLL40_CORE #(
-    .FEEDBACK_PATH("SIMPLE"),
-    .DIVR(4'd0),                   // 100 MHz into the PLL's phase detector
-    .DIVF(7'd7),                   // x 8: 800 MHz
-    .DIVQ(3'd4),                   // / 16: 50 MHz
-    .FILTER_RANGE(3'd5)
-  ) pll (
-    .REFERENCECLK(clk), .PLLOUTCORE(cpu_clk), .LOCK(pll_locked),
-    .RESETB(1'b1), .BYPASS(1'b0),
-    // Unused.
-    .PLLOUTGLOBAL(), .EXTFEEDBACK(1'b0), .DYNAMICDELAY(8'd0),
-    .LATCHINPUTVALUE(1'b0), .SDI(1'b0), .SCLK(1'b0), .SDO()
+  pll pll_i (
+      .clk_in (clk),
+      .clk_out(cpu_clk),
+      .locked (pll_locked)
   );
-`else
-  // Simulation only: the simulator has no model of the PLL, so the design
-  // runs on the board's clock (the testbench sets CLK_HZ to match).
-  assign cpu_clk = clk;
-  // It says it's locked after a few cycles, as a real PLL does after a while.
-  reg [2:0] lock_wait = 3'd0;
-  always @(posedge clk) if (!pll_locked) lock_wait <= lock_wait + 3'd1;
-  assign pll_locked = (lock_wait == 3'd7);
-`endif
 
   // ---------------------------------------------------------------------
   // The CPU
