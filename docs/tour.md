@@ -11,8 +11,6 @@ Logix IDE will feel familiar: you write code, click **Verify** to check it, and
 click **Upload** to put it on your board. The difference is the language:
 you write **Verilog**, which describes hardware, instead of C or C++.
 
-![The Logix IDE window after Verify: the design in the editor, and the build's usage report below](images/main.png)
-
 ## Why it's easy to start
 
 - **One installer.** No Python, package managers or toolchain setup.
@@ -23,23 +21,28 @@ you write **Verilog**, which describes hardware, instead of C or C++.
 
 To get it, see [Installing Logix IDE](installing.md).
 
-## The toolbar
+## The window
 
-| Button | | What it does |
-| :---: | :--- | :--- |
-| ![Verify](images/icon-verify.png){ .toolbar-icon } | **Verify** | Checks the design and builds it |
-| ![Upload](images/icon-upload.png){ .toolbar-icon } | **Upload** | Builds the design and programs the board |
-| ![Debug](images/icon-debug.png){ .toolbar-icon } | **Debug** | Builds the design with the debugger, programs the board and shows its signals as it runs |
-| ![Add Wizard Module](images/icon-wizard.png){ .toolbar-icon } | **Add Wizard Module** | Adds a module made by a Code Wizard, such as a PLL or a UART, to the project |
-| ![Run Tests](images/icon-test.png){ .toolbar-icon } | **Run Tests** | Runs all the project's testbenches |
-| ![Simulate](images/icon-simulate.png){ .toolbar-icon } | **Simulate** | Shows the signals over time in the Waveforms window |
-| ![Stop](images/icon-stop.png){ .toolbar-icon } | **Stop** | Stops whatever is running |
-| | Board list | Picks your board; the ones you used recently come first |
-| | ⓘ | Shows the board in the Board Explorer: its FPGA, pins and examples |
+![Logix IDE's window, its parts numbered as in the list below](images/main-numbered.png){ .numbered }
 
-Below the toolbar are a tab for each file, the editor and the output, and at
-the bottom of the window a status line that says what Logix IDE is doing. Mistakes in the grammar, like a
-missing `;`, are underlined as you type.
+1. **Verify**: checks the design and builds it.
+1. **Upload**: builds the design and programs the board.
+1. **Debug**: builds the design with the debugger, programs the board and shows its signals as it runs.
+1. **Add Wizard Module**: adds a module made by a Code Wizard, such as a PLL or a UART, to the project.
+1. **Run Tests**: runs all the project's testbenches.
+1. **Simulate**: shows the signals over time in the Waveforms window.
+1. **Stop**: stops whatever is running.
+1. **Board selector**: picks your board; the ones you used recently come first.
+1. **Board Explorer**: shows the board's FPGA, pins and examples.
+1. **Board options**: how the board is programmed.
+1. **Detected** or **Not detected**: whether Upload can find the board.
+1. **Tabs**: one for each file of the project.
+1. **Editor**: your code. Mistakes in the grammar, like a missing `;`, are underlined as you type.
+1. **Output**: what the FPGA tools print.
+1. **Serial Monitor**: what your design prints over the board's serial port.
+1. **Status bar**: what Logix IDE is doing, and the result when it's done.
+
+[Using Logix IDE](using-logix.md#the-window) says more about each part.
 
 ## A project is a folder
 
