@@ -6,11 +6,6 @@
 // value = round(65535 * (index / 255) ^ 2.5): index 0 is off, 255 is full.
 // Read one clock after index is set. Each entry was computed by a script;
 // gamma_tb.v checks them all.
-//
-// Note: the values have 16 bits, a whole block RAM word, though the PWM
-// uses only 12. yosys 0.71 builds a block RAM table that has unused bits
-// wrong, and the LED flickers instead of fading; a table with no unused
-// bits builds right. See https://github.com/YosysHQ/yosys/issues/6598
 
 module gamma (
     input             clk,
