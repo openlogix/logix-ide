@@ -1,6 +1,0 @@
-# Logix IDE project settings.
-board = "ulx3s-45f"
-summary = "Demonstrates the use of the debugger."
-
-[clocks]
-check = true

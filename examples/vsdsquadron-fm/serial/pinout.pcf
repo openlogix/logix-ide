@@ -1,8 +1,0 @@
-# Pins of VSDSquadron FPGA Mini used by main.v.
-
-# hw_clk: 12 MHz clock.
-set_io hw_clk 20
-
-# uart: the USB serial port.
-set_io uart_tx 14
-set_io uart_rx 15

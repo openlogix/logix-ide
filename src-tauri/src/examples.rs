@@ -265,6 +265,32 @@ mod tests {
         assert!(all().iter().all(|e| e.name != "template"));
     }
 
+    /// Boards whose one FTDI channel both programs them and is their serial
+    /// port lose the port after an upload (on Windows, or on Linux too), so
+    /// they get no example that needs it (spec/examples/COMMON.md).
+    #[test]
+    fn no_serial_examples_on_boards_that_lose_the_port() {
+        let boards = [
+            "icepi-zero",
+            "ulx3s-12f",
+            "ulx3s-25f",
+            "ulx3s-45f",
+            "ulx3s-85f",
+            "upduino3",
+            "upduino31",
+            "vsdsquadron-fm",
+        ];
+        let names = ["serial", "debugger-demo", "forth-engine"];
+        for e in all() {
+            assert!(
+                !(boards.contains(&e.board.as_str()) && names.contains(&e.name.as_str())),
+                "{}/{}",
+                e.board,
+                e.name
+            );
+        }
+    }
+
     /// Every Bare Minimum opens as a Logix IDE project with its board.
     #[test]
     fn every_bare_minimum_is_a_project() {
