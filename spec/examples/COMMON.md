@@ -75,6 +75,18 @@ Inputs):
   that works as shipped, use the FPGA's internal oscillator, if it has one
   the toolchain supports, and say so in `notes`.
 
+## Boards that lose their serial port
+
+An example that needs the board's serial port (`serial`, `debugger-demo`,
+`forth-engine`) is only for boards where it works smoothly on macOS,
+Windows and Linux. Boards that use one single-channel FTDI chip (FT232H or
+FT231X) for both programming and the serial port get none of them: on
+Windows the port is gone while the WinUSB driver, which uploading needs, is
+installed, and with iceprog on Linux it's gone after each upload until the
+board is plugged in again. Today: the ULX3S boards, Icepi Zero, UPduino
+v3.0 and v3.1, and VSDSquadron FPGA Mini. Their `uart` resource stays, for
+users' own designs.
+
 ## Pin file
 
 - Every port of `main` is in it, and nothing else.

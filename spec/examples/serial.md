@@ -8,7 +8,9 @@ shows users where a serial port for their own designs comes from.
 ## Applies to
 
 Boards with a `uart` resource and a clock (a `clock` resource), both
-working as shipped. Other boards get no `serial`.
+working as shipped, whose serial port stays available after an upload on
+every platform (COMMON.md, Boards that lose their serial port). Other
+boards get no `serial`.
 
 ## Choices
 

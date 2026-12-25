@@ -10,7 +10,9 @@ the debugger.
 
 Boards that can run the debugger as shipped: a `uart` resource (the
 debugger's link to the computer, COMMON.md: only what works as shipped), a
-clock (a `clock` resource) and an LED (a `leds` or `rgb_led` resource).
+clock (a `clock` resource) and an LED (a `leds` or `rgb_led` resource),
+whose serial port stays available after an upload on every platform
+(COMMON.md, Boards that lose their serial port).
 Other boards get no `debugger-demo`. The other standard examples have no
 `debug.toml`.
 
