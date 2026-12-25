@@ -40,12 +40,50 @@ export function wordRanges(text: string, word: string): [number, number][] {
   return out;
 }
 
+/**
+ * Where `query` appears in `text`, inside words too, ignoring case: each
+ * match's start and end offsets (CodeSearch.svelte).
+ */
+export function textMatches(text: string, query: string): [number, number][] {
+  const out: [number, number][] = [];
+  if (!query) return out;
+  const hay = text.toLowerCase();
+  const needle = query.toLowerCase();
+  for (let at = hay.indexOf(needle); at !== -1; at = hay.indexOf(needle, at + needle.length))
+    out.push([at, at + needle.length]);
+  return out;
+}
+
 type HighlightApi = {
   highlights: Map<string, unknown>;
-  Highlight: new (...ranges: Range[]) => unknown;
+  Highlight: new (...ranges: Range[]) => { priority: number };
 };
 
-function highlightApi(): HighlightApi | null {
+/** What `find` matches in the text shown in `node`'s `selector` elements, in order. */
+export function codeRanges(
+  node: HTMLElement,
+  selector: string,
+  find: (text: string) => [number, number][],
+): Range[] {
+  const ranges: Range[] = [];
+  for (const el of node.querySelectorAll(selector)) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      // Text hidden only to keep a size (WizardDialog's refused values) isn't shown.
+      if (t.parentElement?.closest("[aria-hidden='true']")) continue;
+      for (const [start, end] of find(t.textContent ?? "")) {
+        const r = document.createRange();
+        r.setStart(t, start);
+        r.setEnd(t, end);
+        ranges.push(r);
+      }
+    }
+  }
+  return ranges;
+}
+
+/** The CSS Custom Highlight API, or null where the web view lacks it. */
+export function highlightApi(): HighlightApi | null {
   const css = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS;
   const Highlight = (globalThis as { Highlight?: HighlightApi["Highlight"] }).Highlight;
   return css?.highlights && Highlight ? { highlights: css.highlights, Highlight } : null;
@@ -73,20 +111,7 @@ export function wordHighlight(node: HTMLElement, selector = "pre") {
       clear();
       return;
     }
-    const ranges: Range[] = [];
-    for (const el of node.querySelectorAll(current)) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-        // Text hidden only to keep a size (WizardDialog's refused values) isn't shown.
-        if (t.parentElement?.closest("[aria-hidden='true']")) continue;
-        for (const [start, end] of wordRanges(t.textContent ?? "", word)) {
-          const r = document.createRange();
-          r.setStart(t, start);
-          r.setEnd(t, end);
-          ranges.push(r);
-        }
-      }
-    }
+    const ranges = codeRanges(node, current, (text) => wordRanges(text, word));
     api.highlights.set(HIGHLIGHT_NAME, new api.Highlight(...ranges));
   };
 

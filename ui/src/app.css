@@ -250,3 +250,11 @@ progress:indeterminate::-moz-progress-bar {
 ::highlight(wizard-word) {
   background-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
+/* The matches of a search in a Wizard's code, and the one it's at (CodeSearch.svelte). */
+::highlight(code-match) {
+  background-color: rgba(255, 200, 0, 0.35);
+}
+::highlight(code-match-current) {
+  background-color: #ff9a1f;
+  color: #1a1a1a;
+}

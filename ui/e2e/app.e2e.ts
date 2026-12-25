@@ -4310,6 +4310,115 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   await expect(row).toHaveClass(/selected/);
 });
 
+test("Search in a Wizard's code: in its dialog, and in both parts of View code", async ({ page }) => {
+  const marked = () =>
+    page.evaluate(() => {
+      const css = CSS.highlights as unknown as Map<string, Set<Range>>;
+      const now = css.get("code-match-current");
+      const at = now && [...now][0];
+      return {
+        all: css.get("code-match")?.size ?? 0,
+        now: at?.toString() ?? null,
+        part: at?.startContainer.parentElement?.closest("pre")?.getAttribute("aria-label") ?? null,
+      };
+    });
+  const matches = (scope: Locator, text: string) =>
+    scope.locator("pre").evaluateAll(
+      (els, t) => els.reduce((n, el) => n + el.textContent!.toLowerCase().split(t).length - 1, 0),
+      text,
+    );
+  await start(page);
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  await expect(dialog.getByLabel("Generated code")).toContainText("module pll");
+
+  // By the page's own platform: the test browser may say Mac on another system.
+  const mac = /^Mac/.test(await page.evaluate(() => navigator.platform));
+  const searchKeys = mac ? "Meta+f" : "Control+f";
+  // In the Wizard's dialog, opened by the keys: its code, not its fields.
+  await page.keyboard.press(searchKeys);
+  const field = dialog.getByRole("textbox", { name: "Search the code" });
+  const count = dialog.locator(".count");
+  await expect(field).toBeFocused();
+  await field.fill("no such text");
+  await expect(count).toHaveText("No matches");
+  await expect(dialog.getByRole("button", { name: "Next match" })).toBeDisabled();
+  await field.fill("MHZ");
+  const mhz = await matches(dialog, "mhz");
+  expect(mhz).toBeGreaterThan(1);
+  await expect(count).toHaveText(`1 of ${mhz}`);
+  // The matches follow the code when a value changes, the field's focus kept.
+  await field.fill("36 mhz");
+  await expect(count).toHaveText("No matches");
+  const output = dialog.getByLabel("Output:", { exact: true });
+  await output.fill("36");
+  await expect(count).toHaveText(/^1 of \d+$/);
+  await expect(output).toBeFocused();
+  // Escape closes the search, and only then the dialog.
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveCount(0);
+  expect(await marked()).toEqual({ all: 0, now: null, part: null });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
+
+  // View code: one search for both parts, around at the ends.
+  await page.getByRole("button", { name: "View code", exact: true }).click();
+  const code = page.getByRole("dialog", { name: "pll's code" });
+  await expect(code.getByLabel("Instantiation")).toContainText("pll pll(");
+  const header = (await code.locator("header").boundingBox())!.height;
+  await code.getByRole("button", { name: "Search", exact: true }).click();
+  expect((await code.locator("header").boundingBox())!.height).toBe(header);
+  const search = code.getByRole("textbox", { name: "Search the code" });
+  await search.fill("pll");
+  const all = await matches(code, "pll");
+  const at = code.locator(".count");
+  await expect(at).toHaveText(`1 of ${all}`);
+  expect(await marked()).toEqual({ all, now: "pll", part: "Instantiation" });
+  await search.press("Shift+Enter");
+  await expect(at).toHaveText(`${all} of ${all}`);
+  expect((await marked()).part).toBe("Module");
+  await search.press("Enter");
+  await expect(at).toHaveText(`1 of ${all}`);
+  await code.getByRole("button", { name: "Next match" }).click();
+  await expect(at).toHaveText(`2 of ${all}`);
+  // A match far down is scrolled into view, below the part's title.
+  await code.getByLabel("Module").evaluate((el) => {
+    el.appendChild(document.createTextNode("\nline".repeat(200) + "\nfar_away"));
+  });
+  await search.fill("far_away");
+  await expect(at).toHaveText("1 of 1");
+  const inView = await page.evaluate(() => {
+    const r = [...(CSS.highlights as unknown as Map<string, Set<Range>>).get("code-match-current")!][0];
+    const m = r.getBoundingClientRect();
+    const box = document.querySelector(".parts")!.getBoundingClientRect();
+    return m.top > box.top + 30 && m.bottom <= box.bottom;
+  });
+  expect(inView).toBe(true);
+  // Selected text is what the keys search for.
+  await search.press("Escape");
+  await expect(search).toHaveCount(0);
+  await code.getByLabel("Module").evaluate((el) => {
+    const r = document.createRange();
+    r.setStart(el.firstChild!, 0);
+    r.setEnd(el.firstChild!, 6);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(r);
+  });
+  const selected = await page.evaluate(() => document.getSelection()!.toString());
+  await page.keyboard.press(searchKeys);
+  await expect(search).toHaveValue(selected);
+  await page.keyboard.press("Escape");
+  await expect(code).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(code).toHaveCount(0);
+  // Escape works as soon as the window opens, too.
+  await page.getByRole("button", { name: "View code", exact: true }).click();
+  await expect(code).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(code).toHaveCount(0);
+});
+
 test("The Wizard dialog's title has the module name, and it warns of a rename and of a module it turns off", async ({ page }) => {
   await start(page);
   await chooseBoard(page);

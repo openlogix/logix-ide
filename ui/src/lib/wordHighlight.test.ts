@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectedWord, wordRanges } from "./wordHighlight";
+import { selectedWord, textMatches, wordRanges } from "./wordHighlight";
 
 describe("selectedWord", () => {
   it("takes one word, spaces around it aside", () => {
@@ -26,5 +26,17 @@ describe("wordRanges", () => {
   it("skips parts of longer names", () => {
     expect(wordRanges("clk_div clk2 my_clk $clk", "clk")).toEqual([]);
     expect(wordRanges("anything", "")).toEqual([]);
+  });
+});
+
+describe("textMatches", () => {
+  it("finds text inside words too, ignoring case", () => {
+    const text = "clk_out(Clk), .clock(c)";
+    expect(textMatches(text, "CLK").map(([a, b]) => text.slice(a, b))).toEqual(["clk", "Clk"]);
+    expect(textMatches(text, "(c")).toEqual([[7, 9], [20, 22]]);
+  });
+  it("finds nothing for nothing, and doesn't overlap", () => {
+    expect(textMatches("aaaa", "")).toEqual([]);
+    expect(textMatches("aaaa", "aa")).toEqual([[0, 2], [2, 4]]);
   });
 });

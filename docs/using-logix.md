@@ -238,6 +238,9 @@ highlighted. Its buttons:
   to paste into your design, and the module's code, each with **Copy**.
   The two scroll together. Right-click either for **Select All**, which selects just that part, and
   **Copy**, which copies what you've selected.
+  To find something in the code, press Ctrl+F (⌘F on a Mac) or the magnifier at
+  the top: Enter goes to the next match, and Shift+Enter to the previous one.
+  A Code Wizard's own window has the same search.
 - **Duplicate** adds a copy, turned off, to try other values.
 - **Delete** removes it.
 

@@ -13,6 +13,9 @@
     | "example"
     | "folder"
     | "close"
+    | "search"
+    | "up"
+    | "down"
     | "chip"
     | "board"
     | "error"
@@ -120,6 +123,14 @@
     <!-- An x -->
     <line x1="5.5" y1="5.5" x2="18.5" y2="18.5" />
     <line x1="18.5" y1="5.5" x2="5.5" y2="18.5" />
+  {:else if name === "search"}
+    <!-- Magnifier -->
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <line x1="15.5" y1="15.5" x2="20.5" y2="20.5" />
+  {:else if name === "up"}
+    <polyline points="6 15 12 9 18 15" />
+  {:else if name === "down"}
+    <polyline points="6 9 12 15 18 9" />
   {:else if name === "folder"}
     <!-- Closed folder -->
     <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
