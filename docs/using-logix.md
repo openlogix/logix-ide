@@ -126,29 +126,35 @@ inside another project.
 
 ## Boards and examples
 
-Choose the board in the toolbar's board list; the project remembers it. Click
-it to see all boards, grouped by FPGA family (such as Lattice iCE40, Gowin
-GW1N or Xilinx Artix-7), and type to search. Click a group's name to open or close
-it; the group of the current board opens by itself. The keyboard works
-too.
+Choose the board in the toolbar's board list; the project remembers it.
+The keyboard works too.
 
-![The board list: recently used boards first, then all boards by FPGA family](images/boards.png)
+![The board list, its parts numbered as in the list below](images/boards-numbered.png){ .numbered width="400" }
 
-Choosing a board opens **Project options** for it. The first choice
-changes the board of your current project, files unchanged; a note says what that means, such as when the new board has
-another FPGA and needs another pin file. Or start a new project from
-**bare-minimum** or one of its examples. **Cancel** keeps the board you had. Choosing the current board
-again is a quick way to get to its examples. On the start screen, with no
-project open, it offers only the new projects, and the board you chose
-stays selected for your next project.
+1. **Your board**. Click it to open the list.
+1. **Detected** or **Not detected**: whether Upload can find the selected
+    board; Upload then checks. Click it to see the connected devices and the
+    boards each may be.
+1. **Search**: type part of a board's name.
+1. **Recently used**: the boards you picked most recently.
+1. **All boards**, grouped by FPGA family (such as Lattice iCE40, Gowin GW1N
+    or Xilinx Artix-7). Click a group's name to open or close it; the group
+    of the current board opens by itself.
 
-![Project options after choosing the iCEBreaker](images/project-options.png)
+Choosing a board opens **Project options** for it:
 
-The boards you picked most recently are listed first, under **Recently
-used**, then all boards by FPGA family. The words next to the list
-(**Detected** or **Not detected**) tell whether Upload can find the
-selected board; Upload then checks. Click them to see the connected
-devices and the boards each may be.
+![Project options after choosing the iCEBreaker, its parts numbered as in the list below](images/project-options-numbered.png){ .numbered }
+
+1. **Current project** changes the board of your current project, files
+    unchanged. A note says what that means, such as when the new board has
+    another FPGA and needs another pin file.
+1. **New project** starts a new project from **bare-minimum** or one of the
+    board's examples.
+1. **Cancel** keeps the board you had.
+
+Choosing the current board again is a quick way to get to its examples. On
+the start screen, with no project open, it offers only the new projects, and
+the board you chose stays selected for your next project.
 
 ### Board Explorer
 
@@ -280,7 +286,7 @@ iCESugar-Pro or the Arty A7); for these, choose the option there or in
 **Tools > Board Connection** and **Tools > Board Memory**. The project
 remembers it.
 
-![The ButterStick's options, open next to the board, its parts numbered as in the list below](images/board-options-numbered.png){ .numbered }
+![The ButterStick's options, open next to the board, its parts numbered as in the list below](images/board-options-numbered.png){ .numbered width="480" }
 
 1. **The board's options** now. Click them to open the panel.
 1. **Connection**: what programs the board. The text under the choices says
