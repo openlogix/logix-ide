@@ -4041,8 +4041,25 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   for (const t of tips) expect(t).toMatch(/^(input|output|inout) [A-Za-z_]/);
   // A frequency other than the one asked for stands out.
   await dialog.getByLabel("Output:", { exact: true }).fill("100");
-  await expect(results).toHaveText([/^Frequency\s*100\.5\s*MHz$/, /^Error\s*0\.5\s*%$/]);
+  await expect(results).toHaveText([
+    /^Frequency\s*100\.5\s*MHz$/,
+    /^Error\s*0\.5\s*%$/,
+    /^Exact nearby\s*99\s*·\s*100\.5\s*·\s*102\s*MHz$/,
+  ]);
   await expect(dialog.locator(".result .whole.emphasize")).toHaveCount(2);
+  // A suggested frequency is a click away: it goes in the field, and the
+  // suggestions go, with the code where it was.
+  const top = async () => (await dialog.getByLabel("Generated code").boundingBox())!.y;
+  const before = await top();
+  await dialog.getByRole("button", { name: "102", exact: true }).click();
+  await expect(dialog.getByLabel("Output:", { exact: true })).toHaveValue("102");
+  // The focus stays in the dialog, but not in the field, whose menu would
+  // cover the results.
+  await expect(dialog.getByRole("table", { name: "Results" })).toBeFocused();
+  await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 102 MHz");
+  await expect(results).toHaveText([/^Frequency\s*102\s*MHz$/, /^Error\s*0\s*%$/]);
+  await expect(dialog.getByRole("button", { name: "102", exact: true })).toHaveCount(0);
+  expect(await top()).toBe(before);
   await dialog.getByLabel("Output:", { exact: true }).fill("36");
   await expect(dialog.getByLabel("Generated code")).toContainText("12 MHz to 36 MHz");
   expect((await fake()).wizardRuns.at(-1)).toMatchObject({

@@ -1032,6 +1032,8 @@ export interface WizardOutput {
   file?: string;
   instantiation?: string;
   results: { id: string; label: string; value: unknown; unit?: string; emphasize?: boolean }[];
+  /** Other values for a parameter to pick from, such as exact frequencies near one the PLL can't make. */
+  better_values?: { parameter: string; label: string; values: unknown[]; unit?: string }[];
   warnings: string[];
   /**
    * The module name the Wizard suggests for these values, such as

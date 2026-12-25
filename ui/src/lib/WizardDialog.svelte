@@ -228,6 +228,33 @@
   });
 
   /**
+   * The values the Wizard suggests instead (run_wizard's better_values, such
+   * as exact frequencies near one the PLL can't make), for fields in the
+   * form. Once some have shown, their rows keep their place, empty, so the
+   * code doesn't move when a value needs none.
+   */
+  const betterValues = $derived(
+    (output?.better_values ?? []).filter((s) => {
+      const p = wizard.parameters.find((p) => p.id === s.parameter);
+      return p !== undefined && isShown(p);
+    }),
+  );
+  let lastBetterValues = $state<NonNullable<WizardOutput["better_values"]>>([]);
+  $effect(() => {
+    if (betterValues.length) lastBetterValues = betterValues;
+  });
+  let resultsTable = $state<HTMLElement>();
+  /**
+   * A suggested value goes in its field, as if typed. The focus goes to the
+   * results, since its button may go away: in the field, its menu would open
+   * over them.
+   */
+  function useBetterValue(parameter: string, value: unknown) {
+    values[parameter] = value;
+    resultsTable?.focus();
+  }
+
+  /**
    * A field's hover text, on its name and its box: the field's help and,
    * for a choice, the chosen option's ("label: help"), so every part of
    * the field says what it is.
@@ -561,13 +588,28 @@
                asked for) stands out: its number and unit, not its label.
                -->
           <span class="label">Results:</span>
-          <div class="results" role="table" aria-label="Results">
+          <div class="results" role="table" aria-label="Results" tabindex="-1" bind:this={resultsTable}>
             {#each (output ?? shown)!.results as r (r.id)}
               <div class="result" role="row">
                 <span class="name" role="cell">{r.label}</span>
                 <span class="value" role="cell"
                   ><span class="whole" class:emphasize={r.emphasize}>{formatValue(r.value)}</span
                   >{#if r.unit}<span class="unit" class:emphasize={r.emphasize}>{r.unit}</span>{/if}</span
+                >
+              </div>
+            {/each}
+            <!-- Values that would do better, a click away (the user's
+                 request, 2026-12-24). -->
+            {#each betterValues.length ? betterValues : lastBetterValues as s (s.parameter + s.label)}
+              <div class="result" class:kept={!betterValues.length} aria-hidden={!betterValues.length} role="row">
+                <span class="name" role="cell">{s.label}</span>
+                <span class="value" role="cell"
+                  >{#each s.values as v, i (v)}{#if i}<span class="dot">·</span>{/if}<button
+                      type="button"
+                      class="suggested"
+                      title="Use {formatValue(v)}{s.unit ? ` ${s.unit}` : ''}"
+                      onclick={() => useBetterValue(s.parameter, v)}>{formatValue(v)}</button
+                    >{/each}{#if s.unit}<span class="unit">{s.unit}</span>{/if}</span
                 >
               </div>
             {/each}
@@ -771,6 +813,30 @@
   }
   .result .unit {
     padding-left: 4px;
+  }
+  .results:focus {
+    outline: none;
+  }
+  .result.kept > span {
+    visibility: hidden;
+  }
+  .suggested {
+    padding: 0;
+    border: none;
+    border-radius: 3px;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .suggested:hover {
+    text-decoration: underline;
+  }
+  .result .dot {
+    margin: 0 7px;
+    color: var(--muted);
   }
   .whole.emphasize,
   .unit.emphasize {
