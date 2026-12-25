@@ -4476,7 +4476,6 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   const speed = dialog.getByLabel("Target speed of clk in MHz");
   await expect(speed).toHaveValue("12");
   await expect(dialog.getByLabel("Margin of clk")).toHaveValue("20");
-  await expect(row).toContainText("Board");
   await expect(row).toContainText("14.4 MHz");
   await expect(row).toContainText("79.7 MHz");
 
@@ -4487,18 +4486,20 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await expect(dialog.getByRole("alert")).toContainText("must be a number above 0");
   await speed.fill("70");
   await expect(row).toContainText("84.0 MHz");
-  await expect(row).toContainText("Too slow");
-  // Still the board's clock, with its own speed; empty goes back to it.
-  await expect(row).toContainText("Board clock, 12 MHz");
+  // Red says it's too slow, with the check off too.
+  const tooSlow = row.locator("td.bad", { hasText: "79.7 MHz" });
+  await expect(tooSlow).toHaveCount(1);
+  // Empty goes back to the board's own speed.
   await speed.fill("");
   await expect(row).toContainText("14.4 MHz");
+  await expect(tooSlow).toHaveCount(0);
   await speed.fill("70");
-  // Red with the check off too, but no result then.
-  const tooSlow = row.locator("td.bad", { hasText: "79.7 MHz" });
   await dialog.getByLabel("Check clock speeds").uncheck();
   await expect(tooSlow).toHaveCount(1);
-  await expect(row).not.toContainText("Too slow");
   await dialog.getByLabel("Check clock speeds").check();
+  // A click outside keeps the window and its changes.
+  await page.mouse.click(5, 300);
+  await expect(speed).toHaveValue("70");
   await dialog.getByLabel("Use DSP blocks for multiplication").check();
   await dialog.getByLabel("Treat warnings as errors").check();
   await dialog.getByLabel("Verbose synthesis").check();
@@ -4524,7 +4525,29 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   // Sorted by name, letter case aside, then moved by hand.
   await dialog.getByRole("button", { name: "Sort by name" }).click();
   await expect(names.nth(0)).toHaveValue("depth");
-  await dialog.getByRole("button", { name: "Move macro WIDTH up" }).click();
+  const handle = dialog.getByRole("button", { name: "Move macro WIDTH", exact: true });
+  const dragWidthTo = async (i: number) => {
+    await handle.hover();
+    await page.mouse.down();
+    const to = (await dialog.locator(".macro").nth(i).boundingBox())!;
+    await page.mouse.move(to.x + 5, to.y + to.height / 2, { steps: 4 });
+  };
+  await dragWidthTo(0);
+  await page.mouse.up();
+  await expect(names.nth(0)).toHaveValue("WIDTH");
+  await expect(names.nth(1)).toHaveValue("depth");
+  // Escape while dragging undoes only the drag.
+  await dragWidthTo(1);
+  await expect(names.nth(1)).toHaveValue("WIDTH");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(names.nth(0)).toHaveValue("WIDTH");
+  // The arrow keys move it too.
+  await handle.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(names.nth(1)).toHaveValue("WIDTH");
+  await expect(handle).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(names.nth(0)).toHaveValue("WIDTH");
   await dialog.getByRole("button", { name: "Remove macro depth" }).click();
   await ok.click();
@@ -4576,8 +4599,9 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
 
   // A smaller margin is enough.
   await output(page).getByRole("link", { name: "Project Settings" }).last().click();
+  await expect(tooSlow).toHaveCount(1);
   await dialog.getByLabel("Margin of clk").selectOption("10");
-  await expect(row).not.toContainText("Too slow");
+  await expect(tooSlow).toHaveCount(0);
   await ok.click();
   await page.getByTitle(/^Verify/).click();
   await expect(output(page)).toContainText("target 70 MHz + 10% = 77 MHz. OK.");

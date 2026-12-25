@@ -102,24 +102,10 @@ export function marginChoices(margin: number): number[] {
   return MARGINS.includes(margin) ? MARGINS : [...MARGINS, margin].sort((a, b) => a - b);
 }
 
-const FROM: Record<string, string> = { board: "Board clock", pll: "PLL", oscillator: "Oscillator" };
-
-/**
- * What the clock is, for people: also when its target is another speed,
- * with the known one then ("Board clock, 12 MHz").
- */
-export function fromText(row: ClockRow): string {
-  const from = row.clock?.knownFrom ? (FROM[row.clock.knownFrom] ?? "") : "";
-  const known = row.clock?.knownMhz ?? null;
-  return from && known !== null && isChanged(row) ? `${from}, ${mhzNumber(known)} MHz` : from;
-}
-
-/** A list with the entry at `i` moved by one, up (-1) or down (1). */
-export function moved<T>(list: T[], i: number, by: -1 | 1): T[] {
-  const to = i + by;
-  if (to < 0 || to >= list.length) return list;
+/** A list with the entry at `from` moved to `to`, the ones between shifted by one. */
+export function moved<T>(list: T[], from: number, to: number): T[] {
   const next = [...list];
-  [next[i], next[to]] = [next[to], next[i]];
+  next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
 

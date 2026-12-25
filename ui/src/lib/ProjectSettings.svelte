@@ -11,7 +11,6 @@
   import {
     clockRows,
     editedSettings,
-    fromText,
     choicesWith,
     DEFAULT_INDENTATION,
     DEFAULT_LINE_LENGTH,
@@ -52,7 +51,7 @@
   let indentation = $state(start.indentation ?? DEFAULT_INDENTATION);
   let lineLength = $state(start.lineLength ?? DEFAULT_LINE_LENGTH);
   const indentations = choicesWith([2, 4, 8], untrack(() => indentation));
-  const lineLengths = choicesWith([80, 100, 120, 160], untrack(() => lineLength));
+  const lineLengths = choicesWith([80, 100, 120, 140, 160], untrack(() => lineLength));
   let macros = $state(start.macros.map((m) => ({ ...m })));
   let error = $state<string | null>(start.problem);
   let macroList = $state<HTMLElement | null>(null);
@@ -80,8 +79,37 @@
     else addButton?.focus();
   }
 
-  function moveMacro(i: number, by: -1 | 1) {
-    macros = moved(macros, i, by);
+  /** The macro being dragged: where it is now, and the order it started from. */
+  let drag = $state<{ at: number; before: typeof macros } | null>(null);
+
+  function dragStart(e: PointerEvent, i: number) {
+    if (e.button !== 0) return;
+    drag = { at: i, before: [...macros] };
+    // The rows show the macros by place, so this handle stays where it is and
+    // keeps getting the pointer while the macros move.
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+
+  /** The dragged macro takes the place of the row the pointer is over, at once. */
+  function dragMove(e: PointerEvent) {
+    if (!drag || !macroList) return;
+    const places = [...macroList.querySelectorAll<HTMLElement>(".macro")];
+    const below = places.findIndex((row) => e.clientY < row.getBoundingClientRect().bottom);
+    const to = below < 0 ? places.length - 1 : below;
+    if (to === drag.at) return;
+    macros = moved(macros, drag.at, to);
+    drag.at = to;
+    places[to].scrollIntoView({ block: "nearest" });
+  }
+
+  /** The arrow keys move the macro whose handle has the focus. */
+  function onHandleKey(e: KeyboardEvent, i: number) {
+    const to = i + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
+    if (to === i) return;
+    e.preventDefault();
+    if (to < 0 || to >= macros.length) return;
+    macros = moved(macros, i, to);
+    macroList?.querySelectorAll<HTMLElement>("button.handle")[to]?.focus();
   }
 
   function ok() {
@@ -97,7 +125,10 @@
   function onKey(e: KeyboardEvent) {
     if (e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      if (drag) {
+        macros = drag.before;
+        drag = null;
+      } else onClose();
     }
     // Enter never closes the window: only a click on OK does.
   }
@@ -105,16 +136,14 @@
 
 <svelte:window onkeydown={onKey} />
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="overlay" onclick={onClose}>
+<!-- A click outside doesn't close the window: it would lose the changes. -->
+<div class="overlay">
   <div
     class="dialog"
     role="dialog"
     aria-modal="true"
     aria-label="Project Settings"
     tabindex="-1"
-    onclick={(e) => e.stopPropagation()}
   >
     <header>
       <h2>Project Settings</h2>
@@ -132,16 +161,16 @@
           The build fails when a clock can't run at its target speed with the margin added.
         </p>
         {#if rows.length > 0}
+          {@const removable = rows.some((r) => !r.clock)}
           <table aria-label="Clocks">
             <thead>
               <tr>
                 <th>Clock</th>
                 <th>Target speed</th>
-                <th>From</th>
                 <th>Margin</th>
                 <th class="num">With margin</th>
                 <th class="num">Last build</th>
-                <th></th>
+                {#if removable}<th></th>{/if}
               </tr>
             </thead>
             <tbody>
@@ -151,21 +180,20 @@
                 {@const known = row.clock?.knownMhz ?? null}
                 <!-- Red also with the check off, so people see what they'd miss. -->
                 {@const tooSlow = problem === "Too slow"}
+                {@const noSpeed = check && problem === "Speed required"}
                 <tr>
                   <td class="name">{row.name}</td>
                   <td class="speed">
                     <input
                       class="mhz"
+                      class:missing={noSpeed}
                       inputmode="decimal"
                       spellcheck="false"
                       autocomplete="off"
                       aria-label="Target speed of {row.name} in MHz"
-                      placeholder={known === null ? "" : mhzNumber(known)}
+                      placeholder={known !== null ? mhzNumber(known) : noSpeed ? "Required" : ""}
                       bind:value={row.mhz}
                     /> MHz
-                  </td>
-                  <td class="from">
-                    {fromText(row)}
                   </td>
                   <td>
                     {#if required !== null}
@@ -177,23 +205,27 @@
                     {/if}
                   </td>
                   <td class="num">{required === null ? "" : `${required.toFixed(1)} MHz`}</td>
-                  <td
-                    class="num"
-                    class:bad={tooSlow}
-                    title={tooSlow ? "Slower than the target speed with the margin" : undefined}
-                    >{row.clock ? `${row.clock.maxMhz.toFixed(1)} MHz` : ""}</td
-                  >
-                  <td class="result">
-                    {#if check && problem}<span class="bad">{problem}</span>
-                    {:else if !row.clock && last}<span class="muted">Not in the design</span>{/if}
-                    {#if !row.clock}
-                      <button
-                        class="link"
-                        aria-label="Remove {row.name}"
-                        onclick={() => rows.splice(i, 1)}>Remove</button
-                      >
-                    {/if}
-                  </td>
+                  {#if row.clock}
+                    <td
+                      class="num"
+                      class:bad={tooSlow}
+                      title={tooSlow ? "Slower than the target speed with the margin" : undefined}
+                      >{row.clock.maxMhz.toFixed(1)} MHz</td
+                    >
+                  {:else}
+                    <td class="num {check ? 'bad' : 'muted'}">{last ? "Not in the design" : ""}</td>
+                  {/if}
+                  {#if removable}
+                    <td class="remove">
+                      {#if !row.clock}
+                        <button
+                          class="link"
+                          aria-label="Remove {row.name}"
+                          onclick={() => rows.splice(i, 1)}>Remove</button
+                        >
+                      {/if}
+                    </td>
+                  {/if}
                 </tr>
               {/each}
             </tbody>
@@ -212,7 +244,7 @@
           <input type="checkbox" bind:checked={warningsAsErrors} />
           Treat warnings as errors
         </label>
-        <p class="hint">The build fails when the design has a warning, a likely mistake.</p>
+        <p class="hint">The build fails when the design has a warning.</p>
         {#if dspDefault !== null}
           <label class="check">
             <input type="checkbox" bind:checked={dsp} />
@@ -227,13 +259,17 @@
           <input type="checkbox" bind:checked={verboseSynthesis} />
           Verbose synthesis
         </label>
+        <p class="hint">
+          Shows everything the synthesis tool prints. The project is built each time, even with no
+          changes.
+        </p>
         <label class="check">
           <input type="checkbox" bind:checked={verbosePnr} />
           Verbose place and route
         </label>
         <p class="hint">
-          Show everything these tools print, in the output pane. The project is then built each time,
-          even with no changes.
+          Shows everything the place and route tool prints. The project is built each time, even
+          with no changes.
         </p>
       </section>
 
@@ -266,7 +302,32 @@
         </p>
         <div class="macros" bind:this={macroList}>
           {#each macros as m, i (i)}
-            <div class="macro">
+            <div class="macro" class:dragged={drag?.at === i}>
+              {#if macros.length > 1}
+                <button
+                  class="handle"
+                  title="Drag to change the order"
+                  aria-label="Move macro {m.name}"
+                  onpointerdown={(e) => dragStart(e, i)}
+                  onpointermove={dragMove}
+                  onpointerup={() => (drag = null)}
+                  onlostpointercapture={() => (drag = null)}
+                  onkeydown={(e) => onHandleKey(e, i)}
+                  ><svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"
+                    ><g fill="currentColor"
+                      ><circle cx="3" cy="3" r="1.3" /><circle cx="7" cy="3" r="1.3" /><circle
+                        cx="3"
+                        cy="8"
+                        r="1.3"
+                      /><circle cx="7" cy="8" r="1.3" /><circle cx="3" cy="13" r="1.3" /><circle
+                        cx="7"
+                        cy="13"
+                        r="1.3"
+                      /></g
+                    ></svg
+                  ></button
+                >
+              {/if}
               <input
                 class="macro-name"
                 placeholder="Name"
@@ -288,20 +349,6 @@
                 bind:value={m.value}
                 onkeydown={(e) => onMacroKey(e, i, "value")}
               />
-              <button
-                class="move"
-                title="Move up"
-                aria-label="Move macro {m.name} up"
-                disabled={i === 0}
-                onclick={() => moveMacro(i, -1)}>↑</button
-              >
-              <button
-                class="move"
-                title="Move down"
-                aria-label="Move macro {m.name} down"
-                disabled={i === macros.length - 1}
-                onclick={() => moveMacro(i, 1)}>↓</button
-              >
               <button class="link" aria-label="Remove macro {m.name}" onclick={() => macros.splice(i, 1)}
                 >Remove</button
               >
@@ -397,8 +444,10 @@
     align-items: center;
     gap: 8px;
   }
-  .check + .check {
-    margin-top: 6px;
+  /* Each explanation reads as its own checkbox's: under its text, and
+     farther from the next one. */
+  .check + .hint {
+    margin: 2px 0 12px 22px;
   }
   .hint {
     margin: 6px 0;
@@ -438,7 +487,6 @@
     font-size: 12px;
     font-weight: 600;
   }
-  .from,
   .muted {
     color: var(--muted);
   }
@@ -461,14 +509,38 @@
     outline-offset: -1px;
   }
   .mhz {
-    width: 64px;
+    width: 80px;
     text-align: right;
+  }
+  input.missing {
+    border-color: var(--error-mark);
+  }
+  input.missing::placeholder {
+    color: var(--error-mark);
+    opacity: 1;
   }
   .macro {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 6px;
+  }
+  .macro.dragged {
+    border-radius: 4px;
+    background: var(--group-bg);
+  }
+  button.handle {
+    display: flex;
+    padding: 4px 2px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: grab;
+    /* A finger or pen drags it too, in place of scrolling. */
+    touch-action: none;
+  }
+  .dragged button.handle {
+    cursor: grabbing;
   }
   .macro input {
     font-family: ui-monospace, Menlo, Consolas, monospace;
@@ -484,20 +556,6 @@
   }
   .equals {
     color: var(--muted);
-  }
-  button.move {
-    padding: 0 4px;
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: 14px;
-    color: var(--accent);
-    cursor: pointer;
-  }
-  button.move:disabled {
-    color: var(--muted);
-    opacity: 0.4;
-    cursor: default;
   }
   .macro button.link {
     margin-left: 8px;
@@ -517,8 +575,8 @@
   button.link:hover {
     text-decoration: underline;
   }
-  .result button.link {
-    margin-left: 6px;
+  .remove {
+    text-align: right;
   }
   .error {
     margin: 0 20px;
