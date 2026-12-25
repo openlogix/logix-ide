@@ -535,7 +535,7 @@ around it. If no line of the file can be read, **Start over** writes a new
 
 ### The Debugger window
 
-![The Debugger window with the debug-demo example, its parts numbered as in the list below](images/debugger-numbered.png){ .numbered }
+![The Debugger window with the debugger-demo example, its parts numbered as in the list below](images/debugger-numbered.png){ .numbered }
 
 1. **Live**: the window is reading the board. Click it to pause the reads (it
     then says **Paused**), and again to go on.
@@ -567,8 +567,9 @@ design with the debugger until the next Upload.
 Debug builds into the project's `_build_debug` folder, so it doesn't slow
 down the next Verify or Upload.
 
-To try it, open the **debug-demo** example (on the boards with a USB serial
-port): an LED breathes, and Debug shows the fade as it runs.
+To try it, open the **debugger-demo** example (**debug-demo** in Logix IDE
+2026.12.23 and earlier; on the boards with a USB serial port): an LED
+breathes, and Debug shows the fade as it runs.
 Drive `speed` to change it, or pulse `reverse` to turn it around.
 
 ## Auto Format

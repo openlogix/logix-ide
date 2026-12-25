@@ -49,7 +49,7 @@ if [ ${#only[@]} -gt 0 ] && [ ${#boards[@]} -eq 0 ]; then
   exit 2
 fi
 for board in "${boards[@]}"; do
-  for example in blinky serial debug-demo; do
+  for example in blinky serial debugger-demo; do
     if [ ! -d "examples/$board/$example" ]; then
       echo "The board steps need the $example example, which $board doesn't have." >&2
       exit 2

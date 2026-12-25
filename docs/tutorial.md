@@ -266,11 +266,12 @@ design, which reads the signals you choose while the design runs and lets
 you set some of them. It talks to your computer over the board's USB serial
 port, on the same cable, and your code doesn't change.
 
-1. Choose **File > Examples…**, select **debug-demo** and click **New
-   Project**. Its LED breathes: it fades in and out, about every 4 seconds.
+1. Choose **File > Examples…**, select **debugger-demo** (**debug-demo** in
+   Logix IDE 2026.12.23 and earlier) and click **New Project**. Its LED
+   breathes: it fades in and out, about every 4 seconds.
 2. Click **Debug**
    ![Debug button](images/icon-debug.png){ .toolbar-icon }, next to Upload.
-   It first shows its choice of signals: debug-demo has chosen its own, so
+   It first shows its choice of signals: debugger-demo has chosen its own, so
    click **Debug**.
 3. Logix IDE builds the design with the debugger, programs the board and
    opens the **Debugger** window. Under **Watch**, the fade's signals change

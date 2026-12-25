@@ -288,7 +288,7 @@ export const boardSteps = [
     await app.picture("serial-monitor");
   }],
   ["The debugger connects, and its values change", async (app) => {
-    await example(app, "debug-demo");
+    await example(app, "debugger-demo");
     await app.click(TOOLBAR("Debug"));
     // The nets to watch, as the example chose them.
     await app.click(`${DIALOG}//button[normalize-space(.)="Debug"]`, 60);
