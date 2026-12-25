@@ -356,7 +356,7 @@
               >
             </div>
           {/each}
-          <button class="link" bind:this={addButton} onclick={addMacro}>+ Add a macro</button>
+          <button class="link add" bind:this={addButton} onclick={addMacro}>+ Add a macro</button>
           {#if macros.length > 1}
             <button class="link sort" onclick={() => (macros = sortedMacros(macros))}>Sort by name</button>
           {/if}
@@ -561,6 +561,9 @@
   }
   .macro button.link {
     margin-left: 8px;
+  }
+  button.add {
+    margin-top: 8px;
   }
   button.sort {
     margin-left: 20px;
