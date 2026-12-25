@@ -30,7 +30,8 @@ module dividerp1 (
   reg [N-1:0] divcounter = 0;
 
   //-- Modulo M counter.
-  always @(posedge clk) divcounter <= (divcounter == M - 1) ? 0 : divcounter + 1;
+  always @(posedge clk)
+    divcounter <= (divcounter == M - 1) ? 0 : divcounter + 1;
 
   //-- Output a pulse 1 clock cycle wide when the counter
   assign clk_out = (divcounter == 0) ? 1 : 0;

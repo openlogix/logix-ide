@@ -32,7 +32,8 @@ module divider (
   localparam integer LAST = M - 1;
 
   //-- Modulo M counter.
-  always @(posedge clk_in) divcounter <= (divcounter == LAST[N-1:0]) ? 0 : divcounter + 1;
+  always @(posedge clk_in)
+    divcounter <= (divcounter == LAST[N-1:0]) ? 0 : divcounter + 1;
 
   //-- Output the most significant bit on clk_out.
   assign clk_out = divcounter[N-1];

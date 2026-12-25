@@ -25,9 +25,9 @@ module main #(
   output [3:0] ld    // 4 LEDs, lit when 1.
 );
 
-  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock made
-  // from sysclk, and pll_locked goes high once that clock is stable. Until then
-  // the PLL's output may run at the wrong speed.
+  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock
+  // made from sysclk, and pll_locked goes high once that clock is stable.
+  // Until then the PLL's output may run at the wrong speed.
   wire clk_pll;
   wire pll_locked;
   pll pll_i (

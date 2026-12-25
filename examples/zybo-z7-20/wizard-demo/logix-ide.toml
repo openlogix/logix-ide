@@ -5,3 +5,6 @@ notes = [
   "The design breathes LED 0 (ld[0]) along a sine.",
   "Not yet tried on the board.",
 ]
+
+[clocks]
+check = true

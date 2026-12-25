@@ -24,7 +24,8 @@
 // the power looks 25% dimmer.
 module main #(
     parameter integer STEP = 15633,
-    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much brighter.
+    // Each color's top: 4 times the iCESugar v1.5's, whose LED is much
+    // brighter.
     parameter [11:0] RED_MAX = 484,
     parameter [11:0] GREEN_MAX = 304,
     parameter [11:0] BLUE_MAX = 972
@@ -131,7 +132,8 @@ module main #(
   // reports counts it, and a debug build that watches the LED nets reports
   // the same speed.
   reg [11:0] duty = 12'd0;
-  always @(posedge clk) duty <= product[27:16];  // gamma_out * color_max / 65536
+  // gamma_out * color_max / 65536
+  always @(posedge clk) duty <= product[27:16];
 
   // Each color's PWM: on while the counter is below the duty, in the
   // fade's color only.

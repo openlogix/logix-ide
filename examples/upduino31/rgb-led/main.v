@@ -1,22 +1,25 @@
 `timescale 1ns / 1ps  // for the simulation-only oscillator below
 
-// RGB LED colors, on the UPduino v3.1: the RGB LED shows red, then green, then blue, then goes off,
-// about 1.4 seconds each, and starts again, through the FPGA's RGB LED driver. It shows that each
-// color of the LED works and is wired where the board says. Each color is dimmed by
-// pulse width modulation (PWM), since fully on it's hard on the eyes.
+// RGB LED colors, on the UPduino v3.1: the RGB LED shows red, then green,
+// then blue, then goes off, about 1.4 seconds each, and starts again, through
+// the FPGA's RGB LED driver. It shows that each color of the LED works and is
+// wired where the board says. Each color is dimmed by pulse width modulation
+// (PWM), since fully on it's hard on the eyes.
 
 module main #(
-    // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
-    // frequency (12 MHz), so each step lasts 16,777,216 clock cycles, about 1.4 seconds.
+    // The timer's width, without the step's 2 bits: the smallest N with 2^N
+    // at least the clock's frequency (12 MHz), so each step lasts 16,777,216
+    // clock cycles, about 1.4 seconds.
     parameter N = 24,
-    // Each color's brightness: the share of the time it's lit, in steps out of 4096, by pulse
-    // width modulation (PWM), too fast to see. The same tops as rgb-fade's, so both examples
-    // peak alike, and the three colors look alike. Fully on, 4096, is hard on the eyes.
+    // Each color's brightness: the share of the time it's lit, in steps out
+    // of 4096, by pulse width modulation (PWM), too fast to see. The same
+    // tops as rgb-fade's, so both examples peak alike, and the three colors
+    // look alike. Fully on, 4096, is hard on the eyes.
     parameter [11:0] RED_MAX = 484,
     parameter [11:0] GREEN_MAX = 304,
     parameter [11:0] BLUE_MAX = 972
 ) (
-    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
   // The clock: the FPGA's internal oscillator (SB_HFOSC), 48 MHz divided
@@ -71,7 +74,9 @@ module main #(
     pwm <= pwm + 1'b1;
   end
 
-  wire [11:0] top = (step == 2'd0) ? RED_MAX : (step == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire [11:0] top = (step == 2'd0) ? RED_MAX
+                  : (step == 2'd1) ? GREEN_MAX
+                  : BLUE_MAX;
   wire lit = (pwm < top);
 
   // Each color is lit alone in its step, dimmed.

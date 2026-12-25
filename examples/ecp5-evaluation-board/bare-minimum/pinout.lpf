@@ -22,7 +22,8 @@ IOBUF PORT "led[7]" IO_TYPE=LVCMOS25;
 LOCATE COMP "button_1" SITE "P4";
 IOBUF PORT "button_1" IO_TYPE=LVCMOS33;
 
-# sw2: Button SW2 (active low), also wired to the FPGA's GSRN global reset input.
+# sw2: Button SW2 (active low), also wired to the FPGA's GSRN global reset
+# input.
 LOCATE COMP "sw2" SITE "G2";
 IOBUF PORT "sw2" IO_TYPE=LVCMOS33;
 

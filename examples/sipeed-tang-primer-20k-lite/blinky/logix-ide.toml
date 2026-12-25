@@ -2,3 +2,6 @@
 board = "sipeed-tang-primer-20k-lite"
 summary = "Blinks a segment of a 7-segment PMOD"
 notes = ["Not yet tried on the board."]
+
+[clocks]
+check = true

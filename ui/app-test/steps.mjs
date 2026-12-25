@@ -11,27 +11,42 @@ const has = (output, text) => check(output.includes(text), `no "${text}" in the 
 const TOOLBAR = (start) => `//button[starts-with(@title, "${start}")]`;
 const DIALOG = `//*[@role="dialog"]`;
 
-/** Opens an example of the board the test uses. */
+/**
+ * Opens an example of the board the test uses. The open project must be
+ * unchanged: Logix IDE would ask to save it in a system dialog, which a test
+ * can't answer, so each step puts back what it changes.
+ */
 async function example(app, name) {
   await app.menu("examples");
   await app.click(`${DIALOG}//button[starts-with(normalize-space(.), "${name}")][not(contains(normalize-space(.), "${name}-"))]`);
   await app.click(`${DIALOG}//button[normalize-space(.)="New Project"]`);
-  await app.until("the example's code", () => !document.querySelector("[role=dialog]") && document.querySelector(".cm-content")?.innerText.length > 50);
+  // Not only its code in the editor: that may still be the last project's.
+  await app.until("the example", (n) => !document.querySelector("[role=dialog]") && new RegExp(`Opened example \\S+/${n}\\.`).test(document.querySelector(".console")?.innerText), 15, name);
 }
 
-/** Types at the start of the open file. */
-const typeInEditor = (app, text) =>
-  app.page((t) => {
+/** Types at the start of the open file, or of its first line with some text. */
+const typeInEditor = (app, text, line = "") =>
+  app.page(([t, has]) => {
     const editor = document.querySelector(".cm-content");
     editor.focus();
-    getSelection().setBaseAndExtent(editor.querySelector(".cm-line"), 0, editor.querySelector(".cm-line"), 0);
+    const at = [...editor.querySelectorAll(".cm-line")].find((l) => l.innerText.includes(has));
+    getSelection().setBaseAndExtent(at, 0, at, 0);
     document.execCommand("insertText", false, t);
-  }, text);
+  }, [text, line]);
 
 const undo = (app) =>
   app.page(() => {
     document.querySelector(".cm-content").dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: true, bubbles: true, cancelable: true }));
   });
+
+/** Sets a macro's value in the open Project Settings window. */
+const setMacro = (app, name, value) =>
+  app.page(([n, v]) => {
+    const row = [...document.querySelectorAll(".macro")].find((r) => r.querySelector("input.macro-name").value === n);
+    const field = row.querySelector("input.macro-value");
+    field.value = v;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [name, value]);
 
 export const steps = [
   ["Starts ready, with no errors", async (app) => {
@@ -64,6 +79,43 @@ export const steps = [
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
     await app.picture("blinky-built");
   }],
+  ["Project Settings: a clock target it can't reach fails the build", async (app) => {
+    await app.menu("project-settings");
+    const speed = `${DIALOG}//input[@aria-label="Target speed of clk in MHz"]`;
+    // The clock of blinky's build, with the board's speed.
+    await app.until("the board's clock", () => document.querySelector("input.mhz")?.value === "12");
+    const set = (mhz) => app.page((v) => {
+      const field = document.querySelector("input.mhz");
+      field.value = v;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }, mhz);
+    const checkbox = (label) => `${DIALOG}//label[contains(., "${label}")]/input`;
+    const ok = `${DIALOG}//button[normalize-space(.)="OK"]`;
+    if (!(await app.page(() => document.querySelector("[role=dialog] input[type=checkbox]").checked))) {
+      await app.click(checkbox("Check clock speeds"));
+    }
+    await app.click(speed);
+    await set("500");
+    await app.picture("project-settings");
+    await app.click(ok);
+    const output = await app.task(() => app.click(TOOLBAR("Verify")));
+    has(output, "target 500 MHz + 20% = 600 MHz. Too slow.");
+    has(output, "Build failed: 1 clock didn't pass the clock check.");
+    await app.picture("too-slow");
+    // Back through the output's link; DSP blocks on, for the engine to take.
+    await app.click(`//a[normalize-space(.)="Project Settings"]`);
+    // An empty target is the board's clock's speed.
+    await set("");
+    await app.click(checkbox("Use DSP blocks"));
+    await app.click(ok);
+    has(await app.task(() => app.click(TOOLBAR("Verify"))), "target 12 MHz + 20% = 14.4 MHz. OK.");
+    await app.click(`//a[normalize-space(.)="Board Utilization"]`);
+    await app.until("the check's result", () => document.querySelector("[role=dialog]")?.innerText.includes("all clocks passed"));
+    await app.picture("board-utilization");
+    await app.click(`${DIALOG}//button[normalize-space(.)="Set clock targets"]`);
+    await app.click(checkbox("Use DSP blocks"));
+    await app.click(ok);
+  }],
   ["A typing mistake is marked, and fails the build", async (app) => {
     await typeInEditor(app, "oops ");
     await app.until("the mark in the editor", () => !!document.querySelector(".cm-lintRange-error, .cm-lint-marker-error"), 20);
@@ -79,6 +131,84 @@ export const steps = [
     const output = await app.task(() => app.click(TOOLBAR("Run tests")));
     has(output, "passed");
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
+  }],
+  ["Project Settings: warnings as errors, and verbose tools", async (app) => {
+    const setting = async (label) => {
+      await app.menu("project-settings");
+      await app.click(`${DIALOG}//label[contains(., "${label}")]/input`);
+      await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    };
+    const verify = () => app.task(() => app.click(TOOLBAR("Verify")));
+    // A width mismatch: only a warning, until the setting's on.
+    await typeInEditor(app, "  wire [3:0] narrow = 8'd1;", "reg [N-1:0] counter");
+    has(await verify(), "Build succeeded");
+    await setting("Treat warnings as errors");
+    has(await verify(), "treated as");
+    check(await app.page(() => !!document.querySelector(".status-bar.error")), "the build passed");
+    await app.picture("warnings-as-errors");
+    await setting("Treat warnings as errors");
+    // Each tool's own output, though nothing changed.
+    const count = (output) => output.split("\n").length;
+    const quiet = count(await verify());
+    await setting("Verbose synthesis");
+    const synthesis = await verify();
+    check(count(synthesis) > quiet + 100, `${count(synthesis)} lines, ${quiet} without`);
+    await setting("Verbose synthesis");
+    await setting("Verbose place and route");
+    has(await verify(), "Device utilisation");
+    await setting("Verbose place and route");
+    await undo(app);
+    await app.until("the code without it", () => !document.querySelector(".cm-content").innerText.includes("narrow"));
+  }],
+  ["Auto Format uses the project's indentation", async (app) => {
+    const set = async (spaces) => {
+      await app.menu("project-settings");
+      await app.page((n) => {
+        const menu = [...document.querySelectorAll(".style select")][0];
+        menu.value = [...menu.options].find((o) => o.text.startsWith(`${n} `)).value;
+        menu.dispatchEvent(new Event("change", { bubbles: true }));
+      }, spaces);
+      await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    };
+    const indent = () => app.page(() => [...document.querySelectorAll(".cm-line")].map((l) => l.textContent).find((l) => l.includes("reg [N-1:0] counter")).search(/\S/));
+    check((await indent()) === 2, "blinky isn't indented by 2 spaces");
+    for (const spaces of [4, 2]) {
+      await set(spaces);
+      await app.task(() => app.menu("auto-format"));
+      check((await indent()) === spaces, `${await indent()} spaces, not ${spaces}`);
+    }
+  }],
+  ["Macros reach the testbench, with and without a value", async (app) => {
+    await example(app, "macros");
+    const blinks = (output) => output.split("One blink checked.").length - 1;
+    const runTests = async (expected) => {
+      const output = await app.task(() => app.click(TOOLBAR("Run tests")));
+      check(await app.page(() => !!document.querySelector(".status-bar.ok")), `the tests failed:\n${output}`);
+      check(blinks(output) === expected, `${blinks(output)} blinks, not ${expected}:\n${output}`);
+    };
+    // TB_BLINKS has a value; TB_VERBOSE has none, and prints a line a blink.
+    await runTests(2);
+    await app.menu("project-settings");
+    await app.until("the macros", () => document.querySelectorAll("input.macro-name").length === 4);
+    await setMacro(app, "TB_BLINKS", "5");
+    await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    await runTests(5);
+    await app.menu("project-settings");
+    await app.click(`${DIALOG}//button[@aria-label="Remove macro TB_VERBOSE"]`);
+    await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    await runTests(0);
+    // As it was, by adding TB_VERBOSE again.
+    await app.menu("project-settings");
+    await setMacro(app, "TB_BLINKS", "2");
+    await app.click(`${DIALOG}//button[normalize-space(.)="+ Add a macro"]`);
+    await app.until("the new macro", () => document.querySelectorAll("input.macro-name").length === 4);
+    await app.page(() => {
+      const field = [...document.querySelectorAll("input.macro-name")].at(-1);
+      field.value = "TB_VERBOSE";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    await runTests(2);
   }],
   ["Simulate opens the waveforms", async (app) => {
     await app.click(TOOLBAR("Simulate"));
@@ -98,7 +228,7 @@ export const steps = [
   }],
   ["A new project with a UART from its Code Wizard builds", async (app) => {
     await app.menu("new");
-    await app.until("an empty design", () => document.querySelector(".cm-content")?.innerText.includes("module"));
+    await app.until("an empty design", () => document.querySelector(".console")?.innerText.includes("New project."));
     await sleep(500);
     await app.menu("wizard:uart");
     await app.click(`${DIALOG}//button[contains(@class, "primary")]`, 20);
@@ -117,6 +247,20 @@ export const boardSteps = [
     await example(app, "blinky");
     has(await app.task(() => app.click(TOOLBAR("Upload")), 300), "Upload succeeded");
     await app.picture("blinky-uploaded");
+  }],
+  ["Uploads macros, with a value changed in Project Settings", async (app) => {
+    await example(app, "macros");
+    await app.menu("project-settings");
+    await app.until("the macros", () => [...document.querySelectorAll("input.macro-name")].map((i) => i.value).join() .startsWith("ON_MS,OFF_MS"));
+    await setMacro(app, "ON_MS", "50");
+    await app.picture("macros");
+    await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
+    const output = await app.task(() => app.click(TOOLBAR("Upload")), 300);
+    has(output, "ON_MS=50");
+    has(output, "Upload succeeded");
+    await app.menu("project-settings");
+    await setMacro(app, "ON_MS", "200");
+    await app.click(`${DIALOG}//button[normalize-space(.)="OK"]`);
   }],
   ["The Serial Monitor shows what the board sends, and echoes", async (app) => {
     await example(app, "serial");

@@ -5,7 +5,8 @@
 // Checks that 'actual_val' equals 'expected_val'. On a mismatch, reports
 // an error with both values. Run Tests stops at the first error; Simulate
 // runs to the end so the signals can be viewed.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected 'h%h, actual 'h%h", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected 'h%h, actual 'h%h", (wanted), (value));
 
 `timescale 1ns / 1ps
 
@@ -42,7 +43,7 @@ module main_tb;
   integer i = 0;
 
   function integer top_of(input integer c);
-    top_of = (65535 * (c == 0 ? RED_MAX : c == 1 ? GREEN_MAX : BLUE_MAX)) / 65536;
+    top_of = 65535 * (c == 0 ? RED_MAX : c == 1 ? GREEN_MAX : BLUE_MAX) / 65536;
   endfunction
 
   // The test sequence: 4 fades, red, green, blue, red again. Every clock:
@@ -69,7 +70,8 @@ module main_tb;
       end
       if (rgb_led !== 3'b111) `EXPECT_EQ(rgb_led, ~(3'b001 << color))
       `EXPECT_EQ(rgb_led !== 3'b111, dut.pwm < dut.duty)
-      if (dut.duty > top) $error("duty %0d is above the color's highest, %0d", dut.duty, top);
+      if (dut.duty > top)
+        $error("duty %0d is above the color's highest, %0d", dut.duty, top);
       if (dut.duty < last) falling = 1;
       if (falling && dut.duty > last)
         $error("duty rose from %0d to %0d while falling", last, dut.duty);

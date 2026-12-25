@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "basys3"
 summary = "Demonstrates the use of the debugger."
+
+[clocks]
+check = true

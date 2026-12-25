@@ -150,7 +150,12 @@ export interface ProjectChanges {
   /** Each file's text, or null when it's gone (or isn't text). */
   files: { name: string; text: string | null }[];
   /** The project file's values, when it changed. */
-  settings: { board: string | null; variant: Variant; serialBaud: number | null } | null;
+  settings: {
+    board: string | null;
+    variant: Variant;
+    serialBaud: number | null;
+    build: BuildSettings;
+  } | null;
 }
 
 /** A project as the UI sees it. `dir` is null for a new, unsaved project. */
@@ -167,6 +172,37 @@ export interface ProjectDoc {
   variant: Variant;
   /** The Serial Monitor's speed (`[serial] baud`); null for the default, 115200. */
   serialBaud: number | null;
+  /** Its build settings (Project > Project Settings…). */
+  build: BuildSettings;
+}
+
+/** A clock's target; a value left out (null) is Logix Engine's. */
+export interface ClockTarget {
+  mhz: number | null;
+  /** In percent. */
+  margin: number | null;
+}
+
+/** The project's build settings, in logix-ide.toml's `[clocks]`, `[build]` and `[macros]`. */
+export interface BuildSettings {
+  /** Fail the build when a clock is too slow. */
+  checkClocks: boolean;
+  /** By the clock's name in the build report. */
+  clocks: Record<string, ClockTarget>;
+  /** Multiply with DSP blocks; null for the FPGA's default. */
+  dsp: boolean | null;
+  /** Fail the build on any warning. */
+  warningsAsErrors: boolean;
+  /** Print all that synthesis, and place and route, say. */
+  verboseSynthesis: boolean;
+  verbosePnr: boolean;
+  /** Spaces per level, in Auto Format and the editor; null for 2. */
+  indentation: number | null;
+  /** Auto Format's line length and the editor's vertical line; null for 80. */
+  lineLength: number | null;
+  macros: { name: string; value: string }[];
+  /** The first value in the file that isn't right (after an edit by hand). */
+  problem: string | null;
 }
 
 /**
@@ -298,6 +334,8 @@ export interface Fpga {
   size: string;
   /** The FPGA for people, by Logix Engine, e.g. "Lattice iCE40 ICE40HX4K-TQ144 (8k)". */
   label: string;
+  /** Whether builds multiply with its DSP blocks by default; null when the tools can't use any on it. */
+  dspDefault?: boolean | null;
 }
 
 /**
@@ -516,8 +554,27 @@ export interface BuildReport {
     /** The engine's share for people, e.g. "1%" (null when percent is). */
     displayPercent: string | null;
   }[];
-  /** Each clock, from the engine's `clocks_summary`: plain name, net, speed. */
-  clocks: { name: string; net: string; fmaxMhz: number }[];
+  /** Each clock, from the engine's `clocks_summary`. */
+  clocks: {
+    name: string;
+    net: string;
+    /** The speed it can run at. */
+    maxMhz: number;
+    /** The speed the engine knows it has, and from where. */
+    knownMhz: number | null;
+    knownFrom: string | null;
+    /** The project's target, else the known speed. */
+    targetMhz: number | null;
+    marginPercent: number;
+    /** The target with the margin. */
+    requiredMhz: number | null;
+    /** With the clock check on. */
+    result: "ok" | "too_slow" | "speed_required" | null;
+  }[];
+  /** "skipped": asked for in a debug build, which is never checked. */
+  clockCheck: "off" | "passed" | "failed" | "skipped";
+  /** Clocks the project has targets for that aren't in the design. */
+  unusedClocks: string[];
   /** The engine's report for people (`report`), a line each. */
   text: string;
   /** The engine's one-line report (`report_summary`), for the status bar. */
@@ -529,7 +586,7 @@ export interface TaskOutcome {
   diagnostics: Diagnostic[];
   /** For "test": each testbench that ran, in order. */
   testbenches: TestbenchResult[];
-  /** For a successful "build" or "upload". */
+  /** For a successful "build" or "upload", and a build that only failed its clock check. */
   report: BuildReport | null;
   /** Stopped by the user. */
   cancelled: boolean;
@@ -1062,6 +1119,7 @@ export type MenuId =
   | "stop"
   | "show-diagram"
   | "build-report"
+  | "project-settings"
   | "devices"
   | "serial-monitor"
   | "board-explorer"
@@ -1192,6 +1250,7 @@ export const backend = {
     files: ProjectFile[],
     board: string,
     variant: Variant,
+    settings: BuildSettings,
     device: string | null,
     onEvent: (event: TaskEvent) => void,
     driver: UploadDriver = NO_DRIVER,
@@ -1208,6 +1267,7 @@ export const backend = {
       files,
       board,
       variant,
+      settings,
       device,
       debugPort,
       installDriver: driver.install,
@@ -1228,8 +1288,9 @@ export const backend = {
   formatFile: (
     name: string,
     text: string,
+    settings: BuildSettings,
   ): Promise<FormatResult> =>
-    invoke<FormatResult>("format_file", { name, text }),
+    invoke<FormatResult>("format_file", { name, text, settings }),
 
   /**
    * File > New Project: an unsaved project for `board`
@@ -1278,8 +1339,9 @@ export const backend = {
     board: string | null,
     variant: Variant,
     serialBaud: number | null,
+    build: BuildSettings,
   ): Promise<void> =>
-    invoke<void>("save_project", { dir, files, removed, board, variant, serialBaud }),
+    invoke<void>("save_project", { dir, files, removed, board, variant, serialBaud, build }),
 
   /**
    * Asks for a name and location, then creates the project there (copying
@@ -1296,6 +1358,7 @@ export const backend = {
     board: string | null,
     variant: Variant,
     serialBaud: number | null,
+    build: BuildSettings,
   ): Promise<ProjectDoc | null> =>
     invoke<ProjectDoc | null>("save_project_as_dialog", {
       projectDir,
@@ -1306,6 +1369,7 @@ export const backend = {
       board,
       variant,
       serialBaud,
+      build,
     }),
 
   /** Opens the project in `dir` (File > Open Recent). */
@@ -1607,6 +1671,7 @@ export const backend = {
     files: ProjectFile[],
     board: string,
     variant: Variant,
+    build: BuildSettings,
     text: string | null,
     settings: DebugSettings,
     watch: string[],
@@ -1621,6 +1686,7 @@ export const backend = {
       files,
       board,
       variant,
+      build,
       text,
       settings,
       watch,
@@ -1637,8 +1703,9 @@ export const backend = {
     files: ProjectFile[],
     board: string,
     variant: Variant,
+    build: BuildSettings,
   ): Promise<DebugNets> =>
-    invoke<DebugNets>("list_debug_nets", { key, sourceDir, projectDir, files, board, variant }),
+    invoke<DebugNets>("list_debug_nets", { key, sourceDir, projectDir, files, board, variant, build }),
 
   /** Ends the debug session (Stop) and closes its window. True if one was open. */
   stopDebug: (): Promise<boolean> => invoke<boolean>("stop_debug"),

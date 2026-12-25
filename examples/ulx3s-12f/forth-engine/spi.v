@@ -12,7 +12,7 @@
 
 module spi (
   input clk,
-  input start,              // 1 for one cycle: send tx_byte (ignored while busy).
+  input start,              // 1 for one cycle: send tx_byte, unless busy.
   input [7:0] tx_byte,      // The byte to send.
   output reg [7:0] rx_byte = 8'd0,  // The last byte received.
   output busy,              // 1 while a byte is being sent.

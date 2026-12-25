@@ -209,9 +209,9 @@ test("starts up with the tools ready and the boards listed", async ({ page }) =>
   // The start screen's output: Logix IDE's own first lines (opening a project
   // clears them).
   await page.goto("/");
-  await expect(output(page)).toContainText("394 examples available.");
+  await expect(output(page)).toContainText("475 examples available.");
   await start(page);
-  await expect(output(page)).not.toContainText("394 examples available.");
+  await expect(output(page)).not.toContainText("475 examples available.");
   // Logix Engine's 81 boards, grouped by FPGA family. Only the current
   // board's group starts expanded; searching shows matches in all groups.
   await boardButton(page).click();
@@ -289,9 +289,10 @@ test("Board Utilization shows the used resources, all on request, and copies the
   await start(page);
   await chooseBoard(page);
   await page.getByTitle(/^Verify/).click();
-  await expect(status(page)).toContainText("Uses 1% of logic cells, max clock 79.7 MHz.");
+  await expect(status(page)).toContainText("Uses 1% of logic cells.");
   // The output has the engine's report, as it words it.
   await expect(output(page)).toContainText("The design uses 1 of 39 I/O pins (3%).");
+  await expect(output(page)).toContainText("Clock clk: max 79.7 MHz.");
   // Project > Board Utilization… builds (instant: nothing changed), then
   // shows the report.
   await menu(page, "build-report");
@@ -301,7 +302,12 @@ test("Board Utilization shows the used resources, all on request, and copies the
   await expect(rows).toHaveCount(4);
   await expect(rows.first()).toContainText("ICESTORM_LC");
   await expect(rows.first()).toContainText("Logic cell: a 4-input LUT, a flip-flop and carry logic");
-  await expect(dialog).toContainText("clk$SB_IO_IN_$glb_clk");
+  // The clocks, with the check off: no results, and the net only in Copy.
+  await expect(dialog).toContainText("Clock check: off");
+  const clocks = dialog.getByRole("table", { name: "Clocks" });
+  await expect(clocks.locator("tbody tr")).toHaveText("clk12.0 MHz20%14.4 MHz79.7 MHz");
+  await expect(clocks).not.toContainText("Result");
+  await expect(dialog).not.toContainText("clk$SB_IO_IN_$glb_clk");
   await dialog.getByLabel(/Show also unused resources \(12\)/).check();
   await expect(rows).toHaveCount(16);
   // Unused rows have no count or share, rather than "0" and "0%".
@@ -643,7 +649,7 @@ test("a board's variant: shown next to it, changed there or in Tools, saved and 
   );
   await menu(page, "save-as");
   await expect(status(page)).toContainText("Saved");
-  expect((await fake()).saved).toEqual({
+  expect((await fake()).saved).toMatchObject({
     board: "icesugar-pro",
     variant: { connection: "usb", memory: "ram" },
   });
@@ -655,7 +661,7 @@ test("a board's variant: shown next to it, changed there or in Tools, saved and 
   await expect.poll(async () => (await fake()).documentState?.dirty).toBe(false);
   await menu(page, "save");
   await expect(status(page)).toContainText("Saved");
-  expect((await fake()).saved).toEqual({ board: "icesugar-pro", variant: {} });
+  expect((await fake()).saved).toMatchObject({ board: "icesugar-pro", variant: {} });
 });
 
 test("a value that doesn't go with the others is greyed out, and choosing it switches them", async ({
@@ -3007,7 +3013,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, indentation: null, lineLength: null, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -4437,4 +4443,154 @@ test("a menu command that opens something closes the dialog that's open, but not
   await expect(dialog).toHaveCount(1);
   await expect(examples).toHaveCount(0);
   await expect(dialog).toContainText("Settings");
+});
+
+test("Project Settings: clock check, targets, DSP blocks and macros", async ({ page }) => {
+  type Fake = {
+    taskSettings: unknown;
+    formatSettings: unknown;
+    saved: { build: { checkClocks: boolean } } | null;
+  };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  await start(page);
+  await chooseBoard(page);
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
+  const row = dialog.getByRole("table", { name: "Clocks" }).locator("tbody tr");
+  const ok = dialog.getByRole("button", { name: "OK" });
+
+  // Off at first, with no clocks until a build finds them.
+  await menu(page, "project-settings");
+  await expect(dialog.getByLabel("Check clock speeds")).not.toBeChecked();
+  await expect(dialog).toContainText("Build the project to see its clocks.");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // After a build, the output's link leads to the report, and that to the
+  // settings, where every clock is, though the check is off.
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText("Details: Board Utilization");
+  await output(page).getByRole("link", { name: "Board Utilization" }).click();
+  const report = page.getByRole("dialog", { name: "Board Utilization" });
+  await report.getByRole("button", { name: "Set clock targets" }).click();
+  await expect(report).toHaveCount(0);
+  const speed = dialog.getByLabel("Target speed of clk in MHz");
+  await expect(speed).toHaveValue("12");
+  await expect(dialog.getByLabel("Margin of clk")).toHaveValue("20");
+  await expect(row).toContainText("Board");
+  await expect(row).toContainText("14.4 MHz");
+  await expect(row).toContainText("79.7 MHz");
+
+  // A target it can't reach; a speed that isn't one is refused.
+  await dialog.getByLabel("Check clock speeds").check();
+  await speed.fill("fast");
+  await ok.click();
+  await expect(dialog.getByRole("alert")).toContainText("must be a number above 0");
+  await speed.fill("70");
+  await expect(row).toContainText("84.0 MHz");
+  await expect(row).toContainText("Too slow");
+  // Still the board's clock, with its own speed; empty goes back to it.
+  await expect(row).toContainText("Board clock, 12 MHz");
+  await speed.fill("");
+  await expect(row).toContainText("14.4 MHz");
+  await speed.fill("70");
+  // Red with the check off too, but no result then.
+  const tooSlow = row.locator("td.bad", { hasText: "79.7 MHz" });
+  await dialog.getByLabel("Check clock speeds").uncheck();
+  await expect(tooSlow).toHaveCount(1);
+  await expect(row).not.toContainText("Too slow");
+  await dialog.getByLabel("Check clock speeds").check();
+  await dialog.getByLabel("Use DSP blocks for multiplication").check();
+  await dialog.getByLabel("Treat warnings as errors").check();
+  await dialog.getByLabel("Verbose synthesis").check();
+  await dialog.getByLabel("Indentation").selectOption("4");
+  await dialog.getByLabel("Line length").selectOption("120");
+  // Enter goes from a macro's name to its value, then to the next macro, and
+  // never closes the window.
+  await dialog.getByRole("button", { name: "+ Add a macro" }).click();
+  const names = dialog.getByLabel("Macro name");
+  await expect(names).toBeFocused();
+  await page.keyboard.type("WIDTH");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Macro value")).toBeFocused();
+  await page.keyboard.type("8");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(names).toHaveCount(2);
+  await expect(names.nth(1)).toBeFocused();
+  await page.keyboard.type("depth");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByLabel("Macro value").nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  // Sorted by name, letter case aside, then moved by hand.
+  await dialog.getByRole("button", { name: "Sort by name" }).click();
+  await expect(names.nth(0)).toHaveValue("depth");
+  await dialog.getByRole("button", { name: "Move macro WIDTH up" }).click();
+  await expect(names.nth(0)).toHaveValue("WIDTH");
+  await dialog.getByRole("button", { name: "Remove macro depth" }).click();
+  await ok.click();
+  await expect(dialog).toHaveCount(0);
+
+  // The build fails, with its report and links to both windows.
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText(
+    "Clock clk: max 79.7 MHz, target 70 MHz + 20% = 84 MHz. Too slow.",
+  );
+  await expect(output(page)).toContainText("1 clock didn't pass the clock check.");
+  expect((await fake()).taskSettings).toEqual({
+    checkClocks: true,
+    clocks: { clk: { mhz: 70, margin: null } },
+    dsp: true,
+    warningsAsErrors: true,
+    verboseSynthesis: true,
+    verbosePnr: false,
+    indentation: 4,
+    lineLength: 120,
+    macros: [{ name: "WIDTH", value: "8" }],
+    problem: null,
+  });
+  // The vertical line moves to the line length: after 120 characters.
+  const ruler = await page.locator(".cm-content").evaluate((el) => {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(120);
+    probe.style.position = "absolute";
+    el.parentElement!.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { x: parseFloat(getComputedStyle(el).backgroundPositionX.replace(/^calc\(/, "")), width };
+  });
+  expect(Math.abs(ruler.x - ruler.width - 6)).toBeLessThan(2);
+  // Auto Format gets the style, and Tab in the editor indents the same.
+  await page.locator(".cm-line").nth(1).click();
+  const line = page.locator(".cm-activeLine");
+  const before = (await line.textContent()) ?? "";
+  await page.keyboard.press("Tab");
+  await expect(line).toHaveText(`    ${before}`, { useInnerText: false });
+  await page.keyboard.press("Shift+Tab");
+  await menu(page, "auto-format");
+  await expect(status(page)).toContainText("Auto Format");
+  expect((await fake()).formatSettings).toMatchObject({ indentation: 4, lineLength: 120 });
+  await menu(page, "build-report");
+  await expect(report).toContainText("Clock check: on, 1 of 1 clocks failed");
+  await expect(report.getByRole("table", { name: "Clocks" })).toContainText("Too slow");
+  await page.keyboard.press("Escape");
+
+  // A smaller margin is enough.
+  await output(page).getByRole("link", { name: "Project Settings" }).last().click();
+  await dialog.getByLabel("Margin of clk").selectOption("10");
+  await expect(row).not.toContainText("Too slow");
+  await ok.click();
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText("target 70 MHz + 10% = 77 MHz. OK.");
+  await expect(status(page)).toContainText("Build succeeded");
+  await menu(page, "build-report");
+  await expect(report).toContainText("Clock check: on, all clocks passed");
+  await page.keyboard.press("Escape");
+
+  // Cancel changes nothing.
+  await menu(page, "project-settings");
+  await dialog.getByLabel("Check clock speeds").uncheck();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await menu(page, "project-settings");
+  await expect(dialog.getByLabel("Check clock speeds")).toBeChecked();
+  await expect(dialog.getByLabel("Macro name")).toHaveValue("WIDTH");
 });

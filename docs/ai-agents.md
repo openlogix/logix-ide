@@ -256,9 +256,9 @@ IDE project, follow these.
   `pinout.lpf` (ECP5), `pinout.cst` (Gowin) or `pinout.xdc` (Xilinx). Logix
   Engine's `get_catalog` gives the board's FPGA.
 - **`logix-ide.toml`** holds the project's settings: `board` (a board ID),
-  `[variant]` (how the board is connected and programmed) and `[serial]`
-  (the Serial Monitor's speed). Change only what you need, and keep its
-  other lines. Don't add a `logix.json`.
+  `[variant]` (how the board is connected and programmed), `[serial]`
+  (the Serial Monitor's speed) and the build settings below. Change only
+  what you need, and keep its other lines. Don't add a `logix.json`.
 - **Code Wizards** make blocks such as a PLL: use Logix Engine's `get_wizards`
   and `run_wizard` rather than writing the cell by hand. Keep every
   Wizard module in the project's `wizards.sv`, and change it only through
@@ -288,4 +288,49 @@ IDE project, follow these.
 When building with Logix Engine, send the project folder as
 `source_folder`, `main` as `top_module`, the project's source files
 without the testbenches as `source_files`, the pin file as
-`constraint_file`, and the board and variant from `logix-ide.toml`.
+`constraint_file`, the board and variant from `logix-ide.toml`, and its
+build settings.
+
+### Build settings
+
+People change these in **Project > Project Settings…**; an agent can write
+them in `logix-ide.toml`. All are optional:
+
+```toml
+[clocks]
+check = true                              # fail the build if a clock is too slow
+
+[clocks.targets]
+clk     = { margin = 10 }                 # its speed is known, from the board
+pix_clk = { mhz = 48, margin = 20 }
+
+[build]
+dsp = true                                # multiply with the FPGA's DSP blocks
+warnings_as_errors = true                 # fail the build on any warning
+verbose_synthesis = true                  # print all that yosys says
+verbose_pnr = true                        # print all that nextpnr says
+
+[format]
+indentation = 4                           # spaces per level (1 to 8)
+line_length = 120                         # wrap longer lines (40 to 400)
+
+[macros]
+WIDTH = "8"
+USE_PLL = ""
+```
+
+| In `logix-ide.toml` | Logix Engine's request |
+| --- | --- |
+| `[clocks]` `check` | `build`'s `check_clocks` (off by default) |
+| `[clocks.targets]` | `build`'s `clocks`: `mhz` as `mhz`, `margin` as `margin_percent` |
+| `[build]` `dsp` | `build`'s `use_dsp` |
+| `[build]` `warnings_as_errors` | `build`'s `warnings_as_errors` (off by default): send `lint` too, as Logix IDE does |
+| `[build]` `verbose_synthesis`, `verbose_pnr` | `build`'s fields of the same names (off by default), for a person to read: leave them out |
+| `[format]` `indentation` | `format`'s `verible_options`: `--indentation_spaces` (2 when left out; above 4, `--wrap_spaces` too) |
+| `[format]` `line_length` | `format`'s `verible_options`: `--column_limit` (80 when left out: send it, since Verible's own default is 100) |
+| `[macros]` | `defines`, in `build` and every other tool that takes it |
+
+Clocks go by their `name` in `build`'s `clocks_summary`, which also says the
+speeds Logix Engine knows, so give `mhz` only for the others. The margin is
+in percent, 20 when left out. When a clock fails the check, fix the design
+rather than turn the check off or lower a target the person chose.

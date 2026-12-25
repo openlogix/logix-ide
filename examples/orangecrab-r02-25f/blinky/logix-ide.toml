@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "orangecrab-r02-25f"
 summary = "Blinks the LED about once a second."
+
+[clocks]
+check = true

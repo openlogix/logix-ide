@@ -145,15 +145,17 @@ describe("build report in the status", () => {
         report: {
           resources: [],
           clocks: [],
+          clockCheck: "off",
+          unusedClocks: [],
           text: "",
           // The engine's one-line report, shown as it words it.
-          summaryLine: "Uses 0.4% of logic cells, max clock 194.4 MHz.",
+          summaryLine: "Uses 0.4% of logic cells.",
         },
         seconds: 2.4,
         action: null,
         devices: [], driverDevice: null, sameIds: null, checkedFiles: [],
       }),
-    ).toBe("Build succeeded in 2.4 s. Uses 0.4% of logic cells, max clock 194.4 MHz.");
+    ).toBe("Build succeeded in 2.4 s. Uses 0.4% of logic cells.");
   });
 });
 

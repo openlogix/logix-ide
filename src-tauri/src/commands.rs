@@ -12,6 +12,7 @@ use tauri_plugin_dialog::{
     DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
 };
 
+use crate::build_settings::BuildSettings;
 use crate::engine::{self, debug::EditError};
 use crate::examples;
 use crate::outcome;
@@ -362,6 +363,8 @@ pub struct ProjectDoc {
     variant: project::Variant,
     /// The Serial Monitor's speed (None: the default, 115200).
     serial_baud: Option<u32>,
+    /// Its build settings (Project > Project Settings…).
+    build: BuildSettings,
 }
 
 impl From<project::Project> for ProjectDoc {
@@ -374,6 +377,7 @@ impl From<project::Project> for ProjectDoc {
             board: p.board,
             variant: p.variant,
             serial_baud: p.serial_baud,
+            build: p.build,
         }
     }
 }
@@ -812,6 +816,7 @@ async fn example_doc(
         variant: project::Variant::new(),
         // An example may name its own speed.
         serial_baud: loaded.serial_baud,
+        build: loaded.build,
     })
 }
 
@@ -838,6 +843,7 @@ pub async fn run_task(
     files: Vec<ProjectFile>,
     board: String,
     variant: engine::Variant,
+    settings: BuildSettings,
     device: Option<String>,
     debug_port: Option<String>,
     install_driver: Option<bool>,
@@ -941,6 +947,7 @@ pub async fn run_task(
     let input = engine::TaskInput {
         board: &board,
         board_variant: Some(&board_variant),
+        settings: &settings,
         custom_boards: boards_file.as_ref(),
         source_folder: &dir,
         files: &names,
@@ -1670,6 +1677,7 @@ struct DebugDesign {
     dir: PathBuf,
     names: Vec<String>,
     constraint: Option<String>,
+    defines: serde_json::Value,
 }
 
 impl DebugDesign {
@@ -1684,6 +1692,7 @@ impl DebugDesign {
         files: Vec<ProjectFile>,
         board: String,
         variant: engine::Variant,
+        settings: BuildSettings,
     ) -> Result<Self, UserError> {
         let boards_file = boards_file(source_dir.as_deref(), project_dir.is_some());
         let root = platform::current_implemented()?
@@ -1730,6 +1739,7 @@ impl DebugDesign {
             dir,
             names,
             constraint,
+            defines: settings.defines(),
         })
     }
 
@@ -1741,6 +1751,7 @@ impl DebugDesign {
             source_folder: &self.dir,
             files: &self.names,
             constraint_file: self.constraint.as_deref(),
+            defines: self.defines.clone(),
         }
     }
 }
@@ -1749,6 +1760,7 @@ impl DebugDesign {
 /// the project's current, possibly unsaved, files, with the debugger's
 /// clocks, the board's UARTs and the bauds to offer.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn list_debug_nets(
     state: State<'_, AppState>,
     key: String,
@@ -1757,6 +1769,7 @@ pub async fn list_debug_nets(
     files: Vec<ProjectFile>,
     board: String,
     variant: engine::Variant,
+    build: BuildSettings,
 ) -> Result<engine::debug::DebugNets, UserError> {
     let engine = ready_engine(&state).await?;
     let d = DebugDesign::prepare(
@@ -1769,6 +1782,7 @@ pub async fn list_debug_nets(
         files,
         board,
         variant,
+        build,
     )
     .await?;
     Ok(engine::debug::list_nets(&engine, &d.design())
@@ -1789,6 +1803,7 @@ pub async fn check_debug_choice(
     files: Vec<ProjectFile>,
     board: String,
     variant: engine::Variant,
+    build: BuildSettings,
     text: Option<String>,
     settings: debug_file::Settings,
     watch: Vec<String>,
@@ -1809,6 +1824,7 @@ pub async fn check_debug_choice(
         files,
         board,
         variant,
+        build,
     )
     .await?;
     Ok(engine::debug::check_design(&engine, &text, &d.design())
@@ -1915,12 +1931,17 @@ pub async fn format_file(
     state: State<'_, AppState>,
     name: String,
     text: String,
+    settings: BuildSettings,
 ) -> Result<FormatResult, UserError> {
     if !project::is_hdl_source(&name) {
         return Err(anyhow!(
             "Auto Format works on Verilog and SystemVerilog files (.v .sv .vh .svh)."
         )
         .into());
+    }
+    // As a build does with a value it can't use.
+    if let Some(problem) = settings.problem {
+        return Err(anyhow!(problem).into());
     }
     let _formatting = state.format.lock().await;
     // Auto Format runs beside a task: the engine checks its packages only
@@ -1942,9 +1963,15 @@ pub async fn format_file(
         build_dir::prepare_single(&root, &file).context("Couldn't prepare formatting.")
     })
     .await??;
-    let outcome = engine::format_file(&engine, &dir, &name, console_events(&app))
-        .await
-        .context("Couldn't run Logix Engine.")?;
+    let outcome = engine::format_file(
+        &engine,
+        &dir,
+        &name,
+        &settings.verible_options(),
+        console_events(&app),
+    )
+    .await
+    .context("Couldn't run Logix Engine.")?;
     let text = if outcome.ok {
         let path = dir.join(&name);
         Some(
@@ -2104,6 +2131,7 @@ fn no_pins_doc(board: String) -> ProjectDoc {
         board: Some(board),
         variant: project::Variant::new(),
         serial_baud: None,
+        build: BuildSettings::default(),
     }
 }
 
@@ -2191,6 +2219,8 @@ pub async fn open_project_dialog(app: AppHandle) -> Result<Option<ProjectDoc>, U
 
 /// Saves the project in its existing folder. `removed` lists files that were
 /// deleted or renamed since the last save.
+// A Tauri command: its arguments are the UI call's named fields.
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn save_project(
     app: AppHandle,
@@ -2200,6 +2230,7 @@ pub async fn save_project(
     board: Option<String>,
     variant: project::Variant,
     serial_baud: Option<u32>,
+    build: BuildSettings,
 ) -> Result<(), UserError> {
     let saved_dir = std::path::PathBuf::from(&dir);
     blocking(move || {
@@ -2210,6 +2241,7 @@ pub async fn save_project(
             board.as_deref(),
             &variant,
             serial_baud,
+            &build,
         )
         .context("Couldn't save the project.")
     })
@@ -2284,6 +2316,7 @@ pub async fn save_project_as_dialog(
     board: Option<String>,
     variant: project::Variant,
     serial_baud: Option<u32>,
+    build: BuildSettings,
 ) -> Result<Option<ProjectDoc>, UserError> {
     let mut dialog = app.dialog().file().set_title("Save Project As");
     // Start next to the project's own folder (a project never saved, even
@@ -2314,6 +2347,7 @@ pub async fn save_project_as_dialog(
             board.as_deref(),
             &variant,
             serial_baud,
+            &build,
             |old| {
                 platform::move_to_trash(old).context("Couldn't replace the old project.")?;
                 crate::log!(
@@ -2371,6 +2405,12 @@ pub async fn ask_save_changes(app: AppHandle, name: String) -> Result<String, Us
     const SAVE: &str = "Save";
     const DISCARD: &str = "Don't Save";
     const CANCEL: &str = "Cancel";
+    // The app test can't answer a system dialog, and macOS keeps it on the
+    // screen after the test's app is closed.
+    if cfg!(feature = "test-control") {
+        crate::log!("Test control: doesn't save the changes to {name}");
+        return Ok("discard".into());
+    }
     let dialog = app
         .dialog()
         .message("Your changes will be lost if you don't save them.")

@@ -10,6 +10,14 @@ export interface Segment {
   link?: { file: string; line: number };
   /** The address of the newer Logix IDE's release page, which a click opens. */
   newerPage?: boolean;
+  /** What a click opens: Board Utilization or Project Settings. */
+  opens?: OutputLink["opens"];
+}
+
+/** Text in an output line that opens one of Logix IDE's windows. */
+export interface OutputLink {
+  text: string;
+  opens: "report" | "settings";
 }
 
 /** The 16 basic colors: theme tokens (app.css, `--ansi-0` to `--ansi-15`),
@@ -148,6 +156,15 @@ export function addLink(segments: Segment[], location?: { file: string; line: nu
 export function addPageLink(segments: Segment[], page?: string): Segment[] {
   const at = page ? segments.map((s) => s.text).join("").indexOf(page) : -1;
   return at < 0 ? segments : mark(segments, at, at + page!.length, { newerPage: true });
+}
+
+/** Makes the `links`' texts links to Logix IDE's own windows. */
+export function addOutputLinks(segments: Segment[], links: OutputLink[] = []): Segment[] {
+  for (const { text, opens } of links) {
+    const at = segments.map((s) => s.text).join("").lastIndexOf(text);
+    if (at >= 0) segments = mark(segments, at, at + text.length, { opens });
+  }
+  return segments;
 }
 
 /** Adds `extra` to the text from `start` to `end`, splitting segments there. */

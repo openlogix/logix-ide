@@ -4,3 +4,6 @@ summary = "Shows red, green and blue on the RGB LED, then off, about a second ea
 notes = [
   "Boards of the first revision (serial number 20241201_J) have a 25 MHz clock: each color lasts about half as long.",
 ]
+
+[clocks]
+check = true

@@ -20,7 +20,8 @@
 `timescale 1ns / 1ps
 
 // Reports an error, with both values, when actual_val isn't expected_val.
-`define EXPECT_EQ(actual_val, expected_val) if ((actual_val) !== (expected_val)) $error("expected %h, got %h", (expected_val), (actual_val));
+`define EXPECT_EQ(value, wanted) if ((value) !== (wanted)) $error( \
+  "expected %h, got %h", (wanted), (value));
 
 module main_tb;
 
@@ -177,7 +178,8 @@ module main_tb;
 
     // The greeting comes on the first Enter.
     type_char(8'd13);
-    expect_text("\015\012Forth on the iCESugar v1.5. Type HELP for help.\015\012");
+    expect_text({"\015\012Forth on the iCESugar v1.5.",
+                 " Type HELP for help.\015\012"});
     expect_text("ok\015\012");
 
     // An empty line: ok at the start of the line.
@@ -197,7 +199,8 @@ module main_tb;
     run_line("  2 * ;  21 TWICE .", " 42 ok\015\012");
 
     // A system word's help.
-    run_line("HELP DUP", " \015\012DUP ( n -- n n ) copies the top value\015\012ok\015\012");
+    run_line("HELP DUP", {" \015\012DUP ( n -- n n ) copies the top value",
+                          "\015\012ok\015\012"});
 
     // LED!: 4 lights red, which is lit when its pad is 0.
     run_line("4 LED!", " ok\015\012");
@@ -207,7 +210,8 @@ module main_tb;
     run_line("SWITCHES .", " 5 ok\015\012");
 
     // A loop.
-    run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP", " 0 1 2 3 4 ok\015\012");
+    run_line(": COUNT-UP  5 0 DO I . LOOP ;  COUNT-UP",
+             " 0 1 2 3 4 ok\015\012");
 
     // An unknown word, as typed, then the stack is cleared.
     run_line("1 2 Oops", " Oops ?\015\012");
@@ -229,7 +233,8 @@ module main_tb;
     checked = received_count;
     repeat (2000) @(posedge clk);
     type_char(8'd13);
-    expect_text("\015\012Forth on the iCESugar v1.5. Type HELP for help.\015\012");
+    expect_text({"\015\012Forth on the iCESugar v1.5.",
+                 " Type HELP for help.\015\012"});
     expect_text("Saved words loaded: 4 \015\012ok\015\012");
     run_line("5 SQUARE TWICE .", " 50 ok\015\012");
 

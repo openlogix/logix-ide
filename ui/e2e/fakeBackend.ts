@@ -29,6 +29,7 @@ import catalog from "./fixtures/catalog.json";
 import fpgaFamilies from "./fixtures/fpgas.json";
 import { configurationOf, resolve } from "../src/lib/variants";
 import { boardsProblemLines } from "../src/lib/boards";
+import { NO_BUILD_SETTINGS } from "../src/lib/projectSettings";
 import verifyOutput from "./fixtures/verify.json";
 import verifyErrorOutput from "./fixtures/verify-error.json";
 import testOutput from "./fixtures/test.json";
@@ -263,6 +264,7 @@ function blinkyDoc(board: string): ProjectDoc {
     board,
     variant: {},
     serialBaud: null,
+    build: NO_BUILD_SETTINGS,
   };
 }
 
@@ -281,6 +283,7 @@ function serialDoc(board: string): ProjectDoc {
     board,
     variant: {},
     serialBaud: null,
+    build: NO_BUILD_SETTINGS,
   };
 }
 
@@ -304,6 +307,7 @@ function bareDoc(board: string): ProjectDoc {
     board,
     variant: {},
     serialBaud: null,
+    build: NO_BUILD_SETTINGS,
   };
 }
 
@@ -561,8 +565,11 @@ const fake = {
   scannedBoardsFolder: null as string | null,
   /** The variant of the last task run (`runTask`). */
   taskVariant: null as Real.Variant | null,
+  /** The build settings of the last task run (`runTask`). */
+  taskSettings: null as Real.BuildSettings | null,
+  formatSettings: null as Real.BuildSettings | null,
   /** The board and variant last saved (`saveProject`, Save As). */
-  saved: null as { board: string | null; variant: Real.Variant } | null,
+  saved: null as { board: string | null; variant: Real.Variant; build: Real.BuildSettings } | null,
   /** Each Save into the project's folder (`saveProject`): the files written and deleted. */
   saves: [] as { files: string[]; removed: string[] }[],
   /** Ends a setup held at the engine's package download (`/?engineSetup`). */
@@ -947,6 +954,39 @@ function buildOutcome(files: ProjectFile[], board: string): {
   };
 }
 
+const failedClocks = (r: Real.BuildReport) =>
+  r.clocks.filter((c) => c.result !== "ok").length + r.unusedClocks.length;
+
+/** The build's clocks against the project's targets, as Logix Engine's `build` reports them. */
+function fakeClockCheck(
+  report: Real.BuildReport,
+  settings: Real.BuildSettings,
+  debug: boolean,
+): Real.BuildReport {
+  const check = settings.checkClocks && !debug;
+  const clocks = report.clocks.map((c) => {
+    const own = settings.clocks[c.name];
+    const targetMhz = own?.mhz ?? c.knownMhz;
+    const marginPercent = own?.margin ?? 20;
+    const requiredMhz = targetMhz === null ? null : targetMhz * (1 + marginPercent / 100);
+    const result = requiredMhz === null ? "speed_required" : c.maxMhz < requiredMhz ? "too_slow" : "ok";
+    return { ...c, targetMhz, marginPercent, requiredMhz, result: check ? result : null } as typeof c;
+  });
+  const unusedClocks = Object.keys(settings.clocks).filter((n) => !clocks.some((c) => c.name === n));
+  const checked: Real.BuildReport = { ...report, clocks, unusedClocks };
+  if (!check) return { ...checked, clockCheck: settings.checkClocks ? "skipped" : "off" };
+  const lines = [
+    ...report.text.split("\n").filter((l) => !l.startsWith("Clock ")),
+    ...clocks.map((c) =>
+      c.requiredMhz === null
+        ? `Clock ${c.name}: max ${c.maxMhz.toFixed(1)} MHz. Speed required.`
+        : `Clock ${c.name}: max ${c.maxMhz.toFixed(1)} MHz, target ${c.targetMhz} MHz + ${c.marginPercent}% = ${+c.requiredMhz.toFixed(1)} MHz. ${c.result === "ok" ? "OK." : "Too slow."}`,
+    ),
+    ...unusedClocks.map((n) => `Clock ${n}: not in the design, whose clocks are ${clocks.map((c) => c.name).join(", ")}.`),
+  ];
+  return { ...checked, text: lines.join("\n"), clockCheck: failedClocks(checked) ? "failed" : "passed" };
+}
+
 export const backend: typeof Real.backend = {
   appInfo: async () => ({
     name: "Logix IDE",
@@ -1007,12 +1047,14 @@ export const backend: typeof Real.backend = {
     files,
     board,
     variant,
+    settings,
     device,
     onEvent,
     driver = { install: false, allowSameIds: false },
     debugPort = null,
   ) => {
     fake.taskVariant = variant;
+    fake.taskSettings = settings;
     fake.debugPort = debugPort;
     fake.taskBoardsFolder = sourceDir;
     fake.lastRun = { key, task, target };
@@ -1043,6 +1085,7 @@ export const backend: typeof Real.backend = {
     const onLine = (line: string) => onEvent(plain(line));
     const { lines: buildLines, outcome } = buildOutcome(files, board);
     outcome.checkedFiles = checkedFiles(files, task);
+    if (outcome.report) outcome.report = fakeClockCheck(outcome.report, settings, task === "debug");
     let lines = buildLines;
     if (outcome.ok && (task === "test" || task === "simulate")) {
       lines = outputLines(testOutput);
@@ -1078,6 +1121,15 @@ export const backend: typeof Real.backend = {
     if (task === "diagram") {
       onEvent({ kind: "progress", message: phase, percent: 42 });
       await pause(50);
+    }
+    if (phases && outcome.report?.clockCheck === "failed") {
+      // As the backend: the engine's message, and the build's report.
+      const n = failedClocks(outcome.report);
+      const message = `${n === 1 ? "1 clock" : `${n} clocks`} didn't pass the clock check. See Project > Project Settings.`;
+      return {
+        ...outcome, ok: false, action: "fix_clocks",
+        diagnostics: [{ severity: "error", file: null, line: null, column: null, message }],
+      };
     }
     const fits = fake.uploadDevices ?? [icesugarDevice];
     if (phases && programs && outcome.ok && !device && fits.length > 1) {
@@ -1170,7 +1222,8 @@ export const backend: typeof Real.backend = {
       ? backend.openProjectAt("/Users/you/Documents/OpenLogix/IDE/counter")
       : null,
 
-  formatFile: async (name, text) => {
+  formatFile: async (name, text, settings) => {
+    fake.formatSettings = settings;
     handlers.output?.(
       plain(`\x1b[2m$ verible-verilog-format --nofailsafe_success --inplace ${name}\x1b[0m`),
     );
@@ -1194,16 +1247,16 @@ export const backend: typeof Real.backend = {
   recentBoards: async () => fake.recentBoards,
   closeProject: async () => {},
   openProjectDialog: async () => null,
-  saveProject: async (_dir, files, removed, board, variant, serialBaud) => {
+  saveProject: async (_dir, files, removed, board, variant, serialBaud, build) => {
     if (fake.saveError) throw fake.saveError;
     fake.saves.push({ files: files.map((f) => f.name), removed });
-    fake.saved = { board, variant };
+    fake.saved = { board, variant, build };
     fake.savedBaud = serialBaud;
   },
 
-  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud) => {
+  saveProjectAsDialog: async (_dir, _source, suggestedName, files, _removed, board, variant, serialBaud, build) => {
     if (fake.saveAsError) throw fake.saveAsError;
-    fake.saved = { board, variant };
+    fake.saved = { board, variant, build };
     fake.savedBaud = serialBaud;
     return {
       dir: `/fake/projects/${suggestedName}`,
@@ -1213,6 +1266,7 @@ export const backend: typeof Real.backend = {
       board,
       variant,
       serialBaud,
+      build,
     };
   },
 
@@ -1438,7 +1492,7 @@ export const backend: typeof Real.backend = {
   }),
   // As Logix Engine's check_debug_file with the design, for what the fake
   // design and board know: each problem at its place.
-  checkDebugChoice: async (_key, _source, _dir, _files, _board, _variant, _text, settings, watch, drive, testPoints) => {
+  checkDebugChoice: async (_key, _source, _dir, _files, _board, _variant, _build, _text, settings, watch, drive, testPoints) => {
     fake.debugChecks++;
     return fakeDebugProblems(settings, watch, drive, testPoints);
   },

@@ -4,3 +4,6 @@ summary = "Blinks the RGB LED in green once a second, from a 24 MHz clock the FP
 notes = [
   "Not yet tried on the board.",
 ]
+
+[clocks]
+check = true

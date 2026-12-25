@@ -4,3 +4,6 @@ summary = "Shows Wizard modules: a design built from five of them, generic and s
 notes = [
   "The design breathes LED 0 (ld[0]) along a sine.",
 ]
+
+[clocks]
+check = true

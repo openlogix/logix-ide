@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "arice1"
 summary = "Blinks LED 0 about once a second."
+
+[clocks]
+check = true

@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "fomu"
 summary = "Fades the RGB LED in and out, red, green, blue, evenly to the eye."
+
+[clocks]
+check = true

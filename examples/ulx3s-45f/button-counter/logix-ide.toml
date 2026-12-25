@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "ulx3s-45f"
 summary = "LEDs show a counter and a button"
+
+[clocks]
+check = true

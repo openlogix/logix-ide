@@ -4,3 +4,6 @@ summary = "Blinks the RGB LED in green once a second, from a 24 MHz clock the FP
 notes = [
   "On boards from older batches, green and blue are swapped, so the LED blinks blue.",
 ]
+
+[clocks]
+check = true

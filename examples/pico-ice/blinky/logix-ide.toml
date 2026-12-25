@@ -2,3 +2,6 @@
 board = "pico-ice"
 summary = "Blinks the RGB LED in green about once a second."
 notes = ["The design uses the FPGA's internal oscillator: no board clock is described."]
+
+[clocks]
+check = true

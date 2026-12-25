@@ -28,9 +28,9 @@ module main #(
   output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0.
 );
 
-  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock made
-  // from hw_clk, and pll_locked goes high once that clock is stable. Until then
-  // the PLL's output may run at the wrong speed.
+  // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock
+  // made from hw_clk, and pll_locked goes high once that clock is stable.
+  // Until then the PLL's output may run at the wrong speed.
   wire clk_pll;
   wire pll_locked;
   pll pll_i (
@@ -77,12 +77,12 @@ module main #(
   wire green_on = blink;
   wire blue_on = 1'b0;
 
-  // The RGB LED driver. The board wires red to its RGB0 pad, green to RGB1 and blue to RGB2.
-  // A PWM input of 1 lights its color.
+  // The RGB LED driver. The board wires red to its RGB0 pad, green to RGB1
+  // and blue to RGB2. A PWM input of 1 lights its color.
 `ifdef SYNTHESIZE
   SB_RGBA_DRV #(
     .CURRENT_MODE("0b1"),       // Half current mode.
-    .RGB0_CURRENT("0b000001"),  // The lowest current on each pad: bright enough.
+    .RGB0_CURRENT("0b000001"),  // The lowest current, which is bright enough.
     .RGB1_CURRENT("0b000001"),
     .RGB2_CURRENT("0b000001")
   ) driver (

@@ -1,22 +1,25 @@
-// RGB LED colors, on the iCESugar v1.5: the RGB LED shows red, then green, then blue, then goes
-// off, about 1.4 seconds each, and starts again, through the FPGA's RGB LED driver. It shows that
-// each color of the LED works and is wired where the board says. The LED is very bright, so each
-// color is dimmed to a few percent of the time, too fast to see.
+// RGB LED colors, on the iCESugar v1.5: the RGB LED shows red, then green,
+// then blue, then goes off, about 1.4 seconds each, and starts again, through
+// the FPGA's RGB LED driver. It shows that each color of the LED works and is
+// wired where the board says. The LED is very bright, so each color is dimmed
+// to a few percent of the time, too fast to see.
 
 module main #(
-    // The timer's width, without the step's 2 bits: the smallest N with 2^N at least the clock's
-    // frequency (12 MHz), so each step lasts 16,777,216 clock cycles, about 1.4 seconds.
+    // The timer's width, without the step's 2 bits: the smallest N with 2^N
+    // at least the clock's frequency (12 MHz), so each step lasts 16,777,216
+    // clock cycles, about 1.4 seconds.
     parameter N = 24,
-    // Each color's brightness: the share of the time it's lit, in steps out of 4096, by pulse
-    // width modulation (PWM), too fast to see. The same tops as rgb-fade's, so both examples
-    // peak alike, and the three colors look alike: this board's LED is very bright, so they're
-    // low, a few percent.
+    // Each color's brightness: the share of the time it's lit, in steps out
+    // of 4096, by pulse width modulation (PWM), too fast to see. The same
+    // tops as rgb-fade's, so both examples peak alike, and the three colors
+    // look alike: this board's LED is very bright, so they're low, a few
+    // percent.
     parameter [11:0] RED_MAX = 121,
     parameter [11:0] GREEN_MAX = 76,
     parameter [11:0] BLUE_MAX = 243
 ) (
     input        clk,     // 12 MHz clock
-    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, each lit when 0
+    output [2:0] rgb_led  // RGB LED: [0] red, [1] green, [2] blue, lit when 0
 );
 
   // The timer: a free-running counter of clock cycles. It wraps around to 0
@@ -39,7 +42,9 @@ module main #(
     pwm <= pwm + 1'b1;
   end
 
-  wire [11:0] top = (step == 2'd0) ? RED_MAX : (step == 2'd1) ? GREEN_MAX : BLUE_MAX;
+  wire [11:0] top = (step == 2'd0) ? RED_MAX
+                  : (step == 2'd1) ? GREEN_MAX
+                  : BLUE_MAX;
   wire lit = (pwm < top);
 
   // Each color is lit alone in its step, dimmed.

@@ -4,3 +4,6 @@ summary = "Demonstrates the use of the debugger."
 notes = [
   "On boards from older batches, green and blue are swapped, so the LED breathes blue.",
 ]
+
+[clocks]
+check = true

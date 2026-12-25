@@ -37,7 +37,8 @@ module bram #(
   integer init_i;
   initial begin
     bram_data_out = 0;
-    for (init_i = 0; init_i < (1 << BRAM_ADDR_WIDTH); init_i = init_i + 1) mem[init_i] = 0;
+    for (init_i = 0; init_i < (1 << BRAM_ADDR_WIDTH); init_i = init_i + 1)
+    mem[init_i] = 0;
   end
 `endif
 

@@ -4,3 +4,6 @@ summary = "Frère Jacques in two voices"
 notes = [
   "Its README.md (Project > Show Project Folder) says where to connect the buzzers and which tutorial it comes from.",
 ]
+
+[clocks]
+check = true

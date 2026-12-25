@@ -64,7 +64,8 @@
         "id": "xc7a35tftg256-1",
         "partNumber": "XC7A35T-1FTG256",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1FTG256 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1FTG256 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -203,7 +204,8 @@
         "id": "xc7a100tftg256-1",
         "partNumber": "XC7A100T-1FTG256",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1FTG256 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1FTG256 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -324,7 +326,8 @@
         "id": "ice40hx8k-cb132",
         "partNumber": "ICE40HX8K-CB132",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX8K-CB132 (8k)"
+        "label": "Lattice iCE40 ICE40HX8K-CB132 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -446,7 +449,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -657,7 +661,8 @@
         "id": "xc7a35tfgg484-2",
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -798,7 +803,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -893,7 +899,8 @@
         "id": "xc7a100tcsg324-1",
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -1221,7 +1228,8 @@
         "id": "xc7a35tcsg324-1",
         "partNumber": "XC7A35T-1CSG324",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CSG324 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CSG324 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -1549,7 +1557,8 @@
         "id": "xc7s25csga324-1",
         "partNumber": "XC7S25-1CSGA324",
         "size": "25k",
-        "label": "Xilinx Spartan-7 XC7S25-1CSGA324 (25k)"
+        "label": "Xilinx Spartan-7 XC7S25-1CSGA324 (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk12mhz": {
@@ -1874,7 +1883,8 @@
         "id": "xc7s50csga324-1",
         "partNumber": "XC7S50-1CSGA324",
         "size": "50k",
-        "label": "Xilinx Spartan-7 XC7S50-1CSGA324 (50k)"
+        "label": "Xilinx Spartan-7 XC7S50-1CSGA324 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk12mhz": {
@@ -2184,7 +2194,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk12": {
@@ -2325,7 +2336,8 @@
         "id": "xc7a35tcpg236-1",
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -2603,7 +2615,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_27mhz": {
@@ -2737,7 +2750,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_27mhz": {
@@ -2849,7 +2863,8 @@
         "id": "lfe5um5g-85f-8bg381c",
         "partNumber": "LFE5UM5G-85F-8BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)"
+        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_in": {
@@ -2992,7 +3007,8 @@
         "id": "xc7a35tcpg236-1",
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -3175,7 +3191,8 @@
         "id": "xc7a50tfgg484-1",
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3302,7 +3319,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3423,7 +3441,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3544,7 +3563,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3672,7 +3692,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3848,7 +3869,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -3968,7 +3990,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4167,7 +4190,8 @@
         "id": "lfe5u-45f-6bg381c",
         "partNumber": "LFE5U-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4272,7 +4296,8 @@
         "id": "lfe5um-45f-6bg381c",
         "partNumber": "LFE5UM-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5UM-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5UM-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -4470,7 +4495,8 @@
         "id": "lfe5um5g-85f-8bg381c",
         "partNumber": "LFE5UM5G-85F-8BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)"
+        "label": "Lattice ECP5 LFE5UM5G-85F-8BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_12mhz": {
@@ -4710,7 +4736,8 @@
         "id": "lfe5u-12f-6bg256c",
         "partNumber": "LFE5U-12F-6BG256C",
         "size": "12k",
-        "label": "Lattice ECP5 LFE5U-12F-6BG256C (12k)"
+        "label": "Lattice ECP5 LFE5U-12F-6BG256C (12k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_16mhz": {
@@ -4827,7 +4854,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_16mhz": {
@@ -4927,7 +4955,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -5150,7 +5179,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -5235,7 +5265,8 @@
         "id": "ice40up5k-uwg30",
         "partNumber": "ICE40UP5K-UWG30",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-UWG30 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-UWG30 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clki": {
@@ -5373,7 +5404,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5489,7 +5521,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5618,7 +5651,8 @@
         "id": "ice40hx8k-ct256",
         "partNumber": "ICE40HX8K-CT256",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX8K-CT256 (8k)"
+        "label": "Lattice iCE40 ICE40HX8K-CT256 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -5726,7 +5760,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -5967,7 +6002,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6093,7 +6129,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6218,7 +6255,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -6315,7 +6353,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "global_clk": {
@@ -6453,7 +6492,8 @@
         "id": "ice40hx1k-tq144",
         "partNumber": "ICE40HX1K-TQ144",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -6597,7 +6637,8 @@
         "id": "lfe5u-25f-6bg256c",
         "partNumber": "LFE5U-25F-6BG256C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG256C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -6704,7 +6745,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -7008,7 +7050,8 @@
         "id": "ice40lp1k-cm36",
         "partNumber": "ICE40LP1K-CM36",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40LP1K-CM36 (1k)"
+        "label": "Lattice iCE40 ICE40LP1K-CM36 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -7111,7 +7154,8 @@
         "id": "ice40hx1k-tq144",
         "partNumber": "ICE40HX1K-TQ144",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-TQ144 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -7234,7 +7278,8 @@
         "id": "xc7a200tfbg484-3",
         "partNumber": "XC7A200T-3FBG484",
         "size": "200k",
-        "label": "Xilinx Artix-7 XC7A200T-3FBG484 (200k)"
+        "label": "Xilinx Artix-7 XC7A200T-3FBG484 (200k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_50m": {
@@ -7378,7 +7423,8 @@
         "id": "xc7a50tfgg484-1",
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -7569,7 +7615,8 @@
         "id": "lfe5u-45f-6bg256c",
         "partNumber": "LFE5U-45F-6BG256C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG256C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG256C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -7768,7 +7815,8 @@
         "id": "xc7a100tcsg324-1",
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -8119,7 +8167,8 @@
         "id": "xc7a50tcsg324-1",
         "partNumber": "XC7A50T-1CSG324",
         "size": "50k",
-        "label": "Xilinx Artix-7 XC7A50T-1CSG324 (50k)"
+        "label": "Xilinx Artix-7 XC7A50T-1CSG324 (50k)",
+        "dspDefault": true
       },
       "resources": {
         "clk100mhz": {
@@ -8456,7 +8505,8 @@
         "id": "ice5lp4k-sg48",
         "partNumber": "ICE5LP4K-SG48",
         "size": "4k",
-        "label": "Lattice iCE40 ICE5LP4K-SG48 (4k)"
+        "label": "Lattice iCE40 ICE5LP4K-SG48 (4k)",
+        "dspDefault": false
       },
       "resources": {
         "led2": {
@@ -8556,7 +8606,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -8766,7 +8817,8 @@
         "id": "lfe5u-25f-6mg285c",
         "partNumber": "LFE5U-25F-6MG285C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6MG285C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6MG285C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "ref_clk": {
@@ -8890,7 +8942,8 @@
         "id": "lfe5u-85f-6mg285c",
         "partNumber": "LFE5U-85F-6MG285C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5U-85F-6MG285C (85k)"
+        "label": "Lattice ECP5 LFE5U-85F-6MG285C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "ref_clk": {
@@ -9014,7 +9067,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -9185,7 +9239,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -9378,7 +9433,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -9574,7 +9630,8 @@
         "id": "xc7a100tfgg676-1",
         "partNumber": "XC7A100T-1FGG676",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-1FGG676 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-1FGG676 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "sys_clk": {
@@ -9689,7 +9746,8 @@
         "id": "gw1n-lv1qn48c6-i5",
         "partNumber": "GW1N-LV1QN48C6/I5",
         "size": "1k",
-        "label": "Gowin GW1N GW1N-LV1QN48C6/I5 (1k)"
+        "label": "Gowin GW1N GW1N-LV1QN48C6/I5 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -9813,7 +9871,8 @@
         "id": "gw1nz-lv1qn48c6-i5",
         "partNumber": "GW1NZ-LV1QN48C6/I5",
         "size": "1k",
-        "label": "Gowin GW1N GW1NZ-LV1QN48C6/I5 (1k)"
+        "label": "Gowin GW1N GW1NZ-LV1QN48C6/I5 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -9938,7 +9997,8 @@
         "id": "gw2ar-lv18qn88c8-i7",
         "partNumber": "GW2AR-LV18QN88C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2AR-LV18QN88C8/I7 (20k)"
+        "label": "Gowin GW2A GW2AR-LV18QN88C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10069,7 +10129,8 @@
         "id": "gw1nsr-lv4cqn48pc7-i6",
         "partNumber": "GW1NSR-LV4CQN48PC7/I6",
         "size": "4k",
-        "label": "Gowin GW1N GW1NSR-LV4CQN48PC7/I6 (4k)"
+        "label": "Gowin GW1N GW1NSR-LV4CQN48PC7/I6 (4k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10182,7 +10243,8 @@
         "id": "gw1nr-lv9qn88pc6-i5",
         "partNumber": "GW1NR-LV9QN88PC6/I5",
         "size": "9k",
-        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)"
+        "label": "Gowin GW1N GW1NR-LV9QN88PC6/I5 (9k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10306,7 +10368,8 @@
         "id": "gw2a-lv18pg256c8-i7",
         "partNumber": "GW2A-LV18PG256C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)"
+        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10442,7 +10505,8 @@
         "id": "gw2a-lv18pg256c8-i7",
         "partNumber": "GW2A-LV18PG256C8/I7",
         "size": "20k",
-        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)"
+        "label": "Gowin GW2A GW2A-LV18PG256C8/I7 (20k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -10637,7 +10701,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -10864,7 +10929,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk": {
@@ -11114,7 +11180,8 @@
         "id": "ice40hx1k-vq100",
         "partNumber": "ICE40HX1K-VQ100",
         "size": "1k",
-        "label": "Lattice iCE40 ICE40HX1K-VQ100 (1k)"
+        "label": "Lattice iCE40 ICE40HX1K-VQ100 (1k)",
+        "dspDefault": null
       },
       "resources": {
         "clk": {
@@ -11254,7 +11321,8 @@
         "id": "ice40hx4k-tq144-8k",
         "partNumber": "ICE40HX4K-TQ144",
         "size": "8k",
-        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)"
+        "label": "Lattice iCE40 ICE40HX4K-TQ144 (8k)",
+        "dspDefault": null
       },
       "resources": {
         "clk_25mhz": {
@@ -11358,7 +11426,8 @@
         "id": "lfe5u-12f-6bg381c",
         "partNumber": "LFE5U-12F-6BG381C",
         "size": "12k",
-        "label": "Lattice ECP5 LFE5U-12F-6BG381C (12k)"
+        "label": "Lattice ECP5 LFE5U-12F-6BG381C (12k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11556,7 +11625,8 @@
         "id": "lfe5u-25f-6bg381c",
         "partNumber": "LFE5U-25F-6BG381C",
         "size": "25k",
-        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)"
+        "label": "Lattice ECP5 LFE5U-25F-6BG381C (25k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11754,7 +11824,8 @@
         "id": "lfe5u-45f-6bg381c",
         "partNumber": "LFE5U-45F-6BG381C",
         "size": "45k",
-        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)"
+        "label": "Lattice ECP5 LFE5U-45F-6BG381C (45k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -11952,7 +12023,8 @@
         "id": "lfe5u-85f-6bg381c",
         "partNumber": "LFE5U-85F-6BG381C",
         "size": "85k",
-        "label": "Lattice ECP5 LFE5U-85F-6BG381C (85k)"
+        "label": "Lattice ECP5 LFE5U-85F-6BG381C (85k)",
+        "dspDefault": true
       },
       "resources": {
         "clk_25mhz": {
@@ -12149,7 +12221,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk_12m": {
@@ -12260,7 +12333,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "clk_12m": {
@@ -12358,7 +12432,8 @@
         "id": "ice40up5k-sg48",
         "partNumber": "ICE40UP5K-SG48",
         "size": "5k",
-        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)"
+        "label": "Lattice iCE40 ICE40UP5K-SG48 (5k)",
+        "dspDefault": false
       },
       "resources": {
         "hw_clk": {
@@ -12453,7 +12528,8 @@
         "id": "xc7z020clg484-1",
         "partNumber": "XC7Z020-1CLG484",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG484 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG484 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "gclk": {
@@ -12690,7 +12766,8 @@
         "id": "xc7a35tfgg484-2",
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
-        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)"
+        "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12790,7 +12867,8 @@
         "id": "xc7a100tfgg484-2",
         "partNumber": "XC7A100T-2FGG484",
         "size": "100k",
-        "label": "Xilinx Artix-7 XC7A100T-2FGG484 (100k)"
+        "label": "Xilinx Artix-7 XC7A100T-2FGG484 (100k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12890,7 +12968,8 @@
         "id": "xc7a200tfbg484-2",
         "partNumber": "XC7A200T-2FBG484",
         "size": "200k",
-        "label": "Xilinx Artix-7 XC7A200T-2FBG484 (200k)"
+        "label": "Xilinx Artix-7 XC7A200T-2FBG484 (200k)",
+        "dspDefault": true
       },
       "resources": {
         "clk": {
@@ -12975,7 +13054,8 @@
         "id": "xc7z010clg400-1",
         "partNumber": "XC7Z010-1CLG400",
         "size": "28k",
-        "label": "Xilinx Zynq-7000 XC7Z010-1CLG400 (28k)"
+        "label": "Xilinx Zynq-7000 XC7Z010-1CLG400 (28k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -13212,7 +13292,8 @@
         "id": "xc7z020clg400-1",
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
-        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)"
+        "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
+        "dspDefault": true
       },
       "resources": {
         "sysclk": {
@@ -13464,6 +13545,15 @@
     },
     {
       "board": "alchitry-au",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "alchitry-au",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13508,6 +13598,15 @@
     },
     {
       "board": "alchitry-au-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "alchitry-au-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13548,6 +13647,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "alchitry-cu",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13622,6 +13730,15 @@
     },
     {
       "board": "alhambra-ii",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "alhambra-ii",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13651,6 +13768,15 @@
     },
     {
       "board": "alinx-ax7035",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "alinx-ax7035",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13671,6 +13797,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "arice1",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "arice1",
@@ -13699,6 +13834,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "arty-a7-100t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13748,6 +13892,15 @@
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and light the LEDs.",
       "notes": [
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "arty-a7-35t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -13799,6 +13952,15 @@
     },
     {
       "board": "arty-s7-25",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "arty-s7-25",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13849,6 +14011,15 @@
     },
     {
       "board": "arty-s7-50",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "arty-s7-50",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13887,6 +14058,15 @@
       "name": "debug-demo",
       "summary": "Demonstrates the use of the debugger.",
       "notes": []
+    },
+    {
+      "board": "azukar2",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "azukar2",
@@ -13940,6 +14120,15 @@
     },
     {
       "board": "basys3",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "basys3",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -13975,6 +14164,15 @@
     },
     {
       "board": "brs-100-gw1nr9",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "brs-100-gw1nr9",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14007,6 +14205,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "butterstick-r10-2g-85k",
+      "name": "macros",
+      "summary": "Blinks LED 0 in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "butterstick-r10-2g-85k",
@@ -14048,6 +14255,15 @@
     },
     {
       "board": "cmod-a7-35t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "cmod-a7-35t",
       "name": "rgb-led",
       "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": []
@@ -14075,6 +14291,15 @@
     },
     {
       "board": "colorlight-5a-75b-v61",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v61",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14095,6 +14320,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75b-v7",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "colorlight-5a-75b-v7",
@@ -14133,6 +14367,15 @@
     },
     {
       "board": "colorlight-5a-75b-v8",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75b-v8",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14153,6 +14396,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "colorlight-5a-75e-v6",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "colorlight-5a-75e-v6",
@@ -14185,6 +14437,15 @@
     },
     {
       "board": "colorlight-5a-75e-v71",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-5a-75e-v71",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14214,6 +14475,15 @@
     },
     {
       "board": "colorlight-i5-v7-0",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-i5-v7-0",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14249,6 +14519,15 @@
     },
     {
       "board": "colorlight-i9-v7-2",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-i9-v7-2",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14278,6 +14557,15 @@
     },
     {
       "board": "colorlight-i9plus",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "colorlight-i9plus",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14302,10 +14590,29 @@
       ]
     },
     {
+      "board": "ecp5-evaluation-board",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
       "board": "ecp5-mini-12",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "ecp5-mini-12",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "ecp5-mini-12",
@@ -14329,6 +14636,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "ecp5-mini-25",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "ecp5-mini-25",
@@ -14373,6 +14689,15 @@
     },
     {
       "board": "edu-ciaa-fpga",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "edu-ciaa-fpga",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14402,6 +14727,15 @@
     },
     {
       "board": "epm11",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "epm11",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14425,6 +14759,15 @@
     },
     {
       "board": "fleafpga-ohm",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "fleafpga-ohm",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14445,6 +14788,15 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "fomu",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "fomu",
@@ -14480,6 +14832,15 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "fpga101",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "fpga101",
@@ -14527,6 +14888,15 @@
       "name": "leds",
       "summary": "Turns on all the LEDs",
       "notes": []
+    },
+    {
+      "board": "go-board",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "go-board",
@@ -14572,6 +14942,15 @@
     },
     {
       "board": "ice40-hx8k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "ice40-hx8k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14604,6 +14983,15 @@
       "name": "led-green",
       "summary": "Turns the RGB LED green",
       "notes": []
+    },
+    {
+      "board": "ice40-up5k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "ice40-up5k",
@@ -14675,6 +15063,15 @@
     },
     {
       "board": "icebreaker",
+      "name": "macros",
+      "summary": "Blinks LED 0, the red one, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icebreaker",
       "name": "pll",
       "summary": "Blinks LED 0, the red one once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14718,6 +15115,15 @@
     },
     {
       "board": "icebreaker-bitsy0",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icebreaker-bitsy0",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14753,6 +15159,15 @@
     },
     {
       "board": "icebreaker-bitsy1",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icebreaker-bitsy1",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14782,6 +15197,15 @@
     },
     {
       "board": "icenode",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icenode",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -14807,6 +15231,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icepi-zero",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -14849,6 +15282,15 @@
       "name": "leds",
       "summary": "Turns on all the LEDs",
       "notes": []
+    },
+    {
+      "board": "icestick",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "icestick",
@@ -14897,6 +15339,16 @@
         "On boards from older batches, green and blue are swapped, so 2 LED! lights it blue.",
         "SWITCHES not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icesugar-1-5",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "On boards from older batches, green and blue are swapped, so the LED blinks blue."
       ]
     },
     {
@@ -14961,6 +15413,15 @@
     },
     {
       "board": "icesugar-nano",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icesugar-nano",
       "name": "serial",
       "summary": "Echoes what you type over the USB serial port, shows it on the LED, and greets you after 5 seconds of quiet.",
       "notes": []
@@ -14992,6 +15453,15 @@
       "summary": "A small computer made in the FPGA, running Forth: type at it over the USB serial port, make your own words, and SAVE them in the board's flash.",
       "notes": [
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "icesugar-pro",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15042,6 +15512,15 @@
     },
     {
       "board": "icezum",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "icezum",
       "name": "marcha-imperial",
       "summary": "Project template for the icezum board",
       "notes": []
@@ -15083,6 +15562,15 @@
     },
     {
       "board": "microphase-a7-lite",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "microphase-a7-lite",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15112,6 +15600,15 @@
     },
     {
       "board": "mimas-a7",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "mimas-a7",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15138,6 +15635,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "mimas-ecp5-mini",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "mimas-ecp5-mini",
@@ -15181,6 +15687,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "nexys-a7-100t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15231,6 +15746,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "nexys-a7-50t",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15272,6 +15796,16 @@
     },
     {
       "board": "odt-icyblue-feather",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "The design uses the FPGA's internal oscillator: no board clock is described."
+      ]
+    },
+    {
+      "board": "odt-icyblue-feather",
       "name": "rgb-led",
       "summary": "Shows red, green and blue on the RGB LED, then off, about a second each.",
       "notes": [
@@ -15286,6 +15820,15 @@
     },
     {
       "board": "ok-ice40pro",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "ok-ice40pro",
       "name": "pll",
       "summary": "Blinks the LED once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15297,6 +15840,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "orangecrab-r02-25f",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "orangecrab-r02-25f",
@@ -15326,6 +15878,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "orangecrab-r02-85f",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "orangecrab-r02-85f",
@@ -15366,6 +15927,16 @@
     },
     {
       "board": "pico-ice",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "The design uses the FPGA's internal oscillator: no board clock is described."
+      ]
+    },
+    {
+      "board": "pico-ice",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -15392,6 +15963,15 @@
     },
     {
       "board": "pynq-z1",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "pynq-z1",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15418,6 +15998,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "pynq-z2",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "pynq-z2",
@@ -15447,6 +16036,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "qmtech-xc7a100t-ft2232h",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "qmtech-xc7a100t-ft2232h",
@@ -15470,6 +16068,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "sipeed-tang-nano",
@@ -15505,6 +16112,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-1k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "sipeed-tang-nano-1k",
@@ -15558,6 +16174,15 @@
     },
     {
       "board": "sipeed-tang-nano-20k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-20k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15584,6 +16209,15 @@
       "name": "blinky",
       "summary": "Blinks the LED about once a second.",
       "notes": []
+    },
+    {
+      "board": "sipeed-tang-nano-4k",
+      "name": "macros",
+      "summary": "Blinks the LED, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "sipeed-tang-nano-4k",
@@ -15630,6 +16264,15 @@
     },
     {
       "board": "sipeed-tang-nano-9k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "sipeed-tang-nano-9k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": []
@@ -15671,6 +16314,15 @@
     },
     {
       "board": "sipeed-tang-primer-20k-dock",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "sipeed-tang-primer-20k-dock",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15701,10 +16353,29 @@
       ]
     },
     {
+      "board": "sipeed-tang-primer-20k-lite",
+      "name": "macros",
+      "summary": "Blinks a segment of a 7-segment PMOD, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "Not yet tried on the board."
+      ]
+    },
+    {
       "board": "soan-papdi",
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "soan-papdi",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "soan-papdi",
@@ -15728,6 +16399,15 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": []
+    },
+    {
+      "board": "soan-papdi-mini",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "soan-papdi-mini",
@@ -15783,6 +16463,15 @@
     },
     {
       "board": "thetamachines-eth4k",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "thetamachines-eth4k",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15833,6 +16522,15 @@
     },
     {
       "board": "ulx3s-12f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "ulx3s-12f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15873,6 +16571,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "ulx3s-25f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -15927,6 +16634,15 @@
     },
     {
       "board": "ulx3s-45f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "ulx3s-45f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -15977,6 +16693,15 @@
     },
     {
       "board": "ulx3s-85f",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "ulx3s-85f",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 50 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16008,6 +16733,16 @@
     },
     {
       "board": "upduino3",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
+      "board": "upduino3",
       "name": "rgb-fade",
       "summary": "Fades the RGB LED in and out, red, green, blue, evenly to the eye.",
       "notes": [
@@ -16027,6 +16762,16 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": [
+        "No clock works as shipped: the design uses the FPGA's internal oscillator."
+      ]
+    },
+    {
+      "board": "upduino31",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "No clock works as shipped: the design uses the FPGA's internal oscillator."
       ]
     },
@@ -16065,6 +16810,15 @@
       "notes": [
         "Not yet tried on the board.",
         "Its README.md (Project > Show Project Folder) has a benchmark that times the CPU."
+      ]
+    },
+    {
+      "board": "versa",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
       ]
     },
     {
@@ -16095,6 +16849,16 @@
       "name": "blinky",
       "summary": "Blinks the RGB LED in green about once a second.",
       "notes": [
+        "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast."
+      ]
+    },
+    {
+      "board": "vsdsquadron-fm",
+      "name": "macros",
+      "summary": "Blinks the RGB LED in green, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each.",
         "Boards of the first revision (serial number 20241201_J) have a 25 MHz oscillator: there the LED blinks about twice as fast."
       ]
     },
@@ -16140,6 +16904,15 @@
     },
     {
       "board": "zedboard",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "zedboard",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16163,6 +16936,15 @@
     },
     {
       "board": "zxtres",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "zxtres",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16186,6 +16968,15 @@
     },
     {
       "board": "zxtres-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "zxtres-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16209,6 +17000,15 @@
     },
     {
       "board": "zxtres-plus-plus",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
+    },
+    {
+      "board": "zxtres-plus-plus",
       "name": "pll",
       "summary": "Blinks LED 0 once a second, from a 24 MHz clock the FPGA's PLL makes.",
       "notes": [
@@ -16229,6 +17029,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zybo-z7-10",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "zybo-z7-10",
@@ -16258,6 +17067,15 @@
       "name": "blinky",
       "summary": "Blinks LED 0 about once a second.",
       "notes": []
+    },
+    {
+      "board": "zybo-z7-20",
+      "name": "macros",
+      "summary": "Blinks LED 0, with its on and off times set by macros.",
+      "notes": [
+        "Set the times with ON_MS and OFF_MS, in milliseconds, in Project > Project Settings….",
+        "Two more are only for the testbench: TB_BLINKS is how many blinks it checks, and with TB_VERBOSE, which needs no value, it prints a line for each."
+      ]
     },
     {
       "board": "zybo-z7-20",

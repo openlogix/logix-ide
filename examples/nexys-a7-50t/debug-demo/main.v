@@ -1,6 +1,6 @@
-// debug-demo for the Nexys A7-50T (Xilinx, Artix7): demonstrates the use of the debugger.
-// LED 0 breathes; click Debug (the bug button) to watch the fade as it
-// runs on the board and drive some of its nets.
+// debug-demo for the Nexys A7-50T (Xilinx, Artix7): demonstrates the use of
+// the debugger. LED 0 breathes; click Debug (the bug button) to watch the
+// fade as it runs on the board and drive some of its nets.
 
 module main #(
   // The fade's speed at start. The breath takes about 86 / speed seconds:

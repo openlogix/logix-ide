@@ -197,7 +197,8 @@ module main #(
   // The millisecond counter
   // ---------------------------------------------------------------------
 
-  localparam [31:0] MS_LAST = CYCLES_PER_MS - 1;  // The millisecond's last cycle.
+  // The millisecond's last cycle.
+  localparam [31:0] MS_LAST = CYCLES_PER_MS - 1;
 
   reg [16:0] ms_cycles = 17'd0;  // Clock cycles into the current millisecond.
   reg [15:0] ms = 16'd0;         // Milliseconds since the start.

@@ -1,6 +1,6 @@
-// debug-demo for the Sipeed Tang Primer 20K Dock: demonstrates the use of the debugger.
-// LED 0 breathes; click Debug (the bug button) to watch the fade as it
-// runs on the board and drive some of its nets.
+// debug-demo for the Sipeed Tang Primer 20K Dock: demonstrates the use of the
+// debugger. LED 0 breathes; click Debug (the bug button) to watch the fade as
+// it runs on the board and drive some of its nets.
 
 module main #(
   // The fade's speed at start. The breath takes about 80 / speed seconds:

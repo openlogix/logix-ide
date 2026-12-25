@@ -7,16 +7,28 @@
 -->
 <script lang="ts">
   import { backend, type BuildReport } from "./backend";
-  import { mhzText, percentText, reportRows, reportText, unusedCount } from "./buildReport";
+  import {
+    clockCheckText,
+    isTooSlow,
+    mhzText,
+    percentText,
+    reportRows,
+    reportText,
+    resultText,
+    unusedCount,
+  } from "./buildReport";
 
   let {
     report,
     title,
+    onClockTargets,
     onClose,
   }: {
     report: BuildReport;
     /** What was built, e.g. "blinky · iCESugar v1.5 · 10:42". */
     title: string;
+    /** Opens Project Settings, where the clocks' targets are. */
+    onClockTargets: () => void;
     onClose: () => void;
   } = $props();
 
@@ -28,6 +40,7 @@
 
   const rows = $derived(reportRows(report, showUnused, filter));
   const unused = $derived(unusedCount(report));
+  const checked = $derived(report.clockCheck === "passed" || report.clockCheck === "failed");
 
   async function copy() {
     try {
@@ -108,18 +121,46 @@
         </tbody>
       </table>
       {#if report.clocks.length > 0}
+        <p class="clock-check">
+          <span>{clockCheckText(report)}</span>
+          <button class="link" onclick={onClockTargets}>Set clock targets</button>
+        </p>
         <table class="clocks" aria-label="Clocks">
           <thead>
-            <tr><th>Clock</th><th class="num">Max speed</th><th>Net</th></tr>
+            <tr>
+              <th>Clock</th>
+              <th class="num">Target speed</th>
+              <th class="num">Margin</th>
+              <th class="num">With margin</th>
+              <th class="num">Max speed</th>
+              {#if checked}<th>Result</th>{/if}
+            </tr>
           </thead>
           <tbody>
             {#each report.clocks as c (c.net)}
               <tr>
                 <td class="name">{c.name}</td>
-                <td class="num">{mhzText(c.fmaxMhz)}</td>
-                <td class="net">{c.net}</td>
+                <td class="num">{c.targetMhz === null ? "" : mhzText(c.targetMhz)}</td>
+                <td class="num">{c.targetMhz === null ? "" : `${c.marginPercent}%`}</td>
+                <td class="num">{c.requiredMhz === null ? "" : mhzText(c.requiredMhz)}</td>
+                <td
+                  class="num"
+                  class:bad={isTooSlow(c)}
+                  title={isTooSlow(c) ? "Slower than the target speed with the margin" : undefined}
+                  >{mhzText(c.maxMhz)}</td
+                >
+                {#if checked}<td class:bad={c.result !== "ok"}>{resultText(c)}</td>{/if}
               </tr>
             {/each}
+            {#if checked}
+              {#each report.unusedClocks as name (name)}
+                <tr>
+                  <td class="name">{name}</td>
+                  <td colspan="4"></td>
+                  <td class="bad">Not in the design</td>
+                </tr>
+              {/each}
+            {/if}
           </tbody>
         </table>
       {/if}
@@ -225,8 +266,23 @@
     font-size: 13px;
     user-select: text;
   }
-  .clocks {
-    margin-top: 16px;
+  .clock-check {
+    display: flex;
+    gap: 16px;
+    margin: 16px 0 8px;
+    font-size: 13px;
+  }
+  button.link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+  }
+  button.link:hover {
+    text-decoration: underline;
+  }
+  .bad {
+    color: var(--error-mark);
   }
   /* The resource and its numbers as wide as their contents, side by side
      so they're easy to match (the user's request, 2026-11-16); the
@@ -235,12 +291,6 @@
   .resources th:not(:last-child) {
     width: 1%;
     padding-right: 16px;
-  }
-  /* Clock and Max speed as wide as their contents; Net takes the rest. */
-  .clocks td:not(:last-child),
-  .clocks th:not(:last-child) {
-    width: 1%;
-    padding-right: 24px;
   }
   th,
   td {
@@ -261,8 +311,7 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  .name,
-  .net {
+  .name {
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     white-space: nowrap;

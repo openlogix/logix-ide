@@ -20,7 +20,7 @@ Project on disk, `logix-ide.toml`):
 | `main.v` | The design, top module `main` |
 | `pinout.<ext>` | The pin file, `<ext>` from the board's family (`constraint_extension`: `pcf`, `lpf`, `cst` or `xdc`) |
 | `main_tb.v` | The testbench |
-| `logix-ide.toml` | `# Logix IDE project settings.`, then `board`, `summary` and optional `notes` (see below), and a `[serial]` table with `baud` when the example says |
+| `logix-ide.toml` | `# Logix IDE project settings.`, then `board`, `summary` and optional `notes` (see below), a `[serial]` table with `baud` when the example says, and the clock check (below; not in bare-minimum) |
 
 `logix-ide.toml` names the board's default variant by leaving `[variant]`
 out. `summary` is one line saying what the example does on this board,
@@ -28,6 +28,12 @@ such as "Blinks the green LED of the RGB LED about once a second."
 `notes` is a list of lines, only for what someone must know before using
 it on this board, such as "No clock works as shipped: the design uses the
 FPGA's internal oscillator."; most examples have none.
+
+**The clock check** (the user's rule, 2026-12-24) is on in every example but
+bare-minimum: the file ends with `[clocks]` and `check = true`. Clocks go by
+their targets as Logix Engine knows them, with its 20% margin; only when the
+design has less to spare, `[clocks.targets]` gives the clock a smaller one,
+the largest of 10, 5 or 0 it passes with some room (`clk = { margin = 10 }`).
 
 ## The board's data
 
@@ -94,8 +100,11 @@ clear names; comments that say what each part does and why, in plain words,
 without repeating the code. When readability and brevity conflict,
 readability wins.
 
-- Verilog-2005, two-space indents, lines of at most 100 characters (the
-  testbench's one-line `EXPECT_EQ` macro is the one exception).
+- Verilog-2005, two-space indents, lines of at most 80 characters (the user's
+  rule, 2026-12-24: the editor's vertical line and Auto Format's default),
+  comments included, broken where they read well. `usb_serial.v` is the one
+  exception: most of it is somebody else's code, unchanged. A test in
+  `examples.rs` checks every file.
 - `main.v` starts with a comment: what the design does, on which board, in
   plain words. Each block has a short comment saying what it does and why.
 - Ports are declared in the module header, one per line, each with a
@@ -124,7 +133,8 @@ readability wins.
   build report) is at or above the frequency each clock really runs at,
   the board's clock or a PLL's output, in the plain build and in a debug
   build. nextpnr's own pass mark can't be trusted for this: on iCE40 and
-  Gowin it checks against 12 MHz whatever the clock.
+  Gowin it checks against 12 MHz whatever the clock. Logix Engine's clock
+  check does it for the plain build; a debug build isn't checked.
 - FPGA primitives only where needed (an internal oscillator, or what an
   `ai_hints` line asks for), each in a module of its own file only when
   that makes `main.v` clearer.
@@ -140,8 +150,11 @@ readability wins.
 
 `main_tb.v` follows Logix Engine's guidelines (its docs/tool-api.md,
 Writing testbenches) and the IDE's convention: failures are reported with
-a one-line `EXPECT_EQ(actual_val, expected_val)` macro that calls `$error`
-with both values.
+an `EXPECT_EQ(value, wanted)` macro that calls `$error` with both values. Its
+`$error` must stay on the macro's first line: the simulator counts a macro's
+lines, so further down it would report a failed check on the wrong line. Its
+parameters' names must not be words of its message, where the simulator would
+replace them too.
 
 - `` `timescale 1ns / 1ps ``, module `main_tb`, the design instantiated as
   `dut`, with small parameters so the run is short.

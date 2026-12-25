@@ -1,6 +1,7 @@
 mod agent_guide;
 mod bring_forward;
 mod build_dir;
+mod build_settings;
 mod commands;
 mod debug_file;
 mod debug_window;

@@ -1,3 +1,9 @@
 # Logix IDE project settings.
 board = "alchitry-cu"
 summary = "Demonstrates the use of the debugger."
+
+[clocks]
+check = true
+
+[clocks.targets]
+clk = { margin = 5 }

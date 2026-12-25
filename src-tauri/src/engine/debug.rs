@@ -211,6 +211,8 @@ pub struct Design<'a> {
     pub source_folder: &'a std::path::Path,
     pub files: &'a [String],
     pub constraint_file: Option<&'a str>,
+    /// The project's macros, as `defines`.
+    pub defines: Value,
 }
 
 impl Design<'_> {
@@ -222,6 +224,7 @@ impl Design<'_> {
             "top_module": super::TOP_MODULE,
             "source_folder": self.source_folder,
             "source_files": super::task::design_files(self.files),
+            "defines": self.defines,
         });
         // Each port's pin, and the board clock's MHz.
         if let Some(file) = self.constraint_file {
@@ -345,6 +348,7 @@ mod tests {
             source_folder: &dir,
             files: &files,
             constraint_file: constraint.as_deref(),
+            defines: json!({}),
         };
         let nets = list_nets(&engine, &design).await.unwrap();
         println!("{:?} {:?}", nets.clock_candidates, nets.uarts);

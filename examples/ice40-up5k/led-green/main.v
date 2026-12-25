@@ -1,6 +1,6 @@
 // Turns the RGB LED green.
 module main (
-    output [2:0] rgb_led_n  // RGB LED, active low. [0]=red, [1]=green, [2]=blue.
+    output [2:0] rgb_led_n  // RGB LED, active low: [0] red, [1] green, [2] blue
 );
 
   // Turn on green only.

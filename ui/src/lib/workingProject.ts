@@ -2,7 +2,7 @@
 // files take effect on disk when the project is saved (by auto save, soon
 // after); changes made on disk by other programs come in through
 // applyDiskChanges.
-import type { ProjectDoc, Variant } from "./backend";
+import type { BuildSettings, ProjectDoc, Variant } from "./backend";
 import { isHdlSource, isInclude, isPinFile } from "./formats";
 
 /** The main file of new projects. */
@@ -38,6 +38,10 @@ export interface WorkingProject {
    * like the variant, changing it doesn't mark the project unsaved.
    */
   serialBaud: number | null;
+  /** The build settings (Project > Project Settings…), replaced whole when changed. */
+  build: BuildSettings;
+  /** The build settings as last loaded or saved. */
+  savedBuild: BuildSettings;
   /** The main file (main.v or main.sv) first. */
   files: OpenFile[];
   /** Files in the folder that were deleted or renamed since the last save. */
@@ -55,6 +59,8 @@ export function fromDoc(doc: ProjectDoc): WorkingProject {
     savedBoard: doc.board,
     variant: { ...doc.variant },
     serialBaud: doc.serialBaud ?? null,
+    build: doc.build,
+    savedBuild: doc.build,
     files: doc.files.map((f) => ({
       name: f.name,
       text: f.text,
@@ -74,6 +80,7 @@ export function isDirty(p: WorkingProject): boolean {
   return (
     p.structureChanged ||
     p.board !== p.savedBoard ||
+    JSON.stringify(p.build) !== JSON.stringify(p.savedBuild) ||
     p.files.some((f) => f.text !== f.savedText)
   );
 }
@@ -321,6 +328,7 @@ export function markSaved(
   name: string,
   saved: { name: string; text: string }[],
   board: string | null,
+  build: BuildSettings,
   /** The deletions the save made; all of them when not given. */
   removed?: string[],
 ) {
@@ -328,6 +336,7 @@ export function markSaved(
   p.templateDir = null;
   p.name = name;
   p.savedBoard = board;
+  p.savedBuild = build;
   for (const f of p.files) {
     const s = saved.find((x) => x.name === f.name);
     if (s) {

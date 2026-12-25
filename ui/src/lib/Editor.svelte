@@ -57,6 +57,8 @@
     dark = false,
     lsp = null,
     projectDir = null,
+    indentation = 2,
+    lineLength = 80,
   }: {
     onChange: (file: string, text: string) => void;
     /** Right-click in the text, after the cursor moved there. */
@@ -67,6 +69,10 @@
     lsp?: LSPClient | null;
     /** The project folder, for the files' addresses in the language server. */
     projectDir?: string | null;
+    /** Spaces per level, for Tab, Enter and Shift+Tab (Project Settings). */
+    indentation?: number;
+    /** Where the vertical line is, in characters (Project Settings). */
+    lineLength?: number;
   } = $props();
 
   let host: HTMLElement;
@@ -75,6 +81,7 @@
   let shown: string | null = null;
 
   const themeSlot = new Compartment();
+  const indentSlot = new Compartment();
   /** The language server connection of each Verilog document. */
   const lspSlot = new Compartment();
 
@@ -115,6 +122,10 @@
 
   function currentTheme() {
     return dark ? oneDark : [];
+  }
+
+  function currentIndent() {
+    return indentUnit.of(" ".repeat(indentation));
   }
 
   function isVerilog(file: string): boolean {
@@ -158,7 +169,7 @@
         setup,
         lintGutter(),
         isVerilog(file) ? verilogLanguage : (pinLanguage(file) ?? []),
-        indentUnit.of("  "),
+        indentSlot.of(currentIndent()),
         // The Wizards file is changed on its Wizards page, through Logix
         // Engine, and its tab never shows its text: read only.
         EditorState.readOnly.of(file === WIZARDS_FILE),
@@ -174,6 +185,20 @@
           // showed as a line under the file tabs, and the caret already
           // shows where the keys go (the user's request, 2026-11-17).
           "&.cm-focused": { outline: "none" },
+          // The line length of Auto Format, in Verilog files (the user's
+          // request, 2026-12-24): after the text's left padding and that
+          // many characters, behind the text. A `ch` is one character of
+          // the fixed-width font.
+          ...(isVerilog(file)
+            ? {
+                ".cm-content": {
+                  backgroundImage: "linear-gradient(var(--ruler), var(--ruler))",
+                  backgroundSize: "1px 100%",
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: "calc(var(--line-length) * 1ch + 6px) 0",
+                },
+              }
+            : {}),
           ".cm-scroller": {
             fontFamily: "ui-monospace, Menlo, Consolas, monospace",
             // Settings > Editor font size (see app.css).
@@ -219,8 +244,11 @@
     const state = docs.get(file);
     if (!state) return;
     view.setState(state);
-    // The document may have been created under the other color scheme.
-    view.dispatch({ effects: themeSlot.reconfigure(currentTheme()) });
+    // The document may have been created under the other color scheme, or
+    // another indentation.
+    view.dispatch({
+      effects: [themeSlot.reconfigure(currentTheme()), indentSlot.reconfigure(currentIndent())],
+    });
     shown = file;
     // The file shown before may have edits the server hasn't seen yet.
     syncLsp();
@@ -402,6 +430,12 @@
     view?.dispatch({ effects: themeSlot.reconfigure(theme) });
   });
 
+  // And the project's indentation, the same way.
+  $effect(() => {
+    const indent = currentIndent();
+    view?.dispatch({ effects: indentSlot.reconfigure(indent) });
+  });
+
   onMount(() => {
     view = new EditorView({ parent: host });
     return () => {
@@ -413,7 +447,13 @@
 
 <!-- The editor inside has its own roles; this only catches right-clicks. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="host" bind:this={host} oncontextmenu={contextMenu}></div>
+<div
+  class="host"
+  bind:this={host}
+  oncontextmenu={contextMenu}
+  style:--line-length={lineLength}
+  style:--ruler={dark ? "#ffffff1f" : "#0000001f"}
+></div>
 
 <style>
   .host {

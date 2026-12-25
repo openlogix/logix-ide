@@ -52,7 +52,8 @@ module uart_tx #(
 
   // Check the settings. If they can't work, this instantiates a module that
   // doesn't exist, so the build stops with its name as the error message.
-  localparam REAL_BAUD_TIMES_CYCLES = CYCLES_PER_BIT * BAUD;  // CLK_HZ if exact.
+  // This is CLK_HZ when the baud rate is exact.
+  localparam REAL_BAUD_TIMES_CYCLES = CYCLES_PER_BIT * BAUD;
   generate
     if (CYCLES_PER_BIT < 2 || CYCLES_PER_BIT > 65535
         || REAL_BAUD_TIMES_CYCLES > CLK_HZ + CLK_HZ / 50
@@ -137,7 +138,8 @@ module uart_rx #(
 
   // Check the settings. If they can't work, this instantiates a module that
   // doesn't exist, so the build stops with its name as the error message.
-  localparam REAL_BAUD_TIMES_CYCLES = CYCLES_PER_BIT * BAUD;  // CLK_HZ if exact.
+  // This is CLK_HZ when the baud rate is exact.
+  localparam REAL_BAUD_TIMES_CYCLES = CYCLES_PER_BIT * BAUD;
   generate
     if (CYCLES_PER_BIT < 2 || CYCLES_PER_BIT > 65535
         || REAL_BAUD_TIMES_CYCLES > CLK_HZ + CLK_HZ / 50
@@ -161,14 +163,16 @@ module uart_rx #(
 
   // The receiver's steps. It reads each bit in the middle of its time,
   // where the signal is most stable.
-  localparam WAIT_HIGH = 3'd0;   // At first, and after a bad stop bit: wait for a high line.
-  localparam WAIT_START = 3'd1;  // Line high: waiting for it to go low (a start bit).
-  localparam CHECK_START = 3'd2; // Half a bit later: still low? Then it's a real start bit.
+  localparam WAIT_HIGH = 3'd0;   // Waiting for a high line: at first, and
+                                 // after a bad stop bit.
+  localparam WAIT_START = 3'd1;  // Line high: waiting for a low (a start bit).
+  localparam CHECK_START = 3'd2; // Half a bit later: still low? Then it's a
+                                 // real start bit.
   localparam READ_DATA = 3'd3;   // Reading the 8 data bits.
   localparam CHECK_STOP = 3'd4;  // Reading the stop bit: it must be 1.
 
   reg [2:0] step = WAIT_HIGH;
-  reg [15:0] cycles_left = 16'd0;  // Clock cycles until the next read of the line.
+  reg [15:0] cycles_left = 16'd0;  // Clock cycles until the next read.
   reg [2:0] bit_number = 3'd0;     // Which data bit is read next (0 to 7).
   reg [7:0] bits = 8'd0;           // The data bits read so far.
 

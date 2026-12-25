@@ -1,3 +1,6 @@
 # Logix IDE project settings.
 board = "icebreaker"
 summary = "Buttons control the LEDs"
+
+[clocks]
+check = true
