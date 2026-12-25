@@ -2950,6 +2950,27 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   await undo.click();
   await expect(editor).toHaveText("wire ABC;");
 
+  // Two matches on a line are two rows, each with a Replace of its own, right
+  // after the line's text.
+  await tab(page, "one.v").click();
+  await field.fill("wire");
+  await page.getByRole("button", { name: "Whole word" }).click();
+  const rows = found.locator(".row").filter({ has: page.getByTitle("Go to one.v line 1") });
+  await expect(rows).toHaveCount(2);
+  await page.getByLabel("Replace with").fill("reg");
+  await rows.nth(1).hover();
+  const text = (await rows.nth(1).locator(".text").boundingBox())!;
+  const one = rows.nth(1).getByRole("button", { name: "Replace", exact: true });
+  expect((await one.boundingBox())!.x - (text.x + text.width)).toBeLessThan(20);
+  await one.click();
+  await expect(editor).toHaveText("wire xyz; reg abc_out;");
+  await expect(rows).toHaveCount(1);
+  await undo.click();
+  await expect(editor).toHaveText("wire xyz; wire abc_out;");
+  // The rest of the row goes to the match too.
+  await rows.first().click({ position: { x: 700, y: 8 } });
+  await expect(editor).toBeFocused();
+
   // It opens for the selected text, and a command's output takes its place.
   await tab(page, "one.v").click();
   await editor.dblclick({ position: { x: 60, y: 10 } });

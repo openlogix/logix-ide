@@ -621,7 +621,8 @@ in the editor first, it looks for that text.
 1. **Undo**: takes back the last replacement, in every file, as long as
     those files haven't changed since. **Edit > Undo** works too, one file
     at a time.
-1. **The matches**, by file. Click one to go to it. To replace only that
+1. **The matches**, by file, one per row: a line with two matches is
+    listed twice. Click one to go to it. To replace only that
     match, or only those in a file, point at it and click **Replace** or
     **Replace in file**.
 
