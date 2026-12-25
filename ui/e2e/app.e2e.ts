@@ -945,12 +945,14 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
     page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.editorMenu);
   const menu = (id: string) =>
     page.evaluate((id) => (window as unknown as { __fake: Fake }).__fake.menu(id), id);
-  // In main.v; the fake has no live checker, so Go to Definition is off.
+  // In main.v. Go to Definition needs the live checker: the fake's must
+  // answer, or it's given up after 3 s with a late line in the output, which
+  // moves the links other tests click.
   expect(await editorMenu()).toMatchObject({
     project: true,
     formattable: true,
     comment: true,
-    definition: false,
+    definition: true,
     testbenches: true,
     simulate: true,
     testbenchOpen: false,

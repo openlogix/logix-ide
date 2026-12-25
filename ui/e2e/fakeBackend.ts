@@ -842,6 +842,8 @@ const alhambraDevice: Real.UsbDevice = {
 };
 
 const unlisten = async () => () => {};
+/** Where the fake language server's answers go. */
+let lspMessage: ((message: string) => void) | null = null;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function buildOutcome(files: ProjectFile[], board: string): {
@@ -1530,12 +1532,22 @@ export const backend: typeof Real.backend = {
     return () => {};
   },
 
-  // No language server in the fake: it never answers, so the UI quietly
-  // runs without live errors in these tests and screenshots.
+  // No real language server in the fake: it finds no live errors.
   lspStart: async () => {},
-  lspSend: async () => {},
+  // Answers the start, as Verible does. Without an answer, the editor gives
+  // up after 3 s, in the middle of a test, and says so in the output, which
+  // moves the links a test is about to click.
+  lspSend: async (message: string) => {
+    const { id, method } = JSON.parse(message);
+    if (method !== "initialize") return;
+    const answer = JSON.stringify({ jsonrpc: "2.0", id, result: { capabilities: {} } });
+    setTimeout(() => lspMessage?.(answer), 0);
+  },
   lspStop: async () => {},
-  onLspMessage: unlisten,
+  onLspMessage: async (handler: (message: string) => void) => {
+    lspMessage = handler;
+    return () => (lspMessage = null);
+  },
   onLspClosed: unlisten,
   onListsChanged: async (handler) => {
     handlers.listsChanged = handler;
