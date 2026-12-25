@@ -101,6 +101,7 @@ Run these from the repository folder (the `scripts/` ones work from anywhere).
 | Run all checks and tests | `scripts/test.sh` |
 | Delete all build output and Logix IDE's data (`~/.logix/ide`) | `scripts/clean.sh` |
 | Type-check the UI | `npm run check` |
+| Test the real app (macOS; with `--board <id>`, also upload, the Serial Monitor and the debugger, which replaces the board's design) | `scripts/test-app.sh` |
 | UI unit tests | `npm test` |
 | UI end-to-end tests | `npm run test:e2e` |
 | One end-to-end test | `npx playwright test -g "Auto Format"` |
