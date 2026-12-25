@@ -53,6 +53,8 @@
   import { EditorView } from "@codemirror/view";
   import { selectAll as cmSelectAll } from "@codemirror/commands";
   import Editor from "./lib/Editor.svelte";
+  import ProjectSearch, { type Replaced } from "./lib/ProjectSearch.svelte";
+  import type { FileMatches, Match } from "./lib/projectSearch";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
   import {
     afterCommand,
@@ -912,10 +914,14 @@
   let serialMonitor = $state<{ clear: () => void } | undefined>();
 
   /** Clear (the status bar's, and Edit's): empties the tab shown, the output
-   * (and the status) or the Serial Monitor. */
+   * (and the status), the Serial Monitor or Find in Project's fields. */
   function clearOutput() {
     if (bottomTab === "serial" && serialMonitor) {
       serialMonitor.clear();
+      return;
+    }
+    if (bottomTab === "find" && projectSearch) {
+      projectSearch.clear();
       return;
     }
     clearConsole();
@@ -2092,8 +2098,8 @@
 
   // ---- Serial Monitor (the bottom pane's second tab) ----
 
-  /** The bottom pane's tab: the output, or the Serial Monitor. */
-  let bottomTab = $state<"output" | "serial">("output");
+  /** The bottom pane's tab: the output, the Serial Monitor or Find in Project. */
+  let bottomTab = $state<"output" | "serial" | "find">("output");
   /** Whether the Serial Monitor was ever shown: it stays open from then on. */
   let serialStarted = $state(false);
   /** The speed with no project (a project saves its own). */
@@ -2109,6 +2115,74 @@
     bottomTab = "serial";
     serialStarted = true;
   }
+
+  // ---- Find in Project (the bottom pane's third tab, while it's open) ----
+
+  let findOpen = $state(false);
+  let projectSearch = $state<ReturnType<typeof ProjectSearch>>();
+
+  /** Edit > Find in Project… and the toolbar's magnifier: for the text
+   *  selected in the editor, if any. */
+  async function findInProject() {
+    if (!project) return;
+    // The Wizards page hides the editor, and with it any selection.
+    const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
+    if (!consoleVisible) setConsoleVisible(true);
+    findOpen = true;
+    bottomTab = "find";
+    await tick();
+    projectSearch?.open(selected);
+  }
+
+  function closeFind() {
+    findOpen = false;
+    if (bottomTab === "find") bottomTab = "output";
+    editor?.focus();
+  }
+
+  // It searches a project: closing it closes the search.
+  $effect(() => {
+    if (project === null) {
+      findOpen = false;
+      if (untrack(() => bottomTab) === "find") bottomTab = "output";
+    }
+  });
+
+  /** Shows a match in its file; one in the Wizards file, its module. */
+  async function showMatch(match: Match, focus: boolean) {
+    if (!project || !findFile(project, match.file)) return;
+    activeFile = match.file;
+    editor?.revealMatch(match, focus && match.file !== WIZARDS_FILE);
+    if (match.file !== WIZARDS_FILE || wizardsText === null) return;
+    try {
+      const { modules } = await backend.editWizardsFile(wizardsText, "list");
+      const at = modules.findIndex(
+        (m) => m.code.first_line <= match.line && match.line <= m.code.last_line,
+      );
+      if (at >= 0) pointToWizardsModule(modules[at].index);
+    } catch {
+      // The page says itself what's wrong with the file.
+    }
+  }
+
+  function replaceFound(found: FileMatches[], text: string): Replaced[] {
+    const replaced: Replaced[] = [];
+    for (const { file, matches } of found) {
+      const result = editor?.replaceMatches(file, matches, text);
+      if (!result) continue;
+      onEdit(file, result.after);
+      replaced.push({ file, ...result });
+    }
+    return replaced;
+  }
+
+  function undoReplaced(replaced: Replaced[]) {
+    for (const { file, before } of replaced) {
+      editor?.replaceText(file, before);
+      onEdit(file, before);
+    }
+  }
+
   /** The toolbar board's catalog entry (null if the engine doesn't list it). */
   const currentBoardInfo = $derived(boards.find((b) => b.id === currentBoard) ?? null);
   /** The toolbar board's variant, as stored ({} for its default). */
@@ -3167,6 +3241,7 @@
     "examples",
     "new-file",
     "go-to-file",
+    "find-in-project",
     "settings",
     "upload",
     "debug",
@@ -3293,6 +3368,10 @@
       goToFile();
       return;
     }
+    if (id === "find-in-project") {
+      findInProject();
+      return;
+    }
     if (id === "toggle-comment") {
       editor?.toggleComment();
       return;
@@ -3360,6 +3439,7 @@
         | "settings"
         | "go-to-definition"
         | "go-to-file"
+        | "find-in-project"
         | "toggle-comment"
         | "select-all"
         | "text-select-all"
@@ -3787,6 +3867,14 @@
       disabled={!running && !debugging}
       onclick={stopTask}><Icon name="stop" size={14} /></button
     >
+    <!-- Between Stop and the board (the user's choice, 2026-12-25). It only
+         needs a project: a search runs beside a build or a download. -->
+    <button
+      title="Find in Project: find and replace in all the project's files"
+      aria-label="Find in Project"
+      disabled={!project}
+      onclick={findInProject}><Icon name="search" /></button
+    >
     <BoardPicker
       {boards}
       recent={recentBoards}
@@ -4107,6 +4195,19 @@
           title="Serial Monitor (Tools > Serial Monitor)"
           onclick={showSerialMonitor}>Serial Monitor</button
         >
+        {#if findOpen}
+          <span class="closable" class:current={bottomTab === "find"}>
+            <button
+              role="tab"
+              aria-selected={bottomTab === "find"}
+              title="Find in Project (Edit > Find in Project…)"
+              onclick={() => (bottomTab = "find")}>Find in Project</button
+            >
+            <button class="close" aria-label="Close Find in Project" title="Close" onclick={closeFind}
+              ><Icon name="close" size={10} /></button
+            >
+          </span>
+        {/if}
       </div>
       {/if}
       {#if serialStarted}
@@ -4124,6 +4225,23 @@
             onBaud={setSerialBaud}
             active={consoleVisible && bottomTab === "serial"}
             busy={isBusy}
+          />
+        </div>
+      {/if}
+      {#if findOpen && project}
+        <div
+          class="serial-pane"
+          style:display={consoleVisible && !collapsing && bottomTab === "find" ? null : "none"}
+        >
+          <ProjectSearch
+            bind:this={projectSearch}
+            files={tabFiles(project.files)}
+            fixedFile={WIZARDS_FILE}
+            active={consoleVisible && bottomTab === "find"}
+            onShow={showMatch}
+            onReplace={replaceFound}
+            onUndo={undoReplaced}
+            onClose={closeFind}
           />
         </div>
       {/if}
@@ -4235,7 +4353,11 @@
         </div>
         {#if consoleVisible}
           <button
-            title={bottomTab === "serial" ? "Clear the Serial Monitor" : "Clear the output and the status"}
+            title={bottomTab === "serial"
+              ? "Clear the Serial Monitor"
+              : bottomTab === "find"
+                ? "Clear the search"
+                : "Clear the output and the status"}
             onclick={clearOutput}
             >Clear</button
           >
@@ -4758,6 +4880,30 @@
   .pane-tabs button.current {
     color: var(--fg);
     border-bottom-color: var(--accent);
+  }
+  /* A tab with a close button, underlined as one. */
+  .pane-tabs .closable {
+    display: flex;
+    border-bottom: 2px solid transparent;
+  }
+  .pane-tabs .closable.current {
+    border-bottom-color: var(--accent);
+  }
+  .pane-tabs .closable button {
+    border-bottom: 0;
+  }
+  .pane-tabs .closable.current button {
+    color: var(--fg);
+  }
+  .pane-tabs .closable .close {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px 0 0;
+    margin-left: -4px;
+    opacity: 0.7;
+  }
+  .pane-tabs .closable .close:hover {
+    opacity: 1;
   }
   .serial-pane {
     flex: 1;

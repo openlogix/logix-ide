@@ -61,6 +61,9 @@ pub const GO_TO_DEFINITION: &str = "go-to-definition";
 /// Edit > Go to File…: the list of the project's files, recent ones first
 /// (the UI's FileList), as the tab bar's ▾ opens it.
 pub const GO_TO_FILE: &str = "go-to-file";
+/// Edit > Find in Project…: the bottom pane's Find in Project tab, as the
+/// toolbar's magnifier opens it.
+pub const FIND_IN_PROJECT: &str = "find-in-project";
 pub const TOGGLE_COMMENT: &str = "toggle-comment";
 /// Edit > Select All: the UI selects all of what has the focus (editor,
 /// output pane, or a text field), not the whole window.
@@ -125,6 +128,7 @@ pub const NEEDS_PROJECT: &[&str] = &[
     TOGGLE_COMMENT,
     GO_TO_DEFINITION,
     GO_TO_FILE,
+    FIND_IN_PROJECT,
     VERIFY,
     UPLOAD,
     DEBUG,
@@ -549,6 +553,11 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
+        .item(&item(
+            FIND_IN_PROJECT,
+            "Find in Project…",
+            "CmdOrCtrl+Shift+F",
+        )?)
         .build()?;
 
     // The windows' items, enabled while one of their kind is open.
@@ -791,9 +800,10 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
         | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
-        | GO_TO_FILE | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL | TEXT_COPY | TEXT_PASTE
-        | CLEAR_OUTPUT | RUN_THIS_TEST | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM
-        | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT | PROJECT_SETTINGS => {
+        | GO_TO_FILE | FIND_IN_PROJECT | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL
+        | TEXT_COPY | TEXT_PASTE | CLEAR_OUTPUT | RUN_THIS_TEST | SIMULATE_THIS_TEST
+        | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT
+        | PROJECT_SETTINGS => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
