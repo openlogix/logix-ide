@@ -143,7 +143,7 @@ export const steps = [
     await app.click(TOOLBAR("Find in Project"));
     await app.until("the search", () => !!document.querySelector(".search"));
     await app.click(`//button[@aria-label="Whole word"]`);
-    await type("Find in the project", "clk");
+    await type("Text to find", "clk");
     await type("Replace with", "clock_in");
     has(await count(), "found in 3 files");
     await app.picture("find-in-project");
@@ -157,9 +157,9 @@ export const steps = [
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
     await app.menu("find-in-project");
     await app.click(button("Undo"));
-    await type("Find in the project", "clock_in");
+    await type("Text to find", "clock_in");
     has(await count(), "Not found");
-    await app.click(`//button[@aria-label="Close Find in Project"]`);
+    await app.click(`//button[@aria-label="Close Find"]`);
   }],
   ["Project Settings: warnings as errors, and verbose tools", async (app) => {
     const setting = async (label) => {

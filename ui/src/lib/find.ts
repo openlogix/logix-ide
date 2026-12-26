@@ -1,5 +1,5 @@
-// Find in Project: finds a text in the project's files, line by line, for the
-// bottom pane's Find in Project tab (ProjectSearch.svelte). A match is kept as
+// Finds a text or a regular expression in the project's files, line by line,
+// for the bottom pane's Find tab (FindPane.svelte). A match is kept as
 // its line and column, not as an offset in the file, so a file's line endings
 // don't matter: the editor's text has its own.
 
@@ -10,6 +10,8 @@ export interface Query {
   matchCase: boolean;
   /** Only whole names: `clk` isn't found in `clk_out`. */
   wholeWord: boolean;
+  /** The text is a regular expression, matched within a line. */
+  regex: boolean;
 }
 
 /** A place where the text was found. */
@@ -44,16 +46,33 @@ function isWhole(line: string, from: number, to: number): boolean {
   return !joined(from - 1) && !joined(to - 1);
 }
 
-/** The matches in each file that has any, in the files' order. */
+/** A text that a regular expression finds as it is. */
+export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The query as a pattern, or null if it's no valid regular expression. */
+export function patternOf(query: Query, how: "g" | "y" = "g"): RegExp | null {
+  try {
+    return new RegExp(
+      query.regex ? query.text : escapeRegex(query.text),
+      how + (query.matchCase ? "" : "i"),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The matches in each file that has any, in the files' order; none for a
+ * regular expression that isn't valid. An empty match, such as `x*` finds
+ * everywhere, isn't one.
+ */
 export function findInFiles(
   files: { name: string; text: string }[],
   query: Query,
 ): FileMatches[] {
   if (!query.text) return [];
-  const pattern = new RegExp(
-    query.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-    query.matchCase ? "g" : "gi",
-  );
+  const pattern = patternOf(query);
+  if (!pattern) return [];
   const found: FileMatches[] = [];
   for (const file of files) {
     const matches: Match[] = [];
@@ -62,7 +81,9 @@ export function findInFiles(
       for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
         const { index } = m;
         const { length } = m[0];
-        if (!query.wholeWord || isWhole(text, index, index + length)) {
+        if (length === 0) {
+          pattern.lastIndex = index + 1;
+        } else if (!query.wholeWord || isWhole(text, index, index + length)) {
           matches.push({ file: file.name, line: i + 1, column: index, length, text });
         } else {
           // A whole one may start inside this one.
@@ -73,6 +94,32 @@ export function findInFiles(
     if (matches.length) found.push({ file: file.name, matches });
   }
   return found;
+}
+
+/**
+ * What replaces a match: the text as it is, or, for a regular expression,
+ * with `$1` as its first group, `$&` as the match and `$$` as a `$`. Filled
+ * in here, since WebKit's own replace starts at the line's start, not at the
+ * match (found 2026-12-25).
+ */
+export function replacementFor(m: Match, query: Query, text: string): string {
+  const pattern = query.regex ? patternOf(query, "y") : null;
+  if (!pattern) return text;
+  // On the whole line: what is around the match may count.
+  pattern.lastIndex = m.column;
+  const groups = pattern.exec(m.text);
+  if (!groups) return text;
+  return text.replace(/\$([$&]|\d\d?)/g, (all, what: string) => {
+    if (what === "$") return "$";
+    if (what === "&") return groups[0];
+    if (Number(what) > 0 && Number(what) < groups.length) return groups[Number(what)] ?? "";
+    // `$12` with fewer groups is `$1` and a 2; `$5` with none stays.
+    const first = Number(what[0]);
+    if (what.length === 2 && first > 0 && first < groups.length) {
+      return (groups[first] ?? "") + what[1];
+    }
+    return all;
+  });
 }
 
 /** How much of a long line shows before its match. */
