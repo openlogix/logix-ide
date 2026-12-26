@@ -40,6 +40,8 @@
     project,
     design,
     board,
+    boardName,
+    fpga,
     readPorts,
     readPins,
     editFile,
@@ -55,6 +57,9 @@
     design: string;
     /** The board and its variant. */
     board: string;
+    /** The board and its FPGA for people. */
+    boardName: string;
+    fpga: string | null;
     readPorts: () => Promise<DesignPort[]>;
     readPins: () => Promise<BoardPins>;
     /** Reads a text, or edits it (Logix Engine's edit_constraint_file). */
@@ -151,6 +156,24 @@
   const rows = $derived(portRows(ports, file));
   const extra = $derived(strangers(ports, file));
   const said = $derived(summary(rows, ports !== null));
+
+  // The names and pins get the width of the longest one, in every row, so
+  // short ones leave no wide fields (the user's request, 2026-12-26).
+  const longest = (texts: string[]) => Math.max(0, ...texts.map((t) => t.length));
+  const nameChars = $derived(
+    longest([
+      "Port of main",
+      ...rows.flatMap((p) => [p.name + (p.bus ? p.range : ""), ...p.bits.map((b) => (p.bus ? `   ${b.bit}` : b.bit))]),
+      ...extra.map((e) => e.port),
+    ]),
+  );
+  const pinChars = $derived(
+    longest([
+      "Choose a pin…",
+      ...rows.flatMap((p) => p.bits.flatMap((b) => (b.entry?.pin ? [pinLabel(pins, b.entry.pin) + b.entry.pin] : []))),
+      ...rows.filter((p) => p.bus && folded.has(p.name)).map((p) => busSummary(p, pins).place),
+    ]),
+  );
 
   /** Makes one edit in the text as it is now; edits wait for each other. */
   let last: Promise<void> = Promise.resolve();
@@ -399,7 +422,7 @@
   </label>
 {/snippet}
 
-<div class="page" bind:this={page} aria-label="Pin form" role="region" onscroll={onScroll}>
+<div class="page" bind:this={page} aria-label="Pin form" role="region" onscroll={onScroll} style:--name-chars={nameChars} style:--pin-chars={pinChars}>
   {#if pinsError}<p class="message error" role="alert">{pinsError}</p>{/if}
   {#if error}<p class="message error" role="alert">{error}</p>{/if}
   {#if portsError}
@@ -410,16 +433,19 @@
       <span class="muted">{portsError}</span>
     </p>
   {/if}
-  <div class="row head">
-    <span class="name">Port of main</span>
-    <span></span>
-    <span>Pin</span>
-    <span class="pad">Attributes</span>
+  <div class="about">
+    <span><b>{boardName}</b>{#if fpga}<span class="muted">{" · "}{fpga}</span>{/if}</span>
     <span
       class="summary"
       class:bad={!said.ok}
       role="status">{!ports && readingPorts ? "Reading the design's ports…" : file ? said.text : ""}</span
     >
+  </div>
+  <div class="row head">
+    <span class="name">Port of main</span>
+    <span></span>
+    <span>Pin</span>
+    <span class="pad">Attributes</span>
   </div>
   {#each rows as port (port.name)}
     {#if port.bus}
@@ -657,7 +683,10 @@
   }
   .row {
     display: grid;
-    grid-template-columns: minmax(130px, 1.05fr) 54px minmax(200px, 1.7fr) 160px minmax(0, 1.5fr);
+    /* 8px a letter of the names, and what's around them. */
+    --name: calc(var(--name-chars) * 8px + 26px);
+    --pin: calc(var(--pin-chars) * 1ch + 52px);
+    grid-template-columns: minmax(96px, var(--name)) 54px minmax(150px, var(--pin)) 160px minmax(0, 1fr);
     gap: 10px;
     align-items: center;
     min-height: 36px;
@@ -675,6 +704,17 @@
   .row.sub .name {
     padding-left: 36px;
   }
+  /* The board, its FPGA, and how the pins are. */
+  .about {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 24px;
+    padding: 9px 14px 5px 32px;
+  }
+  .about b {
+    font-weight: 600;
+  }
   .head {
     position: sticky;
     top: 0;
@@ -686,7 +726,6 @@
     font-size: 12px;
   }
   .summary {
-    font-size: 13px;
     color: var(--ansi-2);
   }
   .summary.bad {
@@ -836,7 +875,7 @@
   /* The notes go under the pin in a narrow pane. */
   @container (max-width: 900px) {
     .row {
-      grid-template-columns: minmax(96px, 1fr) 48px minmax(150px, 1.8fr) 150px;
+      grid-template-columns: minmax(96px, var(--name)) 48px minmax(150px, var(--pin)) minmax(110px, 160px);
     }
     .row .notes {
       grid-column: 3 / -1;
@@ -844,10 +883,6 @@
     }
     .row .notes:not(:has(span)) {
       display: none;
-    }
-    .row .summary {
-      grid-column: 1 / -1;
-      grid-row: 1;
     }
     .row .link {
       grid-column: 3 / -1;
