@@ -1,6 +1,7 @@
 <!--
   Find: the bottom pane's third tab, there while a search is open, and the
-  app's one search of the project's code (Edit > Find… and Find and Replace…).
+  app's one search of the project's code (Edit > Find, Replace,
+  Find in Files and Replace in Files).
   It looks in this file (the one shown in the editor; ⌘F / Ctrl+F) or in the
   project (⇧⌘F / Ctrl+Shift+F), as a switch says. Finds a
   text or a regular expression in the files as they are now, saved or not, and
@@ -52,6 +53,7 @@
     onShow,
     onReplace,
     onUndo,
+    onStatus,
     onClose,
   }: {
     files: { name: string; text: string }[];
@@ -71,6 +73,8 @@
     /** Replaces each match with its text, and gives the files' texts for Undo. */
     onReplace: (found: FileMatches[], text: (match: Match) => string) => Replaced[];
     onUndo: (replaced: Replaced[]) => void;
+    /** What was done, for the status bar. */
+    onStatus: (text: string) => void;
     onClose: () => void;
   } = $props();
 
@@ -90,8 +94,9 @@
   let replacing = $state(false);
   let replaceField = $state<HTMLInputElement>();
   let current = $state<Match | null>(null);
-  let last = $state<Replaced[]>([]);
-  let note = $state("");
+  /** The replacements Undo can take back, the newest last, each with the files
+   *  it changed. Only ever replaced whole, and their texts can be long. */
+  let done = $state.raw<Replaced[][]>([]);
 
   const query = $derived<Query>({ text, matchCase, wholeWord, regex });
   const searched = $derived(
@@ -120,10 +125,17 @@
   });
   $effect(() => onFound(found, active && text !== ""));
 
-  /** Undo works until one of the files changes. */
-  const canUndo = $derived(
-    last.length > 0 && last.every((r) => files.find((f) => f.name === r.file)?.text === r.after),
-  );
+  /** Which of `done` Undo takes back next, or -1: the newest one, as long as
+   *  its files are as it left them. Those the editor's own undo has already
+   *  taken back are passed over. */
+  const toUndo = $derived.by(() => {
+    const now = new Map(files.map((f) => [f.name, f.text]));
+    for (let i = done.length - 1; i >= 0; i--) {
+      if (done[i].every((r) => now.get(r.file) === r.after)) return i;
+      if (!done[i].every((r) => now.get(r.file) === r.before)) return -1;
+    }
+    return -1;
+  });
 
   const same = (a: Match | null, b: Match) =>
     a !== null && a.file === b.file && a.line === b.line && a.column === b.column;
@@ -151,7 +163,6 @@
     replacement = "";
     replacing = false;
     current = null;
-    note = "";
   }
 
   /** Empties the fields (Clear). */
@@ -164,7 +175,6 @@
 
   function searchChanged() {
     current = null;
-    note = "";
     if (list) list.scrollTop = 0;
     // As in any editor's search. In the project it would jump from file to
     // file with each letter, and the Wizards file has no text to show.
@@ -194,11 +204,12 @@
     return i < 0 ? all.length : i;
   }
 
-  // Another project, or none of these files any more: nothing to undo.
+  // Another project, or a file that's gone: nothing to undo there.
   $effect(() => {
     const names = new Set(files.map((f) => f.name));
     untrack(() => {
-      if (last.some((r) => !names.has(r.file))) last = [];
+      const left = done.filter((d) => d.every((r) => names.has(r.file)));
+      if (left.length < done.length) done = left;
     });
   });
 
@@ -227,9 +238,15 @@
     if (!n) return;
     // The query as it is now: the matches were found with it.
     const [q, text] = [query, replacement];
-    last = onReplace(what, (m) => replacementFor(m, q, text));
+    // What was undone before this can't come back. Taken before the files
+    // change, which toUndo follows.
+    const earlier = done.slice(0, toUndo + 1);
+    done = [...earlier, onReplace(what, (m) => replacementFor(m, q, text))];
     current = null;
-    note = `Replaced ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
+    const where = what.length === 1 ? what[0].file : `${what.length} files`;
+    const message = `Replaced ${n} match${n === 1 ? "" : "es"} in ${where}.`;
+    onStatus(message);
+    return message;
   }
 
   /**
@@ -247,7 +264,7 @@
       return;
     }
     const end = m.column + replacementFor(m, query, replacement).length;
-    replace([{ file: m.file, matches: [m] }]);
+    const message = replace([{ file: m.file, matches: [m] }]);
     const order = (file: string) => files.findIndex((f) => f.name === file);
     const next = all.find(
       (a) =>
@@ -257,7 +274,7 @@
           : order(a.file) > order(m.file)),
     );
     if (next) show(next, false);
-    else note = `${note} That was the last one.`;
+    else onStatus(`${message} That was the last one.`);
   }
 
   /** A double-click replaces, while replacing: with nothing, it deletes. */
@@ -275,15 +292,17 @@
 
   function setScope(to: Scope) {
     scope = to;
-    note = "";
     if (list) list.scrollTop = 0;
     field?.focus();
   }
 
+  /** Takes back one replacement, in all its files; the one before it is next. */
   function undo() {
-    onUndo(last);
-    last = [];
-    note = "Undone.";
+    const undone = done[toUndo];
+    done = done.slice(0, toUndo);
+    onUndo(undone);
+    const where = undone.length === 1 ? undone[0].file : `${undone.length} files`;
+    onStatus(`Undid the replacement in ${where}.`);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -381,9 +400,7 @@
         onclick={() => setScope("project")}>Project</button
       >
     </div>
-    <span class="count" role="status"
-      >{[note, count].filter(Boolean).join(" ")}</span
-    >
+    <span class="count" role="status">{count}</span>
     {#if replacing}
       <div class="replace">
         <div class="field">
@@ -414,8 +431,8 @@
         >
         <button
           class="action"
-          disabled={!canUndo}
-          title="Undo the last replacement, in every file"
+          disabled={toUndo < 0}
+          title="Undo the last replacement, in every file; again for the one before it"
           onclick={undo}>Undo</button
         >
       </div>

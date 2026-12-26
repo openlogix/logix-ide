@@ -2132,8 +2132,8 @@
     bottomTab = "find";
   }
 
-  /** Edit > Find… (⌘F; this file), Edit > Find and Replace… and ⇧⌘F (the
-   *  project): for the text selected in the editor, if any. */
+  /** Edit > Find and Replace (this file), Find in Files and Replace in Files
+   *  (the project): for the text selected in the editor, if any. */
   async function find(scope: Scope, replace = false) {
     if (!project) return;
     // The Wizards page hides the editor, and with it any selection.
@@ -2163,7 +2163,7 @@
   /**
    * Find's keys: ⌘F (Ctrl+F) for this file, with Shift for the project, and F3
    * or ⌘G for the next match, with Shift for the previous one. ⌘F is Edit >
-   * Find…'s shortcut too: on macOS the page gets the key first, elsewhere the
+   * Find's shortcut too: on macOS the page gets the key first, elsewhere the
    * menu, which sends it on (onMenu). Always handled here, so the web view's
    * own search never opens.
    */
@@ -3293,6 +3293,8 @@
     "new-file",
     "go-to-file",
     "replace",
+    "find-in-files",
+    "replace-in-files",
     "settings",
     "upload",
     "debug",
@@ -3433,7 +3435,11 @@
       return;
     }
     if (id === "replace") {
-      find(findOpen ? findScope : "file", true);
+      find("file", true);
+      return;
+    }
+    if (id === "find-in-files" || id === "replace-in-files") {
+      find("project", id === "replace-in-files");
       return;
     }
     if (id === "toggle-comment") {
@@ -3505,6 +3511,8 @@
         | "go-to-file"
         | "find"
         | "replace"
+        | "find-in-files"
+        | "replace-in-files"
         | "toggle-comment"
         | "select-all"
         | "text-select-all"
@@ -4304,6 +4312,10 @@
             onShow={showMatch}
             onReplace={replaceFound}
             onUndo={undoReplaced}
+            onStatus={(text) => {
+              // Not over a running command's own.
+              if (!isBusy) status = { text, kind: "ok" };
+            }}
             onClose={closeFind}
           />
         </div>

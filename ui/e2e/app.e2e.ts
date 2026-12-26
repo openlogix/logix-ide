@@ -2937,7 +2937,8 @@ test("Find in the project finds and replaces in every file, and undoes it", asyn
   await page.getByLabel("Replace with").fill("xyz");
   await expect(found.locator("ins").first()).toHaveText("xyz");
   await all.click();
-  await expect(page.getByText("Replaced 2 in 2 files. Not found")).toBeVisible();
+  await expect(page.locator(".status-text")).toHaveText("Replaced 2 matches in 2 files.");
+  await expect(page.locator(".search .count")).toHaveText("Not found");
   await expect(editor).toHaveText("wire xyz; wire abc_out;");
   await tab(page, "two.v").click();
   await expect(editor).toHaveText("wire xyz;");
@@ -3084,7 +3085,8 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await rows.first().hover();
   await rows.first().getByRole("button", { name: "Replace", exact: true }).click();
   await expect(editor).toHaveText("wire a1; wire ; wire a2;");
-  await expect(count).toHaveText("Replaced 1 in 1 file. Not found");
+  await expect(count).toHaveText("Not found");
+  await expect(page.locator(".status-text")).toContainText("Replaced 1 match in ");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(editor).toHaveText("wire a1; wire b1; wire a2;");
   await field.fill("wire ");
@@ -3130,12 +3132,21 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator(".pane-tabs")).toHaveCount(0);
 
-  // Edit > Find… and Find and Replace…, which opens the Replace row, on the
+  // Edit > Find and Replace, which opens the Replace row, on the
   // field still to fill in.
   await menu(page, "find");
   await expect(field).toBeFocused();
   await expect(page.getByLabel("Replace with")).toHaveCount(0);
   await menu(page, "replace");
+  await expect(page.getByLabel("Replace with")).toBeFocused();
+  const scopeOf = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(scopeOf("This file")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await menu(page, "find-in-files");
+  await expect(scopeOf("Project")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Replace with")).toHaveCount(0);
+  await menu(page, "replace-in-files");
+  await expect(scopeOf("Project")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Replace with")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(findTab).toHaveCount(0);
@@ -3178,10 +3189,13 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await replacement.fill("my_abc");
   await next.click();
   await expect(editor).toHaveText("wire my_abc; wire abc_x;");
-  await expect(count).toHaveText("Replaced 1 in 1 file. 2 of 2");
+  await expect(count).toHaveText("2 of 2");
+  const status = page.locator(".status-text");
+  await expect(status).toHaveText("Replaced 1 match in one.v.");
   await next.click();
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
-  await expect(count).toHaveText("Replaced 1 in 1 file. That was the last one. 2 found");
+  await expect(count).toHaveText("2 found");
+  await expect(status).toHaveText("Replaced 1 match in one.v. That was the last one.");
 
   // In the project, from file to file; with none selected, it only goes there.
   await page.getByRole("button", { name: "Project", exact: true }).click();
@@ -3223,6 +3237,79 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await found.locator(".match").first().dblclick();
   await found.locator(".file").first().locator("span").dblclick();
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
+});
+
+test("Find: Undo takes back one replacement after another, in all their files", async ({ page }) => {
+  await start(page);
+  for (const name of ["one.v", "two.v"]) {
+    await page.getByTitle(/^New file/).click();
+    await page.locator(".tab-input").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(tab(page, name)).toHaveClass(/active/);
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("qqabc qqabc");
+  }
+  const editor = page.locator(".cm-content");
+  const field = page.getByLabel("Text to find");
+  const replacement = page.getByLabel("Replace with");
+  const status = page.locator(".status-text");
+  const all = page.getByRole("button", { name: "Replace All" });
+  const undo = page.getByRole("button", { name: "Undo" });
+  const both = async (one: string, two: string) => {
+    await tab(page, "one.v").click();
+    await expect(editor).toHaveText(one);
+    await tab(page, "two.v").click();
+    await expect(editor).toHaveText(two);
+  };
+
+  // Three replacements: in both files, in one match, and in both files.
+  await page.keyboard.press("ControlOrMeta+Shift+F");
+  await field.fill("qqabc");
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
+  await expect(undo).toBeDisabled();
+  await replacement.fill("qqx");
+  await all.click();
+  await field.fill("qqx");
+  await replacement.fill("qqy");
+  await page.getByRole("region", { name: "Matches" }).locator(".match").first().dblclick();
+  await field.fill("qqx");
+  await replacement.fill("qqz");
+  await all.click();
+  await both("qqy qqz", "qqz qqz");
+  await undo.click();
+  await expect(status).toHaveText("Undid the replacement in 2 files.");
+  await both("qqy qqx", "qqx qqx");
+  await undo.click();
+  await expect(status).toHaveText("Undid the replacement in one.v.");
+  await both("qqx qqx", "qqx qqx");
+  await undo.click();
+  await both("qqabc qqabc", "qqabc qqabc");
+  await expect(undo).toBeDisabled();
+
+  // One the editor's own undo has taken back is passed over.
+  await field.fill("qqabc");
+  await replacement.fill("qqx");
+  await all.click();
+  await field.fill("qqx qqx");
+  await replacement.fill("qqy");
+  await page.getByRole("region", { name: "Matches" }).locator(".match").nth(1).dblclick();
+  await both("qqx qqx", "qqy");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(editor).toHaveText("qqx qqx");
+  await undo.click();
+  await both("qqabc qqabc", "qqabc qqabc");
+  await expect(undo).toBeDisabled();
+
+  // And a file changed since stops it.
+  await field.fill("qqabc");
+  await replacement.fill("qqx");
+  await all.click();
+  await expect(undo).toBeEnabled();
+  await editor.click();
+  await page.keyboard.type("k");
+  await expect(undo).toBeDisabled();
 });
 
 test("Find in the project finds Wizard code but never replaces it", async ({ page }) => {
@@ -4722,7 +4809,7 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   // By the page's own platform: the test browser may say Mac on another system.
   const mac = /^Mac/.test(await page.evaluate(() => navigator.platform));
   const searchKeys = mac ? "Meta+f" : "Control+f";
-  // In the Wizard's dialog, opened by Edit > Find…, which gets the keys first
+  // In the Wizard's dialog, opened by Edit > Find, which gets the keys first
   // on Windows and Linux: its code, not its fields.
   await menu(page, "find");
   const field = dialog.getByRole("textbox", { name: "Search the code" });
