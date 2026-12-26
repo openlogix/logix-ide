@@ -105,11 +105,14 @@
   onkeydown={onKey}
 >
   {#if found}
+    <label for="rename-to">Rename <code>{found.name}</code> to:</label>
     <div class="row">
       <input
+        id="rename-to"
         bind:this={field}
         bind:value={newName}
         aria-label="New name"
+        placeholder="New name"
         aria-invalid={problem !== null}
         spellcheck="false"
         autocomplete="off"
@@ -150,6 +153,16 @@
     font-size: 13px;
     outline: none;
   }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  code,
+  input {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
   .row {
     display: flex;
     gap: 6px;
@@ -158,7 +171,8 @@
   input {
     flex: 1;
     min-width: 0;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
+    padding: 5px 8px;
+    font-size: 14px;
   }
   p {
     margin: 0;

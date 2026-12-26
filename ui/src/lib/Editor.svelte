@@ -267,6 +267,15 @@
     return null;
   }
 
+  /** The cursor's line (from 1) and column (from 0). */
+  export function cursorPlace(): { line: number; column: number } | null {
+    if (!view) return null;
+    const { state } = view;
+    const { head } = state.selection.main;
+    const line = state.doc.lineAt(head);
+    return { line: line.number, column: head - line.from };
+  }
+
   /** Scrolls to the cursor, if it's out of view. */
   export function showCursor() {
     view?.dispatch({ scrollIntoView: true });
