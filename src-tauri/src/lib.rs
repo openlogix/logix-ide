@@ -263,6 +263,7 @@ pub fn run() {
             commands::set_preferences,
             commands::choose_folder_dialog,
             commands::format_file,
+            commands::find_name_uses,
             commands::file_formats,
             commands::get_boards,
             commands::get_fpga_families,

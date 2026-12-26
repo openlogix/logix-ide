@@ -532,6 +532,29 @@ test("Find, numbered", async ({ page }) => {
   ], page.locator(".search"));
 });
 
+test("Rename", async ({ page }) => {
+  await startWithBoard(page);
+  // On the clk of the clocked block, in the middle of the code.
+  const at = await page.locator(".cm-line", { hasText: "posedge clk" }).first().evaluate((line) => {
+    const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    while (walk.nextNode()) {
+      const i = (walk.currentNode as Text).data.search(/\bclk\b/);
+      if (i < 0) continue;
+      range.setStart(walk.currentNode, i);
+      range.setEnd(walk.currentNode, i + 3);
+      break;
+    }
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+  await page.mouse.click(at.x, at.y);
+  await menu(page, "rename");
+  await page.getByLabel("New name").fill("clock");
+  await expect(page.locator(".cm-rename").first()).toHaveText("clock");
+  await shot(page, "rename");
+});
+
 test("project options after a board change", async ({ page }) => {
   await startWithBoard(page);
   await page.locator(".board-button").click();

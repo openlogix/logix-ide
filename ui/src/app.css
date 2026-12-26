@@ -274,6 +274,17 @@ progress:indeterminate::-moz-progress-bar {
 .cm-found-selected * {
   color: #fff !important;
 }
+/* Rename: the name's uses, showing the new name while it's typed; the one
+   the box is at stands out. */
+.cm-rename {
+  background-color: #bfe6e8;
+  color: #1f2328;
+  border-radius: 2px;
+}
+.cm-rename-current {
+  background-color: #0b5fd0;
+  color: #fff;
+}
 /* Inside a match too, where it would cover the match's color. */
 .searching .cm-selectionMatch.cm-selectionMatch {
   background: none;

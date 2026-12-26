@@ -11,6 +11,7 @@ pub mod debug;
 mod devices;
 mod format;
 mod info;
+mod names;
 pub mod serial;
 mod setup;
 mod task;
@@ -30,6 +31,7 @@ pub use devices::{
 };
 pub use format::format_file;
 pub use info::{language_server, ServerCommand};
+pub use names::{find_name_uses, NameUse, NameUses};
 pub use setup::{
     check_for_updates, check_packages_at_start, newer_ide_release, start as start_engine,
     update_if_due,

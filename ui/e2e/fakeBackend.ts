@@ -370,6 +370,8 @@ const fake = {
   otherPorts: [] as { port: string; interface: number | null; description: string; device_name: string }[],
   /** The module the last editor right-click menu offered the diagram of. */
   editorMenuModule: null as string | null,
+  /** The name the editor's right-click menu offers to rename. */
+  editorMenuName: null as string | null,
   /** The project and module the last Show Project Diagram opened its window on. */
   diagramShown: null as { key: string; module: string | null } | null,
   /** The Diagram window asks for another module's diagram (null: cancel). */
@@ -1750,6 +1752,42 @@ export const backend: typeof Real.backend = {
     }
     return fakeEditWizardsFile(text, operation, options);
   },
+  // Logix Engine's find_name_uses, by text alone: whole words outside
+  // comments, of one module that uses every name of the files.
+  findNameUses: async (files, at, newName) => {
+    const words = (text: string) => [...text.matchAll(/[A-Za-z_][\w$]*/g)];
+    const file = files.find((f) => f.name === at.file)!;
+    const name = words(file.text.split("\n")[at.line - 1]).find(
+      (m) => m.index <= at.column - 1 && at.column - 1 <= m.index + m[0].length,
+    )![0];
+    if (name === "main") {
+      throw { message: "Can't rename main: it's the design's top module.", details: "" };
+    }
+    const uses: Real.NameUse[] = [];
+    let comments = 0;
+    let taken = false;
+    for (const f of files) {
+      f.text.split("\n").forEach((text, i) => {
+        const end = text.search(f.name.endsWith(".v") ? /\/\// : /#/);
+        for (const m of words(text)) {
+          const comment = end >= 0 && m.index > end;
+          taken ||= !comment && m[0] === newName && newName !== name;
+          if (m[0] !== name) continue;
+          if (comment) comments += 1;
+          else uses.push({ file: f.name, line: i + 1, column: m.index + 1 });
+        }
+      });
+    }
+    const problem =
+      newName === null || newName === name
+        ? null
+        : newName === ""
+          ? "Give the new name."
+          : taken
+            ? `The module main already uses the name ${newName}.`
+            : null;
+    return { name, module: "main", uses, comments, problem };
+  },
   // Logix Engine's update_wizard_code, on the fake's marks: a block with
   // an "old code" line stands for code an older Wizard made, which the
   // Wizard now makes without that line.
@@ -1784,9 +1822,10 @@ export const backend: typeof Real.backend = {
   showTextMenu: async (copy, clear, paste) => {
     fake.textMenus.push({ copy, clear, paste });
   },
-  showEditorMenu: async (module) => {
+  showEditorMenu: async (module, name) => {
     fake.editorMenu = fake.menuState && { ...fake.menuState };
     fake.editorMenuModule = module;
+    fake.editorMenuName = name;
   },
   setMenuState: async (menu) => {
     fake.menuState = menu;

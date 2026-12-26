@@ -164,6 +164,50 @@ export const steps = [
     has(await count(), "Not found");
     await app.click(`//button[@aria-label="Close Find"]`);
   }],
+  ["Rename a port in every file, build it, and undo it", async (app) => {
+    const status = () => app.page(() => document.querySelector(".status-text").textContent);
+    const text = () => app.page(() => document.querySelector(".cm-content").innerText);
+    const before = await text();
+    // On the clk of main's port.
+    await app.page(() => {
+      const editor = document.querySelector(".cm-content");
+      editor.focus();
+      const walk = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      const line = (n) => n.parentElement.closest(".cm-line").innerText;
+      let node;
+      while ((node = walk.nextNode()))
+        if (/^clk\b/.test(node.data.trim()) && line(node).includes("input")) break;
+      if (!node) throw new Error("no clk port");
+      getSelection().collapse(node, node.data.indexOf("clk") + 1);
+    });
+    await app.menu("rename");
+    await app.until("the box", () => !!document.querySelector(".rename input"));
+    const type = (value) => app.page((value) => {
+      const field = document.querySelector(".rename input");
+      field.value = value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }, value);
+    await type("wire");
+    await app.until("the problem", () => !!document.querySelector(".rename .problem"));
+    has(await app.page(() => document.querySelector(".rename .problem").textContent), "a word of the Verilog language");
+    await type("clock_in");
+    await app.until("no problem", () => !document.querySelector(".rename .problem"));
+    await app.picture("rename");
+    await app.click(`//div[@role="dialog"]//button[normalize-space(.)="Rename"]`);
+    await app.until("the rename", () => document.querySelector(".status-text").textContent.startsWith("Renamed"));
+    has(await status(), "Renamed clk to clock_in: ");
+    has(await status(), "in 3 files.");
+    // The design, its testbench and its pin file still fit together.
+    has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
+    has(await app.task(() => app.click(TOOLBAR("Run tests"))), "passed");
+    check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
+    // The editor's Undo, in this one file, takes back all of them.
+    await undo(app);
+    await app.until("the undo", () => document.querySelector(".status-text").textContent.startsWith("Undid"));
+    has(await status(), "Undid the rename of clk to clock_in.");
+    check((await text()) === before, "the text isn't as it was");
+    has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
+  }],
   ["Project Settings: warnings as errors, and verbose tools", async (app) => {
     const setting = async (label) => {
       await app.menu("project-settings");

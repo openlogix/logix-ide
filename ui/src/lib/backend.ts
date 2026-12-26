@@ -900,6 +900,25 @@ export interface ExampleList {
   hidden: number;
 }
 
+/** One use of a name; the line and column start at 1, in characters. */
+export interface NameUse {
+  file: string;
+  line: number;
+  column: number;
+}
+
+/** A name and every place it's used (`findNameUses`). */
+export interface NameUses {
+  name: string;
+  /** The module it's in; null for a module's own name. */
+  module: string | null;
+  uses: NameUse[];
+  /** How many comments mention it: a rename leaves them. */
+  comments: number;
+  /** Why the new name can't be used, for people. */
+  problem: string | null;
+}
+
 /** What the menu items can act on now (`MenuState` in `menu.rs`). */
 export interface MenuState {
   /** A project is open (not the start screen). */
@@ -910,6 +929,8 @@ export interface MenuState {
   comment: boolean;
   /** Go to Definition can answer (a Verilog tab, live checking running). */
   definition: boolean;
+  /** The open tab has names Rename can change (Verilog, but the Wizards file, or a pin file). */
+  rename: boolean;
   /** The project has testbenches (Run Tests). */
   testbenches: boolean;
   /** There's a testbench to simulate (Simulate). */
@@ -1127,6 +1148,7 @@ export type MenuId =
   | "board-explorer"
   | "settings"
   | "go-to-definition"
+  | "rename"
   | "go-to-file"
   | "find"
   | "replace"
@@ -1796,10 +1818,24 @@ export const backend = {
 
   /**
    * Shows the editor's right-click menu; with a module, it offers Show
-   * Diagram of that module.
+   * Diagram of that module, and with a name, Rename of it.
    */
-  showEditorMenu: (module: string | null): Promise<void> =>
-    invoke<void>("show_editor_menu", { module }),
+  showEditorMenu: (module: string | null, name: string | null): Promise<void> =>
+    invoke<void>("show_editor_menu", { module, name }),
+
+  /**
+   * Every use of the name at a place in the project's files, and why
+   * `newName` can't take its place, if it can't (Logix Engine's
+   * find_name_uses). Fails, with the reason, for a name that can't be
+   * renamed. Nothing is changed.
+   */
+  findNameUses: (
+    files: { name: string; text: string }[],
+    at: NameUse,
+    newName: string | null,
+    pinExtension: string | null,
+  ): Promise<NameUses> =>
+    invoke<NameUses>("find_name_uses", { files, at, newName, pinExtension }),
 
   /**
    * What the menu items can act on now; the others are greyed out, in the

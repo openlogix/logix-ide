@@ -52,7 +52,7 @@
 Not in the picture:
 
 - **Right-click** in the editor for **Go to Definition** (jump to where the
-  name you clicked is defined), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
+  name you clicked is defined), **Rename** (see [Rename](#rename)), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
   Auto Format and **Add Wizard Module**, and for the open file: **Show Module Diagram** in a
   design file, **Run Test** and **Simulate Test** in a testbench.
   These act on that file, or on the module at the cursor; the menu bar's
@@ -95,7 +95,8 @@ inside another project.
   and can't be deleted), or for the commands that work on that file, such as
   **Auto Format**. Renaming a file such as `adder.v` asks whether to
   rename its testbench, `adder_tb.v`, too; a testbench's waveform view
-  is renamed or deleted with it. Module names inside files never change.
+  is renamed or deleted with it. Module names inside files don't change: use
+  [Rename](#rename) for them.
   These changes, like edits, are saved when you save the project.
 - **Open, close and save**: **File > Open Project…**, **Open Recent**,
   **Close Project**, **Save Project**, **Save Project As…**.
@@ -647,6 +648,34 @@ It searches the files as they are in the editor, saved or not. The code in
 `wizards.sv` is searched but never replaced here: change it on the
 [Code Wizards page](#code-wizards).
 
+## Rename
+
+**Edit > Rename…** changes a name everywhere it's used: a signal, port,
+parameter, module, instance, function or named block. Click the name in the
+code, then choose it, press ++f2++, or right-click the name and choose
+**Rename**. A small box opens at the name:
+
+![The Rename box under a signal's name, with the places it changes](images/rename.png){ .shot }
+
+- Type the new name. The code shows it as you type, and the box says how many
+  places change, and in which files. If the name can't be used, such as one the
+  module already has, it says why.
+- ++enter++ or **Rename** changes it. ++escape++ changes nothing.
+
+Unlike Replace, it follows what the name means. Another module's `clk` stays as
+it is, while a port also changes where its module is used (`.clk(...)`), in
+testbenches, in the pin file, in Debug's settings, in the saved waveform views
+and in **Project Settings…**' clock targets. Comments don't change; the box says
+how many mention the name.
+
+**Undo**, in the status bar or **Edit > Undo**, takes the whole rename back, in
+every file.
+
+Some names can't be renamed, and the box says why: the design's top module,
+`main`, the names in a Code Wizard's module (change them on the
+[Code Wizards page](#code-wizards)), and a name that a macro (`` `define ``) uses
+in its text, since not all its uses can be told.
+
 ## Auto Format
 
 **Tools > Auto Format** tidies up the indentation and spacing of
@@ -934,6 +963,7 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Indent / Un-indent lines (to leave the editor: ++escape++, then ++tab++) | ++tab++ / ++shift+tab++ | ++tab++ / ++shift+tab++ |
 | Select All (editor or output) | ++cmd+a++ | ++ctrl+a++ |
 | Go to Definition | ++f12++ (on a Mac keyboard, ++fn+f12++) | ++f12++ |
+| Rename | ++f2++ (on a Mac keyboard, ++fn+f2++) | ++f2++ |
 | Go to File | ++cmd+p++ | ++ctrl+p++ |
 | Find | ++cmd+f++ | ++ctrl+f++ |
 | Next match / Previous match | ++f3++ / ++shift+f3++ | ++f3++ / ++shift+f3++ |
