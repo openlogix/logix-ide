@@ -336,8 +336,9 @@ Its tab shows it as a form, with a row for each input and output of `main`:
   found. The list says which signal uses a pin already. **No pin** takes the
   signal off its pin.
 - **Attributes**: a pin's settings, such as its pull resistor, voltage,
-  drive strength or clock speed. Click them to change them. The form offers
-  only what the board's FPGA has.
+  drive strength or clock speed. Click them to change them. A signal with
+  none set shows **Add…** while you point at its row. The form offers only
+  what the board's FPGA has.
 - **What's wrong** is at the end of the row, such as a signal with no pin, or
   two on the same one. The line at the top sums it up.
 - **Buses** have a row for each signal. Click the arrow next to a bus's name
