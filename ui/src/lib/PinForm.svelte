@@ -471,7 +471,8 @@
   {/if}
   {#if file?.other_lines.length}
     <section>
-      <h3>Only in the text</h3>
+      <h3>Additional settings</h3>
+      <p>The build reads these too. Click one to edit it in the text.</p>
       {#each file.other_lines as l (l.line)}
         <button class="line" title="Show line {l.line} in the text" onclick={() => onShowLine(l.line)}
           ><span>{l.line}</span><code>{l.text}</code></button
@@ -798,6 +799,11 @@
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 600;
+  }
+  section p {
+    margin: 0 14px 4px;
+    color: var(--muted);
+    font-size: 12.5px;
   }
   .link {
     justify-self: start;

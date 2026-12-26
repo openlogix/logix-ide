@@ -5481,7 +5481,7 @@ test("the pin file opens as a form, whose edits are edits of its text", async ({
   await expect(form).toHaveCount(0);
 });
 
-test("the pin form follows the design, and shows what only the text has", async ({ page }) => {
+test("the pin form follows the design, and lists the additional settings", async ({ page }) => {
   await start(page);
   await pinsAsText(page);
   await page.locator(".cm-content").click();
@@ -5510,6 +5510,7 @@ test("the pin form follows the design, and shows what only the text has", async 
   await expect(form.locator("[data-row]")).toHaveCount(2);
 
   // A line the form doesn't edit: a click shows it in the text.
+  await expect(form.getByRole("heading", { name: "Additional settings" })).toBeVisible();
   await form.getByRole("button", { name: /set_frequency/ }).click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(".cm-activeLine")).toHaveText("set_frequency clk 12");
