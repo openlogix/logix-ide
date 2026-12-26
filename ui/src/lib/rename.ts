@@ -66,13 +66,6 @@ export function placesText(uses: NameUse[]): string {
   return `${count(uses.length, "place")} in ${count(new Set(uses.map((u) => u.file)).size, "file")}`;
 }
 
-/** "main.v 2 · pinout.pcf 1". */
-export function filesText(uses: NameUse[]): string {
-  const files = new Map<string, number>();
-  for (const u of uses) files.set(u.file, (files.get(u.file) ?? 0) + 1);
-  return [...files].map(([file, n]) => `${file} ${n}`).join(" · ");
-}
-
 /** The clock targets after a rename in the top module: a clock goes by its
  *  net's path from there (clk, pll.clock_out). Null when none changes. */
 export function renameClocks(

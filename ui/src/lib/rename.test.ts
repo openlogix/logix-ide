@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   columnOf,
   filesAre,
-  filesText,
   followUndo,
   matchesOf,
   placesText,
@@ -30,7 +29,6 @@ describe("rename", () => {
     expect(replaceIn(FILES[1].text, found.get("pinout.pcf")!, "c")).toBe("set_io c 35\n");
     expect(placesText(uses)).toBe("4 places in 2 files");
     expect(placesText(uses.slice(3))).toBe("1 place in 1 file");
-    expect(filesText(uses)).toBe("main.v 3 · pinout.pcf 1");
   });
 
   test("refuses places that no longer have the name", () => {

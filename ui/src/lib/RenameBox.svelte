@@ -7,7 +7,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import type { NameUses } from "./backend";
-  import { filesText, placesText } from "./rename";
+  import { placesText } from "./rename";
 
   let {
     found,
@@ -125,7 +125,7 @@
       <p class="problem" role="alert">{problem}</p>
     {:else}
       <p>
-        Changes {placesText(found.uses)}: {filesText(found.uses)}.
+        Changes {placesText(found.uses)}.
         {#if found.comments}
           {found.comments === 1 ? "1 comment mentions" : `${found.comments} comments mention`}
           {found.name}: comments don't change.

@@ -1016,7 +1016,7 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   await expect(field).toHaveValue("clk");
   await expect(box).toContainText("Rename clk to:");
   await expect(box).toContainText(
-    "Changes 5 places in 3 files: main.v 2 · main_tb.v 2 · pinout.pcf 1. 1 comment mentions clk: comments don't change.",
+    "Changes 5 places in 3 files. 1 comment mentions clk: comments don't change.",
   );
   const lineBox = (await use.boundingBox())!;
   const shown = (await box.boundingBox())!;
