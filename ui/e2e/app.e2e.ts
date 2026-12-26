@@ -2878,9 +2878,8 @@ test("many files: the tabs scroll by themselves, and All files and Go to File li
   await expect(tab(page, "main.v").first()).toHaveClass(/active/);
 });
 
-test("Find in Project finds and replaces in every file, and undoes it", async ({ page }) => {
+test("Find in the project finds and replaces in every file, and undoes it", async ({ page }) => {
   await start(page);
-  const button = page.getByRole("button", { name: "Find in Project", exact: true });
   for (const [name, text] of [
     ["one.v", "wire abc; wire abc_out;"],
     ["two.v", "wire ABC;"],
@@ -2899,13 +2898,9 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   const field = page.getByLabel("Text to find");
   await expect(findTab).toHaveCount(0);
 
-  // The toolbar's magnifier, right between Stop and the board.
-  const order = await page
-    .locator(".toolbar > *")
-    .evaluateAll((all) => all.map((e) => e.getAttribute("title") ?? e.className));
-  const at = order.findIndex((t) => t.startsWith("Find in Project"));
-  expect(order[at - 1]).toContain("Stop");
-  await button.click();
+  // ⇧⌘F: in the project.
+  await page.keyboard.press("ControlOrMeta+Shift+F");
+  await expect(page.getByRole("button", { name: "Project", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(findTab).toHaveAttribute("aria-selected", "true");
   await expect(field).toBeFocused();
   await page.keyboard.type("abc");
@@ -2982,7 +2977,7 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   // It opens for the selected text, and a command's output takes its place.
   await tab(page, "one.v").click();
   await editor.dblclick({ position: { x: 60, y: 10 } });
-  await menu(page, "find-in-project");
+  await menu(page, "find");
   await expect(field).toHaveValue("xyz");
   await menu(page, "verify");
   await expect(output(page)).toBeVisible();
@@ -3135,6 +3130,16 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator(".pane-tabs")).toHaveCount(0);
 
+  // Edit > Find… and Find and Replace…, which opens the Replace row, on the
+  // field still to fill in.
+  await menu(page, "find");
+  await expect(field).toBeFocused();
+  await expect(page.getByLabel("Replace with")).toHaveCount(0);
+  await menu(page, "replace");
+  await expect(page.getByLabel("Replace with")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(findTab).toHaveCount(0);
+
   // A dialog that is filled in keeps the keys.
   await menu(page, "settings");
   await page.keyboard.press("ControlOrMeta+F");
@@ -3220,14 +3225,14 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
 });
 
-test("Find in Project finds Wizard code but never replaces it", async ({ page }) => {
+test("Find in the project finds Wizard code but never replaces it", async ({ page }) => {
   await start(page);
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /^Add to wizards.sv/ }).click();
   await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
   await tab(page, "main.v").first().click();
-  await menu(page, "find-in-project");
+  await page.keyboard.press("ControlOrMeta+Shift+F");
   await page.getByLabel("Text to find").fill("Begin Open Logix Wizard");
   await page.getByRole("button", { name: "Toggle Replace" }).click();
   await page.getByLabel("Replace with").fill("x");
@@ -4717,8 +4722,9 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   // By the page's own platform: the test browser may say Mac on another system.
   const mac = /^Mac/.test(await page.evaluate(() => navigator.platform));
   const searchKeys = mac ? "Meta+f" : "Control+f";
-  // In the Wizard's dialog, opened by the keys: its code, not its fields.
-  await page.keyboard.press(searchKeys);
+  // In the Wizard's dialog, opened by Edit > Find…, which gets the keys first
+  // on Windows and Linux: its code, not its fields.
+  await menu(page, "find");
   const field = dialog.getByRole("textbox", { name: "Search the code" });
   const count = dialog.locator(".count");
   await expect(field).toBeFocused();

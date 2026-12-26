@@ -192,7 +192,6 @@ test("the window, numbered", async ({ page }) => {
     [page.getByTitle(/^Run tests/), "above"],
     [page.getByTitle(/^Simulate/), "above"],
     [page.getByTitle(/^Stop/), "above"],
-    [page.getByTitle(/^Find in Project:/), "above"],
     [page.locator(".board-button"), "above"],
     [page.locator(".board-explorer"), "above"],
     [page.getByTitle(/Click to change how the board is programmed/), "above"],
@@ -512,10 +511,10 @@ test("serial monitor", async ({ page }) => {
 
 test("Find, numbered", async ({ page }) => {
   await startWithBoard(page);
-  await menu(page, "find-in-project");
+  await menu(page, "replace");
+  await page.getByRole("button", { name: "Project", exact: true }).click();
   await page.getByLabel("Text to find").fill("clk");
   await page.getByRole("button", { name: "Whole word" }).click();
-  await page.getByRole("button", { name: "Toggle Replace" }).click();
   await page.getByLabel("Replace with").fill("clock");
   const found = page.getByRole("region", { name: "Matches" });
   await expect(found.locator("ins").first()).toHaveText("clock");
@@ -659,7 +658,6 @@ test("toolbar icons", async ({ page }) => {
     ["test", /^Run tests/],
     ["simulate", /^Simulate/],
     ["stop", /^Stop/],
-    ["find", /^Find in Project:/],
   ];
   for (const [name, title] of buttons) {
     const button = page.getByTitle(title);

@@ -1,8 +1,8 @@
 <!--
   Find: the bottom pane's third tab, there while a search is open, and the
-  app's one search of the project's code. It looks in this file (the one shown
-  in the editor; ⌘F / Ctrl+F) or in the project (Edit > Find in Project…,
-  ⇧⌘F / Ctrl+Shift+F, or the toolbar's magnifier), as a switch says. Finds a
+  app's one search of the project's code (Edit > Find… and Find and Replace…).
+  It looks in this file (the one shown in the editor; ⌘F / Ctrl+F) or in the
+  project (⇧⌘F / Ctrl+Shift+F), as a switch says. Finds a
   text or a regular expression in the files as they are now, saved or not, and
   replaces it, with the arrow at the left open: one place, a file's, or all of
   them. The matches follow the
@@ -128,17 +128,21 @@
   const same = (a: Match | null, b: Match) =>
     a !== null && a.file === b.file && a.line === b.line && a.column === b.column;
 
-  /** Opens the search, for a text selected in the editor if there is one. */
-  export async function open(selected: string | null) {
+  /** Opens the search, for a text selected in the editor if there is one, and
+   *  its Replace row with `replace`. */
+  export async function open(selected: string | null, replace: boolean) {
     // Not for the match it has just shown, nor from its own fields.
     const own = root?.contains(document.activeElement) || (current && isSelected(current));
     if (selected && !own) {
       text = regex ? escapeRegex(selected) : selected;
       searchChanged();
     }
+    if (replace) replacing = true;
     await tick();
-    field?.focus();
-    field?.select();
+    // With something to find already, what replaces it comes next.
+    const next = replace && text ? replaceField : field;
+    next?.focus();
+    next?.select();
   }
 
   /** Closed: the text to find stays for the next time, but not what would
