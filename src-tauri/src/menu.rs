@@ -157,6 +157,54 @@ pub const NEEDS_PROJECT: &[&str] = &[
     AUTO_FORMAT,
 ];
 
+/// Menu items the UI does the work of: `on_event` passes them on as `menu`
+/// events. An item missing here does nothing when it's chosen (as Rename
+/// did, 2026-12-25), so a test checks the project's items.
+const FOR_UI: &[&str] = &[
+    NEW,
+    CLOSE_PROJECT,
+    OPEN,
+    SAVE,
+    SAVE_AS,
+    NEW_FILE,
+    EXAMPLES,
+    VERIFY,
+    UPLOAD,
+    DEBUG,
+    RUN_TESTS,
+    AUTO_FORMAT,
+    TOGGLE_OUTPUT,
+    SIMULATE,
+    SHOW_FOLDER,
+    COPY_PATH,
+    STOP,
+    SHOW_DIAGRAM,
+    DEVICES,
+    SERIAL_MONITOR,
+    SETTINGS,
+    GO_TO_DEFINITION,
+    RENAME,
+    GO_TO_FILE,
+    FIND,
+    REPLACE,
+    FIND_IN_FILES,
+    REPLACE_IN_FILES,
+    TOGGLE_COMMENT,
+    SELECT_ALL,
+    TEXT_SELECT_ALL,
+    TEXT_COPY,
+    TEXT_PASTE,
+    CLEAR_OUTPUT,
+    RUN_THIS_TEST,
+    SIMULATE_THIS_TEST,
+    SHOW_MODULE_DIAGRAM,
+    BOARD_EXPLORER,
+    SYSTEM_INFO,
+    CHECK_UPDATES,
+    BUILD_REPORT,
+    PROJECT_SETTINGS,
+];
+
 /// What the menu items can act on now, reported by the UI
 /// (`set_menu_state`). Items that can't be used are greyed out, shortcuts
 /// included, in the menu bar and the editor's right-click menu.
@@ -726,6 +774,10 @@ fn other_window_in_front<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::Webvie
 /// (a dialog, the output) isn't hidden behind the Waveforms or Diagram
 /// window (the user's report, 2026-11-21).
 pub(crate) fn bring_main_forward<R: Runtime>(app: &AppHandle<R>) {
+    // The app test's copy stays behind the person's windows.
+    if cfg!(feature = "test-control") {
+        return;
+    }
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.unminimize();
         let _ = bring_forward(&main);
@@ -838,13 +890,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 let _ = window.close();
             }
         }
-        NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
-        | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
-        | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
-        | GO_TO_FILE | FIND | REPLACE | FIND_IN_FILES | REPLACE_IN_FILES | TOGGLE_COMMENT
-        | SELECT_ALL | TEXT_SELECT_ALL | TEXT_COPY | TEXT_PASTE | CLEAR_OUTPUT | RUN_THIS_TEST
-        | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER | SYSTEM_INFO
-        | CHECK_UPDATES | BUILD_REPORT | PROJECT_SETTINGS => {
+        _ if FOR_UI.contains(&id) => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }
@@ -903,6 +949,8 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 .and_then(|i| i.parse::<usize>().ok());
             if let Some(dir) = index.and_then(|i| recent_projects().into_iter().nth(i)) {
                 let _ = app.emit("open-recent", dir.to_string_lossy().into_owned());
+            } else {
+                crate::log!("Nothing handles the menu item {id}");
             }
         }
     }
@@ -1416,5 +1464,12 @@ mod tests {
             ..all
         };
         assert!(!is_enabled(AUTO_FORMAT, &stale));
+    }
+
+    #[test]
+    fn every_project_item_reaches_the_ui() {
+        for id in NEEDS_PROJECT {
+            assert!(FOR_UI.contains(id), "choosing {id} would do nothing");
+        }
     }
 }
