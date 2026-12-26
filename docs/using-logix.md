@@ -350,7 +350,7 @@ in the pin files that say it.
 which you used last. Both show the same file: the form changes only what you
 change in it, and your comments and everything else stay as you wrote them.
 ⌘Z (Ctrl+Z on Windows and Linux) takes back the last change. Lines that
-the form can't change are listed at its end, under **Only in the text**:
+the form can't change are listed at its end, under **Additional settings**:
 click one to see it in the text.
 
 ## Verify and Upload
