@@ -7,7 +7,9 @@ compile_error!("test-control is for development builds only, never a release");
 /// Adds the WebDriver server, on 127.0.0.1 only, whose port
 /// `TAURI_WEBDRIVER_PORT` gives.
 pub fn add(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    let builder = builder.plugin(tauri_plugin_webdriver::init());
+    let builder = builder
+        .plugin(tauri_plugin_webdriver::init())
+        .plugin(menu_items());
     #[cfg(target_os = "macos")]
     let builder = builder.plugin(keep_going());
     builder
@@ -50,6 +52,34 @@ fn keep_going() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                     }
                 }
             });
+        })
+        .build()
+}
+
+/// A `test-menu` event chooses the menu item it names, as a click on it in
+/// the menu bar does: through `menu::on_event`, so a test notices an item
+/// nothing handles, and not when it's greyed out.
+fn menu_items() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    use tauri::{Listener, Manager};
+    tauri::plugin::Builder::new("test-menu")
+        .setup(|app, _| {
+            let handle = app.clone();
+            app.listen("test-menu", move |event| {
+                let Ok(id) = serde_json::from_str::<String>(event.payload()) else {
+                    return;
+                };
+                let app = handle.clone();
+                let _ = handle.run_on_main_thread(move || {
+                    let state = app.state::<crate::AppState>();
+                    let enabled = crate::menu::is_enabled(&id, &state.menu_state.lock().unwrap());
+                    if enabled {
+                        crate::menu::on_event(&app, &id);
+                    } else {
+                        crate::log!("Test control: the menu item {id} is greyed out");
+                    }
+                });
+            });
+            Ok(())
         })
         .build()
 }

@@ -127,10 +127,10 @@ export class App {
     await this.#do("POST", `/element/${id}/click`, {});
   }
 
-  /** What a menu item does (its ID in menu.rs), without the menu bar. */
+  /** Chooses a menu item (its ID in menu.rs), through the app's menu code. */
   async menu(id) {
     await this.page((payload) => {
-      window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "menu", payload });
+      window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "test-menu", payload });
     }, id);
   }
 

@@ -2263,8 +2263,7 @@
     if (!project || !menuState.rename) return;
     const name = editor?.nameAtCursor();
     if (!name) {
-      // In a box at the cursor, not in the status bar, where it was missed
-      // (the user's report, 2026-12-25).
+      // In a box at the cursor: the status bar is easy to miss.
       const cursor = editor?.cursorPlace();
       if (!cursor) return;
       renameAsked++;
