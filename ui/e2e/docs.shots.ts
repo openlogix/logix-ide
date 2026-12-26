@@ -524,6 +524,8 @@ test("Find, numbered", async ({ page }) => {
     [page.getByLabel("Text to find"), "above"],
     // For its three buttons: they're too close for one each.
     [page.getByRole("button", { name: "Whole word" }), "above"],
+    // For both arrows.
+    [page.locator(".search .steps"), "above"],
     [page.getByRole("group", { name: "Where to find" }), "above"],
     [page.getByLabel("Replace with"), "end"],
     // For the row's three buttons.

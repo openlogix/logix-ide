@@ -621,6 +621,8 @@ editor first, it looks for that text.
 1. **Match case** (**Aa**): capital and small letters differ. **Whole word**
     (**ab**): `clk` isn't found in `clk_out`. **Regular expression**
     (**.\***): finds a pattern, such as `led\d` for `led0` to `led9`.
+1. **Find Previous** and **Find Next**: go from match to match, in the editor
+    and in the list.
 1. **This file** or **Project**: where to look. Switch at any time.
 1. **Replace with**: the new text. Each match then shows its old text
     crossed out and the new one next to it. Nothing changes yet. With a
@@ -637,8 +639,8 @@ editor first, it looks for that text.
     all of a file's, double-click the file's name or, in the project, click
     **Replace in file**.
 
-To delete the matches, leave **Replace with** empty and use the replace
-buttons. A double-click then deletes nothing.
+To delete the matches, leave **Replace with** empty and replace
+them the same way.
 
 ++escape++ closes the tab and goes back to what the bottom pane showed before.
 
