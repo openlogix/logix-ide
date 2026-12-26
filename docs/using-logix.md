@@ -614,8 +614,8 @@ text in the editor first, it looks for that text.
 1. **The arrow**: opens and closes the second row, for replacing. While it's
     closed, the tab only finds.
 1. **Find**: the text to find. ++enter++ goes to the next match and
-    ++shift+enter++ to the previous one. The editor marks every match, and
-    nothing else, while you search.
+    ++shift+enter++ to the previous one. The editor marks every match in
+    yellow, and the one you're at in blue.
 1. **Match case** (**Aa**): capital and small letters differ. **Whole word**
     (**ab**): `clk` isn't found in `clk_out`. **Regular expression**
     (**.\***): finds a pattern, such as `led\d` for `led0` to `led9`.
@@ -625,8 +625,8 @@ text in the editor first, it looks for that text.
 1. **Replace with**: the new text. Each match then shows its old text
     crossed out and the new one next to it. Nothing changes yet. With a
     regular expression, `$1` stands for its first group.
-1. **Replace Next** replaces the match selected in the editor and goes to
-    the next one. If none is selected, it only goes to the next one.
+1. **Replace Next** replaces the match in blue in the editor and goes to
+    the next one. If none is blue, it only goes to the next one.
     **Replace All** replaces every match, in this file or in the project.
     **Undo** takes back the last replacement, in every file, and each click
     after that the one before it, as long as those files haven't changed

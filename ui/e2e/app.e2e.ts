@@ -3027,9 +3027,11 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await page.keyboard.type("wire");
   await expect(marks).toHaveCount(3);
   await expect(count).toHaveText("1 of 3");
-  // In one color, the current one too.
-  const colors = await marks.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor));
-  expect(new Set(colors).size).toBe(1);
+  // In one color, but for the one it's at, which moves with it.
+  const colors = () => marks.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor));
+  const [at, other, last] = await colors();
+  expect(other).toBe(last);
+  expect(at).not.toBe(other);
   // Nothing inside a match covers it: the other places of the selected text.
   const inside = page.locator(".cm-selectionMatch");
   await expect(inside).toHaveCount(2);
@@ -3037,6 +3039,7 @@ test("Find looks in this file or in the project", async ({ page }) => {
     expect(c).toBe("rgba(0, 0, 0, 0)");
   await page.keyboard.press("Enter");
   await expect(count).toHaveText("2 of 3");
+  expect(await colors()).toEqual([other, at, other]);
   await page.keyboard.press("F3");
   await expect(count).toHaveText("3 of 3");
   await page.keyboard.press("Enter");

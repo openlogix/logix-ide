@@ -254,15 +254,25 @@ progress:indeterminate::-moz-progress-bar {
 ::highlight(code-match) {
   background-color: rgba(255, 200, 0, 0.35);
 }
-/* The Find tab's matches in the editor, as in its list: all in one color, the
-   current one too, and nothing else marked while a search is on (the user's
-   request, 2026-12-25). Opaque, so the selection doesn't change the color. */
+/* The Find tab's matches in the editor, as in its list, and nothing else marked
+   while a search is on (the user's request, 2026-12-25). Opaque, so the
+   selection doesn't change the color. */
 .cm-found {
   background-color: #ffe08a;
 }
 .cm-found,
 .cm-found * {
   color: #1f2328 !important;
+}
+/* The selected match, which Replace Next replaces: as strongly selected text,
+   so it stands out among the others even when it's one letter, and without
+   the focus (the user's request, 2026-12-25). */
+.cm-found-selected {
+  background-color: #0b5fd0;
+}
+.cm-found-selected,
+.cm-found-selected * {
+  color: #fff !important;
 }
 /* Inside a match too, where it would cover the match's color. */
 .searching .cm-selectionMatch.cm-selectionMatch {
