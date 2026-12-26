@@ -224,6 +224,41 @@
     note = `${text ? "Replaced" : "Deleted"} ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
   }
 
+  /**
+   * Replaces the match selected in the editor and goes to the one after it.
+   * With none selected it only goes to the next one, so what is replaced has
+   * always been seen. It stops at the last one: going around would find a
+   * text again in what replaced it, such as clk in my_clk.
+   */
+  function replaceNext() {
+    const m = current;
+    if (!m || m.file === fixedFile || !isSelected(m) || !all.some((a) => same(m, a))) {
+      const at = scope === "file" ? fromCursor() : Math.max(0, all.findIndex((a) => same(m, a)));
+      const next = [...all.slice(at), ...all.slice(0, at)].find((a) => a.file !== fixedFile);
+      if (next) show(next, false);
+      return;
+    }
+    const end = m.column + replacementFor(m, query, replacement).length;
+    replace([{ file: m.file, matches: [m] }]);
+    const order = (file: string) => files.findIndex((f) => f.name === file);
+    const next = all.find(
+      (a) =>
+        a.file !== fixedFile &&
+        (a.file === m.file
+          ? a.line > m.line || (a.line === m.line && a.column >= end)
+          : order(a.file) > order(m.file)),
+    );
+    if (next) show(next, false);
+    else note = `${note} That was the last one.`;
+  }
+
+  /** A double-click replaces, but never deletes: that takes a Delete button. */
+  function replaceOnDoubleClick(e: MouseEvent, what: FileMatches) {
+    // Not two quick clicks on Replace buttons.
+    if ((e.target as Element).closest(".one")) return;
+    if (replacement && what.file !== fixedFile) replace([what]);
+  }
+
   function setScope(to: Scope) {
     scope = to;
     note = "";
@@ -322,6 +357,12 @@
     <button
       class="action all"
       disabled={!changeable.length}
+      title="{verb} the match selected in the editor and go to the next one"
+      onclick={replaceNext}>{verb} Next</button
+    >
+    <button
+      class="action all"
+      disabled={!changeable.length}
       title={scope === "file"
         ? `${verb} every match in this file`
         : `${verb} every match in the project`}
@@ -339,7 +380,13 @@
   </div>
   <div class="results" bind:this={list} role="region" aria-label="Matches">
     {#each listed as f (f.file)}
-      <div class="file">
+      <!-- Its button does the same, for the keyboard. -->
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="file"
+        title={replacement && f.file !== fixedFile ? "Double-click to replace every match in it" : undefined}
+        ondblclick={(e) => replaceOnDoubleClick(e, f.all)}
+      >
         <span>{f.file}</span>
         <small
           >{f.count}{f.file === fixedFile
@@ -353,7 +400,13 @@
       {#each f.matches as m (`${m.line}:${m.column}`)}
         {@const parts = lineParts(m)}
         <div class="row" class:current={same(current, m)}>
-          <button class="match" title="Go to {m.file} line {m.line}" onclick={() => show(m, true)}
+          <button
+            class="match"
+            title="Go to {m.file} line {m.line}{replacement && m.file !== fixedFile
+              ? '; double-click to replace'
+              : ''}"
+            onclick={() => show(m, true)}
+            ondblclick={(e) => replaceOnDoubleClick(e, { file: m.file, matches: [m] })}
             ><span class="line">{m.line}</span><span class="text"
               >{parts.before}{#if replacement && m.file !== fixedFile}<del>{parts.found}</del><ins
                   >{replacementFor(m, query, replacement)}</ins
@@ -469,7 +522,7 @@
     font: inherit;
     cursor: pointer;
   }
-  /* As wide for Delete All as for Replace All. */
+  /* As wide for Delete as for Replace. */
   .all {
     min-width: 86px;
   }
@@ -489,6 +542,8 @@
     padding: 4px 0 8px;
   }
   .file {
+    user-select: none;
+    -webkit-user-select: none;
     display: flex;
     align-items: baseline;
     gap: 8px;

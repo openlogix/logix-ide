@@ -524,6 +524,7 @@ test("Find, numbered", async ({ page }) => {
     [page.getByRole("button", { name: "Whole word" }), "above"],
     [page.getByRole("group", { name: "Where to find" }), "above"],
     [page.getByLabel("Replace with"), "above"],
+    [page.getByRole("button", { name: "Replace Next" }), "above"],
     [page.getByRole("button", { name: "Replace All" }), "above"],
     [page.getByRole("button", { name: "Undo" }), "above"],
     [found, [0.6, 0.4]],
