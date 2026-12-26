@@ -623,16 +623,20 @@ editor first, it looks for that text.
 1. **Replace with**: the new text. Each match then shows its old text
     crossed out and the new one next to it. Nothing changes yet. With a
     regular expression, `$1` stands for its first group.
+1. **Replace Next**: replaces the match selected in the editor and goes to
+    the next one. If none is selected, it only goes to the next one.
 1. **Replace All**: replaces every match, in this file or in the project.
-    With **Replace with** empty it's **Delete All**, which deletes them.
 1. **Undo**: takes back the last replacement, in every file, as long as
     those files haven't changed since. **Edit > Undo** works too, one file
     at a time.
 1. **The matches**, one per row: a line with two matches is
     listed twice. Click one to go to it. To replace only that
-    match, point at it and click **Replace**; in the project, a file's name
-    has **Replace in file**. With **Replace with** empty, they say
-    **Delete** and **Delete in file**.
+    match, double-click it, or point at it and click **Replace**. To replace
+    all of a file's, double-click the file's name or, in the project, click
+    **Replace in file**.
+
+With **Replace with** empty, the buttons say **Delete** instead of
+**Replace**, and delete the matches. A double-click then deletes nothing.
 
 ++escape++ closes the tab and goes back to what the bottom pane showed before.
 

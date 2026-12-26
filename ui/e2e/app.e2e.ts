@@ -3125,6 +3125,74 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await expect(findTab).toHaveCount(0);
 });
 
+test("Find: Replace Next goes from match to match, and a double-click replaces", async ({ page }) => {
+  await start(page);
+  for (const [name, text] of [
+    ["one.v", "wire abc; wire abc_x;"],
+    ["two.v", "wire abc; wire abc;"],
+  ]) {
+    await page.getByTitle(/^New file/).click();
+    await page.locator(".tab-input").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(tab(page, name)).toHaveClass(/active/);
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(text);
+  }
+  const editor = page.locator(".cm-content");
+  const field = page.getByLabel("Text to find");
+  const replacement = page.getByLabel("Replace with");
+  const found = page.getByRole("region", { name: "Matches" });
+  const count = page.locator(".search .count");
+  const next = page.getByRole("button", { name: "Replace Next" });
+
+  // In this file: the first match is selected by typing. The new text has the
+  // old one in it, and isn't found again.
+  await tab(page, "one.v").click();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ControlOrMeta+F");
+  await page.keyboard.type("abc");
+  await replacement.fill("my_abc");
+  await next.click();
+  await expect(editor).toHaveText("wire my_abc; wire abc_x;");
+  await expect(count).toHaveText("Replaced 1 in 1 file. 2 of 2");
+  await next.click();
+  await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
+  await expect(count).toHaveText("Replaced 1 in 1 file. That was the last one. 2 found");
+
+  // In the project, from file to file; with none selected, it only goes there.
+  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await field.fill("wire abc");
+  await replacement.fill("reg abc");
+  await expect(count).toHaveText("2 found in 1 file");
+  await next.click();
+  await expect(tab(page, "two.v")).toHaveClass(/active/);
+  await expect(editor).toHaveText("wire abc; wire abc;");
+  await next.click();
+  await expect(editor).toHaveText("reg abc; wire abc;");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(editor).toHaveText("wire abc; wire abc;");
+
+  // A double-click on a match replaces it, and on a file's name all of its.
+  await found.locator(".match").nth(1).dblclick();
+  await expect(editor).toHaveText("wire abc; reg abc;");
+  await field.fill("abc");
+  await replacement.fill("n");
+  await found.locator(".file", { hasText: "two.v" }).locator("span").dblclick();
+  await expect(editor).toHaveText("wire n; reg n;");
+  await tab(page, "one.v").click();
+  await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
+  // But never deletes: that takes a button.
+  await replacement.fill("");
+  await found.locator(".match").first().dblclick();
+  await found.locator(".file").first().locator("span").dblclick();
+  await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
+  await found.locator(".match").first().click();
+  await page.getByRole("button", { name: "Delete Next" }).click();
+  await expect(editor).toHaveText("wire my_; wire my_abc_x;");
+});
+
 test("Find in Project finds Wizard code but never replaces it", async ({ page }) => {
   await start(page);
   await menu(page, "wizard:pll");
