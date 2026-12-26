@@ -5458,7 +5458,15 @@ test("the pin file opens as a form, whose edits are edits of its text", async ({
   await expect(form).toContainText("Several places, 2 pins");
   await expect(form).toContainText("1 bit has no pin.");
 
-  // Attributes.
+  // Attributes: none set is an empty cell, with Add… while its row is
+  // pointed at. An output of this FPGA has none to set.
+  const add = page.getByRole("button", { name: "Attributes of clk" }).locator("em");
+  await page.mouse.move(0, 0);
+  await expect(add).toHaveCSS("opacity", "0");
+  await form.locator('[data-row="clk"]').hover();
+  await expect(add).toHaveCSS("opacity", "1");
+  await expect(add).toHaveText("Add…");
+  await expect(page.getByRole("button", { name: "Attributes of rgb_led[0]" })).toHaveCount(0);
   await page.getByRole("button", { name: "Attributes of clk" }).click();
   await page.getByLabel("Pull resistor").selectOption({ label: "Pull-up" });
   await page.keyboard.press("Escape");

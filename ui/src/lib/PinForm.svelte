@@ -377,7 +377,7 @@
         aria-haspopup="dialog"
         aria-expanded={open?.what === "attributes" && open.port === row.bit}
         onclick={() => show("attributes", row.bit)}
-        >{#if e.settings_text}{e.settings_text}{:else if !extraWords}<em>None</em>{/if}{#if extraWords}<small
+        >{#if e.settings_text}{e.settings_text}{:else if !extraWords}<em>Add…</em>{/if}{#if extraWords}<small
             >{e.settings_text ? " " : ""}+{extraWords} more in the text</small
           >{/if}</button
       >
@@ -775,6 +775,10 @@
   }
   .attributes em {
     color: var(--muted);
+  }
+  /* Nothing set: the cell is empty until the row is pointed at. */
+  .row:not(:hover) .attributes:not(:focus-visible, [aria-expanded="true"]) em {
+    opacity: 0;
   }
   .attributes small {
     color: var(--muted);
