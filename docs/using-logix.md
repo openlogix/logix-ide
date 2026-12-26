@@ -608,11 +608,13 @@ Press ++cmd+f++ (++ctrl+f++ on Windows and Linux) to find a text in the file
 you're in. To find it in all the project's files, click the **Find in
 Project** button ![Find in Project button](images/icon-find.png){ .toolbar-icon }
 or choose **Edit > Find in Project…**. Both open the **Find** tab of the bottom
-pane, which can also replace what it finds. If you select a text in the
+pane. If you select a text in the
 editor first, it looks for that text.
 
 ![The Find tab, its parts numbered as in the list below](images/find-numbered.png){ .numbered }
 
+1. **The arrow**: opens and closes the second row, for replacing. While it's
+    closed, the tab only finds.
 1. **Find**: the text to find. ++enter++ goes to the next match and
     ++shift+enter++ to the previous one. The editor marks every match, and
     nothing else, while you search.
@@ -623,10 +625,10 @@ editor first, it looks for that text.
 1. **Replace with**: the new text. Each match then shows its old text
     crossed out and the new one next to it. Nothing changes yet. With a
     regular expression, `$1` stands for its first group.
-1. **Replace Next**: replaces the match selected in the editor and goes to
+1. **Replace Next** replaces the match selected in the editor and goes to
     the next one. If none is selected, it only goes to the next one.
-1. **Replace All**: replaces every match, in this file or in the project.
-1. **Undo**: takes back the last replacement, in every file, as long as
+    **Replace All** replaces every match, in this file or in the project.
+    **Undo** takes back the last replacement, in every file, as long as
     those files haven't changed since. **Edit > Undo** works too, one file
     at a time.
 1. **The matches**, one per row: a line with two matches is
@@ -635,8 +637,8 @@ editor first, it looks for that text.
     all of a file's, double-click the file's name or, in the project, click
     **Replace in file**.
 
-With **Replace with** empty, the buttons say **Delete** instead of
-**Replace**, and delete the matches. A double-click then deletes nothing.
+To delete the matches, leave **Replace with** empty and use the replace
+buttons. A double-click then deletes nothing.
 
 ++escape++ closes the tab and goes back to what the bottom pane showed before.
 

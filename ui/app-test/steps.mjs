@@ -144,6 +144,7 @@ export const steps = [
     await app.until("the search", () => !!document.querySelector(".search"));
     await app.click(`//button[@aria-label="Whole word"]`);
     await type("Text to find", "clk");
+    await app.click(`//button[@aria-label="Toggle Replace"]`);
     await type("Replace with", "clock_in");
     has(await count(), "found in 3 files");
     await app.picture("find-in-project");
