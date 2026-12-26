@@ -150,7 +150,6 @@
   let found: FileMatches[] = [];
   const markMatches = StateEffect.define<{ from: number; to: number }[]>();
   const matchMark = Decoration.mark({ class: "cm-found" });
-  const currentMark = Decoration.mark({ class: "cm-found cm-found-current" });
   const matchMarks = StateField.define<{ from: number; to: number }[]>({
     create: () => [],
     update(ranges, tr) {
@@ -162,14 +161,9 @@
         .filter((r) => r.from < r.to);
     },
     provide: (field) =>
-      EditorView.decorations.compute([field, "selection"], (state) => {
-        const { from, to } = state.selection.main;
-        return Decoration.set(
-          state
-            .field(field)
-            .map((r) => (r.from === from && r.to === to ? currentMark : matchMark).range(r.from, r.to)),
-        );
-      }),
+      EditorView.decorations.from(field, (ranges) =>
+        Decoration.set(ranges.map((r) => matchMark.range(r.from, r.to))),
+      ),
   });
 
   function marksFor(file: string, state: EditorState) {
@@ -177,8 +171,13 @@
     return markMatches.of(matches.map((m) => matchRange(state, m)).filter((r) => r.from < r.to));
   }
 
+  /** A search is on: only its matches are marked, not the selected text's
+   *  other places, which needn't match it. */
+  let searching = $state(false);
+
   /** Marks the Find tab's matches in the code; none for an empty list. */
-  export function setMatches(matches: FileMatches[]) {
+  export function setMatches(matches: FileMatches[], on: boolean) {
+    searching = on;
     if (!matches.length && !found.length) return;
     found = matches;
     if (view && shown !== null) view.dispatch({ effects: marksFor(shown, view.state) });
@@ -573,6 +572,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="host"
+  class:searching
   bind:this={host}
   oncontextmenu={contextMenu}
   style:--line-length={lineLength}

@@ -2932,7 +2932,8 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
 
   // Replace shows the new text first, and changes the files not shown too.
   const all = page.getByRole("button", { name: "Replace All" });
-  await expect(all).toBeDisabled();
+  await expect(all).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete All" })).toBeEnabled();
   await page.getByLabel("Replace with").fill("xyz");
   await expect(found.locator("ins").first()).toHaveText("xyz");
   await all.click();
@@ -3009,7 +3010,6 @@ test("Find looks in this file or in the project", async ({ page }) => {
   const rows = page.getByRole("region", { name: "Matches" }).locator(".row");
   const count = page.locator(".search .count");
   const marks = page.locator(".cm-found");
-  const current = page.locator(".cm-found-current");
   const scope = (name: string) => page.getByRole("button", { name, exact: true });
   const findTab = page.getByRole("tab", { name: "Find", exact: true });
 
@@ -3026,7 +3026,14 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await page.keyboard.type("wire");
   await expect(marks).toHaveCount(3);
   await expect(count).toHaveText("1 of 3");
-  await expect(current).toHaveCount(1);
+  // In one color, the current one too.
+  const colors = await marks.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor));
+  expect(new Set(colors).size).toBe(1);
+  // Nothing inside a match covers it: the other places of the selected text.
+  const inside = page.locator(".cm-selectionMatch");
+  await expect(inside).toHaveCount(2);
+  for (const c of await inside.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor)))
+    expect(c).toBe("rgba(0, 0, 0, 0)");
   await page.keyboard.press("Enter");
   await expect(count).toHaveText("2 of 3");
   await page.keyboard.press("F3");
@@ -3052,6 +3059,32 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await expect(marks).toHaveCount(1);
   await tab(page, "one.v").click();
   await expect(marks).toHaveCount(3);
+
+  // Only what matches is marked, not the selected text's other places: b1
+  // matches here, and the selected "1" in it is in a1 too.
+  await field.fill("b1");
+  await expect(marks).toHaveCount(1);
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
+  const others = page.locator(".cm-selectionMatch");
+  await expect(others.first()).toBeAttached();
+  for (const c of await others.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor)))
+    expect(c).toBe("rgba(0, 0, 0, 0)");
+
+  // With nothing to replace it with, a match is deleted, and Undo brings it back.
+  await rows.first().hover();
+  await rows.first().getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(editor).toHaveText("wire a1; wire ; wire a2;");
+  await expect(count).toHaveText("Deleted 1 in 1 file. Not found");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(editor).toHaveText("wire a1; wire b1; wire a2;");
+  await field.fill("wire ");
+  await page.getByRole("button", { name: "Delete All" }).click();
+  await expect(editor).toHaveText("a1; b1; a2;");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(editor).toHaveText("wire a1; wire b1; wire a2;");
 
   // Regular expressions, with groups in the replacement, in this file only.
   await page.getByRole("button", { name: "Regular expression" }).click();
@@ -3106,7 +3139,9 @@ test("Find in Project finds Wizard code but never replaces it", async ({ page })
   await expect(found.locator(".file")).toContainText("never replaced here");
   await expect(found.locator("ins")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Replace All" })).toBeDisabled();
-  await expect(found.getByRole("button", { name: /^Replace/ })).toHaveCount(0);
+  await page.getByLabel("Replace with").fill("");
+  await expect(page.getByRole("button", { name: "Delete All" })).toBeDisabled();
+  await expect(found.getByRole("button", { name: /^(Replace|Delete)/ })).toHaveCount(0);
   await found.locator(".match").click();
   await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
 });

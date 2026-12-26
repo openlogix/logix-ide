@@ -614,7 +614,8 @@ editor first, it looks for that text.
 ![The Find tab, its parts numbered as in the list below](images/find-numbered.png){ .numbered }
 
 1. **Find**: the text to find. ++enter++ goes to the next match and
-    ++shift+enter++ to the previous one. The editor marks every match.
+    ++shift+enter++ to the previous one. The editor marks every match, and
+    nothing else, while you search.
 1. **Match case** (**Aa**): capital and small letters differ. **Whole word**
     (**ab**): `clk` isn't found in `clk_out`. **Regular expression**
     (**.\***): finds a pattern, such as `led\d` for `led0` to `led9`.
@@ -623,13 +624,15 @@ editor first, it looks for that text.
     crossed out and the new one next to it. Nothing changes yet. With a
     regular expression, `$1` stands for its first group.
 1. **Replace All**: replaces every match, in this file or in the project.
+    With **Replace with** empty it's **Delete All**, which deletes them.
 1. **Undo**: takes back the last replacement, in every file, as long as
     those files haven't changed since. **Edit > Undo** works too, one file
     at a time.
 1. **The matches**, one per row: a line with two matches is
     listed twice. Click one to go to it. To replace only that
     match, point at it and click **Replace**; in the project, a file's name
-    has **Replace in file**.
+    has **Replace in file**. With **Replace with** empty, they say
+    **Delete** and **Delete in file**.
 
 ++escape++ closes the tab and goes back to what the bottom pane showed before.
 

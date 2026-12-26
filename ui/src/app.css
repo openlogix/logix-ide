@@ -254,19 +254,19 @@ progress:indeterminate::-moz-progress-bar {
 ::highlight(code-match) {
   background-color: rgba(255, 200, 0, 0.35);
 }
-/* The Find tab's matches in the editor, in the same colors. */
+/* The Find tab's matches in the editor, as in its list: all in one color, the
+   current one too, and nothing else marked while a search is on (the user's
+   request, 2026-12-25). Opaque, so the selection doesn't change the color. */
 .cm-found {
-  background-color: rgba(255, 200, 0, 0.35);
+  background-color: #ffe08a;
 }
-/* Not mixed with the editor's highlight of the selected text's other places. */
-.cm-found .cm-selectionMatch.cm-selectionMatch,
-.cm-selectionMatch.cm-selectionMatch:has(.cm-found) {
+.cm-found,
+.cm-found * {
+  color: #1f2328 !important;
+}
+/* Inside a match too, where it would cover the match's color. */
+.searching .cm-selectionMatch.cm-selectionMatch {
   background: none;
-}
-.cm-found-current,
-.cm-found-current * {
-  background-color: #ff9a1f;
-  color: #1a1a1a !important;
 }
 ::highlight(code-match-current) {
   background-color: #ff9a1f;

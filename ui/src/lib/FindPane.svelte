@@ -63,7 +63,7 @@
     /** Where the shown file's selection starts, and its length. */
     selection: () => { line: number; column: number; length: number } | null;
     /** The matches as they change, to mark them in the editor. */
-    onFound: (found: FileMatches[]) => void;
+    onFound: (found: FileMatches[], searching: boolean) => void;
     /** Shows a match in its file, and moves to the editor with `focus`. */
     onShow: (match: Match, focus: boolean) => void;
     /** Replaces each match with its text, and gives the files' texts for Undo. */
@@ -83,6 +83,9 @@
   let matchCase = $state(false);
   let wholeWord = $state(false);
   let regex = $state(false);
+  /** What the buttons do, and say: with nothing to replace a match with, they
+   *  delete it (the user's request, 2026-12-25). */
+  const verb = $derived(replacement ? "Replace" : "Delete");
   let current = $state<Match | null>(null);
   let last = $state<Replaced[]>([]);
   let note = $state("");
@@ -112,7 +115,7 @@
     const at = all.findIndex((m) => same(current, m));
     return at < 0 ? `${all.length} found` : `${at + 1} of ${all.length}`;
   });
-  $effect(() => onFound(found));
+  $effect(() => onFound(found, active && text !== ""));
 
   /** Undo works until one of the files changes. */
   const canUndo = $derived(
@@ -213,12 +216,12 @@
 
   function replace(what: FileMatches[]) {
     const n = what.reduce((sum, f) => sum + f.matches.length, 0);
-    if (!n || !replacement) return;
+    if (!n) return;
     // The query as it is now: the matches were found with it.
     const [q, text] = [query, replacement];
     last = onReplace(what, (m) => replacementFor(m, q, text));
     current = null;
-    note = `Replaced ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
+    note = `${text ? "Replaced" : "Deleted"} ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
   }
 
   function setScope(to: Scope) {
@@ -317,12 +320,12 @@
       />
     </div>
     <button
-      class="action"
-      disabled={!replacement || !changeable.length}
+      class="action all"
+      disabled={!changeable.length}
       title={scope === "file"
-        ? "Replace every match in this file"
-        : "Replace every match in the project"}
-      onclick={() => replace(changeable)}>Replace All</button
+        ? `${verb} every match in this file`
+        : `${verb} every match in the project`}
+      onclick={() => replace(changeable)}>{verb} All</button
     >
     <button
       class="action"
@@ -343,8 +346,8 @@
             ? " · made by Code Wizards, so never replaced here"
             : ""}</small
         >
-        {#if replacement && f.file !== fixedFile && scope === "project"}
-          <button class="one" onclick={() => replace([f.all])}>Replace in file</button>
+        {#if f.file !== fixedFile && scope === "project"}
+          <button class="one" onclick={() => replace([f.all])}>{verb} in file</button>
         {/if}
       </div>
       {#each f.matches as m (`${m.line}:${m.column}`)}
@@ -357,9 +360,9 @@
                 >{:else}<mark>{parts.found}</mark>{/if}{parts.after}</span
             ></button
           >
-          {#if replacement && m.file !== fixedFile}
+          {#if m.file !== fixedFile}
             <button class="one" onclick={() => replace([{ file: m.file, matches: [m] }])}
-              >Replace</button
+              >{verb}</button
             >
           {/if}
         </div>
@@ -465,6 +468,10 @@
     color: var(--fg);
     font: inherit;
     cursor: pointer;
+  }
+  /* As wide for Delete All as for Replace All. */
+  .all {
+    min-width: 86px;
   }
   .action:disabled {
     opacity: 0.5;
