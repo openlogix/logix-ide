@@ -1075,7 +1075,9 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   await expect(use).toHaveText("  assign led = clk;");
   await tab(page, "pinout.pcf").click();
   await editor.focus();
-  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  // The editor's Redo is Ctrl+Y on Windows.
+  const windows = await page.evaluate(() => navigator.platform.startsWith("Win"));
+  await page.keyboard.press(windows ? "Control+Y" : "ControlOrMeta+Shift+Z");
   await expect(status).toHaveText("Renamed clk to osc again.");
   await tab(page, "main.v").click();
   await expect(use).toHaveText("  assign led = osc;");
