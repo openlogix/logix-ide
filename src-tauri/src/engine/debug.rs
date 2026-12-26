@@ -216,7 +216,7 @@ pub struct Design<'a> {
 }
 
 impl Design<'_> {
-    fn args(&self) -> Value {
+    pub(super) fn args(&self) -> Value {
         let mut args = json!({
             "board": self.board,
             "board_variant": self.variant,

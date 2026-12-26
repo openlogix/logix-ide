@@ -113,7 +113,8 @@ Blinky opens as a new project. Its files are in tabs above the editor:
 - `main.v` is the design, written in Verilog. On the iCESugar v1.5 it blinks
   the RGB LED in green, about once a second. Its comments explain each part.
 - `pinout.pcf` is the pin file: it says which FPGA pins connect to what on the
-  board, such as the clock and the LED.
+  board, such as the clock and the LED. Its tab shows it as
+  [a form](using-logix.md#pin-file); **Text** shows the file itself.
 - `main_tb.v` is a testbench: it checks the design on your computer, without
   a board.
 

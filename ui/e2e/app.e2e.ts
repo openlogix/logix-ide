@@ -28,6 +28,12 @@ async function start(page: Page) {
   await expect(tab(page, "pinout.pcf")).toBeVisible();
 }
 
+/** Shows the pin file as text, the view with the editor (it opens as a form). */
+async function pinsAsText(page: Page) {
+  await tab(page, "pinout.pcf").click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+}
+
 const menu = (page: Page, id: string) =>
   page.evaluate(
     (id) => (window as unknown as { __fake: { menu: (id: string) => void } }).__fake.menu(id),
@@ -975,6 +981,7 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.insertText(text);
   };
+  await pinsAsText(page);
   await type("main_tb.v", "main dut(.clk(clk));");
   await type("pinout.pcf", "set_io clk 35");
   await type("main.v", "// clk\nmodule main(input clk, output led);\n  assign led = clk;\nendmodule");
@@ -1144,7 +1151,7 @@ test("file commands are enabled only where they work", async ({ page }) => {
   await expect(page.locator(".status-text")).toContainText("Tests passed");
   // A pin file: Comment/Uncomment with its own line comment, but no Auto
   // Format.
-  await tab(page, "pinout.pcf").click();
+  await pinsAsText(page);
   await expect.poll(menuState).toMatchObject({
     formattable: false,
     comment: true,
@@ -5395,4 +5402,177 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   await page.getByTitle(/^Verify/).click();
   await expect(status(page)).toContainText("Build succeeded");
   expect((await fake()).taskSettings).toMatchObject({ clocks: { clk: { mhz: 70, margin: 10 } } });
+});
+
+// ---- The pin file's form (PinForm.svelte) ----
+
+const formOf = (page: Page) => page.getByRole("region", { name: "Pin form" });
+const pinOf = (page: Page, port: string) => page.getByRole("button", { name: `Pin of ${port}`, exact: true });
+type PinFake = {
+  pinEdits: unknown[];
+  portsError: string | null;
+  pinFile: unknown;
+  formPins: { settings: unknown; pins: unknown[] };
+};
+const pinFake = <T>(page: Page, f: (fake: PinFake) => T) =>
+  page.evaluate(`(${f.toString()})(window.__fake)`) as Promise<T>;
+
+test("the pin file opens as a form, whose edits are edits of its text", async ({ page }) => {
+  await start(page);
+  await tab(page, "pinout.pcf").click();
+  const form = formOf(page);
+  await expect(form.locator("[data-row]")).toHaveCount(4);
+  await expect(form.getByRole("status")).toHaveText("Every signal has a pin.");
+  await expect(pinOf(page, "clk")).toContainText("35");
+  await expect(form.locator('[data-row="rgb_led[2]"]')).toContainText("output");
+
+  // The pin list: a search, and Enter for the first one found.
+  await pinOf(page, "rgb_led[0]").click();
+  const list = page.getByRole("dialog", { name: "Choose a pin for rgb_led[0]" });
+  await expect(list.locator(".entry", { hasText: "used by clk" })).toHaveCount(1);
+  await page.keyboard.type("pmod2");
+  await expect(list.locator("h4")).toHaveText(["PMOD 2"]);
+  await page.keyboard.press("Enter");
+  await expect(list).toHaveCount(0);
+  await expect(pinOf(page, "rgb_led[0]")).toContainText("PMOD 2, pin 1");
+  await expect(pinOf(page, "rgb_led[0]")).toBeFocused();
+  await expect(status(page)).toHaveText("rgb_led[0] is now on PMOD 2, pin 1 (pin 46).");
+  await expect(tab(page, "pinout.pcf").locator(".dot")).toBeVisible();
+
+  // A pin in use: both rows say so. Undo takes the last edit back.
+  await pinOf(page, "rgb_led[1]").click();
+  await page.keyboard.type("35");
+  await page.keyboard.press("Enter");
+  await expect(form.getByRole("status")).toHaveText("2 signals have a problem.");
+  await expect(form.locator('[data-row="clk"]')).toContainText("rgb_led[1] is on this pin too.");
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(form.getByRole("status")).toHaveText("Every signal has a pin.");
+  await expect(pinOf(page, "rgb_led[0]")).toContainText("PMOD 2, pin 1");
+
+  // No pin, then the folded bus.
+  await pinOf(page, "rgb_led[2]").click();
+  await page.getByRole("button", { name: "No pin", exact: true }).click();
+  await expect(pinOf(page, "rgb_led[2]")).toContainText("Choose a pin…");
+  await form.getByRole("button", { name: "rgb_led, 3 bits" }).click();
+  await expect(form.locator("[data-row]")).toHaveCount(1);
+  await expect(form).toContainText("Several places, 2 pins");
+  await expect(form).toContainText("1 bit has no pin.");
+
+  // Attributes.
+  await page.getByRole("button", { name: "Attributes of clk" }).click();
+  await page.getByLabel("Pull resistor").selectOption({ label: "Pull-up" });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Attributes of clk" })).toHaveText("pull-up");
+
+  // The text has it all, with its comments.
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator(".cm-line", { hasText: "set_io" })).toHaveText([
+    "set_io -pullup yes clk 35",
+    "set_io rgb_led[0] 46",
+    "set_io rgb_led[1] 39",
+  ]);
+  await expect(page.locator(".cm-line").first()).toHaveText("# Pins of iCESugar v1.5 used by main.v.");
+  // The view stays for the next time.
+  await page.reload();
+  await start(page);
+  await tab(page, "pinout.pcf").click();
+  await expect(page.getByRole("button", { name: "Text", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(form).toHaveCount(0);
+});
+
+test("the pin form follows the design, and shows what only the text has", async ({ page }) => {
+  await start(page);
+  await pinsAsText(page);
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("set_io clk 35\nset_io old 10\nset_frequency clk 12\n");
+  await page.getByRole("button", { name: "Form", exact: true }).click();
+  const form = formOf(page);
+  await expect(form.getByRole("status")).toHaveText("3 signals have no pin.");
+  await expect(form).toContainText("In the file, but not a port of main");
+  await form.getByRole("button", { name: "Remove from the file" }).click();
+  await expect(form).not.toContainText("not a port of main");
+
+  // A new port shows up; with an error in the design, the last ports stay.
+  await tab(page, "main.v").click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("module main(\n  input clk,\n  output led\n);\nendmodule\n");
+  await tab(page, "pinout.pcf").click();
+  await expect(form.locator("[data-row]")).toHaveCount(2);
+  await expect(pinOf(page, "led")).toBeVisible();
+  await pinFake(page, (f) => void (f.portsError = "main.v:3: syntax error"));
+  await tab(page, "main.v").click();
+  await typeAtStart(page, "oops\n");
+  await tab(page, "pinout.pcf").click();
+  await expect(form.getByRole("alert")).toContainText("the form shows its last ports");
+  await expect(form.locator("[data-row]")).toHaveCount(2);
+
+  // A line the form doesn't edit: a click shows it in the text.
+  await form.getByRole("button", { name: /set_frequency/ }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator(".cm-activeLine")).toHaveText("set_frequency clk 12");
+});
+
+test("the pin form's attributes follow the board's pin file", async ({ page }) => {
+  await start(page);
+  await pinFake(page, (f) => {
+    f.formPins.settings = {
+      settings: ["io_standard", "pull", "drive_ma", "clock_mhz", "bank_voltage"],
+      io_standards: [
+        { value: "LVCMOS33", text: "3.3 V", plain: true, drive_ma: [4, 8] },
+        { value: "LVCMOS18", text: "1.8 V", plain: true, drive_ma: [4] },
+        { value: "LVDS", text: "LVDS", plain: false, drive_ma: [] },
+      ],
+      pulls: [{ value: "none", text: "None" }, { value: "up", text: "Pull-up" }],
+      default_pull: "pull-up",
+      default_drive_ma: 8,
+      global_clocks: [],
+      bank_voltages: [{ value: "3.3", text: "3.3 V" }],
+    };
+    f.formPins.pins = [{ pin: "35", places: ["Clock, 12 MHz"], io_standard: "LVCMOS33" }];
+    f.pinFile = {
+      text: "",
+      changed: false,
+      entries: [
+        {
+          port: "clk", in_design: true, line: 1, pin: "35", io_standard: "LVCMOS18", clock_mhz: 12,
+          settings_text: "1.8 V, 12 MHz clock", unread: ["SLEW=FAST"],
+          offers: ["io_standard", "pull", "drive_ma", "clock_mhz", "bank_voltage"],
+          problems: [{ level: "warning", text: "The board runs this pin at 3.3 V." }],
+        },
+      ],
+      missing: [],
+      other_lines: [],
+    };
+  });
+  await tab(page, "pinout.pcf").click();
+  const attributes = page.getByRole("button", { name: "Attributes of clk" });
+  await expect(attributes).toHaveText("1.8 V, 12 MHz clock +1 more in the text");
+  await attributes.click();
+  const box = page.getByRole("dialog", { name: "Attributes of clk" });
+  await expect(box).toContainText("The board runs this pin at 3.3 V.");
+  await expect(box).toContainText("kept as written: SLEW=FAST");
+  await expect(box.getByLabel("Voltage").locator("option")).toHaveText(["3.3 V (as on the board)", "1.8 V"]);
+  await expect(box.getByLabel("Drive strength").locator("option")).toHaveText(["Not set (8 mA)", "4 mA"]);
+  await box.getByLabel("Voltage").selectOption({ label: "3.3 V (as on the board)" });
+  await box.getByLabel("Drive strength").selectOption({ label: "4 mA" });
+  const clock = box.getByLabel("Clock speed in MHz");
+  await clock.fill("fast");
+  await clock.press("Tab");
+  await expect(box).toContainText("Give a speed in MHz");
+  await clock.fill("25.5");
+  await clock.press("Tab");
+  await expect(box).not.toContainText("Give a speed in MHz");
+  await box.getByText("More settings").click();
+  await box.getByLabel("Group supply").selectOption({ label: "3.3 V (as on the board)" });
+  await expect
+    .poll(() => pinFake(page, (f) => f.pinEdits))
+    .toEqual([
+      { op: "set_io_standard", port: "clk", value: "LVCMOS33" },
+      { op: "set_drive", port: "clk", ma: 4 },
+      { op: "set_clock", port: "clk", mhz: 25.5 },
+      { op: "set_bank_voltage", port: "clk", value: "3.3" },
+    ]);
 });

@@ -60,8 +60,10 @@
   import { WIZARDS_FILE } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
+    redo as cmRedo,
     selectAll as cmSelectAll,
     toggleComment as cmToggleComment,
+    undo as cmUndo,
   } from "@codemirror/commands";
   import { jumpToDefinition, type LSPClient } from "@codemirror/lsp-client";
   import { fileUri, ProjectWorkspace } from "./lsp";
@@ -510,6 +512,8 @@
       return {
         changes: { from: 0, to: s.doc.length, insert: text },
         selection: { anchor: pos },
+        // Its own step for Undo, however soon another follows.
+        annotations: isolateHistory.of("full"),
       };
     };
     if (view && shown === file) {
@@ -614,6 +618,12 @@
   /** Whether the editor has the keyboard focus. */
   export function hasFocus(): boolean {
     return view?.hasFocus ?? false;
+  }
+
+  /** Undoes or redoes an edit of the shown file, for a page shown in the
+   *  editor's place (the pin form). False when there's none. */
+  export function undoEdit(back: boolean): boolean {
+    return view ? (back ? cmUndo : cmRedo)(view) : false;
   }
 
   /** Selects the whole open file. */

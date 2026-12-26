@@ -26,6 +26,7 @@ export * from "../src/lib/backend";
 
 // Real engine data and output (see e2e/fixtures/README.md).
 import catalog from "./fixtures/catalog.json";
+import realBoardPins from "./fixtures/board-pins.json";
 import fpgaFamilies from "./fixtures/fpgas.json";
 import { configurationOf, resolve } from "../src/lib/variants";
 import { boardsProblemLines } from "../src/lib/boards";
@@ -483,6 +484,14 @@ const fake = {
    * simulate an edit).
    */
   customBoardsOnDisk: {} as Record<string, Record<string, string>>,
+  /** The board's pins, as Logix Engine's get_board_pins gives them, for the pin form. */
+  formPins: structuredClone(realBoardPins) as unknown as Real.BoardPins,
+  /** What the pin file says, in place of reading its text (`fakePinFile`). */
+  pinFile: null as Real.PinFile | null,
+  /** The pin form's edits, in order. */
+  pinEdits: [] as Real.PinOperation[],
+  /** Why the design's ports can't be listed. */
+  portsError: null as string | null,
   /** The design's nets, as Logix Engine's list_nets gives them (`listDebugNets`). */
   debugNets: [
     { path: "main.clk", width: 1, kind: "input", can_watch: true, can_drive: false, pin: "35", clock_mhz: 12, why_not: "It is a port of the top module: debug files can watch it, but drive internal nets only." },
@@ -990,6 +999,70 @@ function fakeClockCheck(
     ...unusedClocks.map((n) => `Clock ${n}: not in the design, whose clocks are ${clocks.map((c) => c.name).join(", ")}.`),
   ];
   return { ...checked, text: lines.join("\n"), clockCheck: failedClocks(checked) ? "failed" : "passed" };
+}
+
+/** The ports of a design's main module, as Logix Engine's list_ports gives
+ *  them, for a header with a port per line. */
+function fakePorts(files: Real.ProjectFile[]): Real.DesignPort[] {
+  const text = files.map((f) => f.text.replace(/\/\/.*/g, "")).find((t) => /\bmodule\s+main\b/.test(t)) ?? "";
+  const found = text.matchAll(/\b(input|output|inout)\s+(?:wire|reg|logic)?\s*(?:\[(\d+):(\d+)\])?\s*(\w+)/g);
+  return [...found].map(([, direction, high, low, name]) => {
+    const bits = high ? Array.from({ length: +high - +low + 1 }, (_, i) => `${name}[${+low + i}]`) : [name];
+    return {
+      name,
+      direction: direction as Real.DesignPort["direction"],
+      ...(high ? { range: `[${high}:${low}]` } : {}),
+      bits,
+      clock: name.includes("clk"),
+    };
+  });
+}
+
+/** Logix Engine's edit_constraint_file, for the fake projects' .pcf files:
+ *  pins and pull-ups. */
+function fakePinFile(
+  text: string,
+  ports: Real.DesignPort[] | null,
+  operations: Real.PinOperation[],
+): Real.PinFile {
+  const SET = /^set_io (-pullup yes )?(\S+) (\S+)$/;
+  let lines = text.split("\n");
+  for (const o of operations) {
+    const at = lines.findIndex((l) => SET.exec(l)?.[2] === o.port);
+    if (o.op === "set_pin" && !o.pin) lines = lines.filter((_, i) => i !== at);
+    else if (o.op === "set_pin" && at < 0) lines.splice(lines.at(-1) === "" ? -1 : lines.length, 0, `set_io ${o.port} ${o.pin}`);
+    else if (o.op === "set_pin") lines[at] = lines[at].replace(/\S+$/, o.pin!);
+    else if (o.op === "set_pull" && at >= 0)
+      lines[at] = lines[at].replace(/^set_io (-pullup yes )?/, o.value ? "set_io -pullup yes " : "set_io ");
+  }
+  const bits = ports?.flatMap((p) => p.bits.map((bit) => ({ bit, input: p.direction !== "output" })));
+  const set = lines.flatMap((l, i) => {
+    const m = SET.exec(l);
+    return m ? [{ line: i + 1, pull: !!m[1], port: m[2], pin: m[3] }] : [];
+  });
+  const now = lines.join("\n");
+  return {
+    text: now,
+    changed: now !== text,
+    entries: set.map((s) => {
+      const bit = bits?.find((b) => b.bit === s.port);
+      const other = set.find((o) => o !== s && o.pin === s.pin);
+      return {
+        port: s.port,
+        line: s.line,
+        pin: s.pin,
+        ...(bits ? { in_design: !!bit } : {}),
+        ...(s.pull ? { pull: "up" } : {}),
+        settings_text: s.pull ? "pull-up" : "",
+        offers: bit?.input || s.pull ? ["pull"] : [],
+        ...(other ? { problems: [{ level: "error", text: `${other.port} is on this pin too.` }] } : {}),
+      };
+    }),
+    missing: (bits ?? []).filter((b) => !set.some((s) => s.port === b.bit)).map((b) => b.bit),
+    other_lines: lines.flatMap((l, i) =>
+      l.trim() && !l.startsWith("#") && !SET.test(l) ? [{ line: i + 1, text: l }] : [],
+    ),
+  };
 }
 
 export const backend: typeof Real.backend = {
@@ -1813,6 +1886,16 @@ export const backend: typeof Real.backend = {
       b.updated = true;
     }
     return { text: out.join("\n"), blocks };
+  },
+  listDesignPorts: async (_key, _source, _dir, files) => {
+    if (fake.portsError) throw { message: fake.portsError, details: fake.portsError };
+    return fakePorts(files);
+  },
+  boardPins: async () => fake.formPins,
+  editPinFile: async (_board, _variant, _folder, _saved, text, ports, operations = []) => {
+    fake.pinEdits.push(...operations);
+    if (fake.pinFile) return { ...fake.pinFile, text };
+    return fakePinFile(text, ports, operations);
   },
   // The text itself: it changes whenever the file does.
   customBoardsStamp: async (folder) => {

@@ -919,6 +919,120 @@ export interface NameUses {
   problem: string | null;
 }
 
+// The pin file's form (PinForm.svelte): what Logix Engine's list_ports,
+// get_board_pins and edit_constraint_file give, as they give it.
+
+/** A port of the design's top module. */
+export interface DesignPort {
+  name: string;
+  direction: "input" | "output" | "inout";
+  /** Such as "[7:0]"; none for one bit. */
+  range?: string;
+  /** Its bits as the pin file names them, by index. */
+  bits: string[];
+  /** It clocks the design. */
+  clock: boolean;
+}
+
+export type PinSetting =
+  | "io_standard"
+  | "pull"
+  | "drive_ma"
+  | "clock_mhz"
+  | "global_clock"
+  | "bank_voltage";
+
+/** One place of a connector: a pin, or what it's wired to (GND). */
+export interface PinCell {
+  text: string;
+  pin?: string;
+}
+
+/** Pins that belong together, such as the LEDs or a PMOD. */
+export interface PinGroup {
+  title: string;
+  layout: "list" | "grid" | "flow";
+  pins: { pin: string; text: string }[];
+  /** A connector's rows; null for a gap. */
+  grid?: (PinCell | null)[][];
+  /** What to do before using it. */
+  note?: string;
+}
+
+/** One of the FPGA's pins, as the board uses it. */
+export interface PinInfo {
+  pin: string;
+  /** What it's wired to, the main one first. */
+  places: string[];
+  io_standard?: string;
+  clock_mhz?: number;
+  warning?: string;
+  clock_pin?: boolean;
+}
+
+export interface PinChoice {
+  value: string;
+  text: string;
+}
+
+/** The board's pins and what its pin file can say about a port. */
+export interface BoardPins {
+  groups: PinGroup[];
+  pins: PinInfo[];
+  settings: {
+    settings: PinSetting[];
+    io_standards: (PinChoice & { plain: boolean; drive_ma: number[] })[];
+    pulls: PinChoice[];
+    default_pull?: string;
+    default_drive_ma?: number;
+    global_clocks: PinChoice[];
+    bank_voltages: PinChoice[];
+  };
+}
+
+/** A port, or a bus's bit, as the pin file has it. */
+export interface PinEntry {
+  port: string;
+  in_design?: boolean;
+  line: number;
+  pin?: string;
+  io_standard?: string;
+  pull?: string;
+  drive_ma?: number;
+  clock_mhz?: number;
+  global_clock?: string;
+  bank_voltage?: string;
+  /** Its settings in words, such as "3.3 V, pull-up". */
+  settings_text: string;
+  /** The settings to offer for it. */
+  offers: PinSetting[];
+  /** What the file says about it that the form doesn't show, as written. */
+  unread?: string[];
+  problems?: { level: "error" | "warning" | "info"; text: string }[];
+}
+
+/** The pin file's text and what it says. */
+export interface PinFile {
+  text: string;
+  changed: boolean;
+  entries: PinEntry[];
+  /** The design's bits without a pin. */
+  missing: string[];
+  /** The lines the form doesn't edit. */
+  other_lines: { line: number; text: string }[];
+}
+
+/** One edit of the pin file (edit_constraint_file's operations). */
+export type PinOperation =
+  | { op: "set_pin"; port: string; pin?: string }
+  | {
+      op: "set_io_standard" | "set_pull" | "set_global_clock" | "set_bank_voltage";
+      port: string;
+      value?: string;
+    }
+  | { op: "set_drive"; port: string; ma?: number }
+  | { op: "set_clock"; port: string; mhz?: number };
+
 /** What the menu items can act on now (`MenuState` in `menu.rs`). */
 export interface MenuState {
   /** A project is open (not the start screen). */
@@ -1836,6 +1950,41 @@ export const backend = {
     pinExtension: string | null,
   ): Promise<NameUses> =>
     invoke<NameUses>("find_name_uses", { files, at, newName, pinExtension }),
+
+  /** The ports of the design's top module, from the current files (Logix Engine's list_ports). */
+  listDesignPorts: (
+    key: string,
+    sourceDir: string | null,
+    projectDir: string | null,
+    files: ProjectFile[],
+    board: string,
+    variant: Variant,
+    build: BuildSettings,
+  ): Promise<DesignPort[]> =>
+    invoke<DesignPort[]>("list_design_ports", { key, sourceDir, projectDir, files, board, variant, build }),
+
+  /** The board's pins, named and grouped (Logix Engine's get_board_pins). */
+  boardPins: (
+    board: string,
+    variant: Variant,
+    folder: string | null,
+    saved: boolean,
+  ): Promise<BoardPins> => invoke<BoardPins>("board_pins", { board, variant, folder, saved }),
+
+  /**
+   * Reads the pin file's text, or edits it when there are operations (Logix
+   * Engine's edit_constraint_file). It writes no files.
+   */
+  editPinFile: (
+    board: string,
+    variant: Variant,
+    folder: string | null,
+    saved: boolean,
+    text: string,
+    ports: DesignPort[] | null,
+    operations: PinOperation[] = [],
+  ): Promise<PinFile> =>
+    invoke<PinFile>("edit_pin_file", { board, variant, folder, saved, text, ports, operations }),
 
   /**
    * What the menu items can act on now; the others are greyed out, in the
