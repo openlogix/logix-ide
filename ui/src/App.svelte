@@ -2601,11 +2601,6 @@
   }
 
   /** Undo and Redo of the pin file while its form hides the editor. */
-  function undoPinEdit(back: boolean) {
-    if (!editor?.undoEdit(back)) {
-      status = { text: back ? "Nothing to undo." : "Nothing to redo.", kind: "info" };
-    }
-  }
   function onPinUndoKey(e: KeyboardEvent) {
     if (!pinFormShown || e.defaultPrevented || e.altKey) return;
     if (!(mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return;
@@ -2615,7 +2610,10 @@
     const at = document.activeElement;
     if (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) return;
     e.preventDefault();
-    undoPinEdit(key === "z" && !e.shiftKey);
+    const back = key === "z" && !e.shiftKey;
+    if (!editor?.undoEdit(back)) {
+      status = { text: back ? "Nothing to undo." : "Nothing to redo.", kind: "info" };
+    }
   }
 
   // ---- The menus ----
@@ -4504,9 +4502,6 @@
               <button aria-pressed={pinView === view} onclick={() => choosePinView(view)}>{label}</button>
             {/each}
           </div>
-          {#if pinFormShown}
-            <button class="undo" title="Undo ({mac ? '⌘Z' : 'Ctrl+Z'})" onclick={() => undoPinEdit(true)}>Undo</button>
-          {/if}
         </div>
       {/if}
       <div
@@ -5181,10 +5176,6 @@
     border-color: var(--accent);
     background: var(--accent);
     color: #fff;
-  }
-  .pin-bar .undo {
-    margin-left: auto;
-    border-radius: 6px;
   }
   .wizards-page {
     flex: 1;
