@@ -2263,7 +2263,18 @@
     if (!project || !menuState.rename) return;
     const name = editor?.nameAtCursor();
     if (!name) {
-      if (!isBusy) status = { text: "To rename a name, put the cursor on it first.", kind: "info" };
+      // In a box at the cursor, not in the status bar, where it was missed
+      // (the user's report, 2026-12-25).
+      const cursor = editor?.cursorPlace();
+      if (!cursor) return;
+      renameAsked++;
+      editor?.showCursor();
+      renaming = {
+        at: { file: activeFile, ...cursor, engineColumn: 0 },
+        found: null,
+        reason: "Click the name you want to rename in the code, then choose Rename again.",
+        problem: null,
+      };
       return;
     }
     const at = {

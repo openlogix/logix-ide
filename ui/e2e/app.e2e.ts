@@ -987,8 +987,11 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   // Not on a name: a keyword, a comment.
   await code.nth(1).click({ position: { x: 20, y: 5 } });
   await menu(page, "rename");
-  await expect(status).toHaveText("To rename a name, put the cursor on it first.");
+  const hint = page.getByRole("dialog", { name: "Rename" });
+  await expect(hint).toHaveText("Click the name you want to rename in the code, then choose Rename again.");
   await expect(field).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(hint).toHaveCount(0);
 
   // The right-click menu says which name; the box is at it, with the name
   // selected and what changes.
@@ -1011,6 +1014,7 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   await menu(page, "rename");
   await expect(field).toBeFocused();
   await expect(field).toHaveValue("clk");
+  await expect(box).toContainText("Rename clk to:");
   await expect(box).toContainText(
     "Changes 5 places in 3 files: main.v 2 · main_tb.v 2 · pinout.pcf 1. 1 comment mentions clk: comments don't change.",
   );

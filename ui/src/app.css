@@ -275,15 +275,15 @@ progress:indeterminate::-moz-progress-bar {
   color: #fff !important;
 }
 /* Rename: the name's uses, showing the new name while it's typed; the one
-   the box is at stands out. */
+   the box is at has a frame. Not filled like a selection: it looked like the
+   place to type, and the box is. */
 .cm-rename {
   background-color: #bfe6e8;
   color: #1f2328;
   border-radius: 2px;
 }
 .cm-rename-current {
-  background-color: #0b5fd0;
-  color: #fff;
+  outline: 2px solid #007a80;
 }
 /* Inside a match too, where it would cover the match's color. */
 .searching .cm-selectionMatch.cm-selectionMatch {
