@@ -511,8 +511,7 @@ test("serial monitor", async ({ page }) => {
 
 test("Find, numbered", async ({ page }) => {
   await startWithBoard(page);
-  await menu(page, "replace");
-  await page.getByRole("button", { name: "Project", exact: true }).click();
+  await menu(page, "replace-in-files");
   await page.getByLabel("Text to find").fill("clk");
   await page.getByRole("button", { name: "Whole word" }).click();
   await page.getByLabel("Replace with").fill("clock");

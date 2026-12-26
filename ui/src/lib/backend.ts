@@ -1130,6 +1130,8 @@ export type MenuId =
   | "go-to-file"
   | "find"
   | "replace"
+  | "find-in-files"
+  | "replace-in-files"
   | "toggle-comment"
   | "select-all"
   | "text-select-all"

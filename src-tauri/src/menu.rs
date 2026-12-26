@@ -61,10 +61,13 @@ pub const GO_TO_DEFINITION: &str = "go-to-definition";
 /// Edit > Go to File…: the list of the project's files, recent ones first
 /// (the UI's FileList), as the tab bar's ▾ opens it.
 pub const GO_TO_FILE: &str = "go-to-file";
-/// Edit > Find…: the bottom pane's Find tab, on the open file.
+/// Edit > Find: the bottom pane's Find tab, on the open file.
 pub const FIND: &str = "find";
-/// Edit > Find and Replace…: the same tab, with its Replace row open.
+/// Edit > Replace: the same tab, with its Replace row open.
 pub const REPLACE: &str = "replace";
+/// Edit > Find in Files and Replace in Files: the same, on the project.
+pub const FIND_IN_FILES: &str = "find-in-files";
+pub const REPLACE_IN_FILES: &str = "replace-in-files";
 pub const TOGGLE_COMMENT: &str = "toggle-comment";
 /// Edit > Select All: the UI selects all of what has the focus (editor,
 /// output pane, or a text field), not the whole window.
@@ -131,6 +134,8 @@ pub const NEEDS_PROJECT: &[&str] = &[
     GO_TO_FILE,
     FIND,
     REPLACE,
+    FIND_IN_FILES,
+    REPLACE_IN_FILES,
     VERIFY,
     UPLOAD,
     DEBUG,
@@ -556,12 +561,20 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
         .separator()
-        .item(&item(FIND, "Find…", "CmdOrCtrl+F")?)
-        // As in VS Code: on macOS ⌘H hides the app.
+        // These four and their keys as in VS Code (the user's choice): on macOS
+        // ⌘H hides the app.
+        .item(&item(FIND, "Find", "CmdOrCtrl+F")?)
         .item(&item(
             REPLACE,
-            "Find and Replace…",
+            "Replace",
             if mac { "Cmd+Alt+F" } else { "Ctrl+H" },
+        )?)
+        .separator()
+        .item(&item(FIND_IN_FILES, "Find in Files", "CmdOrCtrl+Shift+F")?)
+        .item(&item(
+            REPLACE_IN_FILES,
+            "Replace in Files",
+            "CmdOrCtrl+Shift+H",
         )?)
         .build()?;
 
@@ -818,10 +831,10 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
         | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
-        | GO_TO_FILE | FIND | REPLACE | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL
-        | TEXT_COPY | TEXT_PASTE | CLEAR_OUTPUT | RUN_THIS_TEST | SIMULATE_THIS_TEST
-        | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT
-        | PROJECT_SETTINGS => {
+        | GO_TO_FILE | FIND | REPLACE | FIND_IN_FILES | REPLACE_IN_FILES | TOGGLE_COMMENT
+        | SELECT_ALL | TEXT_SELECT_ALL | TEXT_COPY | TEXT_PASTE | CLEAR_OUTPUT | RUN_THIS_TEST
+        | SIMULATE_THIS_TEST | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER | SYSTEM_INFO
+        | CHECK_UPDATES | BUILD_REPORT | PROJECT_SETTINGS => {
             if shows_in_main(id) {
                 bring_main_forward(app);
             }

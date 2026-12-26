@@ -140,16 +140,17 @@ export const steps = [
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }, label, text);
     const count = () => app.page(() => document.querySelector(".search .count").textContent);
-    await app.menu("replace");
+    const status = () => app.page(() => document.querySelector(".status-text").textContent);
+    await app.menu("replace-in-files");
     await app.until("the search", () => !!document.querySelector(".search"));
     await app.click(`//button[@aria-label="Whole word"]`);
     await type("Text to find", "clk");
-    await app.click(button("Project"));
     await type("Replace with", "clock_in");
     has(await count(), "found in 3 files");
     await app.picture("find");
     await app.click(button("Replace All"));
-    has(await count(), "in 3 files. Not found");
+    has(await count(), "Not found");
+    has(await status(), "in 3 files.");
     // The design, its testbench and its pin file still fit together.
     // From the Output tab: with the search in view, Clear empties the search.
     await app.click(`//button[@role="tab"][normalize-space(.)="Output"]`);
@@ -158,6 +159,7 @@ export const steps = [
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
     await app.menu("find");
     await app.click(button("Undo"));
+    has(await status(), "Undid the replacement in 3 files.");
     await type("Text to find", "clock_in");
     has(await count(), "Not found");
     await app.click(`//button[@aria-label="Close Find"]`);

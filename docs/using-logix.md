@@ -603,11 +603,11 @@ Drive `speed` to change it, or pulse `reverse` to turn it around.
 
 ## Find
 
-**Edit > Find…** (++cmd+f++, or ++ctrl+f++ on Windows and Linux) finds a text
-in the file you're in, and **Edit > Find and Replace…** can also replace it.
-Both open the **Find** tab of the bottom pane, where you can switch to all the
-project's files. ++shift+cmd+f++ (++ctrl+shift+f++) opens it on the project. If
-you select a text in the editor first, it looks for that text.
+**Edit > Find** and **Edit > Replace** work on the file you're in, and **Edit >
+Find in Files** and **Edit > Replace in Files** on all the project's files. All
+four open the **Find** tab of the bottom pane, where you can switch between
+finding and replacing, and between the file and the project. If you select a
+text in the editor first, it looks for that text.
 
 ![The Find tab, its parts numbered as in the list below](images/find-numbered.png){ .numbered }
 
@@ -628,8 +628,9 @@ you select a text in the editor first, it looks for that text.
 1. **Replace Next** replaces the match selected in the editor and goes to
     the next one. If none is selected, it only goes to the next one.
     **Replace All** replaces every match, in this file or in the project.
-    **Undo** takes back the last replacement, in every file, as long as
-    those files haven't changed since. **Edit > Undo** works too, one file
+    **Undo** takes back the last replacement, in every file, and each click
+    after that the one before it, as long as those files haven't changed
+    since. The status bar says what was replaced or undone. **Edit > Undo** works too, one file
     at a time.
 1. **The matches**, one per row: a line with two matches is
     listed twice. Click one to go to it. To replace only that
@@ -936,8 +937,9 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Go to File | ++cmd+p++ | ++ctrl+p++ |
 | Find | ++cmd+f++ | ++ctrl+f++ |
 | Next match / Previous match | ++f3++ / ++shift+f3++ | ++f3++ / ++shift+f3++ |
-| Find and Replace | ++option+cmd+f++ | ++ctrl+h++ |
-| Find in the project | ++shift+cmd+f++ | ++ctrl+shift+f++ |
+| Replace | ++option+cmd+f++ | ++ctrl+h++ |
+| Find in Files | ++shift+cmd+f++ | ++ctrl+shift+f++ |
+| Replace in Files | ++shift+cmd+h++ | ++ctrl+shift+h++ |
 | Settings | ++cmd+comma++ | ++ctrl+comma++ |
 | Close Window | ++shift+cmd+w++ | ++ctrl+shift+w++ |
 
