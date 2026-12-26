@@ -53,8 +53,8 @@
   import { EditorView } from "@codemirror/view";
   import { selectAll as cmSelectAll } from "@codemirror/commands";
   import Editor from "./lib/Editor.svelte";
-  import ProjectSearch, { type Replaced } from "./lib/ProjectSearch.svelte";
-  import type { FileMatches, Match } from "./lib/projectSearch";
+  import FindPane, { type Replaced, type Scope } from "./lib/FindPane.svelte";
+  import type { FileMatches, Match } from "./lib/find";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
   import {
     afterCommand,
@@ -914,14 +914,14 @@
   let serialMonitor = $state<{ clear: () => void } | undefined>();
 
   /** Clear (the status bar's, and Edit's): empties the tab shown, the output
-   * (and the status), the Serial Monitor or Find in Project's fields. */
+   * (and the status), the Serial Monitor or Find's fields. */
   function clearOutput() {
     if (bottomTab === "serial" && serialMonitor) {
       serialMonitor.clear();
       return;
     }
-    if (bottomTab === "find" && projectSearch) {
-      projectSearch.clear();
+    if (bottomTab === "find" && findPane) {
+      findPane.clear();
       return;
     }
     clearConsole();
@@ -2098,7 +2098,7 @@
 
   // ---- Serial Monitor (the bottom pane's second tab) ----
 
-  /** The bottom pane's tab: the output, the Serial Monitor or Find in Project. */
+  /** The bottom pane's tab: the output, the Serial Monitor or Find. */
   let bottomTab = $state<"output" | "serial" | "find">("output");
   /** Whether the Serial Monitor was ever shown: it stays open from then on. */
   let serialStarted = $state(false);
@@ -2116,28 +2116,79 @@
     serialStarted = true;
   }
 
-  // ---- Find in Project (the bottom pane's third tab, while it's open) ----
+  // ---- Find (the bottom pane's third tab, while it's open) ----
 
   let findOpen = $state(false);
-  let projectSearch = $state<ReturnType<typeof ProjectSearch>>();
+  let findPane = $state<ReturnType<typeof FindPane>>();
+  let findScope = $state<Scope>("file");
+  /** What the bottom pane showed before Find, to go back to. */
+  let beforeFind: { tab: "output" | "serial"; hidden: boolean } = { tab: "output", hidden: false };
 
-  /** Edit > Find in Project… and the toolbar's magnifier: for the text
-   *  selected in the editor, if any. */
-  async function findInProject() {
-    if (!project) return;
-    // The Wizards page hides the editor, and with it any selection.
-    const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
+  function showFindTab() {
+    if (bottomTab !== "find" || !consoleVisible)
+      beforeFind = { tab: bottomTab === "find" ? beforeFind.tab : bottomTab, hidden: !consoleVisible };
     if (!consoleVisible) setConsoleVisible(true);
     findOpen = true;
     bottomTab = "find";
-    await tick();
-    projectSearch?.open(selected);
   }
 
-  function closeFind() {
+  /** ⌘F (this file), and Edit > Find in Project… and the toolbar's magnifier
+   *  (the project): for the text selected in the editor, if any. */
+  async function find(scope: Scope) {
+    if (!project) return;
+    // The Wizards page hides the editor, and with it any selection.
+    const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
+    findScope = scope;
+    showFindTab();
+    await tick();
+    findPane?.open(selected);
+  }
+
+  async function closeFind() {
     findOpen = false;
-    if (bottomTab === "find") bottomTab = "output";
+    findPane?.closed();
+    if (bottomTab === "find") {
+      bottomTab = beforeFind.tab;
+      if (beforeFind.hidden) setConsoleVisible(false);
+    }
+    // After the Serial Monitor, which takes the focus a tick after it's shown:
+    // what's typed next is for the code, not for the board.
+    await tick();
+    await tick();
     editor?.focus();
+  }
+
+  const mac = navigator.platform.startsWith("Mac");
+
+  /**
+   * Find's keys: ⌘F (Ctrl+F), and F3 or ⌘G for the next match, with Shift for
+   * the previous one. Not menu shortcuts, which would take ⌘F from the
+   * windows and dialogs with a search of their own (the Diagram window,
+   * CodeSearch.svelte). Always handled here, so the web view's own search
+   * never opens.
+   */
+  function onFindKey(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.isComposing || e.altKey) return;
+    const key = e.key.toLowerCase();
+    const command = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    if (key === "f" && command && !e.shiftKey) {
+      e.preventDefault();
+      closePopups();
+      if (project && makeRoom()) find("file");
+    } else if (key === "f3" || (key === "g" && command)) {
+      e.preventDefault();
+      closePopups();
+      if (!project || !makeRoom()) return;
+      if (findOpen && bottomTab === "find" && consoleVisible) findPane?.step(e.shiftKey ? -1 : 1);
+      else find(findOpen ? findScope : "file");
+    } else if (
+      // From the code too, as its search bar did; a project's list stays.
+      key === "escape" && findOpen && findScope === "file" &&
+      bottomTab === "find" && consoleVisible && editor?.hasFocus()
+    ) {
+      e.preventDefault();
+      closeFind();
+    }
   }
 
   // It searches a project: closing it closes the search.
@@ -2165,7 +2216,7 @@
     }
   }
 
-  function replaceFound(found: FileMatches[], text: string): Replaced[] {
+  function replaceFound(found: FileMatches[], text: (match: Match) => string): Replaced[] {
     const replaced: Replaced[] = [];
     for (const { file, matches } of found) {
       const result = editor?.replaceMatches(file, matches, text);
@@ -3369,7 +3420,7 @@
       return;
     }
     if (id === "find-in-project") {
-      findInProject();
+      find("project");
       return;
     }
     if (id === "toggle-comment") {
@@ -3571,6 +3622,7 @@
      (something may take it from the menu right after it opens). -->
 <svelte:window
   onclick={() => (tabMenu = null)}
+  onkeydown={onFindKey}
   onkeydowncapture={(e) => {
     if (tabMenu && e.key === "Escape") {
       e.preventDefault();
@@ -3873,7 +3925,7 @@
       title="Find in Project: find and replace in all the project's files"
       aria-label="Find in Project"
       disabled={!project}
-      onclick={findInProject}><Icon name="search" /></button
+      onclick={() => find("project")}><Icon name="search" /></button
     >
     <BoardPicker
       {boards}
@@ -4200,10 +4252,10 @@
             <button
               role="tab"
               aria-selected={bottomTab === "find"}
-              title="Find in Project (Edit > Find in Project…)"
-              onclick={() => (bottomTab = "find")}>Find in Project</button
+              title="Find in this file or in the project"
+              onclick={showFindTab}>Find</button
             >
-            <button class="close" aria-label="Close Find in Project" title="Close" onclick={closeFind}
+            <button class="close" aria-label="Close Find" title="Close" onclick={closeFind}
               ><Icon name="close" size={10} /></button
             >
           </span>
@@ -4228,16 +4280,21 @@
           />
         </div>
       {/if}
-      {#if findOpen && project}
+      {#if project}
+        <!-- Kept while closed too: the text to find is there the next time. -->
         <div
           class="serial-pane"
           style:display={consoleVisible && !collapsing && bottomTab === "find" ? null : "none"}
         >
-          <ProjectSearch
-            bind:this={projectSearch}
+          <FindPane
+            bind:this={findPane}
+            bind:scope={findScope}
+            shownFile={activeFile}
+            selection={() => editor?.selectionPlace() ?? null}
+            onFound={(found) => editor?.setMatches(found)}
             files={tabFiles(project.files)}
             fixedFile={WIZARDS_FILE}
-            active={consoleVisible && bottomTab === "find"}
+            active={findOpen && consoleVisible && bottomTab === "find"}
             onShow={showMatch}
             onReplace={replaceFound}
             onUndo={undoReplaced}

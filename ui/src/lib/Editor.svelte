@@ -4,9 +4,10 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Compartment, EditorState } from "@codemirror/state";
+  import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
   import {
     crosshairCursor,
+    Decoration,
     drawSelection,
     dropCursor,
     EditorView,
@@ -38,7 +39,12 @@
     closeBracketsKeymap,
     completionKeymap,
   } from "@codemirror/autocomplete";
-  import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
+  import {
+    gotoLine,
+    highlightSelectionMatches,
+    selectNextOccurrence,
+    selectSelectionMatches,
+  } from "@codemirror/search";
   import { verilog } from "@codemirror/legacy-modes/mode/verilog";
   import { oneDark } from "@codemirror/theme-one-dark";
   import {
@@ -48,7 +54,7 @@
     type Diagnostic as LintDiagnostic,
   } from "@codemirror/lint";
   import type { Diagnostic } from "./backend";
-  import type { Match } from "./projectSearch";
+  import type { FileMatches, Match } from "./find";
   import { WIZARDS_FILE } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
@@ -139,6 +145,45 @@
     return /\.(s?v|s?vh)$/i.test(file);
   }
 
+  // ---- The Find tab's matches, marked in the code ----
+
+  let found: FileMatches[] = [];
+  const markMatches = StateEffect.define<{ from: number; to: number }[]>();
+  const matchMark = Decoration.mark({ class: "cm-found" });
+  const currentMark = Decoration.mark({ class: "cm-found cm-found-current" });
+  const matchMarks = StateField.define<{ from: number; to: number }[]>({
+    create: () => [],
+    update(ranges, tr) {
+      for (const e of tr.effects) if (e.is(markMatches)) return e.value;
+      if (!tr.docChanged) return ranges;
+      // Until the search has run again on the changed text.
+      return ranges
+        .map((r) => ({ from: tr.changes.mapPos(r.from, 1), to: tr.changes.mapPos(r.to, -1) }))
+        .filter((r) => r.from < r.to);
+    },
+    provide: (field) =>
+      EditorView.decorations.compute([field, "selection"], (state) => {
+        const { from, to } = state.selection.main;
+        return Decoration.set(
+          state
+            .field(field)
+            .map((r) => (r.from === from && r.to === to ? currentMark : matchMark).range(r.from, r.to)),
+        );
+      }),
+  });
+
+  function marksFor(file: string, state: EditorState) {
+    const matches = found.find((f) => f.file === file)?.matches ?? [];
+    return markMatches.of(matches.map((m) => matchRange(state, m)).filter((r) => r.from < r.to));
+  }
+
+  /** Marks the Find tab's matches in the code; none for an empty list. */
+  export function setMatches(matches: FileMatches[]) {
+    if (!matches.length && !found.length) return;
+    found = matches;
+    if (view && shown !== null) view.dispatch({ effects: marksFor(shown, view.state) });
+  }
+
   // CodeMirror's basicSetup without its fold gutter: the Verilog mode has
   // no folding, so that column was always empty, space right of the line
   // numbers (the user's report, 2026-11-20).
@@ -159,10 +204,16 @@
     crosshairCursor(),
     highlightActiveLine(),
     highlightSelectionMatches(),
+    matchMarks,
     keymap.of([
       ...closeBracketsKeymap,
       ...defaultKeymap,
-      ...searchKeymap,
+      // CodeMirror's search keys without its search bar: the Find tab has
+      // ⌘F, F3 and ⌘G (App.svelte), so there's one search (the user's
+      // decision, 2026-12-25).
+      { key: "Mod-Shift-l", run: selectSelectionMatches },
+      { key: "Mod-Alt-g", run: gotoLine },
+      { key: "Mod-d", run: selectNextOccurrence, preventDefault: true },
       ...historyKeymap,
       ...completionKeymap,
       ...lintKeymap,
@@ -254,7 +305,11 @@
     // The document may have been created under the other color scheme, or
     // another indentation.
     view.dispatch({
-      effects: [themeSlot.reconfigure(currentTheme()), indentSlot.reconfigure(currentIndent())],
+      effects: [
+        themeSlot.reconfigure(currentTheme()),
+        indentSlot.reconfigure(currentIndent()),
+        marksFor(file, view.state),
+      ],
     });
     shown = file;
     // The file shown before may have edits the server hasn't seen yet.
@@ -365,14 +420,14 @@
     view.focus();
   }
 
-  /** A Find in Project match's place in a document, kept inside it. */
+  /** A Find match's place in a document, kept inside it. */
   function matchRange(state: EditorState, m: Match): { from: number; to: number } {
     const line = state.doc.line(Math.min(m.line, state.doc.lines));
     const from = Math.min(line.from + m.column, line.to);
     return { from, to: Math.min(from + m.length, line.to) };
   }
 
-  /** Shows a Find in Project match, selected, and moves there with `focus`. */
+  /** Shows a Find match, selected, and moves there with `focus`. */
   export function revealMatch(m: Match, focus: boolean) {
     if (shown !== m.file) show(m.file);
     if (!view) return;
@@ -385,20 +440,20 @@
   }
 
   /**
-   * Replaces a file's Find in Project matches with a text, as one edit that
+   * Replaces a file's Find matches, each with its own text, as one edit that
    * Undo takes back by itself. Gives the file's text before and after, or
    * null if it has no such file.
    */
   export function replaceMatches(
     file: string,
     matches: Match[],
-    insert: string,
+    insert: (m: Match) => string,
   ): { before: string; after: string } | null {
     stashShown();
     const state = docs.get(file);
     if (!state) return null;
     const spec = {
-      changes: matches.map((m) => ({ ...matchRange(state, m), insert })),
+      changes: matches.map((m) => ({ ...matchRange(state, m), insert: insert(m) })),
       annotations: isolateHistory.of("full"),
     };
     if (view && shown === file) {
@@ -417,6 +472,14 @@
     const { from, to } = view.state.selection.main;
     const text = view.state.sliceDoc(from, to);
     return text.trim() && !text.includes("\n") ? text : null;
+  }
+
+  /** Where the shown file's selection (or its cursor) starts and its length. */
+  export function selectionPlace(): { line: number; column: number; length: number } | null {
+    if (!view) return null;
+    const { from, to } = view.state.selection.main;
+    const line = view.state.doc.lineAt(from);
+    return { line: line.number, column: from - line.from, length: to - from };
   }
 
   export function focus() {

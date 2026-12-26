@@ -254,6 +254,20 @@ progress:indeterminate::-moz-progress-bar {
 ::highlight(code-match) {
   background-color: rgba(255, 200, 0, 0.35);
 }
+/* The Find tab's matches in the editor, in the same colors. */
+.cm-found {
+  background-color: rgba(255, 200, 0, 0.35);
+}
+/* Not mixed with the editor's highlight of the selected text's other places. */
+.cm-found .cm-selectionMatch.cm-selectionMatch,
+.cm-selectionMatch.cm-selectionMatch:has(.cm-found) {
+  background: none;
+}
+.cm-found-current,
+.cm-found-current * {
+  background-color: #ff9a1f;
+  color: #1a1a1a !important;
+}
 ::highlight(code-match-current) {
   background-color: #ff9a1f;
   color: #1a1a1a;

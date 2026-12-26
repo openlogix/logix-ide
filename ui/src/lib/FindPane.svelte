@@ -1,12 +1,15 @@
 <!--
-  Find in Project: the bottom pane's third tab, there while a search is open
-  (Edit > Find in Project…, ⇧⌘F / Ctrl+Shift+F, or the toolbar's magnifier).
-  Finds a text in all the project's files as they are now, saved or not, and
+  Find: the bottom pane's third tab, there while a search is open, and the
+  app's one search of the project's code. It looks in this file (the one shown
+  in the editor; ⌘F / Ctrl+F) or in the project (Edit > Find in Project…,
+  ⇧⌘F / Ctrl+Shift+F, or the toolbar's magnifier), as a switch says. Finds a
+  text or a regular expression in the files as they are now, saved or not, and
   replaces it: one place, a file's, or all of them. The matches follow the
-  files as they change (projectSearch.ts).
+  files as they change (find.ts), and the editor marks them.
 
-  A click on a match shows it in its file. Enter and Shift+Enter in the Find
-  field go to the next and the previous one and stay in the field.
+  In this file, typing goes to the first match from the cursor on. A click on
+  a match shows it in its file. Enter and Shift+Enter in the Find field go to
+  the next and the previous one and stay in the field.
 
   The Wizards file is searched but never changed: its code is changed on the
   Code Wizards page, by Logix Engine.
@@ -18,30 +21,53 @@
     before: string;
     after: string;
   }
+  /** Where to find: the file shown in the editor, or all the project's. */
+  export type Scope = "file" | "project";
 </script>
 
 <script lang="ts">
   import { tick, untrack } from "svelte";
-  import { countText, findInFiles, lineParts, type FileMatches, type Match } from "./projectSearch";
+  import {
+    countText,
+    escapeRegex,
+    findInFiles,
+    lineParts,
+    patternOf,
+    replacementFor,
+    type FileMatches,
+    type Match,
+    type Query,
+  } from "./find";
 
   let {
     files,
+    shownFile,
+    scope = $bindable(),
     fixedFile,
     active,
+    selection,
+    onFound,
     onShow,
     onReplace,
     onUndo,
     onClose,
   }: {
     files: { name: string; text: string }[];
+    /** The file shown in the editor. */
+    shownFile: string;
+    scope: Scope;
     /** The file that is searched but never changed (the Wizards file). */
     fixedFile: string;
     /** Whether the tab is in view: it searches only then. */
     active: boolean;
+    /** Where the shown file's selection starts, and its length. */
+    selection: () => { line: number; column: number; length: number } | null;
+    /** The matches as they change, to mark them in the editor. */
+    onFound: (found: FileMatches[]) => void;
     /** Shows a match in its file, and moves to the editor with `focus`. */
     onShow: (match: Match, focus: boolean) => void;
-    /** Replaces the matches with a text, and gives the files' texts for Undo. */
-    onReplace: (found: FileMatches[], text: string) => Replaced[];
+    /** Replaces each match with its text, and gives the files' texts for Undo. */
+    onReplace: (found: FileMatches[], text: (match: Match) => string) => Replaced[];
     onUndo: (replaced: Replaced[]) => void;
     onClose: () => void;
   } = $props();
@@ -49,17 +75,23 @@
   /** The most matches listed: a letter in a large project has thousands. */
   const LISTED = 1000;
 
+  let root = $state<HTMLElement>();
   let field = $state<HTMLInputElement>();
   let list = $state<HTMLElement>();
   let text = $state("");
   let replacement = $state("");
   let matchCase = $state(false);
   let wholeWord = $state(false);
+  let regex = $state(false);
   let current = $state<Match | null>(null);
   let last = $state<Replaced[]>([]);
   let note = $state("");
 
-  const found = $derived(active ? findInFiles(files, { text, matchCase, wholeWord }) : []);
+  const query = $derived<Query>({ text, matchCase, wholeWord, regex });
+  const searched = $derived(
+    scope === "file" ? files.filter((f) => f.name === shownFile) : files,
+  );
+  const found = $derived(active ? findInFiles(searched, query) : []);
   const all = $derived(found.flatMap((f) => f.matches));
   const changeable = $derived(found.filter((f) => f.file !== fixedFile));
   /** The files as listed: the first matches of a very long list. */
@@ -73,6 +105,15 @@
       })
       .filter((f) => f.matches.length);
   });
+  const count = $derived.by(() => {
+    if (!text || !active) return "";
+    if (!patternOf(query)) return "Not a valid regular expression";
+    if (scope === "project" || !all.length) return countText(found);
+    const at = all.findIndex((m) => same(current, m));
+    return at < 0 ? `${all.length} found` : `${at + 1} of ${all.length}`;
+  });
+  $effect(() => onFound(found));
+
   /** Undo works until one of the files changes. */
   const canUndo = $derived(
     last.length > 0 && last.every((r) => files.find((f) => f.name === r.file)?.text === r.after),
@@ -83,13 +124,23 @@
 
   /** Opens the search, for a text selected in the editor if there is one. */
   export async function open(selected: string | null) {
-    if (selected) {
-      text = selected;
+    // Not for the match it has just shown, nor from its own fields.
+    const own = root?.contains(document.activeElement) || (current && isSelected(current));
+    if (selected && !own) {
+      text = regex ? escapeRegex(selected) : selected;
       searchChanged();
     }
     await tick();
     field?.focus();
     field?.select();
+  }
+
+  /** Closed: the text to find stays for the next time, but not what would
+   *  replace it. */
+  export function closed() {
+    replacement = "";
+    current = null;
+    note = "";
   }
 
   /** Empties the fields (Clear). */
@@ -104,6 +155,32 @@
     current = null;
     note = "";
     if (list) list.scrollTop = 0;
+    // As in any editor's search. In the project it would jump from file to
+    // file with each letter, and the Wizards file has no text to show.
+    if (scope !== "file" || shownFile === fixedFile || !text) return;
+    const next = all[fromCursor()] ?? all[0];
+    if (next) show(next, false);
+  }
+
+  /** Whether a match is what's selected in the editor. */
+  function isSelected(m: Match): boolean {
+    const at = selection();
+    return (
+      m.file === shownFile &&
+      at !== null &&
+      at.line === m.line &&
+      at.column === m.column &&
+      at.length === m.length
+    );
+  }
+
+  /** The first match from the selection's start on, in this file; past the
+   *  last one, how many there are. */
+  function fromCursor(): number {
+    const at = selection();
+    if (!at) return 0;
+    const i = all.findIndex((m) => m.line > at.line || (m.line === at.line && m.column >= at.column));
+    return i < 0 ? all.length : i;
   }
 
   // Another project, or none of these files any more: nothing to undo.
@@ -121,19 +198,34 @@
       tick().then(() => list?.querySelector(".row.current")?.scrollIntoView({ block: "nearest" }));
   }
 
-  function step(by: number) {
+  /** Goes to the next match, or the previous one, around at the ends. */
+  export function step(by: 1 | -1) {
     if (!all.length) return;
-    const at = all.findIndex((m) => same(current, m));
-    const next = at < 0 ? (by > 0 ? 0 : all.length - 1) : (at + by + all.length) % all.length;
-    show(all[next], false);
+    let at = all.findIndex((m) => same(current, m));
+    let next = at < 0 ? (by > 0 ? 0 : -1) : at + by;
+    // In this file, from the cursor if it has moved since.
+    if (scope === "file" && shownFile !== fixedFile && (at < 0 || !isSelected(all[at]))) {
+      at = fromCursor();
+      next = by < 0 ? at - 1 : all[at] && isSelected(all[at]) ? at + 1 : at;
+    }
+    show(all[(next + all.length) % all.length], false);
   }
 
   function replace(what: FileMatches[]) {
     const n = what.reduce((sum, f) => sum + f.matches.length, 0);
     if (!n || !replacement) return;
-    last = onReplace(what, replacement);
+    // The query as it is now: the matches were found with it.
+    const [q, text] = [query, replacement];
+    last = onReplace(what, (m) => replacementFor(m, q, text));
     current = null;
     note = `Replaced ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
+  }
+
+  function setScope(to: Scope) {
+    scope = to;
+    note = "";
+    if (list) list.scrollTop = 0;
+    field?.focus();
   }
 
   function undo() {
@@ -153,7 +245,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="search" onkeydown={onKey}>
+<div class="search" bind:this={root} onkeydown={onKey}>
   <div class="form">
     <div class="field">
       <input
@@ -167,7 +259,7 @@
           }
         }}
         placeholder="Find"
-        aria-label="Find in the project"
+        aria-label="Text to find"
         spellcheck="false"
         autocomplete="off"
         autocapitalize="off"
@@ -191,6 +283,27 @@
           searchChanged();
         }}><u>ab</u></button
       >
+      <button
+        aria-pressed={regex}
+        aria-label="Regular expression"
+        title="Regular expression: c.k finds clk; in Replace with, $1 is the first group"
+        onclick={() => {
+          regex = !regex;
+          searchChanged();
+        }}>.*</button
+      >
+    </div>
+    <div class="scope" role="group" aria-label="Where to find">
+      <button
+        aria-pressed={scope === "file"}
+        title="Find in the file shown in the editor"
+        onclick={() => setScope("file")}>This file</button
+      >
+      <button
+        aria-pressed={scope === "project"}
+        title="Find in all the project's files"
+        onclick={() => setScope("project")}>Project</button
+      >
     </div>
     <div class="field">
       <input
@@ -206,7 +319,9 @@
     <button
       class="action"
       disabled={!replacement || !changeable.length}
-      title="Replace every match in the project"
+      title={scope === "file"
+        ? "Replace every match in this file"
+        : "Replace every match in the project"}
       onclick={() => replace(changeable)}>Replace All</button
     >
     <button
@@ -216,7 +331,7 @@
       onclick={undo}>Undo</button
     >
     <span class="count" role="status"
-      >{[note, text && active ? countText(found) : ""].filter(Boolean).join(" ")}</span
+      >{[note, count].filter(Boolean).join(" ")}</span
     >
   </div>
   <div class="results" bind:this={list} role="region" aria-label="Matches">
@@ -228,7 +343,7 @@
             ? " · made by Code Wizards, so never replaced here"
             : ""}</small
         >
-        {#if replacement && f.file !== fixedFile}
+        {#if replacement && f.file !== fixedFile && scope === "project"}
           <button class="one" onclick={() => replace([f.all])}>Replace in file</button>
         {/if}
       </div>
@@ -238,7 +353,7 @@
           <button class="match" title="Go to {m.file} line {m.line}" onclick={() => show(m, true)}
             ><span class="line">{m.line}</span><span class="text"
               >{parts.before}{#if replacement && m.file !== fixedFile}<del>{parts.found}</del><ins
-                  >{replacement}</ins
+                  >{replacementFor(m, query, replacement)}</ins
                 >{:else}<mark>{parts.found}</mark>{/if}{parts.after}</span
             ></button
           >
@@ -314,6 +429,30 @@
     background: var(--tabs-bg);
   }
   .field button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .scope {
+    display: flex;
+    box-sizing: border-box;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .scope button {
+    padding: 0 9px;
+    border: none;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+  }
+  .scope button:hover {
+    background: var(--tabs-bg);
+  }
+  .scope button[aria-pressed="true"] {
     background: var(--accent);
     color: #ffffff;
   }

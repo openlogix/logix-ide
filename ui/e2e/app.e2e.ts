@@ -2895,8 +2895,8 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   }
   const editor = page.locator(".cm-content");
   const found = page.getByRole("region", { name: "Matches" });
-  const findTab = page.getByRole("tab", { name: "Find in Project" });
-  const field = page.getByLabel("Find in the project");
+  const findTab = page.getByRole("tab", { name: "Find", exact: true });
+  const field = page.getByLabel("Text to find");
   await expect(findTab).toHaveCount(0);
 
   // The toolbar's magnifier, right between Stop and the board.
@@ -2990,6 +2990,108 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   await expect(editor).toBeFocused();
 });
 
+test("Find looks in this file or in the project", async ({ page }) => {
+  await start(page);
+  for (const [name, text] of [
+    ["one.v", "wire a1; wire b1; wire a2;"],
+    ["two.v", "wire a3;"],
+  ]) {
+    await page.getByTitle(/^New file/).click();
+    await page.locator(".tab-input").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(tab(page, name)).toHaveClass(/active/);
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(text);
+  }
+  const editor = page.locator(".cm-content");
+  const field = page.getByLabel("Text to find");
+  const rows = page.getByRole("region", { name: "Matches" }).locator(".row");
+  const count = page.locator(".search .count");
+  const marks = page.locator(".cm-found");
+  const current = page.locator(".cm-found-current");
+  const scope = (name: string) => page.getByRole("button", { name, exact: true });
+  const findTab = page.getByRole("tab", { name: "Find", exact: true });
+
+  // ⌘F: this file, from the Serial Monitor, and the editor has no bar of its own.
+  await page.getByRole("tab", { name: "Serial Monitor" }).click();
+  await tab(page, "one.v").click();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ControlOrMeta+F");
+  await expect(field).toBeFocused();
+  await expect(page.locator(".cm-panel")).toHaveCount(0);
+  await expect(scope("This file")).toHaveAttribute("aria-pressed", "true");
+  // Typing marks every match and goes to the first; Enter to the next, around.
+  await page.keyboard.type("wire");
+  await expect(marks).toHaveCount(3);
+  await expect(count).toHaveText("1 of 3");
+  await expect(current).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(count).toHaveText("2 of 3");
+  await page.keyboard.press("F3");
+  await expect(count).toHaveText("3 of 3");
+  await page.keyboard.press("Enter");
+  await expect(count).toHaveText("1 of 3");
+  await page.keyboard.press("Shift+Enter");
+  await expect(count).toHaveText("3 of 3");
+  await expect(field).toBeFocused();
+  // From the cursor, once it has moved.
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F3");
+  await expect(count).toHaveText("2 of 3");
+
+  // The project, with the same text, and back; this file is the one shown.
+  await scope("Project").click();
+  await expect(count).toHaveText("8 found in 4 files");
+  await scope("This file").click();
+  await tab(page, "two.v").click();
+  await expect(rows).toHaveCount(1);
+  await expect(marks).toHaveCount(1);
+  await tab(page, "one.v").click();
+  await expect(marks).toHaveCount(3);
+
+  // Regular expressions, with groups in the replacement, in this file only.
+  await page.getByRole("button", { name: "Regular expression" }).click();
+  await field.fill("a(");
+  await expect(count).toHaveText("Not a valid regular expression");
+  await field.fill("a(\\d)");
+  await expect(rows).toHaveCount(2);
+  await page.getByLabel("Replace with").fill("net_$1");
+  await expect(rows.first().locator("ins")).toHaveText("net_1");
+  await page.getByRole("button", { name: "Replace All" }).click();
+  await expect(editor).toHaveText("wire net_1; wire b1; wire net_2;");
+  await tab(page, "two.v").click();
+  await expect(editor).toHaveText("wire a3;");
+
+  // Escape goes back to the Serial Monitor and takes the marks away; the text
+  // to find is there the next time, but not the replacement.
+  await field.focus();
+  await page.keyboard.press("Escape");
+  await expect(findTab).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Serial Monitor" })).toHaveAttribute("aria-selected", "true");
+  await expect(editor).toBeFocused();
+  await expect(marks).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+F");
+  await expect(field).toHaveValue("a(\\d)");
+  await expect(page.getByLabel("Replace with")).toHaveValue("");
+  // From a hidden pane, closing hides it again.
+  await page.keyboard.press("Escape");
+  await menu(page, "toggle-output");
+  await expect(page.locator(".pane-tabs")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+F");
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".pane-tabs")).toHaveCount(0);
+
+  // A dialog that is filled in keeps the keys.
+  await menu(page, "settings");
+  await page.keyboard.press("ControlOrMeta+F");
+  await expect(findTab).toHaveCount(0);
+});
+
 test("Find in Project finds Wizard code but never replaces it", async ({ page }) => {
   await start(page);
   await menu(page, "wizard:pll");
@@ -2998,7 +3100,7 @@ test("Find in Project finds Wizard code but never replaces it", async ({ page })
   await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
   await tab(page, "main.v").first().click();
   await menu(page, "find-in-project");
-  await page.getByLabel("Find in the project").fill("Begin Open Logix Wizard");
+  await page.getByLabel("Text to find").fill("Begin Open Logix Wizard");
   await page.getByLabel("Replace with").fill("x");
   const found = page.getByRole("region", { name: "Matches" });
   await expect(found.locator(".file")).toContainText("never replaced here");

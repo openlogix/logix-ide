@@ -510,18 +510,19 @@ test("serial monitor", async ({ page }) => {
   ], page.locator(".monitor"));
 });
 
-test("Find in Project, numbered", async ({ page }) => {
+test("Find, numbered", async ({ page }) => {
   await startWithBoard(page);
   await menu(page, "find-in-project");
-  await page.getByLabel("Find in the project").fill("clk");
+  await page.getByLabel("Text to find").fill("clk");
   await page.getByRole("button", { name: "Whole word" }).click();
   await page.getByLabel("Replace with").fill("clock");
   const found = page.getByRole("region", { name: "Matches" });
   await expect(found.locator("ins").first()).toHaveText("clock");
-  await numbered(page, "find-in-project", [
-    [page.getByLabel("Find in the project"), "above"],
-    // For both buttons, Match case and Whole word: they're too close for two.
+  await numbered(page, "find", [
+    [page.getByLabel("Text to find"), "above"],
+    // For its three buttons: they're too close for one each.
     [page.getByRole("button", { name: "Whole word" }), "above"],
+    [page.getByRole("group", { name: "Where to find" }), "above"],
     [page.getByLabel("Replace with"), "above"],
     [page.getByRole("button", { name: "Replace All" }), "above"],
     [page.getByRole("button", { name: "Undo" }), "above"],
