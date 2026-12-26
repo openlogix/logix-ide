@@ -150,6 +150,7 @@
   let found: FileMatches[] = [];
   const markMatches = StateEffect.define<{ from: number; to: number }[]>();
   const matchMark = Decoration.mark({ class: "cm-found" });
+  const selectedMark = Decoration.mark({ class: "cm-found cm-found-selected" });
   const matchMarks = StateField.define<{ from: number; to: number }[]>({
     create: () => [],
     update(ranges, tr) {
@@ -161,9 +162,17 @@
         .filter((r) => r.from < r.to);
     },
     provide: (field) =>
-      EditorView.decorations.from(field, (ranges) =>
-        Decoration.set(ranges.map((r) => matchMark.range(r.from, r.to))),
-      ),
+      // The selected match is the one Replace Next replaces.
+      EditorView.decorations.compute([field, "selection"], (state) => {
+        const { from, to } = state.selection.main;
+        return Decoration.set(
+          state
+            .field(field)
+            .map((r) =>
+              (r.from === from && r.to === to ? selectedMark : matchMark).range(r.from, r.to),
+            ),
+        );
+      }),
   });
 
   function marksFor(file: string, state: EditorState) {
