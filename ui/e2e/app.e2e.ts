@@ -5407,6 +5407,7 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
 // ---- The pin file's form (PinForm.svelte) ----
 
 const formOf = (page: Page) => page.getByRole("region", { name: "Pin form" });
+const pinSummary = (page: Page) => page.locator(".pin-bar").getByRole("status");
 const pinOf = (page: Page, port: string) => page.getByRole("button", { name: `Pin of ${port}`, exact: true });
 type PinFake = {
   pinEdits: unknown[];
@@ -5422,8 +5423,8 @@ test("the pin file opens as a form, whose edits are edits of its text", async ({
   await tab(page, "pinout.pcf").click();
   const form = formOf(page);
   await expect(form.locator("[data-row]")).toHaveCount(4);
-  await expect(form.getByRole("status")).toHaveText("Every signal has a pin.");
-  await expect(form.locator(".about")).toContainText(/^iCESugar v1\.5 · /);
+  await expect(pinSummary(page)).toHaveText("Every signal has a pin.");
+  await expect(page.locator(".pin-bar .about")).toContainText(/^iCESugar v1\.5 · /);
   // The columns fit their longest text: no name or pin is cut.
   expect(
     await form.locator(".name, .pick span").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length),
@@ -5448,10 +5449,10 @@ test("the pin file opens as a form, whose edits are edits of its text", async ({
   await pinOf(page, "rgb_led[1]").click();
   await page.keyboard.type("35");
   await page.keyboard.press("Enter");
-  await expect(form.getByRole("status")).toHaveText("2 signals have a problem.");
+  await expect(pinSummary(page)).toHaveText("2 signals have a problem.");
   await expect(form.locator('[data-row="clk"]')).toContainText("rgb_led[1] is on this pin too.");
   await page.keyboard.press("ControlOrMeta+Z");
-  await expect(form.getByRole("status")).toHaveText("Every signal has a pin.");
+  await expect(pinSummary(page)).toHaveText("Every signal has a pin.");
   await expect(pinOf(page, "rgb_led[0]")).toContainText("PMOD 2, pin 1");
 
   // No pin, then the folded bus.
@@ -5502,7 +5503,7 @@ test("the pin form follows the design, and lists the additional settings", async
   await page.keyboard.insertText("set_io clk 35\nset_io old 10\nset_frequency clk 12\n");
   await page.getByRole("button", { name: "Form", exact: true }).click();
   const form = formOf(page);
-  await expect(form.getByRole("status")).toHaveText("3 signals have no pin.");
+  await expect(pinSummary(page)).toHaveText("3 signals have no pin.");
   await expect(form).toContainText("In the file, but not a port of main");
   await form.getByRole("button", { name: "Remove from the file" }).click();
   await expect(form).not.toContainText("not a port of main");
@@ -5523,7 +5524,7 @@ test("the pin form follows the design, and lists the additional settings", async
   await expect(form.locator("[data-row]")).toHaveCount(2);
 
   // A line the form doesn't edit: a click shows it in the text.
-  await expect(form.getByRole("heading", { name: "Additional settings" })).toBeVisible();
+  await expect(form.getByRole("heading", { name: "Additional settings" })).toHaveAttribute("title", /visible to the build/);
   await form.getByRole("button", { name: /set_frequency/ }).click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(".cm-activeLine")).toHaveText("set_frequency clk 12");

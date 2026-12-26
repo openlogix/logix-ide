@@ -40,13 +40,12 @@
     project,
     design,
     board,
-    boardName,
-    fpga,
     readPorts,
     readPins,
     editFile,
     onText,
     onStatus,
+    onSummary,
     onShowLine,
   }: {
     /** The pin file's text, as the editor has it now. */
@@ -57,9 +56,6 @@
     design: string;
     /** The board and its variant. */
     board: string;
-    /** The board and its FPGA for people. */
-    boardName: string;
-    fpga: string | null;
     readPorts: () => Promise<DesignPort[]>;
     readPins: () => Promise<BoardPins>;
     /** Reads a text, or edits it (Logix Engine's edit_constraint_file). */
@@ -67,6 +63,8 @@
     /** Puts the new text in the editor, as one edit. */
     onText: (text: string) => void;
     onStatus: (text: string, kind: "ok" | "error") => void;
+    /** How the pins are, for the bar above the form. */
+    onSummary: (summary: { text: string; ok: boolean }) => void;
     /** Shows a line in the text. */
     onShowLine: (line: number) => void;
   } = $props();
@@ -155,7 +153,13 @@
 
   const rows = $derived(portRows(ports, file));
   const extra = $derived(strangers(ports, file));
-  const said = $derived(summary(rows, ports !== null));
+  $effect(() => {
+    const said = summary(rows, ports !== null);
+    onSummary({
+      text: !ports && readingPorts ? "Reading the design's ports…" : file ? said.text : "",
+      ok: said.ok,
+    });
+  });
 
   // The names and pins get the width of the longest one, in every row, so
   // short ones leave no wide fields (the user's request, 2026-12-26).
@@ -433,14 +437,6 @@
       <span class="muted">{portsError}</span>
     </p>
   {/if}
-  <div class="about">
-    <span><b>{boardName}</b>{#if fpga}<span class="muted">{" · "}{fpga}</span>{/if}</span>
-    <span
-      class="summary"
-      class:bad={!said.ok}
-      role="status">{!ports && readingPorts ? "Reading the design's ports…" : file ? said.text : ""}</span
-    >
-  </div>
   <div class="row head">
     <span class="name">Port of main</span>
     <span></span>
@@ -497,8 +493,7 @@
   {/if}
   {#if file?.other_lines.length}
     <section>
-      <h3>Additional settings</h3>
-      <p>The build reads these too. Click one to edit it in the text.</p>
+      <h3 title="These lines are visible to the build. Click one to edit it in the text.">Additional settings</h3>
       {#each file.other_lines as l (l.line)}
         <button class="line" title="Show line {l.line} in the text" onclick={() => onShowLine(l.line)}
           ><span>{l.line}</span><code>{l.text}</code></button
@@ -704,17 +699,6 @@
   .row.sub .name {
     padding-left: 36px;
   }
-  /* The board, its FPGA, and how the pins are. */
-  .about {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 24px;
-    padding: 9px 14px 5px 32px;
-  }
-  .about b {
-    font-weight: 600;
-  }
   .head {
     position: sticky;
     top: 0;
@@ -724,12 +708,6 @@
     border-bottom: 1px solid var(--border);
     color: var(--muted);
     font-size: 12px;
-  }
-  .summary {
-    color: var(--ansi-2);
-  }
-  .summary.bad {
-    color: var(--error-mark);
   }
   .direction {
     color: var(--muted);
@@ -842,11 +820,6 @@
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 600;
-  }
-  section p {
-    margin: 0 14px 4px;
-    color: var(--muted);
-    font-size: 12.5px;
   }
   .link {
     justify-self: start;
