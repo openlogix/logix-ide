@@ -132,7 +132,7 @@ export const steps = [
     has(output, "passed");
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
   }],
-  ["Find in Project renames the clock in every file, and undoes it", async (app) => {
+  ["Find and Replace renames the clock in every file, and undoes it", async (app) => {
     const button = (label) => `//button[normalize-space(.)="${label}"]`;
     const type = (label, text) => app.page((l, v) => {
       const field = document.querySelector(`input[aria-label="${l}"]`);
@@ -140,14 +140,14 @@ export const steps = [
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }, label, text);
     const count = () => app.page(() => document.querySelector(".search .count").textContent);
-    await app.click(TOOLBAR("Find in Project"));
+    await app.menu("replace");
     await app.until("the search", () => !!document.querySelector(".search"));
     await app.click(`//button[@aria-label="Whole word"]`);
     await type("Text to find", "clk");
-    await app.click(`//button[@aria-label="Toggle Replace"]`);
+    await app.click(button("Project"));
     await type("Replace with", "clock_in");
     has(await count(), "found in 3 files");
-    await app.picture("find-in-project");
+    await app.picture("find");
     await app.click(button("Replace All"));
     has(await count(), "in 3 files. Not found");
     // The design, its testbench and its pin file still fit together.
@@ -156,7 +156,7 @@ export const steps = [
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
     has(await app.task(() => app.click(TOOLBAR("Run tests"))), "passed");
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
-    await app.menu("find-in-project");
+    await app.menu("find");
     await app.click(button("Undo"));
     await type("Text to find", "clock_in");
     has(await count(), "Not found");

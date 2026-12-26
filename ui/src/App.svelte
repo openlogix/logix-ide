@@ -2132,16 +2132,16 @@
     bottomTab = "find";
   }
 
-  /** ⌘F (this file), and Edit > Find in Project… and the toolbar's magnifier
-   *  (the project): for the text selected in the editor, if any. */
-  async function find(scope: Scope) {
+  /** Edit > Find… (⌘F; this file), Edit > Find and Replace… and ⇧⌘F (the
+   *  project): for the text selected in the editor, if any. */
+  async function find(scope: Scope, replace = false) {
     if (!project) return;
     // The Wizards page hides the editor, and with it any selection.
     const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
     findScope = scope;
     showFindTab();
     await tick();
-    findPane?.open(selected);
+    findPane?.open(selected, replace);
   }
 
   async function closeFind() {
@@ -2161,20 +2161,20 @@
   const mac = navigator.platform.startsWith("Mac");
 
   /**
-   * Find's keys: ⌘F (Ctrl+F), and F3 or ⌘G for the next match, with Shift for
-   * the previous one. Not menu shortcuts, which would take ⌘F from the
-   * windows and dialogs with a search of their own (the Diagram window,
-   * CodeSearch.svelte). Always handled here, so the web view's own search
-   * never opens.
+   * Find's keys: ⌘F (Ctrl+F) for this file, with Shift for the project, and F3
+   * or ⌘G for the next match, with Shift for the previous one. ⌘F is Edit >
+   * Find…'s shortcut too: on macOS the page gets the key first, elsewhere the
+   * menu, which sends it on (onMenu). Always handled here, so the web view's
+   * own search never opens.
    */
   function onFindKey(e: KeyboardEvent) {
     if (e.defaultPrevented || e.isComposing || e.altKey) return;
     const key = e.key.toLowerCase();
     const command = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
-    if (key === "f" && command && !e.shiftKey) {
+    if (key === "f" && command) {
       e.preventDefault();
       closePopups();
-      if (project && makeRoom()) find("file");
+      if (project && makeRoom()) find(e.shiftKey ? "project" : "file");
     } else if (key === "f3" || (key === "g" && command)) {
       e.preventDefault();
       closePopups();
@@ -3292,7 +3292,7 @@
     "examples",
     "new-file",
     "go-to-file",
-    "find-in-project",
+    "replace",
     "settings",
     "upload",
     "debug",
@@ -3419,8 +3419,21 @@
       goToFile();
       return;
     }
-    if (id === "find-in-project") {
-      find("project");
+    if (id === "find") {
+      // As the key: Wizard code in a dialog has a search of its own.
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "f",
+          metaKey: mac,
+          ctrlKey: !mac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      return;
+    }
+    if (id === "replace") {
+      find(findOpen ? findScope : "file", true);
       return;
     }
     if (id === "toggle-comment") {
@@ -3490,7 +3503,8 @@
         | "settings"
         | "go-to-definition"
         | "go-to-file"
-        | "find-in-project"
+        | "find"
+        | "replace"
         | "toggle-comment"
         | "select-all"
         | "text-select-all"
@@ -3918,14 +3932,6 @@
         : "Stop: stop debugging"}
       disabled={!running && !debugging}
       onclick={stopTask}><Icon name="stop" size={14} /></button
-    >
-    <!-- Between Stop and the board (the user's choice, 2026-12-25). It only
-         needs a project: a search runs beside a build or a download. -->
-    <button
-      title="Find in Project: find and replace in all the project's files"
-      aria-label="Find in Project"
-      disabled={!project}
-      onclick={() => find("project")}><Icon name="search" /></button
     >
     <BoardPicker
       {boards}

@@ -61,9 +61,10 @@ pub const GO_TO_DEFINITION: &str = "go-to-definition";
 /// Edit > Go to File…: the list of the project's files, recent ones first
 /// (the UI's FileList), as the tab bar's ▾ opens it.
 pub const GO_TO_FILE: &str = "go-to-file";
-/// Edit > Find in Project…: the bottom pane's Find in Project tab, as the
-/// toolbar's magnifier opens it.
-pub const FIND_IN_PROJECT: &str = "find-in-project";
+/// Edit > Find…: the bottom pane's Find tab, on the open file.
+pub const FIND: &str = "find";
+/// Edit > Find and Replace…: the same tab, with its Replace row open.
+pub const REPLACE: &str = "replace";
 pub const TOGGLE_COMMENT: &str = "toggle-comment";
 /// Edit > Select All: the UI selects all of what has the focus (editor,
 /// output pane, or a text field), not the whole window.
@@ -128,7 +129,8 @@ pub const NEEDS_PROJECT: &[&str] = &[
     TOGGLE_COMMENT,
     GO_TO_DEFINITION,
     GO_TO_FILE,
-    FIND_IN_PROJECT,
+    FIND,
+    REPLACE,
     VERIFY,
     UPLOAD,
     DEBUG,
@@ -553,10 +555,13 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
+        .separator()
+        .item(&item(FIND, "Find…", "CmdOrCtrl+F")?)
+        // As in VS Code: on macOS ⌘H hides the app.
         .item(&item(
-            FIND_IN_PROJECT,
-            "Find in Project…",
-            "CmdOrCtrl+Shift+F",
+            REPLACE,
+            "Find and Replace…",
+            if mac { "Cmd+Alt+F" } else { "Ctrl+H" },
         )?)
         .build()?;
 
@@ -785,6 +790,19 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             return;
         }
     }
+    // And Find (⌘F) in front of a Diagram window is that window's own search,
+    // which it opens on the key itself.
+    if id == FIND {
+        if let Some(window) = other_window_in_front(app)
+            .filter(|w| w.label().starts_with(crate::diagram_window::LABEL_PREFIX))
+        {
+            let _ = window.eval(
+                "document.body.dispatchEvent(new KeyboardEvent('keydown', \
+                 { key: 'f', metaKey: true, bubbles: true, cancelable: true }))",
+            );
+            return;
+        }
+    }
     #[cfg(target_os = "linux")]
     if edit_commands::run(app, id) {
         return;
@@ -800,7 +818,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW | CLOSE_PROJECT | OPEN | SAVE | SAVE_AS | NEW_FILE | EXAMPLES | VERIFY | UPLOAD
         | DEBUG | RUN_TESTS | AUTO_FORMAT | TOGGLE_OUTPUT | SIMULATE | SHOW_FOLDER | COPY_PATH
         | STOP | SHOW_DIAGRAM | DEVICES | SERIAL_MONITOR | SETTINGS | GO_TO_DEFINITION
-        | GO_TO_FILE | FIND_IN_PROJECT | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL
+        | GO_TO_FILE | FIND | REPLACE | TOGGLE_COMMENT | SELECT_ALL | TEXT_SELECT_ALL
         | TEXT_COPY | TEXT_PASTE | CLEAR_OUTPUT | RUN_THIS_TEST | SIMULATE_THIS_TEST
         | SHOW_MODULE_DIAGRAM | BOARD_EXPLORER | SYSTEM_INFO | CHECK_UPDATES | BUILD_REPORT
         | PROJECT_SETTINGS => {

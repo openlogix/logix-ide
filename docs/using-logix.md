@@ -11,7 +11,6 @@
 1. **Run Tests**: runs all the project's testbenches.
 1. **Simulate**: shows the signals over time in the Waveforms window.
 1. **Stop**: stops whatever is running.
-1. **[Find in Project](#find)**: finds and replaces text in all the project's files.
 1. **Board selector**: the board your project is for.
 1. **Board Explorer**: the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed, such as **USB · Flash**.
@@ -604,12 +603,11 @@ Drive `speed` to change it, or pulse `reverse` to turn it around.
 
 ## Find
 
-Press ++cmd+f++ (++ctrl+f++ on Windows and Linux) to find a text in the file
-you're in. To find it in all the project's files, click the **Find in
-Project** button ![Find in Project button](images/icon-find.png){ .toolbar-icon }
-or choose **Edit > Find in Project…**. Both open the **Find** tab of the bottom
-pane. If you select a text in the
-editor first, it looks for that text.
+**Edit > Find…** (++cmd+f++, or ++ctrl+f++ on Windows and Linux) finds a text
+in the file you're in, and **Edit > Find and Replace…** can also replace it.
+Both open the **Find** tab of the bottom pane, where you can switch to all the
+project's files. ++shift+cmd+f++ (++ctrl+shift+f++) opens it on the project. If
+you select a text in the editor first, it looks for that text.
 
 ![The Find tab, its parts numbered as in the list below](images/find-numbered.png){ .numbered }
 
@@ -936,9 +934,10 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Select All (editor or output) | ++cmd+a++ | ++ctrl+a++ |
 | Go to Definition | ++f12++ (on a Mac keyboard, ++fn+f12++) | ++f12++ |
 | Go to File | ++cmd+p++ | ++ctrl+p++ |
-| Find in this file | ++cmd+f++ | ++ctrl+f++ |
+| Find | ++cmd+f++ | ++ctrl+f++ |
 | Next match / Previous match | ++f3++ / ++shift+f3++ | ++f3++ / ++shift+f3++ |
-| Find in Project | ++shift+cmd+f++ | ++ctrl+shift+f++ |
+| Find and Replace | ++option+cmd+f++ | ++ctrl+h++ |
+| Find in the project | ++shift+cmd+f++ | ++ctrl+shift+f++ |
 | Settings | ++cmd+comma++ | ++ctrl+comma++ |
 | Close Window | ++shift+cmd+w++ | ++ctrl+shift+w++ |
 
