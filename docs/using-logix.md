@@ -658,7 +658,7 @@ code, then choose it, press ++f2++, or right-click the name and choose
 ![The Rename box under a signal's name, with the places it changes](images/rename.png){ .shot }
 
 - Type the new name in the box. The code shows it as you type, and the box says how many
-  places change, and in which files. If the name can't be used, such as one the
+  places change, and in how many files. If the name can't be used, such as one the
   module already has, it says why.
 - If a box asks you to click the name first, the cursor wasn't on a name.
 - ++enter++ or **Rename** changes it. ++escape++ changes nothing.
