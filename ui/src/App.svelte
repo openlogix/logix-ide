@@ -4291,7 +4291,7 @@
             bind:scope={findScope}
             shownFile={activeFile}
             selection={() => editor?.selectionPlace() ?? null}
-            onFound={(found) => editor?.setMatches(found)}
+            onFound={(found, searching) => editor?.setMatches(found, searching)}
             files={tabFiles(project.files)}
             fixedFile={WIZARDS_FILE}
             active={findOpen && consoleVisible && bottomTab === "find"}
