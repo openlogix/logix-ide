@@ -5423,6 +5423,11 @@ test("the pin file opens as a form, whose edits are edits of its text", async ({
   const form = formOf(page);
   await expect(form.locator("[data-row]")).toHaveCount(4);
   await expect(form.getByRole("status")).toHaveText("Every signal has a pin.");
+  await expect(form.locator(".about")).toContainText(/^iCESugar v1\.5 · /);
+  // The columns fit their longest text: no name or pin is cut.
+  expect(
+    await form.locator(".name, .pick span").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).length),
+  ).toBe(0);
   await expect(pinOf(page, "clk")).toContainText("35");
   await expect(form.locator('[data-row="rgb_led[2]"]')).toContainText("output");
 

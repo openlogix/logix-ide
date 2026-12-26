@@ -4545,6 +4545,8 @@
             project={buildKey(p)}
             design={pinDesign}
             board={pinBoard}
+            boardName={currentBoardInfo?.description ?? board}
+            fpga={currentBoardInfo?.fpga?.label ?? null}
             readPorts={() =>
               backend.listDesignPorts(
                 buildKey(p),
