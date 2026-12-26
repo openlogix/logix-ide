@@ -61,7 +61,7 @@ async function pinForm(app, says) {
   await pinFormSays(app, says);
 }
 const pinFormSays = (app, says) =>
-  app.until(says, (s) => document.querySelector('[aria-label="Pin form"] [role=status]')?.innerText.includes(s), 60, says);
+  app.until(says, (s) => document.querySelector('.pin-bar [role=status]')?.innerText.includes(s), 60, says);
 
 /** Sets a macro's value in the open Project Settings window. */
 const setMacro = (app, name, value) =>

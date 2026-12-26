@@ -2573,6 +2573,8 @@
     await tick();
     if (view === "text") editor?.focus();
   }
+  /** How the pins are, from the form. */
+  let pinSummary = $state({ text: "", ok: true });
   /** The pin file's tab is shown, and can be a form. */
   const pinTab = $derived(ready && project !== null && activeFile === pinFile && !!currentBoard);
   const pinFormShown = $derived(pinTab && pinView === "form" && !welcome);
@@ -4502,6 +4504,13 @@
               <button aria-pressed={pinView === view} onclick={() => choosePinView(view)}>{label}</button>
             {/each}
           </div>
+          <span class="about"
+            ><b>{currentBoardInfo?.description ?? currentBoard}</b>{#if currentBoardInfo?.fpga}{" · "}{currentBoardInfo.fpga
+                .label}{/if}</span
+          >
+          {#if pinFormShown}
+            <span class="summary" class:bad={!pinSummary.ok} role="status">{pinSummary.text}</span>
+          {/if}
         </div>
       {/if}
       <div
@@ -4545,8 +4554,6 @@
             project={buildKey(p)}
             design={pinDesign}
             board={pinBoard}
-            boardName={currentBoardInfo?.description ?? board}
-            fpga={currentBoardInfo?.fpga?.label ?? null}
             readPorts={() =>
               backend.listDesignPorts(
                 buildKey(p),
@@ -4561,6 +4568,7 @@
             editFile={(text, ports, operations) =>
               backend.editPinFile(board, currentVariant, boardsFolder, boardsSaved, text, ports, operations)}
             onText={setPinText}
+            onSummary={(s) => (pinSummary = s)}
             onStatus={(text, kind) => (status = { text, kind })}
             onShowLine={(line) => pinFile && revealLine(pinFile, line)}
           />
@@ -5149,8 +5157,9 @@
   }
   .pin-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 24px;
     padding: 6px 14px;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
@@ -5163,6 +5172,19 @@
     color: var(--fg);
     font: inherit;
     cursor: pointer;
+  }
+  .pin-bar .about {
+    color: var(--muted);
+  }
+  .pin-bar .about b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .pin-bar .summary {
+    color: var(--ansi-2);
+  }
+  .pin-bar .summary.bad {
+    color: var(--error-mark);
   }
   .pin-bar .views {
     display: flex;

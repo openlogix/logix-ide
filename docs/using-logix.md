@@ -340,8 +340,8 @@ Its tab shows it as a form, with a row for each input and output of `main`:
   none set shows **Add…** while you point at its row. The form offers only
   what the board's FPGA has.
 - **What's wrong** is at the end of the row, such as a signal with no pin, or
-  two on the same one. The line at the top names the board and its FPGA,
-  and sums it up.
+  two on the same one. The top row sums it up, next to the board and its
+  FPGA.
 - **Buses** have a row for each signal. Click the arrow next to a bus's name
   to fold it into one row.
 
