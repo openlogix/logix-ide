@@ -349,7 +349,7 @@ in the pin files that say it.
 **Text** shows the file itself, and **Form** goes back; Logix IDE remembers
 which you used last. Both show the same file: the form changes only what you
 change in it, and your comments and everything else stay as you wrote them.
-**Undo**, on the right (⌘Z or Ctrl+Z), takes back the last change. Lines that
+⌘Z (Ctrl+Z on Windows and Linux) takes back the last change. Lines that
 the form can't change are listed at its end, under **Only in the text**:
 click one to see it in the text.
 
