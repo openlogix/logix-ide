@@ -4,7 +4,8 @@
   in the editor; ⌘F / Ctrl+F) or in the project (Edit > Find in Project…,
   ⇧⌘F / Ctrl+Shift+F, or the toolbar's magnifier), as a switch says. Finds a
   text or a regular expression in the files as they are now, saved or not, and
-  replaces it: one place, a file's, or all of them. The matches follow the
+  replaces it, with the arrow at the left open: one place, a file's, or all of
+  them. The matches follow the
   files as they change (find.ts), and the editor marks them.
 
   In this file, typing goes to the first match from the cursor on. A click on
@@ -83,9 +84,10 @@
   let matchCase = $state(false);
   let wholeWord = $state(false);
   let regex = $state(false);
-  /** What the buttons do, and say: with nothing to replace a match with, they
-   *  delete it (the user's request, 2026-12-25). */
-  const verb = $derived(replacement ? "Replace" : "Delete");
+  /** Finds and replaces, with the arrow open; else it only finds, and shows
+   *  nothing about replacing (the user's request, 2026-12-25). */
+  let replacing = $state(false);
+  let replaceField = $state<HTMLInputElement>();
   let current = $state<Match | null>(null);
   let last = $state<Replaced[]>([]);
   let note = $state("");
@@ -142,6 +144,7 @@
    *  replace it. */
   export function closed() {
     replacement = "";
+    replacing = false;
     current = null;
     note = "";
   }
@@ -221,7 +224,7 @@
     const [q, text] = [query, replacement];
     last = onReplace(what, (m) => replacementFor(m, q, text));
     current = null;
-    note = `${text ? "Replaced" : "Deleted"} ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
+    note = `Replaced ${n} in ${what.length} file${what.length === 1 ? "" : "s"}.`;
   }
 
   /**
@@ -252,11 +255,17 @@
     else note = `${note} That was the last one.`;
   }
 
-  /** A double-click replaces, but never deletes: that takes a Delete button. */
+  /** A double-click replaces, but not with nothing: that takes a button. */
   function replaceOnDoubleClick(e: MouseEvent, what: FileMatches) {
     // Not two quick clicks on Replace buttons.
     if ((e.target as Element).closest(".one")) return;
-    if (replacement && what.file !== fixedFile) replace([what]);
+    if (replacing && replacement && what.file !== fixedFile) replace([what]);
+  }
+
+  async function toggleReplace() {
+    replacing = !replacing;
+    await tick();
+    (replacing ? replaceField : field)?.focus();
   }
 
   function setScope(to: Scope) {
@@ -285,6 +294,16 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="search" bind:this={root} onkeydown={onKey}>
   <div class="form">
+    <button
+      class="toggle"
+      aria-label="Toggle Replace"
+      aria-expanded={replacing}
+      title={replacing ? "Only find" : "Find and replace"}
+      onclick={toggleReplace}
+      ><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+        ><path d="M4 2.5 8 6 4 9.5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg
+      ></button
+    >
     <div class="field">
       <input
         bind:this={field}
@@ -343,40 +362,45 @@
         onclick={() => setScope("project")}>Project</button
       >
     </div>
-    <div class="field">
-      <input
-        bind:value={replacement}
-        placeholder="Replace with"
-        aria-label="Replace with"
-        spellcheck="false"
-        autocomplete="off"
-        autocapitalize="off"
-        {...{ autocorrect: "off" }}
-      />
-    </div>
-    <button
-      class="action all"
-      disabled={!changeable.length}
-      title="{verb} the match selected in the editor and go to the next one"
-      onclick={replaceNext}>{verb} Next</button
-    >
-    <button
-      class="action all"
-      disabled={!changeable.length}
-      title={scope === "file"
-        ? `${verb} every match in this file`
-        : `${verb} every match in the project`}
-      onclick={() => replace(changeable)}>{verb} All</button
-    >
-    <button
-      class="action"
-      disabled={!canUndo}
-      title="Undo the last replacement, in every file"
-      onclick={undo}>Undo</button
-    >
     <span class="count" role="status"
       >{[note, count].filter(Boolean).join(" ")}</span
     >
+    {#if replacing}
+      <div class="replace">
+        <div class="field">
+          <input
+            bind:this={replaceField}
+            bind:value={replacement}
+            placeholder="Replace with"
+            aria-label="Replace with"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            {...{ autocorrect: "off" }}
+          />
+        </div>
+        <button
+          class="action"
+          disabled={!changeable.length}
+          title="Replace the match selected in the editor and go to the next one"
+          onclick={replaceNext}>Replace Next</button
+        >
+        <button
+          class="action"
+          disabled={!changeable.length}
+          title={scope === "file"
+            ? "Replace every match in this file"
+            : "Replace every match in the project"}
+          onclick={() => replace(changeable)}>Replace All</button
+        >
+        <button
+          class="action"
+          disabled={!canUndo}
+          title="Undo the last replacement, in every file"
+          onclick={undo}>Undo</button
+        >
+      </div>
+    {/if}
   </div>
   <div class="results" bind:this={list} role="region" aria-label="Matches">
     {#each listed as f (f.file)}
@@ -384,7 +408,7 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         class="file"
-        title={replacement && f.file !== fixedFile ? "Double-click to replace every match in it" : undefined}
+        title={replacing && replacement && f.file !== fixedFile ? "Double-click to replace every match in it" : undefined}
         ondblclick={(e) => replaceOnDoubleClick(e, f.all)}
       >
         <span>{f.file}</span>
@@ -393,8 +417,8 @@
             ? " · made by Code Wizards, so never replaced here"
             : ""}</small
         >
-        {#if f.file !== fixedFile && scope === "project"}
-          <button class="one" onclick={() => replace([f.all])}>{verb} in file</button>
+        {#if replacing && f.file !== fixedFile && scope === "project"}
+          <button class="one" onclick={() => replace([f.all])}>Replace in file</button>
         {/if}
       </div>
       {#each f.matches as m (`${m.line}:${m.column}`)}
@@ -402,27 +426,27 @@
         <div class="row" class:current={same(current, m)}>
           <button
             class="match"
-            title="Go to {m.file} line {m.line}{replacement && m.file !== fixedFile
+            title="Go to {m.file} line {m.line}{replacing && replacement && m.file !== fixedFile
               ? '; double-click to replace'
               : ''}"
             onclick={() => show(m, true)}
             ondblclick={(e) => replaceOnDoubleClick(e, { file: m.file, matches: [m] })}
             ><span class="line">{m.line}</span><span class="text"
-              >{parts.before}{#if replacement && m.file !== fixedFile}<del>{parts.found}</del><ins
+              >{parts.before}{#if replacing && replacement && m.file !== fixedFile}<del>{parts.found}</del><ins
                   >{replacementFor(m, query, replacement)}</ins
                 >{:else}<mark>{parts.found}</mark>{/if}{parts.after}</span
             ></button
           >
-          {#if m.file !== fixedFile}
+          {#if replacing && m.file !== fixedFile}
             <button class="one" onclick={() => replace([{ file: m.file, matches: [m] }])}
-              >{verb}</button
+              >Replace</button
             >
           {/if}
         </div>
       {/each}
     {/each}
     {#if all.length > LISTED}
-      <p>The first {LISTED} matches. Replace All replaces all {all.length}.</p>
+      <p>The first {LISTED} matches{replacing ? `. Replace All replaces all ${all.length}.` : ` of ${all.length}.`}</p>
     {/if}
   </div>
 </div>
@@ -445,6 +469,36 @@
     padding: 6px 12px;
     border-bottom: 1px solid var(--border);
   }
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 26px;
+    margin: 0 -4px 0 -6px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .toggle:hover {
+    background: var(--tabs-bg);
+    color: var(--fg);
+  }
+  .toggle[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+  }
+  /* A row of its own, its field as wide as the Find field above it. */
+  .replace {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-left: 18px;
+  }
   .field {
     box-sizing: border-box;
     display: flex;
@@ -454,6 +508,9 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--bg);
+  }
+  .replace .field input {
+    width: 256px;
   }
   .field:focus-within {
     border-color: var(--accent);
@@ -521,10 +578,6 @@
     color: var(--fg);
     font: inherit;
     cursor: pointer;
-  }
-  /* As wide for Delete as for Replace. */
-  .all {
-    min-width: 86px;
   }
   .action:disabled {
     opacity: 0.5;

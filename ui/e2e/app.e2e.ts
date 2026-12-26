@@ -2933,7 +2933,12 @@ test("Find in Project finds and replaces in every file, and undoes it", async ({
   // Replace shows the new text first, and changes the files not shown too.
   const all = page.getByRole("button", { name: "Replace All" });
   await expect(all).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Delete All" })).toBeEnabled();
+  // It only finds until the arrow is open: nothing to replace or delete with.
+  await expect(page.getByLabel("Replace with")).toHaveCount(0);
+  await expect(found.getByRole("button", { name: /^(Replace|Delete)/ })).toHaveCount(0);
+  await expect(found.locator("del")).toHaveCount(0);
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
+  await expect(page.getByLabel("Replace with")).toBeFocused();
   await page.getByLabel("Replace with").fill("xyz");
   await expect(found.locator("ins").first()).toHaveText("xyz");
   await all.click();
@@ -3073,15 +3078,17 @@ test("Find looks in this file or in the project", async ({ page }) => {
   for (const c of await others.evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor)))
     expect(c).toBe("rgba(0, 0, 0, 0)");
 
-  // With nothing to replace it with, a match is deleted, and Undo brings it back.
+  // Replaced with nothing, a match is deleted, and Undo brings it back.
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
+  await expect(rows.first().locator("mark")).toHaveText("b1");
   await rows.first().hover();
-  await rows.first().getByRole("button", { name: "Delete", exact: true }).click();
+  await rows.first().getByRole("button", { name: "Replace", exact: true }).click();
   await expect(editor).toHaveText("wire a1; wire ; wire a2;");
-  await expect(count).toHaveText("Deleted 1 in 1 file. Not found");
+  await expect(count).toHaveText("Replaced 1 in 1 file. Not found");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(editor).toHaveText("wire a1; wire b1; wire a2;");
   await field.fill("wire ");
-  await page.getByRole("button", { name: "Delete All" }).click();
+  await page.getByRole("button", { name: "Replace All" }).click();
   await expect(editor).toHaveText("a1; b1; a2;");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(editor).toHaveText("wire a1; wire b1; wire a2;");
@@ -3109,7 +3116,11 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await expect(marks).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+F");
   await expect(field).toHaveValue("a(\\d)");
+  await expect(page.getByLabel("Replace with")).toHaveCount(0);
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
   await expect(page.getByLabel("Replace with")).toHaveValue("");
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
+  await expect(field).toBeFocused();
   // From a hidden pane, closing hides it again.
   await page.keyboard.press("Escape");
   await menu(page, "toggle-output");
@@ -3153,6 +3164,7 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.press("ControlOrMeta+F");
   await page.keyboard.type("abc");
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
   await replacement.fill("my_abc");
   await next.click();
   await expect(editor).toHaveText("wire my_abc; wire abc_x;");
@@ -3189,7 +3201,7 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await found.locator(".file").first().locator("span").dblclick();
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
   await found.locator(".match").first().click();
-  await page.getByRole("button", { name: "Delete Next" }).click();
+  await next.click();
   await expect(editor).toHaveText("wire my_; wire my_abc_x;");
 });
 
@@ -3202,14 +3214,13 @@ test("Find in Project finds Wizard code but never replaces it", async ({ page })
   await tab(page, "main.v").first().click();
   await menu(page, "find-in-project");
   await page.getByLabel("Text to find").fill("Begin Open Logix Wizard");
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
   await page.getByLabel("Replace with").fill("x");
   const found = page.getByRole("region", { name: "Matches" });
   await expect(found.locator(".file")).toContainText("never replaced here");
   await expect(found.locator("ins")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Replace All" })).toBeDisabled();
-  await page.getByLabel("Replace with").fill("");
-  await expect(page.getByRole("button", { name: "Delete All" })).toBeDisabled();
-  await expect(found.getByRole("button", { name: /^(Replace|Delete)/ })).toHaveCount(0);
+  await expect(found.getByRole("button", { name: /^Replace/ })).toHaveCount(0);
   await found.locator(".match").click();
   await expect(tab(page, "wizards.sv")).toHaveClass(/active/);
 });
