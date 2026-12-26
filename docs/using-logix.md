@@ -72,7 +72,7 @@ SystemVerilog), and the design's top module must be named `main`. Other
 files in the folder show up as tabs:
 
 - more Verilog or SystemVerilog files (`.v`, `.sv`, `.vh`, `.svh`),
-- the board's pin file (`.pcf`, `.lpf`, `.cst` or `.xdc`),
+- the board's pin file (`.pcf`, `.lpf`, `.cst` or `.xdc`, see [Pin file](#pin-file)),
 - testbenches (`*_tb.v`, see [Testbenches and simulation](testbenches.md)).
 
 Logix IDE also keeps a small `logix-ide.toml` with the project's settings, such
@@ -322,6 +322,36 @@ opens with them next time.
 Every board's list starts with **bare-minimum**: the board's pins and a design that does nothing yet: its LEDs are off. It leaves
 the board's serial port out, so Debug can use it (the **serial** example shows
 how a design uses it). Your design goes where its comment says.
+
+## Pin file
+
+The pin file says which of the FPGA's pins each signal of your design is on.
+Its tab shows it as a form, with a row for each input and output of `main`:
+
+![The pin file as a form, choosing a pin](images/pin-form.png)
+
+- **Pin**: click it and choose a pin by its name on the board, such as an
+  LED, a button or a place on a PMOD connector. Type to find one, such as
+  `led`, `pmod 2` or a pin's number, and press Enter to take the first one
+  found. The list says which signal uses a pin already. **No pin** takes the
+  signal off its pin.
+- **Attributes**: a pin's settings, such as its pull resistor, voltage,
+  drive strength or clock speed. Click them to change them. The form offers
+  only what the board's FPGA has.
+- **What's wrong** is at the end of the row, such as a signal with no pin, or
+  two on the same one. The line at the top sums it up.
+- **Buses** have a row for each signal. Click the arrow next to a bus's name
+  to fold it into one row.
+
+When you choose a pin, the form also sets the voltage the board uses there,
+in the pin files that say it.
+
+**Text** shows the file itself, and **Form** goes back; Logix IDE remembers
+which you used last. Both show the same file: the form changes only what you
+change in it, and your comments and everything else stay as you wrote them.
+**Undo**, on the right (⌘Z or Ctrl+Z), takes back the last change. Lines that
+the form can't change are listed at its end, under **Only in the text**:
+click one to see it in the text.
 
 ## Verify and Upload
 

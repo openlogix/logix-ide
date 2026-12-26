@@ -1,0 +1,715 @@
+{
+ "groups": [
+  {
+   "title": "Clocks",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "35",
+     "text": "Clock, 12 MHz"
+    }
+   ]
+  },
+  {
+   "title": "RGB LEDs",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "40",
+     "text": "RGB LED, red"
+    },
+    {
+     "pin": "39",
+     "text": "RGB LED, green"
+    },
+    {
+     "pin": "41",
+     "text": "RGB LED, blue"
+    }
+   ]
+  },
+  {
+   "title": "Switches",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "18",
+     "text": "Switch 0"
+    },
+    {
+     "pin": "19",
+     "text": "Switch 1"
+    },
+    {
+     "pin": "20",
+     "text": "Switch 2"
+    },
+    {
+     "pin": "21",
+     "text": "Switch 3"
+    }
+   ]
+  },
+  {
+   "title": "Serial port",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "6",
+     "text": "Serial port, TX (FPGA to computer)"
+    },
+    {
+     "pin": "4",
+     "text": "Serial port, RX (computer to FPGA)"
+    }
+   ]
+  },
+  {
+   "title": "PMOD 1",
+   "layout": "grid",
+   "pins": [
+    {
+     "pin": "10",
+     "text": "1"
+    },
+    {
+     "pin": "6",
+     "text": "2"
+    },
+    {
+     "pin": "3",
+     "text": "3"
+    },
+    {
+     "pin": "48",
+     "text": "4"
+    },
+    {
+     "pin": "9",
+     "text": "7"
+    },
+    {
+     "pin": "4",
+     "text": "8"
+    },
+    {
+     "pin": "2",
+     "text": "9"
+    },
+    {
+     "pin": "47",
+     "text": "10"
+    }
+   ],
+   "grid": [
+    [
+     {
+      "text": "1",
+      "pin": "10"
+     },
+     {
+      "text": "2",
+      "pin": "6"
+     },
+     {
+      "text": "3",
+      "pin": "3"
+     },
+     {
+      "text": "4",
+      "pin": "48"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ],
+    [
+     {
+      "text": "7",
+      "pin": "9"
+     },
+     {
+      "text": "8",
+      "pin": "4"
+     },
+     {
+      "text": "9",
+      "pin": "2"
+     },
+     {
+      "text": "10",
+      "pin": "47"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "PMOD 2",
+   "layout": "grid",
+   "pins": [
+    {
+     "pin": "46",
+     "text": "1"
+    },
+    {
+     "pin": "44",
+     "text": "2"
+    },
+    {
+     "pin": "42",
+     "text": "3"
+    },
+    {
+     "pin": "37",
+     "text": "4"
+    },
+    {
+     "pin": "45",
+     "text": "7"
+    },
+    {
+     "pin": "43",
+     "text": "8"
+    },
+    {
+     "pin": "38",
+     "text": "9"
+    },
+    {
+     "pin": "36",
+     "text": "10"
+    }
+   ],
+   "grid": [
+    [
+     {
+      "text": "1",
+      "pin": "46"
+     },
+     {
+      "text": "2",
+      "pin": "44"
+     },
+     {
+      "text": "3",
+      "pin": "42"
+     },
+     {
+      "text": "4",
+      "pin": "37"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ],
+    [
+     {
+      "text": "7",
+      "pin": "45"
+     },
+     {
+      "text": "8",
+      "pin": "43"
+     },
+     {
+      "text": "9",
+      "pin": "38"
+     },
+     {
+      "text": "10",
+      "pin": "36"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "PMOD 3",
+   "layout": "grid",
+   "pins": [
+    {
+     "pin": "34",
+     "text": "1"
+    },
+    {
+     "pin": "31",
+     "text": "2"
+    },
+    {
+     "pin": "27",
+     "text": "3"
+    },
+    {
+     "pin": "25",
+     "text": "4"
+    },
+    {
+     "pin": "32",
+     "text": "7"
+    },
+    {
+     "pin": "28",
+     "text": "8"
+    },
+    {
+     "pin": "26",
+     "text": "9"
+    },
+    {
+     "pin": "23",
+     "text": "10"
+    }
+   ],
+   "grid": [
+    [
+     {
+      "text": "1",
+      "pin": "34"
+     },
+     {
+      "text": "2",
+      "pin": "31"
+     },
+     {
+      "text": "3",
+      "pin": "27"
+     },
+     {
+      "text": "4",
+      "pin": "25"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ],
+    [
+     {
+      "text": "7",
+      "pin": "32"
+     },
+     {
+      "text": "8",
+      "pin": "28"
+     },
+     {
+      "text": "9",
+      "pin": "26"
+     },
+     {
+      "text": "10",
+      "pin": "23"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "3.3V"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "PMOD 4",
+   "layout": "grid",
+   "pins": [
+    {
+     "pin": "18",
+     "text": "10"
+    },
+    {
+     "pin": "19",
+     "text": "9"
+    },
+    {
+     "pin": "20",
+     "text": "8"
+    },
+    {
+     "pin": "21",
+     "text": "7"
+    }
+   ],
+   "grid": [
+    [
+     {
+      "text": "3.3V"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "S1"
+     },
+     {
+      "text": "S2"
+     },
+     {
+      "text": "S3"
+     },
+     {
+      "text": "S4"
+     }
+    ],
+    [
+     {
+      "text": "3.3V"
+     },
+     {
+      "text": "GND"
+     },
+     {
+      "text": "10",
+      "pin": "18"
+     },
+     {
+      "text": "9",
+      "pin": "19"
+     },
+     {
+      "text": "8",
+      "pin": "20"
+     },
+     {
+      "text": "7",
+      "pin": "21"
+     }
+    ]
+   ],
+   "note": "Remove PMOD4's 4 jumpers: as shipped, they connect positions 7 to 10 (pins 21 to 18) to the DIP switches."
+  },
+  {
+   "title": "USB port wired to the FPGA",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "10",
+     "text": "USB, D+"
+    },
+    {
+     "pin": "9",
+     "text": "USB, D-"
+    },
+    {
+     "pin": "11",
+     "text": "USB, pull-up"
+    }
+   ]
+  },
+  {
+   "title": "Flash memory",
+   "layout": "list",
+   "pins": [
+    {
+     "pin": "16",
+     "text": "Flash, CS"
+    },
+    {
+     "pin": "15",
+     "text": "Flash, CLK"
+    },
+    {
+     "pin": "14",
+     "text": "Flash, MOSI"
+    },
+    {
+     "pin": "17",
+     "text": "Flash, MISO"
+    },
+    {
+     "pin": "12",
+     "text": "Flash, WP"
+    },
+    {
+     "pin": "13",
+     "text": "Flash, HOLD"
+    }
+   ]
+  }
+ ],
+ "pins": [
+  {
+   "pin": "2",
+   "places": [
+    "PMOD 1, pin 9"
+   ]
+  },
+  {
+   "pin": "3",
+   "places": [
+    "PMOD 1, pin 3"
+   ]
+  },
+  {
+   "pin": "4",
+   "places": [
+    "Serial port, RX (computer to FPGA)",
+    "PMOD 1, pin 8"
+   ]
+  },
+  {
+   "pin": "6",
+   "places": [
+    "Serial port, TX (FPGA to computer)",
+    "PMOD 1, pin 2"
+   ]
+  },
+  {
+   "pin": "9",
+   "places": [
+    "PMOD 1, pin 7",
+    "USB, D-"
+   ]
+  },
+  {
+   "pin": "10",
+   "places": [
+    "PMOD 1, pin 1",
+    "USB, D+"
+   ]
+  },
+  {
+   "pin": "11",
+   "places": [
+    "USB, pull-up"
+   ]
+  },
+  {
+   "pin": "12",
+   "places": [
+    "Flash, WP"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "13",
+   "places": [
+    "Flash, HOLD"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "14",
+   "places": [
+    "Flash, MOSI"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "15",
+   "places": [
+    "Flash, CLK"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "16",
+   "places": [
+    "Flash, CS"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "17",
+   "places": [
+    "Flash, MISO"
+   ],
+   "warning": "The board's flash memory uses this pin."
+  },
+  {
+   "pin": "18",
+   "places": [
+    "Switch 0",
+    "PMOD 4, pin 10"
+   ]
+  },
+  {
+   "pin": "19",
+   "places": [
+    "Switch 1",
+    "PMOD 4, pin 9"
+   ]
+  },
+  {
+   "pin": "20",
+   "places": [
+    "Switch 2",
+    "PMOD 4, pin 8"
+   ]
+  },
+  {
+   "pin": "21",
+   "places": [
+    "Switch 3",
+    "PMOD 4, pin 7"
+   ]
+  },
+  {
+   "pin": "23",
+   "places": [
+    "PMOD 3, pin 10"
+   ]
+  },
+  {
+   "pin": "25",
+   "places": [
+    "PMOD 3, pin 4"
+   ]
+  },
+  {
+   "pin": "26",
+   "places": [
+    "PMOD 3, pin 9"
+   ]
+  },
+  {
+   "pin": "27",
+   "places": [
+    "PMOD 3, pin 3"
+   ]
+  },
+  {
+   "pin": "28",
+   "places": [
+    "PMOD 3, pin 8"
+   ]
+  },
+  {
+   "pin": "31",
+   "places": [
+    "PMOD 3, pin 2"
+   ]
+  },
+  {
+   "pin": "32",
+   "places": [
+    "PMOD 3, pin 7"
+   ]
+  },
+  {
+   "pin": "34",
+   "places": [
+    "PMOD 3, pin 1"
+   ]
+  },
+  {
+   "pin": "35",
+   "places": [
+    "Clock, 12 MHz"
+   ],
+   "clock_mhz": 12.0
+  },
+  {
+   "pin": "36",
+   "places": [
+    "PMOD 2, pin 10"
+   ]
+  },
+  {
+   "pin": "37",
+   "places": [
+    "PMOD 2, pin 4"
+   ]
+  },
+  {
+   "pin": "38",
+   "places": [
+    "PMOD 2, pin 9"
+   ]
+  },
+  {
+   "pin": "39",
+   "places": [
+    "RGB LED, green"
+   ]
+  },
+  {
+   "pin": "40",
+   "places": [
+    "RGB LED, red"
+   ]
+  },
+  {
+   "pin": "41",
+   "places": [
+    "RGB LED, blue"
+   ]
+  },
+  {
+   "pin": "42",
+   "places": [
+    "PMOD 2, pin 3"
+   ]
+  },
+  {
+   "pin": "43",
+   "places": [
+    "PMOD 2, pin 8"
+   ]
+  },
+  {
+   "pin": "44",
+   "places": [
+    "PMOD 2, pin 2"
+   ]
+  },
+  {
+   "pin": "45",
+   "places": [
+    "PMOD 2, pin 7"
+   ]
+  },
+  {
+   "pin": "46",
+   "places": [
+    "PMOD 2, pin 1"
+   ]
+  },
+  {
+   "pin": "47",
+   "places": [
+    "PMOD 1, pin 10"
+   ]
+  },
+  {
+   "pin": "48",
+   "places": [
+    "PMOD 1, pin 4"
+   ]
+  }
+ ],
+ "settings": {
+  "settings": [
+   "pull"
+  ],
+  "io_standards": [],
+  "pulls": [
+   {
+    "value": "up",
+    "text": "Pull-up"
+   }
+  ],
+  "default_pull": "none",
+  "global_clocks": [],
+  "bank_voltages": []
+ }
+}

@@ -1792,6 +1792,92 @@ pub async fn list_debug_nets(
         .context("Couldn't list the design's nets.")?)
 }
 
+/// The ports of the design's top module (Logix Engine's `list_ports`), from
+/// the project's current, possibly unsaved, files, for the pin file's form.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn list_design_ports(
+    state: State<'_, AppState>,
+    key: String,
+    source_dir: Option<String>,
+    project_dir: Option<String>,
+    files: Vec<ProjectFile>,
+    board: String,
+    variant: engine::Variant,
+    build: BuildSettings,
+) -> Result<serde_json::Value, UserError> {
+    let engine = ready_engine(&state).await?;
+    // One at a time in the scratch folder: the form asks again as the
+    // project changes.
+    static FOLDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _folder = FOLDER.lock().await;
+    let d = DebugDesign::prepare(
+        &state,
+        &engine,
+        "ports",
+        key,
+        source_dir,
+        project_dir,
+        files,
+        board,
+        variant,
+        build,
+    )
+    .await?;
+    Ok(engine::pins::list_ports(&engine, &d.design())
+        .await
+        .context("Couldn't list the design's ports.")?)
+}
+
+/// The board's pins, named and grouped, and its pin file's settings (Logix
+/// Engine's `get_board_pins`), for the pin file's form.
+#[tauri::command]
+pub async fn board_pins(
+    state: State<'_, AppState>,
+    board: String,
+    variant: engine::Variant,
+    folder: Option<String>,
+    saved: bool,
+) -> Result<serde_json::Value, UserError> {
+    let engine = ready_engine(&state).await?;
+    let boards = boards_file(folder.as_deref(), saved);
+    Ok(
+        engine::pins::board_pins(&engine, &board, &variant, boards.as_ref())
+            .await
+            .context("Couldn't read the board's pins.")?,
+    )
+}
+
+/// Reads or edits the pin file's text (Logix Engine's
+/// `edit_constraint_file`), for its form. The engine gives the new text
+/// back; the UI puts it in the editor, so Undo works and the build sees it.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn edit_pin_file(
+    state: State<'_, AppState>,
+    board: String,
+    variant: engine::Variant,
+    folder: Option<String>,
+    saved: bool,
+    text: String,
+    ports: Option<serde_json::Value>,
+    operations: serde_json::Value,
+) -> Result<serde_json::Value, UserError> {
+    let engine = ready_engine(&state).await?;
+    let boards = boards_file(folder.as_deref(), saved);
+    Ok(engine::pins::edit_pin_file(
+        &engine,
+        &board,
+        &variant,
+        boards.as_ref(),
+        &text,
+        ports.as_ref(),
+        &operations,
+    )
+    .await
+    .context("Couldn't read the pin file.")?)
+}
+
 /// What's wrong with the net picker's choice (Logix Engine's
 /// `check_debug_file` against the design, on the file `update_debug_config`
 /// would write), each problem at its place, for the picker to show there.

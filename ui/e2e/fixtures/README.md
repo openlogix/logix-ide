@@ -19,6 +19,7 @@ the console makes a link.
 - `simulate.json`, `waveforms.html`: Simulate (the engine's `simulate` on `main_tb.v`): its output and the waveform viewer's page the Waveforms window shows (also the docs' waveforms screenshot).
 - `catalog.json`: the boards as `get_boards` gives them (Logix Engine's `get_catalog`: each board's FPGA family, pin file kind and comment, `fpga` with its `label`, variants as `dimensions` and `configurations`, `resources` with the engine's `type_label`, `pins_text` and `notes_text`, `requires` with their `text`, sorted by description) and the examples as `get_examples` gives them (from `examples/*/*/logix-ide.toml`, sorted by board and name).
 - `wizards.json`: the Wizards as `get_wizards` gives them for the iCESugar v1.5 (`wizards`) the UART Wizard's output with its default values and suggested name, `uart_115200` (`uart`, Logix Engine's `run_wizard`), and `wizards.sv` with it added (`wizards_file`, `edit_wizards_file`'s `add`); only the docs' screenshots use them (`?wizards=real`), since the tests' PLL Wizard is simpler to check.
+- `board-pins.json`: the board's pins, named and grouped, as Logix Engine's `get_board_pins` gives them for the iCESugar v1.5, for the pin form (not captured by `capture_fixtures`: capture it again when it changes).
 - `fpgas.json`: the FPGAs as `get_fpga_families` gives them (Logix Engine's `get_catalog` `fpgas` and `families`: each family's `id`, `label`, `pinExtension`, `pinComment` and `fpgas`, by part number, in the engine's order).
 
 To recapture them all, from `src-tauri/`:

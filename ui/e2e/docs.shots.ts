@@ -555,6 +555,15 @@ test("Rename", async ({ page }) => {
   await shot(page, "rename");
 });
 
+test("the pin file's form", async ({ page }) => {
+  await startWithBoard(page);
+  await page.locator(".tab", { hasText: "pinout.pcf" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Every signal has a pin." })).toBeVisible();
+  await page.getByRole("button", { name: "Pin of rgb_led[0]", exact: true }).click();
+  await page.getByLabel("Find a pin").fill("pmod");
+  await shot(page, "pin-form");
+});
+
 test("project options after a board change", async ({ page }) => {
   await startWithBoard(page);
   await page.locator(".board-button").click();

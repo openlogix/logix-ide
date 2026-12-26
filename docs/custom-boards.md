@@ -62,7 +62,8 @@ never FPGAs.
    family's group too, marked **(custom)**. Pick it.
 
 7. **Edit the pin file.** The project's pin file says which FPGA pin each of
-   the design's signals is on. Change it to your board's pins: its clock,
+   the design's signals is on, and shows them in
+   [a form](using-logix.md#pin-file). Change it to your board's pins: its clock,
    LEDs and buttons, from your board's schematic or its maker's docs.
 
 8. **Verify and upload.** Click **Verify**, then **Upload**. The output says

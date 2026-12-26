@@ -48,7 +48,7 @@ To get it, see [Installing Logix IDE](installing.md).
 
 The main file is `main.v` (or `main.sv`, in SystemVerilog), and its module is
 named `main`. Other
-Verilog files and the board's pin file show up as tabs, and testbenches end
+Verilog files and the board's pin file (shown as [a form](using-logix.md#pin-file)) show up as tabs, and testbenches end
 with `_tb.v`. New projects go to `~/Documents/OpenLogix/IDE`.
 
 This is the idea of blinky, the first example to try. A counter counts clock

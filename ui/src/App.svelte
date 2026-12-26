@@ -103,6 +103,7 @@
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
+  import PinForm from "./lib/PinForm.svelte";
   import WizardsPage from "./lib/WizardsPage.svelte";
   import WizardMenu from "./lib/WizardMenu.svelte";
   import ConfirmDialog from "./lib/ConfirmDialog.svelte";
@@ -1120,7 +1121,7 @@
             : "Auto Format failed. See the output below.",
           kind: "error",
         };
-        if (first?.file && first.line) editor?.reveal(first.file, first.line);
+        if (first?.file && first.line) revealLine(first.file, first.line);
       } else if (f.text !== before) {
         status = {
           text: "The file changed while formatting. Try Auto Format again.",
@@ -1982,7 +1983,7 @@
           : firstLocated(outcome.diagnostics);
       if (first?.file && first.line && findFile(p, first.file)) {
         activeFile = first.file;
-        editor?.reveal(first.file, first.line);
+        revealLine(first.file, first.line);
       }
     } catch (e) {
       const err = toUserError(e);
@@ -2145,7 +2146,10 @@
   async function find(scope: Scope, replace: boolean | null = false) {
     if (!project) return;
     // The Wizards page hides the editor, and with it any selection.
-    const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
+    const selected =
+      activeFile === WIZARDS_FILE || pinFormShown ? null : (editor?.selectedText() ?? null);
+    // Its matches are in the text.
+    if (pinFormShown && scope === "file") pinView = "text";
     findScope = scope;
     showFindTab();
     await tick();
@@ -2211,6 +2215,10 @@
   async function showMatch(match: Match, focus: boolean) {
     if (!project || !findFile(project, match.file)) return;
     activeFile = match.file;
+    if (match.file === pinFile && pinView === "form") {
+      pinView = "text";
+      await tick();
+    }
     editor?.revealMatch(match, focus && match.file !== WIZARDS_FILE);
     if (match.file !== WIZARDS_FILE || wizardsText === null) return;
     try {
@@ -2531,15 +2539,99 @@
   }
   /** Simulate's choice now (null without a project). */
   const simulation = $derived(project ? simulationChoice(project) : null);
+  // ---- The pin file's two views, one at a time (the user's choice,
+  // 2026-12-25): a form (lib/PinForm.svelte) and its text. The text is the
+  // only copy, in the editor even while the form shows: Logix Engine makes
+  // the form's edits in it, so Undo, saving and builds work the same.
+
+  /** The pin file builds use: the first of the board's kind (null if none). */
+  const pinFile = $derived(
+    project && pinExtension
+      ? (project.files.find(
+          (f) => fileRole(f.name, mainFile(project!), pinExtension) === "pins",
+        )?.name ?? null)
+      : null,
+  );
+  const PIN_VIEW_KEY = "logix-ide-pin-view";
+  /** The view the pin file's tab shows. The user's choice is kept; showing a
+   *  line of the text (a problem, a match) isn't one. */
+  let pinView = $state<"form" | "text">(savedPinView());
+  function savedPinView(): "form" | "text" {
+    try {
+      return localStorage.getItem(PIN_VIEW_KEY) === "text" ? "text" : "form";
+    } catch {
+      return "form";
+    }
+  }
+  async function choosePinView(view: "form" | "text") {
+    pinView = view;
+    try {
+      localStorage.setItem(PIN_VIEW_KEY, view);
+    } catch {
+      // Not kept, then.
+    }
+    await tick();
+    if (view === "text") editor?.focus();
+  }
+  /** The pin file's tab is shown, and can be a form. */
+  const pinTab = $derived(ready && project !== null && activeFile === pinFile && !!currentBoard);
+  const pinFormShown = $derived(pinTab && pinView === "form" && !welcome);
+  const pinText = $derived(project && pinFile ? (findFile(project, pinFile)?.text ?? "") : "");
+  /** What the design's ports depend on: its files and its macros. */
+  const pinDesign = $derived(
+    pinFormShown && project
+      ? JSON.stringify([
+          project.files
+            .filter((f) => isHdlSource(f.name) && !isTestbench(f.name))
+            .map((f) => [f.name, f.text]),
+          project.build,
+        ])
+      : "",
+  );
+  /** The board, its variant and the project's own boards. */
+  const pinBoard = $derived(
+    JSON.stringify([currentBoard, currentVariant, boardsFolder, boardsSeen?.stamp ?? null]),
+  );
+
+  /** Puts Logix Engine's new text in the pin file, as one edit. */
+  function setPinText(text: string) {
+    if (!pinFile) return;
+    editor?.replaceText(pinFile, text);
+    onEdit(pinFile, text);
+  }
+
+  /** Undo and Redo of the pin file while its form hides the editor. */
+  function undoPinEdit(back: boolean) {
+    if (!editor?.undoEdit(back)) {
+      status = { text: back ? "Nothing to undo." : "Nothing to redo.", kind: "info" };
+    }
+  }
+  function onPinUndoKey(e: KeyboardEvent) {
+    if (!pinFormShown || e.defaultPrevented || e.altKey) return;
+    if (!(mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return;
+    const key = e.key.toLowerCase();
+    if (key !== "z" && !(key === "y" && !mac)) return;
+    // A text field has an Undo of its own.
+    const at = document.activeElement;
+    if (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) return;
+    e.preventDefault();
+    undoPinEdit(key === "z" && !e.shiftKey);
+  }
+
+  // ---- The menus ----
+
   const menuState = $derived<MenuState>({
     project: project !== null,
     formattable: project !== null && isHdlSource(activeFile),
     comment:
-      project !== null && (isHdlSource(activeFile) || pinComment(activeFile) !== null),
+      project !== null &&
+      !pinFormShown &&
+      (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     definition: project !== null && lsp !== null && isHdlSource(activeFile),
     rename:
       project !== null &&
       activeFile !== WIZARDS_FILE &&
+      !pinFormShown &&
       (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     testbenches: project !== null && testbenches(project).length > 0,
     simulate: project !== null && testbenches(project).length > 0,
@@ -3263,7 +3355,17 @@
   function jumpTo(file: string, line: number) {
     if (!project || !findFile(project, file)) return;
     activeFile = file;
+    revealLine(file, line);
+  }
+
+  /** Shows a line in the editor; the pin file's, in its text. */
+  function revealLine(file: string, line: number) {
+    const hidden = file === pinFile && pinView === "form";
+    if (hidden) pinView = "text";
     editor?.reveal(file, line);
+    // Again once the text is on the screen: scrolling and the keyboard
+    // focus need it there.
+    if (hidden) tick().then(() => editor?.reveal(file, line));
   }
 
   async function openProject() {
@@ -3847,7 +3949,7 @@
      (something may take it from the menu right after it opens). -->
 <svelte:window
   onclick={() => (tabMenu = null)}
-  onkeydown={onFindKey}
+  onkeydown={(e) => (onFindKey(e), onPinUndoKey(e))}
   onkeydowncapture={(e) => {
     if (tabMenu && e.key === "Escape") {
       e.preventDefault();
@@ -4395,9 +4497,22 @@
           {nameError}
         </div>
       {/if}
+      {#if pinTab && !welcome}
+        <div class="pin-bar">
+          <div class="views" role="group" aria-label="Show the pin file as">
+            {#each [["form", "Form"], ["text", "Text"]] as const as [view, label]}
+              <button aria-pressed={pinView === view} onclick={() => choosePinView(view)}>{label}</button>
+            {/each}
+          </div>
+          {#if pinFormShown}
+            <button class="undo" title="Undo ({mac ? '⌘Z' : 'Ctrl+Z'})" onclick={() => undoPinEdit(true)}>Undo</button>
+          {/if}
+        </div>
+      {/if}
       <div
         class="code"
         style:display={welcome ||
+        pinFormShown ||
         (activeFile === WIZARDS_FILE && wizardsText !== null)
           ? "none"
           : null}
@@ -4424,6 +4539,35 @@
           onRename={applyRename}
           onClose={closeRename}
         />
+      {/if}
+      {#if pinFormShown && project && currentBoard}
+        {@const p = project}
+        {@const board = currentBoard}
+        <div class="wizards-page">
+          <!-- Each reads the project as it is when it's called. -->
+          <PinForm
+            text={pinText}
+            project={buildKey(p)}
+            design={pinDesign}
+            board={pinBoard}
+            readPorts={() =>
+              backend.listDesignPorts(
+                buildKey(p),
+                copySource(p),
+                p.dir,
+                filesForSave(p),
+                board,
+                currentBoardInfo ? toStore(currentBoardInfo, p.variant) : p.variant,
+                p.build,
+              )}
+            readPins={() => backend.boardPins(board, currentVariant, boardsFolder, boardsSaved)}
+            editFile={(text, ports, operations) =>
+              backend.editPinFile(board, currentVariant, boardsFolder, boardsSaved, text, ports, operations)}
+            onText={setPinText}
+            onStatus={(text, kind) => (status = { text, kind })}
+            onShowLine={(line) => pinFile && revealLine(pinFile, line)}
+          />
+        </div>
       {/if}
       {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null}
         <div class="wizards-page">
@@ -5005,6 +5149,42 @@
   .code {
     flex: 1;
     min-height: 0;
+  }
+  .pin-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 13px;
+  }
+  .pin-bar button {
+    padding: 3px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pin-bar .views {
+    display: flex;
+  }
+  .pin-bar .views button:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .pin-bar .views button:last-child {
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .pin-bar .views button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  .pin-bar .undo {
+    margin-left: auto;
+    border-radius: 6px;
   }
   .wizards-page {
     flex: 1;

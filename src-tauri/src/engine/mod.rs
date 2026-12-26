@@ -12,6 +12,7 @@ mod devices;
 mod format;
 mod info;
 mod names;
+pub mod pins;
 pub mod serial;
 mod setup;
 mod task;

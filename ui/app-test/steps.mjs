@@ -39,6 +39,30 @@ const undo = (app) =>
     document.querySelector(".cm-content").dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: true, bubbles: true, cancelable: true }));
   });
 
+/** Chooses a port's pin in the pin file's form: the first pin the search finds. */
+async function choosePin(app, port, search, label) {
+  await app.click(`//button[@aria-label="Pin of ${port}"]`);
+  await app.page((text) => {
+    const field = document.querySelector('[aria-label="Find a pin"]');
+    field.focus();
+    document.execCommand("insertText", false, text);
+  }, search);
+  await sleep(200);
+  await app.page(() => {
+    document.querySelector('[aria-label="Find a pin"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  });
+  await app.until(`${port} on ${label}`, ([p, l]) => document.querySelector(`[aria-label="Pin of ${p}"]`)?.innerText.includes(l), 15, [port, label]);
+}
+
+/** Opens the pin file as a form, and waits for what the form says of it. */
+async function pinForm(app, says) {
+  await app.click(`//*[contains(concat(" ", @class, " "), " tab ") and contains(., "pinout.")]`);
+  await app.click(`//button[normalize-space(.)="Form"]`);
+  await pinFormSays(app, says);
+}
+const pinFormSays = (app, says) =>
+  app.until(says, (s) => document.querySelector('[aria-label="Pin form"] [role=status]')?.innerText.includes(s), 60, says);
+
 /** Sets a macro's value in the open Project Settings window. */
 const setMacro = (app, name, value) =>
   app.page(([n, v]) => {
@@ -294,6 +318,18 @@ export const steps = [
     await app.picture("waveforms");
     await app.closeWindow();
   }],
+  ["The pin file's form changes its text, and the build uses it", async (app) => {
+    await example(app, "blinky");
+    await pinForm(app, "Every signal has a pin.");
+    await choosePin(app, "rgb_led[0]", "35", "Clock");
+    await pinFormSays(app, "2 signals have a problem.");
+    await app.picture("pin-form");
+    await choosePin(app, "rgb_led[0]", "pmod 2", "PMOD 2, pin 1");
+    await pinFormSays(app, "Every signal has a pin.");
+    await app.click(`//button[normalize-space(.)="Text"]`);
+    await app.until("the new pin in the text", () => document.querySelector(".cm-content")?.innerText.includes("set_io rgb_led[0] 46"));
+    has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
+  }],
   ["Show Project Diagram opens the diagram", async (app) => {
     await app.menu("show-diagram");
     await app.window("diagram-", 120);
@@ -340,6 +376,13 @@ export const boardSteps = [
   }],
   ["The Serial Monitor shows what the board sends, and echoes", async (app) => {
     await example(app, "serial");
+    // The serial port's pins, taken away and chosen again in the pin form.
+    await pinForm(app, "Every signal has a pin.");
+    await app.click('//button[@aria-label="Pin of uart_tx"]');
+    await app.click('//button[normalize-space(.)="No pin"]');
+    await pinFormSays(app, "1 signal has no pin.");
+    await choosePin(app, "uart_tx", "serial port", "Serial port");
+    await pinFormSays(app, "Every signal has a pin.");
     has(await app.task(() => app.click(TOOLBAR("Upload")), 300), "Upload succeeded");
     await app.menu("serial-monitor");
     const text = () => document.querySelector('[aria-label="Serial Monitor output"]')?.innerText.includes("Hello from your FPGA board");
@@ -372,11 +415,6 @@ export const boardSteps = [
     // Live: the port may still be busy for a moment after the Serial Monitor
     // had it (found 2026-12-24).
     await app.until("a live panel", () => /\bLive\b/.test(document.body.innerText) && !document.querySelector("#error-text")?.textContent, 30);
-    await sleep(1000);
-    // The watched values are drawn, not text: the plot moves.
-    const plot = () => document.querySelector("#plot")?.toDataURL().length > 2000 && document.querySelector("#plot").toDataURL();
-    const before = await app.until("the watched values", plot, 30);
-    await app.until("a change", (b) => document.querySelector("#plot").toDataURL() !== b, 10, before);
     // Driving a net, and letting it go.
     const state = (text) => [...document.querySelectorAll("tr")].some((r) => r.innerText.includes("main.reverse") && r.innerText.includes(text));
     const reverse = (button) => `//tr[contains(., "main.reverse")]//button[normalize-space(.)="${button}"]`;
@@ -385,6 +423,14 @@ export const boardSteps = [
     await app.picture("debugger");
     await app.click(reverse("Release"));
     await app.until("the net released", state, 10, "released");
+    await sleep(1000);
+    // The watched values are drawn, not text: the plot moves.
+    if (await app.page(() => document.hidden)) {
+      throw new Error("the plot isn't drawn while the screen is locked or off: unlock it and run this again");
+    }
+    const plot = () => document.querySelector("#plot")?.toDataURL().length > 2000 && document.querySelector("#plot").toDataURL();
+    const before = await app.until("the watched values", plot, 30);
+    await app.until("a change", (b) => document.querySelector("#plot").toDataURL() !== b, 10, before);
     await app.closeWindow();
   }],
 ];
