@@ -1,5 +1,5 @@
 //! Auto Format with the engine's `format` tool (Verible), on a file in a
-//! scratch folder (`build_dir::prepare_single`), since the editor's text
+//! scratch folder (`build_dir::prepare_texts`), since the editor's text
 //! may not be saved.
 
 use std::path::Path;

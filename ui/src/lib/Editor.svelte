@@ -17,6 +17,7 @@
     keymap,
     lineNumbers,
     rectangularSelection,
+    WidgetType,
   } from "@codemirror/view";
   import {
     defaultKeymap,
@@ -32,6 +33,7 @@
     indentUnit,
     StreamLanguage,
     syntaxHighlighting,
+    syntaxTree,
   } from "@codemirror/language";
   import {
     autocompletion,
@@ -192,6 +194,98 @@
     if (view && shown !== null) view.dispatch({ effects: marksFor(shown, view.state) });
   }
 
+  // ---- Rename: the name's uses in the shown file, with the new name ----
+
+  interface RenameMarks {
+    ranges: { from: number; to: number }[];
+    /** The one the box is at. */
+    at: number;
+    text: string;
+  }
+  class NewName extends WidgetType {
+    readonly text: string;
+    readonly current: boolean;
+    constructor(text: string, current: boolean) {
+      super();
+      this.text = text;
+      this.current = current;
+    }
+    eq(other: NewName) {
+      return other.text === this.text && other.current === this.current;
+    }
+    toDOM() {
+      const span = document.createElement("span");
+      span.className = this.current ? "cm-rename cm-rename-current" : "cm-rename";
+      span.textContent = this.text;
+      return span;
+    }
+  }
+  const markRename = StateEffect.define<RenameMarks | null>();
+  const renameMarks = StateField.define<RenameMarks | null>({
+    create: () => null,
+    update(marks, tr) {
+      for (const e of tr.effects) if (e.is(markRename)) return e.value;
+      return tr.docChanged ? null : marks;
+    },
+    provide: (field) =>
+      EditorView.decorations.from(field, (marks) =>
+        Decoration.set(
+          (marks?.ranges ?? []).map((r) =>
+            Decoration.replace({
+              widget: new NewName(marks!.text, r.from <= marks!.at && marks!.at <= r.to),
+            }).range(r.from, r.to),
+          ),
+        ),
+      ),
+  });
+
+  /** Shows a rename's new name at its places in the shown file; null when done. */
+  export function setRename(places: Match[] | null, text = "") {
+    if (!view) return;
+    const { state } = view;
+    if (!places && !state.field(renameMarks, false)) return;
+    const ranges = (places ?? []).map((m) => matchRange(state, m));
+    const marks = places ? { ranges, at: state.selection.main.head, text } : null;
+    view.dispatch({ effects: markRename.of(marks) });
+  }
+
+  /** The name at the cursor of the shown file and where it starts (the line
+   *  from 1, the column from 0), or null: not on a name, but on a keyword,
+   *  in a comment or a text. */
+  export function nameAtCursor(): { name: string; line: number; column: number; lineText: string } | null {
+    if (!view) return null;
+    const { state } = view;
+    const head = state.selection.main.head;
+    const line = state.doc.lineAt(head);
+    const at = head - line.from;
+    for (const m of line.text.matchAll(/[A-Za-z_][\w$]*/g)) {
+      if (m.index > at || at > m.index + m[0].length) continue;
+      const kind = syntaxTree(state).resolveInner(line.from + m.index, 1).name;
+      if (/keyword|comment|string|number|meta/.test(kind)) return null;
+      return { name: m[0], line: line.number, column: m.index, lineText: line.text };
+    }
+    return null;
+  }
+
+  /** Scrolls to the cursor, if it's out of view. */
+  export function showCursor() {
+    view?.dispatch({ scrollIntoView: true });
+  }
+
+  /** The place in the window of a line and column of the shown file, or null
+   *  when it's scrolled out of view. */
+  export function placeInWindow(
+    line: number,
+    column: number,
+  ): { left: number; top: number; bottom: number } | null {
+    if (!view || line > view.state.doc.lines) return null;
+    const { from, to } = view.state.doc.line(line);
+    const at = view.coordsAtPos(Math.min(from + column, to), 1);
+    const area = view.scrollDOM.getBoundingClientRect();
+    if (!at || at.bottom < area.top || at.top > area.bottom) return null;
+    return { left: Math.max(at.left, area.left), top: at.top, bottom: at.bottom };
+  }
+
   // CodeMirror's basicSetup without its fold gutter: the Verilog mode has
   // no folding, so that column was always empty, space right of the line
   // numbers (the user's report, 2026-11-20).
@@ -213,6 +307,7 @@
     highlightActiveLine(),
     highlightSelectionMatches(),
     matchMarks,
+    renameMarks,
     keymap.of([
       ...closeBracketsKeymap,
       ...defaultKeymap,
@@ -306,6 +401,7 @@
   /** Shows a file's document. */
   export function show(file: string) {
     if (!view) return;
+    setRename(null);
     stashShown();
     const state = docs.get(file);
     if (!state) return;

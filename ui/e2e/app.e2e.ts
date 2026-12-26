@@ -965,6 +965,127 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
   await expect(first).toHaveText(before);
 });
 
+test("Rename changes a name in every file, and undoes it as one", async ({ page }) => {
+  await start(page);
+  type Fake = { editorMenuName: string | null; saved: unknown };
+  const editor = page.locator(".cm-content");
+  const type = async (file: string, text: string) => {
+    await tab(page, file).click();
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(text);
+  };
+  await type("main_tb.v", "main dut(.clk(clk));");
+  await type("pinout.pcf", "set_io clk 35");
+  await type("main.v", "// clk\nmodule main(input clk, output led);\n  assign led = clk;\nendmodule");
+  const code = page.locator(".cm-line");
+  const box = page.getByRole("dialog", { name: "Rename clk" });
+  const field = page.getByLabel("New name");
+  const status = page.locator(".status-text");
+  const undo = page.getByTitle("Undo the rename, in every file");
+
+  // Not on a name: a keyword, a comment.
+  await code.nth(1).click({ position: { x: 20, y: 5 } });
+  await menu(page, "rename");
+  await expect(status).toHaveText("To rename a name, put the cursor on it first.");
+  await expect(field).toHaveCount(0);
+
+  // The right-click menu says which name; the box is at it, with the name
+  // selected and what changes.
+  const use = code.nth(2);
+  const place = async () => {
+    const at = (await use.boundingBox())!;
+    const width = await use.evaluate((line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect().width;
+    });
+    // On the "l" of "  assign led = clk;".
+    return { x: at.x + 6 + (width * 16.5) / 19, y: at.y + at.height / 2 };
+  };
+  const at = await place();
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.editorMenuName))
+    .toBe("clk");
+  await menu(page, "rename");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("clk");
+  await expect(box).toContainText(
+    "Changes 5 places in 3 files: main.v 2 · main_tb.v 2 · pinout.pcf 1. 1 comment mentions clk: comments don't change.",
+  );
+  const lineBox = (await use.boundingBox())!;
+  const shown = (await box.boundingBox())!;
+  expect(shown.y).toBeGreaterThan(lineBox.y + lineBox.height - 4);
+  expect(shown.y).toBeLessThan(lineBox.y + lineBox.height + 20);
+
+  // The code shows the new name while it's typed; a taken one is refused.
+  await page.keyboard.type("led");
+  await expect(box.getByRole("alert")).toHaveText("The module main already uses the name led.");
+  await expect(box.getByRole("button", { name: "Rename" })).toBeDisabled();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeVisible();
+  await field.fill("clock");
+  await expect(box.getByRole("alert")).toHaveCount(0);
+  await expect(use).toHaveText("  assign led = clock;");
+  await expect(page.locator(".cm-rename")).toHaveText(["clock", "clock"]);
+  await expect(page.locator(".cm-rename-current")).toHaveCount(1);
+
+  // Escape changes nothing.
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveCount(0);
+  await expect(use).toHaveText("  assign led = clk;");
+  await expect(editor).toBeFocused();
+
+  // Enter renames in every file.
+  await menu(page, "rename");
+  await field.fill("clock");
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Renamed clk to clock: 5 places in 3 files.");
+  await expect(code.nth(0)).toHaveText("// clk");
+  await expect(code.nth(1)).toHaveText("module main(input clock, output led);");
+  await tab(page, "main_tb.v").click();
+  await expect(code.nth(0)).toHaveText("main dut(.clock(clock));");
+  await tab(page, "pinout.pcf").click();
+  await expect(code.nth(0)).toHaveText("set_io clock 35");
+
+  // The status line's Undo takes all of it back.
+  await undo.click();
+  await expect(status).toHaveText("Undid the rename of clk to clock.");
+  await expect(undo).toHaveCount(0);
+  await expect(code.nth(0)).toHaveText("set_io clk 35");
+  await tab(page, "main_tb.v").click();
+  await expect(code.nth(0)).toHaveText("main dut(.clk(clk));");
+
+  // The editor's Undo and Redo in one file go for the others too: half a
+  // rename wouldn't build. From the pin file this time.
+  await tab(page, "pinout.pcf").click();
+  await code.nth(0).click({ position: { x: 70, y: 5 } });
+  await menu(page, "rename");
+  await field.fill("osc");
+  await page.keyboard.press("Enter");
+  await expect(code.nth(0)).toHaveText("set_io osc 35");
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(status).toHaveText("Undid the rename of clk to osc.");
+  await tab(page, "main.v").click();
+  await expect(use).toHaveText("  assign led = clk;");
+  await tab(page, "pinout.pcf").click();
+  await editor.focus();
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  await expect(status).toHaveText("Renamed clk to osc again.");
+  await tab(page, "main.v").click();
+  await expect(use).toHaveText("  assign led = osc;");
+
+  // A name that can't be renamed: only why. A click elsewhere closes it.
+  await code.nth(1).click({ position: { x: 70, y: 5 } });
+  await menu(page, "rename");
+  const refused = page.getByRole("dialog", { name: "Rename" });
+  await expect(refused).toHaveText("Can't rename main: it's the design's top module.");
+  await expect(field).toHaveCount(0);
+  await code.nth(3).click();
+  await expect(refused).toHaveCount(0);
+});
+
 // Tab indents and Shift+Tab un-indents, as in most code editors (the
 // user's choice, 2026-11-18); Escape, then Tab, leaves the editor.
 test("Tab indents in the editor", async ({ page }) => {

@@ -104,15 +104,19 @@ pub fn prepare(root: &Path, input: &BuildInput) -> Result<PathBuf> {
     Ok(root.to_path_buf())
 }
 
-/// Fills `root` with just `file` (for Auto Format, which formats the
-/// editor's text, saved or not). Returns the folder.
-pub fn prepare_single(root: &Path, file: &ProjectFile) -> Result<PathBuf> {
-    project::check_plain_file_name(&file.name)?;
+/// Fills `root` with just these files' texts, saved or not (for Auto Format
+/// and Rename, which need nothing else). Returns the folder.
+pub fn prepare_texts(root: &Path, files: &[ProjectFile]) -> Result<PathBuf> {
+    for file in files {
+        project::check_plain_file_name(&file.name)?;
+    }
     if root.exists() {
         std::fs::remove_dir_all(root).with_context(|| format!("can't clear {}", root.display()))?;
     }
     std::fs::create_dir_all(root).with_context(|| format!("can't create {}", root.display()))?;
-    std::fs::write(root.join(&file.name), &file.text)?;
+    for file in files {
+        std::fs::write(root.join(&file.name), &file.text)?;
+    }
     Ok(root.to_path_buf())
 }
 
@@ -276,9 +280,9 @@ mod tests {
         let root = tmp.path().join("format");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("stale.v"), "x").unwrap();
-        let dir = prepare_single(&root, &file("alu.v", "module alu; endmodule")).unwrap();
+        let dir = prepare_texts(&root, &[file("alu.v", "module alu; endmodule")]).unwrap();
         assert_eq!(names(&dir), ["alu.v"]);
-        assert!(prepare_single(&root, &file("../x.v", "")).is_err());
+        assert!(prepare_texts(&root, &[file("../x.v", "")]).is_err());
     }
 
     #[test]

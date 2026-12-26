@@ -1962,7 +1962,7 @@ pub async fn format_file(
         text,
     };
     let dir = blocking(move || {
-        build_dir::prepare_single(&root, &file).context("Couldn't prepare formatting.")
+        build_dir::prepare_texts(&root, &[file]).context("Couldn't prepare formatting.")
     })
     .await??;
     let outcome = engine::format_file(
@@ -1990,6 +1990,44 @@ pub async fn format_file(
         diagnostics: outcome.diagnostics,
         checked_files: outcome.checked_files,
     })
+}
+
+/// Every use of the name at a place in the project's current, possibly
+/// unsaved, files, and whether `new_name` can take its place (Edit > Rename;
+/// Logix Engine's `find_name_uses`). It changes nothing: the UI replaces
+/// the name in the project in memory.
+#[tauri::command]
+pub async fn find_name_uses(
+    state: State<'_, AppState>,
+    files: Vec<ProjectFile>,
+    at: engine::NameUse,
+    new_name: Option<String>,
+    pin_extension: Option<String>,
+) -> Result<engine::NameUses, UserError> {
+    let engine = ready_engine(&state).await?;
+    // One at a time in the scratch folder: the box asks at every key.
+    static FOLDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _folder = FOLDER.lock().await;
+    let root = platform::current_implemented()?
+        .data_dir()?
+        .join("_scratch")
+        .join("rename");
+    let (dir, files) = blocking(move || {
+        build_dir::prepare_texts(&root, &files)
+            .context("Couldn't prepare the rename.")
+            .map(|dir| (dir, files))
+    })
+    .await??;
+    Ok(engine::find_name_uses(
+        &engine,
+        &dir,
+        &files,
+        &at,
+        new_name.as_deref(),
+        pin_extension.as_deref(),
+    )
+    .await
+    .context("Couldn't look for the name.")?)
 }
 
 // ---------------------------------------------------------------------------
@@ -2475,10 +2513,11 @@ pub fn show_editor_menu(
     window: tauri::WebviewWindow,
     state: State<'_, AppState>,
     module: Option<String>,
+    name: Option<String>,
 ) -> Result<(), UserError> {
     let menu_state = state.menu_state.lock().unwrap().clone();
     let module = module.filter(|m| project::is_verilog_identifier(m));
-    crate::menu::show_editor_menu(&window, &menu_state, module.as_deref())
+    crate::menu::show_editor_menu(&window, &menu_state, module.as_deref(), name.as_deref())
         .context("Can't show the editor menu")?;
     Ok(())
 }

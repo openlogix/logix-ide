@@ -58,6 +58,9 @@ pub const SERIAL_MONITOR: &str = "serial-monitor";
 pub const BOARD_EXPLORER: &str = "board-explorer";
 pub const SETTINGS: &str = "settings";
 pub const GO_TO_DEFINITION: &str = "go-to-definition";
+/// Edit > Rename…: the name at the cursor, everywhere it's used (the UI's
+/// `RenameBox`); the editor's right-click menu says which name.
+pub const RENAME: &str = "rename";
 /// Edit > Go to File…: the list of the project's files, recent ones first
 /// (the UI's FileList), as the tab bar's ▾ opens it.
 pub const GO_TO_FILE: &str = "go-to-file";
@@ -131,6 +134,7 @@ pub const NEEDS_PROJECT: &[&str] = &[
     SAVE_AS,
     TOGGLE_COMMENT,
     GO_TO_DEFINITION,
+    RENAME,
     GO_TO_FILE,
     FIND,
     REPLACE,
@@ -169,6 +173,10 @@ pub struct MenuState {
     pub comment: bool,
     /// Go to Definition can answer: a Verilog tab and live checking running.
     pub definition: bool,
+    /// The open tab has names Rename can change: Verilog (not the Wizards
+    /// file) or a pin file.
+    #[serde(default)]
+    pub rename: bool,
     /// The project has testbenches (Run Tests).
     pub testbenches: bool,
     /// The project has a testbench to simulate (Simulate; the UI picks it or
@@ -254,6 +262,7 @@ pub fn is_enabled(id: &str, state: &MenuState) -> bool {
         AUTO_FORMAT => state.formattable,
         TOGGLE_COMMENT => state.comment,
         GO_TO_DEFINITION => state.definition,
+        RENAME => state.rename,
         RUN_TESTS => state.testbenches,
         SIMULATE => state.simulate,
         RUN_THIS_TEST | SIMULATE_THIS_TEST => state.testbench_open,
@@ -559,6 +568,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+        .item(&item(RENAME, "Rename…", "F2")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
         .separator()
         // These four and their keys as in VS Code (the user's choice): on macOS
@@ -905,6 +915,7 @@ pub fn show_editor_menu<R: Runtime>(
     window: &WebviewWindow<R>,
     state: &MenuState,
     module: Option<&str>,
+    name: Option<&str>,
 ) -> tauri::Result<()> {
     let item = |id: &str, text: &str, accel: &str| {
         MenuItemBuilder::with_id(id, text)
@@ -913,8 +924,13 @@ pub fn show_editor_menu<R: Runtime>(
             .build(window)
     };
     let [cut, copy, paste] = edit_commands::items(window)?;
-    let menu = MenuBuilder::new(window)
-        .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+    let menu = MenuBuilder::new(window).item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?);
+    // The name clicked, when it's on one.
+    let menu = match name.filter(|_| state.rename) {
+        Some(name) => menu.item(&item(RENAME, &format!("Rename {name}…"), "F2")?),
+        None => menu,
+    };
+    let menu = menu
         .separator()
         .items(&[&cut, &copy, &paste])
         .item(&item(SELECT_ALL, "Select All", "CmdOrCtrl+A")?)
@@ -1349,6 +1365,7 @@ mod tests {
             AUTO_FORMAT,
             TOGGLE_COMMENT,
             GO_TO_DEFINITION,
+            RENAME,
             RUN_TESTS,
             SIMULATE,
             RUN_THIS_TEST,
@@ -1370,6 +1387,7 @@ mod tests {
             formattable: true,
             comment: true,
             definition: true,
+            rename: true,
             testbenches: true,
             simulate: true,
             testbench_open: true,
@@ -1381,6 +1399,7 @@ mod tests {
             AUTO_FORMAT,
             TOGGLE_COMMENT,
             GO_TO_DEFINITION,
+            RENAME,
             RUN_TESTS,
             SIMULATE,
             BUILD_REPORT,

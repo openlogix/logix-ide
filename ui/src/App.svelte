@@ -22,6 +22,7 @@
     type Preferences,
     type MenuId,
     type MenuState,
+    type NameUses,
     type ProjectBoards,
     type ProjectDoc,
     type Task,
@@ -53,6 +54,9 @@
   import { EditorView } from "@codemirror/view";
   import { selectAll as cmSelectAll } from "@codemirror/commands";
   import Editor from "./lib/Editor.svelte";
+  import RenameBox from "./lib/RenameBox.svelte";
+  import * as renames from "./lib/rename";
+  import type { Renamed } from "./lib/rename";
   import FindPane, { type Replaced, type Scope } from "./lib/FindPane.svelte";
   import type { FileMatches, Match } from "./lib/find";
   import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
@@ -846,9 +850,12 @@
     else runTask("report");
   }
   /** The status bar's text; `report` when it's a build's result with a report. */
-  let status = $state<{ text: string; kind: "info" | "ok" | "error" } | null>(
-    null,
-  );
+  let status = $state.raw<{
+    text: string;
+    kind: "info" | "ok" | "error";
+    /** The rename it reports, which its Undo takes back. */
+    renamed?: Renamed;
+  } | null>(null);
   /**
    * A file operation in progress (e.g. "Opening example blinky…"), shown in
    * the status bar with the busy indicator.
@@ -1772,7 +1779,7 @@
   let wizardsLoading = $state(false);
 
   function openEditorMenu() {
-    backend.showEditorMenu(cursorModule(null));
+    backend.showEditorMenu(cursorModule(null), editor?.nameAtCursor()?.name ?? null);
   }
 
   /** A block clicked in the Diagram window: its source in the editor. */
@@ -2228,6 +2235,176 @@
     return replaced;
   }
 
+  // ---- Rename (F2): a name everywhere it's used ----
+
+  /** The box at the name: the uses found, or why it can't be renamed. */
+  let renaming = $state.raw<{
+    at: { file: string; line: number; column: number; engineColumn: number };
+    found: NameUses | null;
+    reason: string;
+    problem: string | null;
+  } | null>(null);
+  /** The renames made in this project, for Undo and Redo. */
+  let pastRenames = $state.raw<Renamed[]>([]);
+  let changingRename = false;
+  /** Each question to the engine, so a late answer doesn't replace a newer one's. */
+  let renameAsked = 0;
+
+  function askUses(at: NonNullable<typeof renaming>["at"], newName: string | null) {
+    return backend.findNameUses(
+      project!.files.map(({ name, text }) => ({ name, text })),
+      { file: at.file, line: at.line, column: at.engineColumn },
+      newName,
+      pinExtension,
+    );
+  }
+
+  async function renameName() {
+    if (!project || !menuState.rename) return;
+    const name = editor?.nameAtCursor();
+    if (!name) {
+      if (!isBusy) status = { text: "To rename a name, put the cursor on it first.", kind: "info" };
+      return;
+    }
+    const at = {
+      file: activeFile,
+      line: name.line,
+      column: name.column,
+      engineColumn: renames.columnOf(name.lineText, name.column),
+    };
+    const asked = ++renameAsked;
+    let found: NameUses | null = null;
+    let reason = "";
+    try {
+      found = await askUses(at, null);
+    } catch (e) {
+      reason = toUserError(e).message;
+    }
+    if (asked !== renameAsked || !project || activeFile !== at.file) return;
+    editor?.showCursor();
+    renaming = { at, found, reason, problem: null };
+    if (found) showNewName(found.name);
+  }
+
+  /** The new name at its places in the shown file. */
+  function showNewName(newName: string) {
+    if (!project || !renaming?.found) return;
+    const { found, at } = renaming;
+    const places = renames.matchesOf(project.files, found.name, found.uses);
+    editor?.setRename(places?.get(at.file) ?? [], newName || found.name);
+  }
+
+  async function checkNewName(newName: string) {
+    if (!renaming?.found) return;
+    showNewName(newName);
+    const asked = ++renameAsked;
+    let problem: string | null;
+    try {
+      problem = (await askUses(renaming.at, newName)).problem ?? null;
+    } catch (e) {
+      problem = toUserError(e).message;
+    }
+    if (asked === renameAsked && renaming) renaming = { ...renaming, problem };
+  }
+
+  function closeRename(refocus: boolean) {
+    renameAsked++;
+    renaming = null;
+    editor?.setRename(null);
+    if (refocus) editor?.focus();
+  }
+
+  async function applyRename(newName: string) {
+    if (!project || !renaming?.found) return;
+    const { at } = renaming;
+    const name = renaming.found.name;
+    if (newName === name) return closeRename(true);
+    // Asked again, on the files as they are now.
+    const asked = ++renameAsked;
+    let found: NameUses;
+    try {
+      found = await askUses(at, newName);
+    } catch (e) {
+      if (asked === renameAsked && renaming)
+        renaming = { ...renaming, problem: toUserError(e).message };
+      return;
+    }
+    if (asked !== renameAsked || !renaming || !project) return;
+    const matches = renames.matchesOf(project.files, name, found.uses);
+    if (found.problem || found.name !== name || !matches) {
+      const problem = found.problem ?? "The files changed. Close this and try again.";
+      renaming = { ...renaming, problem };
+      return;
+    }
+    const done: Renamed = {
+      name,
+      newName,
+      files: [...matches].map(([file, places]) => {
+        const before = findFile(project!, file)!.text;
+        return { file, before, after: renames.replaceIn(before, places, newName) };
+      }),
+      clocks: renames.renameClocks(project.build.clocks, found.module, name, newName),
+    };
+    closeRename(false);
+    changingRename = true;
+    const tabs = new Set(tabFiles(project.files).map((f) => f.name));
+    for (const { file, after } of done.files) {
+      // The cursor stays at the name; the others (debug.toml, a waveform
+      // view) aren't in the editor.
+      if (tabs.has(file)) editor?.replaceMatches(file, matches.get(file)!, () => newName);
+      onEdit(file, after);
+    }
+    changingRename = false;
+    if (done.clocks) project.build.clocks = done.clocks.after;
+    pastRenames = [...pastRenames, done];
+    if (!isBusy)
+      status = {
+        text: `Renamed ${name} to ${newName}: ${renames.placesText(found.uses)}.`,
+        kind: "ok",
+        renamed: done,
+      };
+    editor?.focus();
+  }
+
+  /** Takes a rename back, or makes it again, in all its files. */
+  function setRenamed(r: Renamed, to: "before" | "after") {
+    if (!project) return;
+    changingRename = true;
+    const tabs = new Set(tabFiles(project.files).map((f) => f.name));
+    for (const f of r.files) {
+      if (findFile(project, f.file)?.text === f[to]) continue;
+      if (tabs.has(f.file)) editor?.replaceText(f.file, f[to]);
+      onEdit(f.file, f[to]);
+    }
+    changingRename = false;
+    if (r.clocks) project.build.clocks = r.clocks[to];
+    if (isBusy) return;
+    status =
+      to === "before"
+        ? { text: `Undid the rename of ${r.name} to ${r.newName}.`, kind: "ok" }
+        : { text: `Renamed ${r.name} to ${r.newName} again.`, kind: "ok", renamed: r };
+  }
+
+  /** The status line's Undo: while the files are as its rename left them. */
+  const undoRename = $derived(
+    project && !isBusy && status?.renamed && renames.filesAre(project.files, status.renamed, "after")
+      ? status.renamed
+      : null,
+  );
+
+  $effect(() => {
+    void project;
+    pastRenames = [];
+  });
+  // Another file shown, or another project: the box is at a name no more.
+  $effect(() => {
+    void activeFile;
+    void project;
+    untrack(() => {
+      if (renaming) closeRename(false);
+    });
+  });
+
   function undoReplaced(replaced: Replaced[]) {
     for (const { file, before } of replaced) {
       editor?.replaceText(file, before);
@@ -2350,6 +2527,10 @@
     comment:
       project !== null && (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     definition: project !== null && lsp !== null && isHdlSource(activeFile),
+    rename:
+      project !== null &&
+      activeFile !== WIZARDS_FILE &&
+      (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     testbenches: project !== null && testbenches(project).length > 0,
     simulate: project !== null && testbenches(project).length > 0,
     testbenchOpen: project !== null && isTestbench(activeFile),
@@ -2676,8 +2857,13 @@
   }
 
   function onEdit(file: string, text: string) {
+    // Undo and Redo in one file of a rename go for all its files.
+    const follow =
+      project && !changingRename ? renames.followUndo(project.files, pastRenames, file, text) : null;
     const f = project && findFile(project, file);
     if (f) f.text = text;
+    // After the editor's own update, which this runs in.
+    if (follow) queueMicrotask(() => setRenamed(follow.renamed, follow.to));
     // Auto save waits until typing stops.
     scheduleAutoSave();
     // Editing a file clears what the last command found in it.
@@ -3292,6 +3478,7 @@
     "close-project",
     "examples",
     "new-file",
+    "rename",
     "go-to-file",
     "replace",
     "find-in-files",
@@ -3418,6 +3605,10 @@
       editor?.goToDefinition();
       return;
     }
+    if (id === "rename") {
+      renameName();
+      return;
+    }
     if (id === "go-to-file") {
       goToFile();
       return;
@@ -3509,6 +3700,7 @@
         | "check-for-updates"
         | "settings"
         | "go-to-definition"
+        | "rename"
         | "go-to-file"
         | "find"
         | "replace"
@@ -4211,6 +4403,18 @@
           lineLength={project?.build.lineLength ?? DEFAULT_LINE_LENGTH}
         />
       </div>
+      {#if renaming}
+        {@const at = renaming.at}
+        <RenameBox
+          found={renaming.found}
+          reason={renaming.reason}
+          problem={renaming.problem}
+          place={() => editor?.placeInWindow(at.line, at.column) ?? null}
+          onType={checkNewName}
+          onRename={applyRename}
+          onClose={closeRename}
+        />
+      {/if}
       {#if !welcome && activeFile === WIZARDS_FILE && wizardsText !== null}
         <div class="wizards-page">
             <WizardsPage
@@ -4422,6 +4626,12 @@
               <span class="setup-detail">{setupDetail}</span>
             {/if}
             <progress value={downloadFraction ?? undefined} max="1"></progress>
+          {/if}
+          {#if undoRename}
+            <button
+              title="Undo the rename, in every file"
+              onclick={() => setRenamed(undoRename!, "before")}>Undo</button
+            >
           {/if}
           {#if !isBusy && status?.kind === "error"}
             <button class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => (status = null)}>×</button>
