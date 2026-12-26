@@ -3048,6 +3048,11 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await page.keyboard.press("Shift+Enter");
   await expect(count).toHaveText("3 of 3");
   await expect(field).toBeFocused();
+  // The buttons do the same.
+  await page.getByRole("button", { name: "Find Previous" }).click();
+  await expect(count).toHaveText("2 of 3");
+  await page.getByRole("button", { name: "Find Next" }).click();
+  await expect(count).toHaveText("3 of 3");
   // From the cursor, once it has moved.
   await editor.click();
   await page.keyboard.press("ControlOrMeta+Home");
@@ -3195,14 +3200,24 @@ test("Find: Replace Next goes from match to match, and a double-click replaces",
   await expect(editor).toHaveText("wire n; reg n;");
   await tab(page, "one.v").click();
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
-  // But never deletes: that takes a button.
+  // With nothing to replace it with too, which deletes it; but not while only
+  // finding.
   await replacement.fill("");
   await found.locator(".match").first().dblclick();
+  await expect(editor).toHaveText("wire my_; wire my_abc_x;");
+  await page.getByRole("button", { name: "Undo" }).click();
   await found.locator(".file").first().locator("span").dblclick();
+  await expect(editor).toHaveText("wire my_; wire my__x;");
+  await page.getByRole("button", { name: "Undo" }).click();
   await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
   await found.locator(".match").first().click();
   await next.click();
   await expect(editor).toHaveText("wire my_; wire my_abc_x;");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Toggle Replace" }).click();
+  await found.locator(".match").first().dblclick();
+  await found.locator(".file").first().locator("span").dblclick();
+  await expect(editor).toHaveText("wire my_abc; wire my_abc_x;");
 });
 
 test("Find in Project finds Wizard code but never replaces it", async ({ page }) => {

@@ -28,6 +28,7 @@
 
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import Icon from "./Icon.svelte";
   import {
     countText,
     escapeRegex,
@@ -255,11 +256,11 @@
     else note = `${note} That was the last one.`;
   }
 
-  /** A double-click replaces, but not with nothing: that takes a button. */
+  /** A double-click replaces, while replacing: with nothing, it deletes. */
   function replaceOnDoubleClick(e: MouseEvent, what: FileMatches) {
     // Not two quick clicks on Replace buttons.
     if ((e.target as Element).closest(".one")) return;
-    if (replacing && replacement && what.file !== fixedFile) replace([what]);
+    if (replacing && what.file !== fixedFile) replace([what]);
   }
 
   async function toggleReplace() {
@@ -350,6 +351,20 @@
         }}>.*</button
       >
     </div>
+    <div class="steps">
+      <button
+        aria-label="Find Previous"
+        title="Find the previous match"
+        disabled={!all.length}
+        onclick={() => step(-1)}><Icon name="up" size={16} /></button
+      >
+      <button
+        aria-label="Find Next"
+        title="Find the next match"
+        disabled={!all.length}
+        onclick={() => step(1)}><Icon name="down" size={16} /></button
+      >
+    </div>
     <div class="scope" role="group" aria-label="Where to find">
       <button
         aria-pressed={scope === "file"}
@@ -408,7 +423,7 @@
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
         class="file"
-        title={replacing && replacement && f.file !== fixedFile ? "Double-click to replace every match in it" : undefined}
+        title={replacing && f.file !== fixedFile ? "Double-click to replace every match in it" : undefined}
         ondblclick={(e) => replaceOnDoubleClick(e, f.all)}
       >
         <span>{f.file}</span>
@@ -426,7 +441,7 @@
         <div class="row" class:current={same(current, m)}>
           <button
             class="match"
-            title="Go to {m.file} line {m.line}{replacing && replacement && m.file !== fixedFile
+            title="Go to {m.file} line {m.line}{replacing && m.file !== fixedFile
               ? '; double-click to replace'
               : ''}"
             onclick={() => show(m, true)}
@@ -544,6 +559,30 @@
   .field button[aria-pressed="true"] {
     background: var(--accent);
     color: #ffffff;
+  }
+  .steps {
+    display: flex;
+    margin: 0 -2px;
+  }
+  .steps button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .steps button:hover:enabled {
+    background: var(--tabs-bg);
+  }
+  .steps button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .scope {
     display: flex;
