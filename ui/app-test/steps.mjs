@@ -157,7 +157,7 @@ export const steps = [
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
     has(await app.task(() => app.click(TOOLBAR("Run tests"))), "passed");
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
-    await app.menu("find");
+    await app.menu("replace-in-files");
     await app.click(button("Undo"));
     has(await status(), "Undid the replacement in 3 files.");
     await type("Text to find", "clock_in");

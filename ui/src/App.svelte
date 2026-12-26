@@ -2133,8 +2133,9 @@
   }
 
   /** Edit > Find and Replace (this file), Find in Files and Replace in Files
-   *  (the project): for the text selected in the editor, if any. */
-  async function find(scope: Scope, replace = false) {
+   *  (the project): for the text selected in the editor, if any. Each shows or
+   *  hides the Replace row; null leaves it as it is. */
+  async function find(scope: Scope, replace: boolean | null = false) {
     if (!project) return;
     // The Wizards page hides the editor, and with it any selection.
     const selected = activeFile === WIZARDS_FILE ? null : (editor?.selectedText() ?? null);
@@ -2180,7 +2181,7 @@
       closePopups();
       if (!project || !makeRoom()) return;
       if (findOpen && bottomTab === "find" && consoleVisible) findPane?.step(e.shiftKey ? -1 : 1);
-      else find(findOpen ? findScope : "file");
+      else find(findOpen ? findScope : "file", null);
     } else if (
       // From the code too, as its search bar did; a project's list stays.
       key === "escape" && findOpen && findScope === "file" &&

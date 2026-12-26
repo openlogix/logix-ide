@@ -141,15 +141,15 @@
     a !== null && a.file === b.file && a.line === b.line && a.column === b.column;
 
   /** Opens the search, for a text selected in the editor if there is one, and
-   *  its Replace row with `replace`. */
-  export async function open(selected: string | null, replace: boolean) {
+   *  its Replace row open or closed (null: as it is). */
+  export async function open(selected: string | null, replace: boolean | null) {
     // Not for the match it has just shown, nor from its own fields.
     const own = root?.contains(document.activeElement) || (current && isSelected(current));
     if (selected && !own) {
       text = regex ? escapeRegex(selected) : selected;
       searchChanged();
     }
-    if (replace) replacing = true;
+    if (replace !== null) replacing = replace;
     await tick();
     // With something to find already, what replaces it comes next.
     const next = replace && text ? replaceField : field;

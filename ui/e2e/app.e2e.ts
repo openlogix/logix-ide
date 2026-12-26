@@ -3148,6 +3148,16 @@ test("Find looks in this file or in the project", async ({ page }) => {
   await menu(page, "replace-in-files");
   await expect(scopeOf("Project")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("Replace with")).toBeFocused();
+  // Finding hides the Replace row again; the next match leaves it.
+  for (const [replace, find] of [["replace-in-files", "find-in-files"], ["replace", "find"]]) {
+    await menu(page, replace);
+    await expect(page.getByLabel("Replace with")).toBeVisible();
+    await page.keyboard.press("F3");
+    await expect(page.getByLabel("Replace with")).toBeVisible();
+    await menu(page, find);
+    await expect(page.getByLabel("Replace with")).toHaveCount(0);
+    await expect(field).toBeFocused();
+  }
   await page.keyboard.press("Escape");
   await expect(findTab).toHaveCount(0);
 
