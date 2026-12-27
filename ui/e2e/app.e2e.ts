@@ -5851,6 +5851,7 @@ test("each screen's help button opens its own section of the docs", async ({ pag
   ]) {
     await menu(page, item);
     const dialog = page.getByRole("dialog", { name, exact: true });
+    await expect(dialog.getByRole("button", { name: "Help", exact: true })).toHaveAttribute("title", /^Help about /);
     await help(dialog);
     expect(await opened()).toEqual([item]);
     // It stays open, to follow the docs with it.

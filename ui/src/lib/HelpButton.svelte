@@ -28,7 +28,7 @@
 <button
   class="help"
   aria-label="Help"
-  title={`About ${NAMES[screen]}, in the documentation`}
+  title={`Help about ${NAMES[screen]}, in the documentation`}
   onclick={() => backend.openHelp(screen).catch(failed)}>?</button
 >
 
