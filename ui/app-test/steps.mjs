@@ -432,6 +432,17 @@ export const boardSteps = [
     await app.click(`//*[contains(@class, "send")]//button[normalize-space(.)="Send"]`);
     await app.until("the line's echo", echoed, 5, "line-2846");
     await app.picture("serial-monitor");
+    // Bytes in hex, some of them no text: what's sent comes back the same.
+    await app.click(`//button[normalize-space(.)="Hex"]`);
+    await app.until("the greeting's bytes", echoed, 5, "48 65 6C 6C 6F 20 66 72");
+    await app.page(() => {
+      document.querySelector('[aria-label="Bytes to send, in hex"]').focus();
+      document.execCommand("insertText", false, "00 A5 FF");
+    });
+    await app.click(`//*[contains(@class, "send")]//button[normalize-space(.)="Send"]`);
+    await app.until("the bytes' echo", echoed, 5, "00 A5 FF");
+    await app.picture("serial-monitor-hex");
+    await app.click(`//button[normalize-space(.)="Text"]`);
   }],
   ["The debugger connects, and its values change", async (app) => {
     await example(app, "debugger-demo");

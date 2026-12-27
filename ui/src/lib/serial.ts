@@ -146,6 +146,121 @@ export function serialLines(
   return out.length > MAX_LINES ? out.slice(out.length - MAX_LINES) : out;
 }
 
+// The Hex view (the user's request, Milestone 9): every byte, 16 a line, with
+// its text beside it.
+
+/** One line of the Hex view: up to 16 bytes, or a note. */
+export interface HexLine {
+  /** Its place in all the lines since the start, for drawing only new ones. */
+  id: number;
+  /** "rx": from the board; "tx": sent, with Local echo; "note": a message. */
+  kind: "rx" | "tx" | "note";
+  bytes: number[];
+  note: string;
+  /** When its bytes started to arrive, on the first line of a run; null on
+   * the lines that go on with it. */
+  time: string | null;
+  /** When its last byte came (milliseconds). */
+  last: number;
+}
+
+/** Bytes on a line of the Hex view. */
+export const HEX_WIDTH = 16;
+/** A pause this long (milliseconds) starts a new line, so a design's
+ * packets stand apart. Longer than USB serial adapters' latency (FTDI's
+ * timer is 16 ms), which delivers in bursts. */
+export const HEX_PAUSE_MS = 50;
+
+/** Adds bytes that came from the board ("rx") or were sent ("tx"), or a
+ * note. A pause or something sent starts a new line. Returns the new list. */
+export function hexLines(
+  lines: HexLine[],
+  kind: HexLine["kind"],
+  what: number[] | string,
+  now: Date,
+): HexLine[] {
+  const out = lines.slice();
+  const at = now.getTime();
+  let id = (out[out.length - 1]?.id ?? -1) + 1;
+  if (typeof what === "string") {
+    out.push({ id, kind, bytes: [], note: what, time: clock(now), last: at });
+  } else {
+    let from = 0;
+    const last = out[out.length - 1];
+    const goesOn = kind === "rx" && last?.kind === "rx" && at - last.last < HEX_PAUSE_MS;
+    if (goesOn && what.length) {
+      from = HEX_WIDTH - last.bytes.length;
+      out[out.length - 1] = { ...last, bytes: [...last.bytes, ...what.slice(0, from)], last: at };
+    }
+    for (; from < what.length; from += HEX_WIDTH) {
+      const time = goesOn || from > 0 ? null : clock(now);
+      out.push({ id: id++, kind, bytes: what.slice(from, from + HEX_WIDTH), note: "", time, last: at });
+    }
+  }
+  return out.length > MAX_LINES ? out.slice(out.length - MAX_LINES) : out;
+}
+
+const hex2 = (b: number) => b.toString(16).toUpperCase().padStart(2, "0");
+
+/** A line's bytes as hex digits in two groups of 8, as wide as a full line,
+ * so the text beside them lines up. */
+export function hexDigits(bytes: number[]): string {
+  const digits = bytes.map(hex2);
+  const half = HEX_WIDTH / 2;
+  const groups = digits.slice(0, half).join(" ") + (digits.length > half ? "  " + digits.slice(half).join(" ") : "");
+  return groups.padEnd(HEX_WIDTH * 3);
+}
+
+/** A line's bytes as text, in stretches: a byte that isn't a printable
+ * ASCII character is a dot, and those are apart (`dots`), to be shown dimmed. */
+export function hexText(bytes: number[]): { text: string; dots: boolean }[] {
+  const parts: { text: string; dots: boolean }[] = [];
+  for (const b of bytes) {
+    const dots = b < 0x20 || b > 0x7e;
+    const c = dots ? "." : String.fromCharCode(b);
+    const last = parts[parts.length - 1];
+    if (last && last.dots === dots) last.text += c;
+    else parts.push({ text: c, dots });
+  }
+  return parts;
+}
+
+/** Two hex digits a byte, as Logix IDE's backend gives them. */
+export function hexBytes(hex: string): number[] {
+  return (hex.match(/../g) ?? []).map((d) => parseInt(d, 16));
+}
+
+/**
+ * The bytes typed in the Hex view's message bar: hex digits, two a byte,
+ * with spaces or commas between bytes or not, and 0x before them or not; a
+ * digit alone is a byte. `error` says what isn't right; `unfinished`: only
+ * that the last byte misses a digit, which may still come.
+ */
+export function parseHex(text: string): { bytes: number[]; error: string | null; unfinished: boolean } {
+  const bytes: number[] = [];
+  const words = text.split(/[\s,]+/).filter((w) => w !== "");
+  for (const [i, word] of words.entries()) {
+    const atEnd = i === words.length - 1 && text.endsWith(word);
+    const digits = word.replace(/^0x/i, "");
+    if (!/^[0-9a-f]+$/i.test(digits)) {
+      return {
+        bytes: [],
+        error: `"${word}" isn't hex. Type bytes such as 41 0D FF.`,
+        unfinished: atEnd && /^0x$/i.test(word),
+      };
+    }
+    if (digits.length === 1) bytes.push(parseInt(digits, 16));
+    else if (digits.length % 2) {
+      return {
+        bytes: [],
+        error: `"${word}" has an odd number of digits. Two digits make a byte.`,
+        unfinished: atEnd,
+      };
+    } else bytes.push(...hexBytes(digits));
+  }
+  return { bytes, error: null, unfinished: false };
+}
+
 /** The ASCII control characters' names, by code. */
 const CONTROL_NAMES = [
   "null", "start of heading", "start of text", "end of text", "end of transmission", "enquiry",

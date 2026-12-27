@@ -886,6 +886,9 @@ shows as it arrives.
     another program. **Waiting…** means the board isn't there, or is being
     programmed: the port opens by itself when it's ready, and a click stops
     waiting.
+1. **Text** or **Hex** is how what the board sends is shown. **Text** is for
+    a design that sends text; **Hex** shows every byte, and sends bytes
+    you type in hex (see [Bytes in hex](#bytes-in-hex)).
 1. **Enter sends**: what's added at the end of what you type when you press
     ++enter++ (a newline by default).
 1. **Line buffer** (off by default): off, it works as in a terminal: click
@@ -934,6 +937,26 @@ Good to know:
   tab act as in a terminal instead.
 - **Right-click** the text for **Copy**, **Select All** and **Clear
   Output**, as in the output.
+
+### Bytes in hex
+
+A design may send bytes that aren't text, such as a sensor's packets. Click
+**Hex**, next to **Connected**, to see each one:
+
+![The Serial Monitor in Hex: two packets from the board, and bytes sent to it](images/serial-monitor-hex.png)
+
+- Each line has up to 16 bytes, as two hex digits each, with their text
+  beside them; a dot stands for a byte that isn't a printable character.
+- A short pause starts a new line, so packets sent one at a time stand
+  apart.
+- To send bytes, type them in the bar under the output, such as
+  `41 0D FF`, and press ++enter++. Spaces, commas and `0x` are fine, or
+  leave them out: `410DFF`. Only those bytes are sent, so **Enter sends**
+  and **Line buffer** are off.
+- With **Local echo**, the bytes you send show too, in another color.
+
+Click **Text** to go back. Both show the same data, what came before the
+click included.
 
 The Serial Monitor stays open while you look at the **Output** tab, so
 nothing the board sends is missed. When a command starts (Verify, Upload,

@@ -2774,6 +2774,63 @@ test("the Serial Monitor's message bar takes control characters as part of the l
   expect((await input.boundingBox())!.height).toBeLessThan(40);
 });
 
+test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", async ({ page }) => {
+  type Fake = { serialReceiveBytes: (b: number[]) => void; serialSentBytes: number[][] };
+  const receive = (b: number[]) =>
+    page.evaluate((b) => (window as unknown as { __fake: Fake }).__fake.serialReceiveBytes(b), b);
+  const sent = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.serialSentBytes);
+  await start(page);
+  await menu(page, "serial-monitor");
+  const monitor = page.getByRole("log", { name: "Serial Monitor output" });
+  await expect(monitor).toContainText("Opened");
+  // What came before is there in both views.
+  await receive([0x48, 0x69, 0x0d, 0x0a, 0xff]);
+  const text = page.getByRole("button", { name: "Text", exact: true });
+  const hex = page.getByRole("button", { name: "Hex", exact: true });
+  await expect(text).toHaveAttribute("aria-pressed", "true");
+  await hex.click();
+  await expect(monitor).toContainText("Opened");
+  const lines = monitor.locator(".line.hex");
+  await expect(lines).toHaveText([/^48 69 0D 0A FF {36,}Hi\.\.\.$/]);
+
+  // Bytes are typed in the bar; the line's ending and Line buffer don't apply.
+  const bar = page.getByRole("textbox", { name: "Bytes to send, in hex" });
+  await expect(bar).toBeFocused();
+  await expect(page.getByLabel("Line ending")).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "Line buffer" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Local echo" }).check();
+  await bar.click();
+  await page.keyboard.type("41 0dF");
+  const error = page.locator(".hex-error");
+  await expect(error).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(error).toHaveText('"0dF" has an odd number of digits. Two digits make a byte.');
+  await page.keyboard.type("G");
+  await expect(error).toHaveText('"0dFG" isn\'t hex. Type bytes such as 41 0D FF.');
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await page.keyboard.press("Enter");
+  expect(await sent()).toEqual([]);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("f");
+  await page.keyboard.press("Enter");
+  await expect(bar).toHaveText(/^(Type bytes.*)?$/);
+  expect(await sent()).toEqual([[0x41, 0x0d, 0xff]]);
+  await expect(monitor.locator(".line.sent")).toHaveText([/^41 0D FF/]);
+  await expect(lines).toHaveCount(3);
+  await page.keyboard.press("ArrowUp");
+  await expect(bar).toHaveText("41 0dFf");
+
+  // Back to text: the same data, and the keys go to the output again.
+  await text.click();
+  await expect(monitor).toContainText("Hi");
+  await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
+  await expect(page.getByLabel("Line ending")).toBeEnabled();
+  // Clear empties both.
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await hex.click();
+  await expect(monitor.locator(".line")).toHaveCount(0);
+});
+
 test("the Serial Monitor asks for the port when it can't tell, once", async ({ page }) => {
   type Fake = { useAlhambra: () => void; serialOpened: { port: string }[] };
   const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
