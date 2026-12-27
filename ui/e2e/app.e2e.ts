@@ -303,6 +303,7 @@ test("Board Utilization shows the used resources, all on request, and copies the
   // shows the report.
   await menu(page, "build-report");
   const dialog = page.getByRole("dialog", { name: "Board Utilization" });
+  await expect(dialog.getByRole("button", { name: "Help", exact: true })).toBeVisible();
   const rows = dialog.getByRole("table", { name: "Resources" }).locator("tbody tr");
   // The toolchain's names, with the engine's descriptions; used ones only.
   await expect(rows).toHaveCount(4);
@@ -1561,6 +1562,7 @@ test("Upload asks which device when several fit the board", async ({ page }) => 
   });
   await menu(page, "upload");
   const picker = page.getByRole("dialog", { name: "Choose a Device" });
+  await expect(picker.getByRole("button", { name: "Help", exact: true })).toBeVisible();
   await expect(picker).toContainText("2 connected devices could be the Alhambra II");
   await expect(picker).toContainText("serial B2 · Strong match");
   await expect(status(page)).toContainText("Choose the device to upload to.");
@@ -2061,6 +2063,7 @@ test("Simulate runs the open file's testbench, else asks which one and remembers
   await expect(simulate).toHaveAttribute("title", /asks which testbench/);
   await simulate.click();
   const picker = page.getByRole("dialog", { name: "Choose a Testbench" });
+  await expect(picker.getByRole("button", { name: "Help", exact: true })).toBeVisible();
   await expect(picker.getByRole("listitem")).toHaveText([/main_tb\.v/, /blink_tb\.v/]);
   await picker.getByRole("listitem").filter({ hasText: "blink_tb.v" }).getByRole("button").click();
   await expect(picker).toHaveCount(0);
@@ -5841,9 +5844,13 @@ test("each screen's help button opens its own section of the docs", async ({ pag
   for (const [item, name] of [
     ["board-explorer", "Board Explorer"],
     ["project-settings", "Project Settings"],
+    ["examples", "Examples"],
+    ["devices", "Connected Devices"],
+    ["settings", "Settings"],
+    ["system-info", "System Info"],
   ]) {
     await menu(page, item);
-    const dialog = page.getByRole("dialog", { name });
+    const dialog = page.getByRole("dialog", { name, exact: true });
     await help(dialog);
     expect(await opened()).toEqual([item]);
     // It stays open, to follow the docs with it.

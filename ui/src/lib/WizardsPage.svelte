@@ -477,6 +477,7 @@
       <header>
         <h2>{v.module_name}</h2>
         <CodeSearch />
+        <HelpButton screen="code-wizards" />
         <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
       </header>
       <!-- Both parts scroll as one (the user's request, 2026-12-23). -->

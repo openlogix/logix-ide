@@ -4,6 +4,7 @@
   OK.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import type { Preferences, ShowOutput, Theme } from "./backend";
 
   let {
@@ -90,6 +91,7 @@
   >
     <header>
       <h2>Settings</h2>
+      <HelpButton screen="settings" />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
 

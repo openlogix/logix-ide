@@ -1,5 +1,6 @@
 <!-- Upload: choose the device when several connected devices fit the board. -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import type { UsbDevice } from "./backend";
   import { matchLabel } from "./devices";
   import { arrowNav } from "./arrowNav";
@@ -42,6 +43,7 @@
     <header>
       <h2>Upload to which device?</h2>
       <span class="spacer"></span>
+      <HelpButton screen="upload" />
       <button class="close" title="Cancel" onclick={onClose}>✕</button>
     </header>
     <div class="body">
