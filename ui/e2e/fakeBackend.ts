@@ -1028,7 +1028,7 @@ function fakePinFile(
   const SET = /^set_io (-pullup yes )?(\S+) (\S+)$/;
   let lines = text.split("\n");
   for (const o of operations) {
-    const at = lines.findIndex((l) => SET.exec(l)?.[2] === o.port);
+    const at = lines.findIndex((l) => SET.exec(l)?.[2] === ("port" in o ? o.port : ""));
     if (o.op === "set_pin" && !o.pin) lines = lines.filter((_, i) => i !== at);
     else if (o.op === "set_pin" && at < 0) lines.splice(lines.at(-1) === "" ? -1 : lines.length, 0, `set_io ${o.port} ${o.pin}`);
     else if (o.op === "set_pin") lines[at] = lines[at].replace(/\S+$/, o.pin!);

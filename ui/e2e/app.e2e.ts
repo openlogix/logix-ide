@@ -5633,12 +5633,20 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
         { value: "LVCMOS33", text: "3.3 V", plain: true, drive_ma: [4, 8] },
         { value: "LVCMOS18", text: "1.8 V", plain: true, drive_ma: [4] },
         { value: "LVDS", text: "LVDS", plain: false, drive_ma: [] },
+        { value: "LVDS25E", text: "LVDS25E", plain: false, only: "output", drive_ma: [] },
       ],
       pulls: [{ value: "none", text: "None" }, { value: "up", text: "Pull-up" }],
       default_pull: "pull-up",
       default_drive_ma: 8,
       global_clocks: [],
       bank_voltages: [{ value: "3.3", text: "3.3 V" }],
+      options: [
+        { name: "hysteresis", text: "Hysteresis", about: "Keeps a noisy input steady.", default: "off", values: [{ value: "off", text: "Off" }, { value: "on", text: "On" }] },
+        { name: "open_drain", text: "Open drain", about: "Only pulls low.", values: [{ value: "on", text: "On" }] },
+      ],
+      file_options: [
+        { name: "transfr", text: "Hold the pins", about: "While reloading.", default: "off", values: [{ value: "off", text: "Off" }, { value: "on", text: "On" }] },
+      ],
     };
     f.formPins.pins = [{ pin: "35", places: ["Clock, 12 MHz"], io_standard: "LVCMOS33" }];
     f.pinFile = {
@@ -5647,8 +5655,8 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
       entries: [
         {
           port: "clk", in_design: true, line: 1, pin: "35", io_standard: "LVCMOS18", clock_mhz: 12,
-          settings_text: "1.8 V, 12 MHz clock", unread: ["SLEW=FAST"],
-          offers: ["io_standard", "pull", "drive_ma", "clock_mhz", "bank_voltage"],
+          settings_text: "1.8 V, 12 MHz clock", unread: ["IN_TERM=NONE"],
+          offers: ["io_standard", "pull", "drive_ma", "clock_mhz", "bank_voltage", "hysteresis"],
           problems: [{ level: "warning", text: "The board runs this pin at 3.3 V." }],
         },
       ],
@@ -5662,8 +5670,9 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
   await attributes.click();
   const box = page.getByRole("dialog", { name: "Attributes of clk" });
   await expect(box).toContainText("The board runs this pin at 3.3 V.");
-  await expect(box).toContainText("kept as written: SLEW=FAST");
-  await expect(box.getByLabel("Voltage").locator("option")).toHaveText(["3.3 V (as on the board)", "1.8 V"]);
+  await expect(box).toContainText("kept as written: IN_TERM=NONE");
+  await expect(box.getByLabel("Voltage").locator("option")).toHaveText(["3.3 V (as on the board)", "1.8 V", "LVDS"]);
+  await expect(box.getByLabel("Voltage").locator("optgroup option")).toHaveText(["LVDS"]);
   await expect(box.getByLabel("Drive strength").locator("option")).toHaveText(["Not set (8 mA)", "4 mA"]);
   await box.getByLabel("Voltage").selectOption({ label: "3.3 V (as on the board)" });
   await box.getByLabel("Drive strength").selectOption({ label: "4 mA" });
@@ -5676,6 +5685,13 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
   await expect(box).not.toContainText("Give a speed in MHz");
   await box.getByText("More settings").click();
   await box.getByLabel("Group supply").selectOption({ label: "3.3 V (as on the board)" });
+  await expect(box.getByLabel("Hysteresis").locator("option")).toHaveText(["Not set (off)", "Off", "On"]);
+  await box.getByLabel("Hysteresis").selectOption({ label: "On" });
+  // Only what the engine offers for the port.
+  await expect(box.getByLabel("Open drain")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByText("FPGA startup").click();
+  await page.getByLabel("Hold the pins").selectOption({ label: "On" });
   await expect
     .poll(() => pinFake(page, (f) => f.pinEdits))
     .toEqual([
@@ -5683,5 +5699,7 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
       { op: "set_drive", port: "clk", ma: 4 },
       { op: "set_clock", port: "clk", mhz: 25.5 },
       { op: "set_bank_voltage", port: "clk", value: "3.3" },
+      { op: "set_option", port: "clk", name: "hysteresis", value: "on" },
+      { op: "set_file_option", name: "transfr", value: "on" },
     ]);
 });

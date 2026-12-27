@@ -977,18 +977,33 @@ export interface PinChoice {
   text: string;
 }
 
+/** A setting with a few values, such as the slew rate. The form shows what
+ *  the engine lists, so a new one needs no change here. */
+export interface PinOption {
+  name: string;
+  text: string;
+  /** What it does, in a sentence. */
+  about: string;
+  values: PinChoice[];
+  default?: string;
+}
+
 /** The board's pins and what its pin file can say about a port. */
 export interface BoardPins {
   groups: PinGroup[];
   pins: PinInfo[];
   settings: {
     settings: PinSetting[];
-    io_standards: (PinChoice & { plain: boolean; drive_ma: number[] })[];
+    io_standards: (PinChoice & { plain: boolean; only?: "input" | "output"; drive_ma: number[] })[];
     pulls: PinChoice[];
     default_pull?: string;
     default_drive_ma?: number;
     global_clocks: PinChoice[];
     bank_voltages: PinChoice[];
+    /** A port's other settings, and the whole design's. Engines before
+     *  2026-12-27 have none. */
+    options?: PinOption[];
+    file_options?: PinOption[];
   };
 }
 
@@ -1004,10 +1019,12 @@ export interface PinEntry {
   clock_mhz?: number;
   global_clock?: string;
   bank_voltage?: string;
+  /** Its other settings, by name. */
+  options?: Record<string, string>;
   /** Its settings in words, such as "3.3 V, pull-up". */
   settings_text: string;
   /** The settings to offer for it. */
-  offers: PinSetting[];
+  offers: (PinSetting | string)[];
   /** What the file says about it that the form doesn't show, as written. */
   unread?: string[];
   problems?: { level: "error" | "warning" | "info"; text: string }[];
@@ -1020,18 +1037,25 @@ export interface PinFile {
   entries: PinEntry[];
   /** The design's bits without a pin. */
   missing: string[];
+  /** The whole design's settings, by name. */
+  file_options?: Record<string, string>;
   /** The lines the form doesn't edit. */
   other_lines: { line: number; text: string }[];
 }
+
+/** The edits that set or take out a value. */
+export type PinValueOp = "set_io_standard" | "set_pull" | "set_global_clock" | "set_bank_voltage";
 
 /** One edit of the pin file (edit_constraint_file's operations). */
 export type PinOperation =
   | { op: "set_pin"; port: string; pin?: string }
   | {
-      op: "set_io_standard" | "set_pull" | "set_global_clock" | "set_bank_voltage";
+      op: PinValueOp;
       port: string;
       value?: string;
     }
+  | { op: "set_option"; port: string; name: string; value?: string }
+  | { op: "set_file_option"; name: string; value?: string }
   | { op: "set_drive"; port: string; ma?: number }
   | { op: "set_clock"; port: string; mhz?: number };
 

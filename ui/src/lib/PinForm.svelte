@@ -20,7 +20,7 @@
 
 <script lang="ts">
   import { onDestroy, tick, untrack } from "svelte";
-  import { toUserError, type PinEntry, type PinFile, type PinOperation, type PinSetting } from "./backend";
+  import { toUserError, type PinEntry, type PinFile, type PinOperation, type PinOption, type PinSetting, type PinValueOp } from "./backend";
   import {
     busSummary,
     findPins,
@@ -349,10 +349,12 @@
 
   // ---- Attributes ----
 
-  const offers = (s: PinSetting) => !!current?.offers.includes(s);
+  const offers = (s: PinSetting | string) => !!current?.offers.includes(s);
+  const openDirection = $derived(ports?.find((p) => p.bits.includes(open?.port ?? ""))?.direction);
   /** What the board uses on the pin. */
   const boardStandard = $derived(current?.pin ? infoOf.get(current.pin)?.io_standard : undefined);
-  type Option = { value: string; text: string };
+  /** `apart`: shown after the others, under a title. */
+  type Option = { value: string; text: string; apart?: boolean };
   /** The choices, with the file's own value when it's none of them. */
   function options(first: string | null, list: Option[], now: string | undefined): Option[] {
     const out = first === null && now !== undefined ? [...list] : [{ value: "", text: first ?? "Not set" }, ...list];
@@ -363,8 +365,12 @@
     options(
       null,
       (pins?.settings.io_standards ?? [])
-        .filter((s) => s.plain || s.value === boardStandard || s.value === current?.io_standard)
-        .map((s) => ({ value: s.value, text: s.text + (s.value === boardStandard ? " (as on the board)" : "") })),
+        .filter((s) => !s.only || !openDirection || openDirection === "inout" || openDirection === s.only || s.value === current?.io_standard)
+        .map((s) => ({
+          value: s.value,
+          text: s.text + (s.value === boardStandard ? " (as on the board)" : ""),
+          apart: !s.plain && s.value !== boardStandard,
+        })),
       current?.io_standard,
     ),
   );
@@ -397,12 +403,28 @@
     ),
   );
   const globals = $derived(options("Not set", pins?.settings.global_clocks ?? [], current?.global_clock));
+  /** The open port's settings with a few values each. */
+  const portOptions = $derived((pins?.settings.options ?? []).filter((o) => offers(o.name)));
+  /** An option's choices: what leaving it unset means, then its values. */
+  function optionChoices(o: PinOption, now: string | undefined): Option[] {
+    const unset = o.values.find((v) => v.value === o.default)?.text.toLowerCase();
+    return options(`Not set${unset ? ` (${unset})` : ""}`, o.values, now);
+  }
   let more = $state(false);
+  /** The settings few signals need, under More settings. */
+  const rare = ["global_clock", "bank_voltage"] as const;
   let clockError = $state(false);
 
-  function set(op: "set_io_standard" | "set_pull" | "set_global_clock" | "set_bank_voltage", value: string) {
+  function set(op: PinValueOp, value: string) {
     const port = open?.port;
     if (port) edit({ op, port, value: value || undefined }, `Changed ${port}'s attributes.`);
+  }
+  function setOption(name: string, value: string) {
+    const port = open?.port;
+    if (port) edit({ op: "set_option", port, name, value: value || undefined }, `Changed ${port}'s attributes.`);
+  }
+  function setFileOption(o: PinOption, value: string) {
+    edit({ op: "set_file_option", name: o.name, value: value || undefined }, `Changed the FPGA's startup settings.`);
   }
   function setDrive(value: string) {
     const port = open?.port;
@@ -472,11 +494,17 @@
   </div>
 {/snippet}
 
-{#snippet choice(label: string, value: string, list: Option[], onset: (value: string) => void)}
-  <label>
+{#snippet choice(label: string, value: string, list: Option[], onset: (value: string) => void, about?: string)}
+  {@const apart = list.filter((o) => o.apart)}
+  <label title={about}>
     <span>{label}</span>
     <select {value} onchange={(e) => onset(e.currentTarget.value)}>
-      {#each list as o (o.value)}<option value={o.value}>{o.text}</option>{/each}
+      {#each list.filter((o) => !o.apart) as o (o.value)}<option value={o.value}>{o.text}</option>{/each}
+      {#if apart.length}
+        <optgroup label="Other standards">
+          {#each apart as o (o.value)}<option value={o.value}>{o.text}</option>{/each}
+        </optgroup>
+      {/if}
     </select>
   </label>
 {/snippet}
@@ -554,10 +582,21 @@
       {/each}
     </section>
   {/if}
+  {#if file && pins?.settings.file_options?.length}
+    <section class="startup">
+      <details open={Object.keys(file.file_options ?? {}).length > 0}>
+        <summary title="How the FPGA loads your design and starts. Few designs need to change these.">FPGA startup</summary>
+        {#each pins.settings.file_options as o (o.name)}
+          {@const now = file.file_options?.[o.name]}
+          {@render choice(o.text, now ?? "", optionChoices(o, now), (v) => setFileOption(o, v), o.about)}
+        {/each}
+      </details>
+    </section>
+  {/if}
   {#if file?.other_lines.length}
     <section>
       <h3 title="These lines are visible to the build. Click one to edit it in the text.">Additional settings</h3>
-      {#each file.other_lines as l (l.line)}
+      {#each file.other_lines as l}
         <button class="line" title="Show line {l.line} in the text" onclick={() => onShowLine(l.line)}
           ><span>{l.line}</span><code>{l.text}</code></button
         >
@@ -676,9 +715,16 @@
           <p>LVDS carries one signal on two pins. You choose one, and the FPGA tools use its partner.</p>
         {/if}
         {#each problems(current).filter((p) => p.level !== "info") as p}<p class={p.level}>{p.text}</p>{/each}
-        {#if offers("global_clock") || offers("bank_voltage")}
-          <details open={more || !!current.global_clock || !!current.bank_voltage} ontoggle={(e) => ((more = e.currentTarget.open), place())}>
+        {#if portOptions.length || rare.some(offers)}
+          <details
+            open={more || rare.some((s) => !!current[s]) || Object.keys(current.options ?? {}).length > 0}
+            ontoggle={(e) => ((more = e.currentTarget.open), place())}
+          >
             <summary>More settings</summary>
+            {#each portOptions as o (o.name)}
+              {@const now = current.options?.[o.name]}
+              {@render choice(o.text, now ?? "", optionChoices(o, now), (v) => setOption(o.name, v), o.about)}
+            {/each}
             {#if offers("global_clock")}
               {@render choice("Global clock line", current.global_clock ?? "", globals, (v) => set("set_global_clock", v))}
             {/if}
@@ -959,7 +1005,8 @@
     border-bottom: 1px solid var(--border);
   }
   .box input,
-  .box select {
+  .box select,
+  .startup select {
     flex: 1;
     width: 100%;
     min-width: 0;
@@ -971,7 +1018,8 @@
     background: var(--bg);
   }
   .box input:focus,
-  .box select:focus {
+  .box select:focus,
+  .startup select:focus {
     outline: 2px solid var(--accent);
     outline-offset: -1px;
   }
@@ -1087,7 +1135,8 @@
   .settings h4 {
     margin: 0 0 8px;
   }
-  .settings label {
+  .settings label,
+  .startup label {
     display: grid;
     grid-template-columns: 112px 1fr;
     gap: 8px;
@@ -1102,7 +1151,15 @@
   .settings p:not(.error, .warning) {
     color: var(--muted);
   }
-  .settings summary {
+  .startup details {
+    max-width: 460px;
+    margin: 14px 14px 0;
+  }
+  .startup label {
+    grid-template-columns: 1fr 150px;
+  }
+  .settings summary,
+  .startup summary {
     margin-top: 9px;
     color: var(--accent);
     cursor: pointer;
