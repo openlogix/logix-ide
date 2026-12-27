@@ -502,10 +502,10 @@ test("serial monitor", async ({ page }) => {
     [page.getByLabel("Baud rate"), "above"],
     [page.getByRole("switch", { name: "Connection" }), "above"],
     [page.getByRole("group", { name: "Show what arrives as" }), "above"],
-    [page.getByLabel("Line ending"), "above"],
-    [check("Line buffer"), "above"],
     [check("Local echo"), "above"],
     [check("Timestamps"), "above"],
+    [page.getByLabel("Line ending"), "above"],
+    [check("Line buffer"), "above"],
     [monitor, [0.5, 0.5]],
   ], page.locator(".monitor"));
 });

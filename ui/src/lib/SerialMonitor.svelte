@@ -700,6 +700,8 @@
       onclick={() => (open || waiting ? disconnect() : connect(again()))}
       ><span class="dot"></span>{connecting ? "Connecting…" : open ? "Connected" : waiting ? "Waiting…" : "Disconnected"}</button
     >
+    <span class="spacer"></span>
+    <!-- How things show, then how they're sent (the user's order, 2026-12-26). -->
     <span class="views" role="group" aria-label="Show what arrives as">
       <button aria-pressed={!hexView} title="Show what the board sends as text" onclick={() => setHexView(false)}
         >Text</button
@@ -709,10 +711,16 @@
         onclick={() => setHexView(true)}>Hex</button
       >
     </span>
-    <span class="spacer"></span>
-    <label class="field" class:off={hexView} title={hexView ? "In Hex, only the bytes you type are sent" : undefined}
+    <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
+      ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
+    >
+    <label class="check"><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
+    <!-- Not for bytes in hex, which are typed in the bar and sent alone:
+         hidden, but last and keeping their room, so Text and Hex stay under
+         the mouse (the user's request, 2026-12-26, to hide them). -->
+    <label class="field" class:hidden={hexView}
       >Enter sends
-      <select aria-label="Line ending" bind:value={ending} disabled={hexView}>
+      <select aria-label="Line ending" bind:value={ending}>
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
       </select>
     </label>
@@ -721,16 +729,10 @@
          round, and its saved choice is kept as it was). -->
     <label
       class="check"
-      class:off={hexView}
-      title={hexView
-        ? "In Hex, bytes are always typed in the bar below and sent with Enter"
-        : "Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"}
-      ><input type="checkbox" checked={!liveKeys} disabled={hexView} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
+      class:hidden={hexView}
+      title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
+      ><input type="checkbox" checked={!liveKeys} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
     >
-    <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
-      ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
-    >
-    <label class="check"><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
   </div>
   {#if note}
     <div class="note" class:warn={note.warn} role="status">{note.text}</div>
@@ -759,7 +761,7 @@
         {#each hexed as l (l.id)}
           <!-- The lines that go on with a run keep its time's place. -->
           <div class="line" class:system={l.kind === "note"} class:hex={l.kind !== "note"} class:sent={l.kind === "tx"}>
-            {#if timestamps}<span class="time">{(l.time ?? "").padEnd(14)}</span>{/if}{#if l.kind === "note"}{l.note}{:else}{`${hexDigits(l.bytes)}  `}{#each hexText(l.bytes) as p, i (i)}{#if p.dots}<span class="dots">{p.text}</span>{:else}{p.text}{/if}{/each}{/if}
+            {#if timestamps}<span class="time">{(l.time ?? "").padEnd(14)}</span>{/if}{#if l.kind === "note"}{l.note}{:else}{`${hexDigits(l.bytes)}      `}{#each hexText(l.bytes) as p, i (i)}{#if p.dots}<span class="dots">{p.text}</span>{:else}{p.text}{/if}{/each}{/if}
           </div>
         {/each}
       {:else}
@@ -892,8 +894,8 @@
     gap: 4px;
     color: var(--muted);
   }
-  .off {
-    opacity: 0.5;
+  .hidden {
+    visibility: hidden;
   }
   select,
   button {

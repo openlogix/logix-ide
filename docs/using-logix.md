@@ -889,6 +889,10 @@ shows as it arrives.
 1. **Text** or **Hex** is how what the board sends is shown. **Text** is for
     a design that sends text; **Hex** shows every byte, and sends bytes
     you type in hex (see [Bytes in hex](#bytes-in-hex)).
+1. **Local echo** also shows what you send in the output, for a design
+    that doesn't send it back. Leave it off for one that does, such as the
+    **serial** example, or you'll see everything twice.
+1. **Timestamps**: shows when each line arrived.
 1. **Enter sends**: what's added at the end of what you type when you press
     ++enter++ (a newline by default).
 1. **Line buffer** (off by default): off, it works as in a terminal: click
@@ -899,10 +903,6 @@ shows as it arrives.
     copy it. Turn it on to type a whole line in a bar under
     the output first, and send it with ++enter++. There, ++up++ and
     ++down++ bring back the lines you sent before, as in a shell.
-1. **Local echo** also shows what you send in the output, for a design
-    that doesn't send it back. Leave it off for one that does, such as the
-    **serial** example, or you'll see everything twice.
-1. **Timestamps**: shows when each line arrived.
 1. **The output**: what the board sends. With **Line buffer** off, click it
     and type to send. **Clear**, at the bottom right of the window, empties the
     tab you're looking at: the Serial Monitor or the output.
@@ -941,7 +941,7 @@ Good to know:
 ### Bytes in hex
 
 A design may send bytes that aren't text, such as a sensor's packets. Click
-**Hex**, next to **Connected**, to see each one:
+**Hex**, in the bar above the output, to see each one:
 
 ![The Serial Monitor in Hex: two packets from the board, and bytes sent to it](images/serial-monitor-hex.png)
 
@@ -952,7 +952,7 @@ A design may send bytes that aren't text, such as a sensor's packets. Click
 - To send bytes, type them in the bar under the output, such as
   `41 0D FF`, and press ++enter++. Spaces, commas and `0x` are fine, or
   leave them out: `410DFF`. Only those bytes are sent, so **Enter sends**
-  and **Line buffer** are off.
+  and **Line buffer** are hidden.
 - With **Local echo**, the bytes you send show too, in another color.
 
 Click **Text** to go back. Both show the same data, what came before the
