@@ -4113,6 +4113,7 @@
     settings={project.build}
     last={lastClocks?.board === project.board ? lastClocks : null}
     dspDefault={currentBoardInfo?.fpga?.dspDefault ?? null}
+    compressed={currentBoardInfo?.fpga?.compressed ?? false}
     onSave={(build) => {
       // An edit like any other: auto save, or Save, writes logix-ide.toml.
       if (project) project.build = build;

@@ -77,6 +77,9 @@ pub struct Fpga {
     /// Whether builds multiply with its DSP blocks unless the project says
     /// otherwise; `None` when the tools can't use any on it.
     pub dsp_default: Option<bool>,
+    /// Whether builds compress its bitstream unless the project says not to
+    /// (`disable_compression`): Xilinx's FPGAs.
+    pub compressed: bool,
 }
 
 /// A board's variant: dimension values by dimension id, e.g.
@@ -381,6 +384,12 @@ pub async fn fpga_pins(engine: &Engine, fpga_id: &str) -> Result<Vec<FpgaPin>> {
         .context("Logix Engine's get_fpga_pins answer isn't readable")
 }
 
+/// Whether `build` takes `disable_compression` for a family of
+/// `get_catalog`'s: the ones openXC7 builds. Temporary, as the setting is.
+fn compressed(family: &Value) -> bool {
+    family["toolchain"] == "openxc7"
+}
+
 /// Every FPGA of `get_catalog`'s answer, by family, in the engine's order
 /// (families the engine doesn't describe last, by ID).
 pub(super) fn parse_families(catalog: &Value) -> Vec<FpgaFamily> {
@@ -395,6 +404,7 @@ pub(super) fn parse_families(catalog: &Value) -> Vec<FpgaFamily> {
                 size: f["size"].as_str().unwrap_or("").to_string(),
                 label: f["label"].as_str().unwrap_or(id).to_string(),
                 dsp_default: f["dsp_default"].as_bool(),
+                compressed: compressed(&info[f["family"].as_str().unwrap_or("")]),
             });
         }
     }
@@ -442,6 +452,7 @@ pub(super) fn parse_boards(catalog: &Value) -> Result<Vec<Board>> {
                 size: fpga_def["size"].as_str().unwrap_or("").to_string(),
                 label: fpga_def["label"].as_str().unwrap_or(part).to_string(),
                 dsp_default: fpga_def["dsp_default"].as_bool(),
+                compressed: compressed(&families[family.as_str()]),
             });
             let dimensions = serde_json::from_value(b["dimensions"].clone()).unwrap_or_default();
             let configurations = b["variants"]
@@ -624,6 +635,7 @@ mod tests {
                 size: "8k".into(),
                 label: "Lattice iCE40 ICE40HX4K-TQ144 (8k)".into(),
                 dsp_default: None,
+                compressed: false,
             })
         );
         // A custom board's FPGA: a catalog FPGA too.

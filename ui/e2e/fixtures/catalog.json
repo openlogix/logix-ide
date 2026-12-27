@@ -65,7 +65,8 @@
         "partNumber": "XC7A35T-1FTG256",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-1FTG256 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -205,7 +206,8 @@
         "partNumber": "XC7A100T-1FTG256",
         "size": "100k",
         "label": "Xilinx Artix-7 XC7A100T-1FTG256 (100k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -662,7 +664,8 @@
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -900,7 +903,8 @@
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
         "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk100mhz": {
@@ -1229,7 +1233,8 @@
         "partNumber": "XC7A35T-1CSG324",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-1CSG324 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk100mhz": {
@@ -1558,7 +1563,8 @@
         "partNumber": "XC7S25-1CSGA324",
         "size": "25k",
         "label": "Xilinx Spartan-7 XC7S25-1CSGA324 (25k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk12mhz": {
@@ -1884,7 +1890,8 @@
         "partNumber": "XC7S50-1CSGA324",
         "size": "50k",
         "label": "Xilinx Spartan-7 XC7S50-1CSGA324 (50k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk12mhz": {
@@ -2337,7 +2344,8 @@
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -3008,7 +3016,8 @@
         "partNumber": "XC7A35T-1CPG236",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-1CPG236 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sysclk": {
@@ -3192,7 +3201,8 @@
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
         "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -7279,7 +7289,8 @@
         "partNumber": "XC7A200T-3FBG484",
         "size": "200k",
         "label": "Xilinx Artix-7 XC7A200T-3FBG484 (200k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk_50m": {
@@ -7424,7 +7435,8 @@
         "partNumber": "XC7A50T-1FGG484",
         "size": "50k",
         "label": "Xilinx Artix-7 XC7A50T-1FGG484 (50k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -7816,7 +7828,8 @@
         "partNumber": "XC7A100T-1CSG324",
         "size": "100k",
         "label": "Xilinx Artix-7 XC7A100T-1CSG324 (100k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk100mhz": {
@@ -8168,7 +8181,8 @@
         "partNumber": "XC7A50T-1CSG324",
         "size": "50k",
         "label": "Xilinx Artix-7 XC7A50T-1CSG324 (50k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk100mhz": {
@@ -9240,7 +9254,8 @@
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
         "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sysclk": {
@@ -9434,7 +9449,8 @@
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
         "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sysclk": {
@@ -9631,7 +9647,8 @@
         "partNumber": "XC7A100T-1FGG676",
         "size": "100k",
         "label": "Xilinx Artix-7 XC7A100T-1FGG676 (100k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sys_clk": {
@@ -12529,7 +12546,8 @@
         "partNumber": "XC7Z020-1CLG484",
         "size": "85k",
         "label": "Xilinx Zynq-7000 XC7Z020-1CLG484 (85k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "gclk": {
@@ -12767,7 +12785,8 @@
         "partNumber": "XC7A35T-2FGG484",
         "size": "35k",
         "label": "Xilinx Artix-7 XC7A35T-2FGG484 (35k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -12868,7 +12887,8 @@
         "partNumber": "XC7A100T-2FGG484",
         "size": "100k",
         "label": "Xilinx Artix-7 XC7A100T-2FGG484 (100k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -12969,7 +12989,8 @@
         "partNumber": "XC7A200T-2FBG484",
         "size": "200k",
         "label": "Xilinx Artix-7 XC7A200T-2FBG484 (200k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "clk": {
@@ -13055,7 +13076,8 @@
         "partNumber": "XC7Z010-1CLG400",
         "size": "28k",
         "label": "Xilinx Zynq-7000 XC7Z010-1CLG400 (28k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sysclk": {
@@ -13293,7 +13315,8 @@
         "partNumber": "XC7Z020-1CLG400",
         "size": "85k",
         "label": "Xilinx Zynq-7000 XC7Z020-1CLG400 (85k)",
-        "dspDefault": true
+        "dspDefault": true,
+        "compressed": true
       },
       "resources": {
         "sysclk": {
