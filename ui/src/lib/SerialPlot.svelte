@@ -10,7 +10,7 @@
   interface Props {
     /** The newest points, at most `count`. */
     points: PlotPoint[];
-    /** How many lines the width shows. */
+    /** How many points the width shows. */
     count: number;
     paused: boolean;
   }
@@ -102,7 +102,7 @@
         <span class="name"><i style:background={l.color}></i>{l.name} <b>{l.value ?? "–"}</b></span>
       {/each}
       {#if pointed !== null}
-        <span class="ago">{pointed === 0 ? "latest line" : `${pointed} ${pointed === 1 ? "line" : "lines"} ago`}</span>
+        <span class="ago">{pointed === 0 ? "latest point" : `${pointed} ${pointed === 1 ? "point" : "points"} ago`}</span>
       {/if}
     </div>
     <svg {width} {height}>
@@ -115,7 +115,7 @@
           x={left + (across * i) / DIVISIONS}
           y={height - 8}
           text-anchor={i === 0 ? "start" : i === DIVISIONS ? "end" : "middle"}
-          >{ago === 0 ? (paused ? "paused" : "now") : i === 0 ? `-${ago} lines` : `-${ago}`}</text
+          >{ago === 0 ? (paused ? "paused" : "now") : i === 0 ? `-${ago} points` : `-${ago}`}</text
         >
       {/each}
       {#each shown as c, i (c.name)}

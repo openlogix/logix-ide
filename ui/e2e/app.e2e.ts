@@ -5918,7 +5918,7 @@ test("the Serial Monitor's Plot view draws the numbers the board sends", async (
   const step = (box.width - 46 - 14) / 299;
   await page.mouse.move(box.x + box.width - 14 - step, box.y + 80);
   await expect(legend).toHaveText(["target 200", "value 50"]);
-  await expect(plot).toContainText("1 line ago");
+  await expect(plot).toContainText("1 point ago");
   await page.mouse.move(box.x + 100, box.y - 60);
   await expect(legend).toHaveText(["target 200", "value 125"]);
 
@@ -5944,7 +5944,7 @@ test("the Serial Monitor's Plot view draws the numbers the board sends", async (
   await expect(plot).toContainText("No numbers yet.");
 
   // Plain numbers, more than it shows, at once.
-  await monitor.getByLabel("Lines to plot").selectOption("100");
+  await monitor.getByLabel("Points to show").selectOption("100");
   await receive(Array.from({ length: 2000 }, (_, i) => `${i}, ${-i}\r\n`).join(""));
   await expect(legend).toHaveText(["1 1999", "2 -1999"]);
   const points = await plot.locator("path").first().getAttribute("d");
