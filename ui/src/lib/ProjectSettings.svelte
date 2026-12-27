@@ -28,7 +28,6 @@
     settings,
     last,
     dspDefault,
-    compressed,
     onSave,
     onClose,
   }: {
@@ -37,8 +36,6 @@
     last: LastClocks | null;
     /** Whether builds use the FPGA's DSP blocks by default; null when it has none to use. */
     dspDefault: boolean | null;
-    /** Whether builds compress the FPGA's files, so there's something to turn off. */
-    compressed: boolean;
     onSave: (settings: BuildSettings) => void;
     onClose: () => void;
   } = $props();
@@ -51,7 +48,6 @@
   let warningsAsErrors = $state(start.warningsAsErrors);
   let verboseSynthesis = $state(start.verboseSynthesis);
   let verbosePnr = $state(start.verbosePnr);
-  let disableCompression = $state(start.disableCompression);
   let indentation = $state(start.indentation ?? DEFAULT_INDENTATION);
   let lineLength = $state(start.lineLength ?? DEFAULT_LINE_LENGTH);
   const indentations = choicesWith([2, 4, 8], untrack(() => indentation));
@@ -121,7 +117,13 @@
     if (error) return;
     // Without DSP blocks to use there's no switch, and what's kept stays.
     const dspChoice = dspDefault === null ? start.dsp : dsp;
-    const switches = { warningsAsErrors, verboseSynthesis, verbosePnr, disableCompression };
+    const switches = {
+      warningsAsErrors,
+      verboseSynthesis,
+      verbosePnr,
+      // Only in the file, by hand: kept as it is.
+      experimentalDisableCompression: start.experimentalDisableCompression,
+    };
     onSave(editedSettings(check, rows, dspChoice, dspDefault, switches, { indentation, lineLength }, macros));
     onClose();
   }
@@ -277,16 +279,6 @@
           Shows everything the place and route tool prints. The project is built each time, even
           with no changes.
         </p>
-        {#if compressed}
-          <label class="check">
-            <input type="checkbox" bind:checked={disableCompression} />
-            Disable compression
-          </label>
-          <p class="hint">
-            Only for a board that doesn't start after an upload. Uploads take longer. If it helps,
-            please report it to Open Logix (Help &gt; Report a Problem).
-          </p>
-        {/if}
       </section>
 
       <section>

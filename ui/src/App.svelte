@@ -1858,7 +1858,7 @@
     const board = project.board;
     /** Upload stopped to ask for the board's driver or udev rule. */
     let askingDriver = false;
-    /** The design was built with Project Settings' Disable compression. */
+    /** The design was built with experimental_disable_compression. */
     let notCompressed = false;
     /** Debug programs the board as Upload does (device, driver). */
     const programs = task === "upload" || task === "debug";
@@ -1972,7 +1972,7 @@
         return;
       }
       notCompressed =
-        !!outcome.report && !!boardInfo?.fpga?.compressed && p.build.disableCompression;
+        !!outcome.report && !!boardInfo?.fpga?.compressed && p.build.experimentalDisableCompression;
       if (task === "debug") debugging = outcome.ok && !!outcome.debugSession;
       showCommandProblems(outcome.diagnostics, outcome.checkedFiles);
       if (!outcome.ok && !outcome.cancelled) showOutput("error");
@@ -4120,7 +4120,6 @@
     settings={project.build}
     last={lastClocks?.board === project.board ? lastClocks : null}
     dspDefault={currentBoardInfo?.fpga?.dspDefault ?? null}
-    compressed={currentBoardInfo?.fpga?.compressed ?? false}
     onSave={(build) => {
       // An edit like any other: auto save, or Save, writes logix-ide.toml.
       if (project) project.build = build;

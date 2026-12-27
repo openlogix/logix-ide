@@ -3712,7 +3712,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, disableCompression: false, indentation: null, lineLength: null, macros: [], problem: null } });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, experimentalDisableCompression: false, indentation: null, lineLength: null, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -5280,40 +5280,56 @@ test("a menu command that opens something closes the dialog that's open, but not
   await expect(dialog).toContainText("Settings");
 });
 
-test("Project Settings turns compression off, on a Xilinx board only", async ({ page }) => {
-  type Fake = { taskSettings: { disableCompression: boolean } };
-  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+test("experimental_disable_compression in logix-ide.toml: a note, and Project Settings keeps it", async ({ page }) => {
+  type Build = { experimentalDisableCompression: boolean; verbosePnr: boolean };
+  type Fake = { taskSettings: Build; diskChange: (files: unknown[], settings: unknown) => void };
+  const taskSettings = () =>
+    page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.taskSettings);
+  // Someone writes the project file by hand.
+  const writeToml = (board: string, on: boolean) =>
+    page.evaluate(
+      ([board, on]) =>
+        (window as unknown as { __fake: Fake }).__fake.diskChange([], {
+          board,
+          variant: {},
+          serialBaud: null,
+          build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, experimentalDisableCompression: on, indentation: null, lineLength: null, macros: [], problem: null },
+        }),
+      [board, on] as const,
+    );
+  const verify = async () => {
+    await page.getByTitle(/^Verify/).click();
+    await expect(output(page)).toContainText("Build succeeded");
+  };
   await start(page);
-  await chooseBoard(page);
-  const dialog = page.getByRole("dialog", { name: "Project Settings" });
-  const off = dialog.getByLabel("Disable compression");
-  await menu(page, "project-settings");
-  await expect(dialog.getByLabel("Verbose synthesis")).toBeVisible();
-  await expect(off).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await menu(page, "save-as");
+  await expect(status(page)).toContainText("Saved");
+  await writeToml("arty-a7-35t", true);
+  await expect(boardButton(page)).toContainText("Arty A7-35T");
 
-  await pickBoard(page, "Arty A7-35T (Xilinx, Artix7)");
-  await changeTheBoard(page);
+  // Project Settings doesn't show it, and keeps it when others change.
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
   await menu(page, "project-settings");
-  await expect(off).not.toBeChecked();
-  await off.check();
+  await dialog.getByLabel("Verbose place and route").check();
+  await expect(dialog).not.toContainText(/compress/i);
   await dialog.getByRole("button", { name: "OK" }).click();
-  await page.getByTitle(/^Verify/).click();
-  await expect(output(page)).toContainText("Build succeeded");
-  expect((await fake()).taskSettings.disableCompression).toBe(true);
-  // The warning comes last, just before the result.
-  const end = /Compression is disabled in Project Settings[^\n]*issues\s*(Build|Upload) succeeded[^\n]*\s*Ready\.\s*$/;
+
+  // The note comes last, just before the result.
+  const end = /Compression is disabled in logix-ide\.toml[^\n]*issues\s*(Build|Upload) succeeded[^\n]*\s*Ready\.\s*$/;
+  await verify();
+  expect(await taskSettings()).toMatchObject({ experimentalDisableCompression: true, verbosePnr: true });
   await expect(output(page)).toContainText(end);
   await page.getByTitle(/^Upload/).first().click();
   await expect(output(page)).toContainText("Upload succeeded");
   await expect(output(page)).toContainText(end);
-  // Off again: no warning.
-  await menu(page, "project-settings");
-  await off.uncheck();
-  await dialog.getByRole("button", { name: "OK" }).click();
-  await page.getByTitle(/^Verify/).click();
-  await expect(output(page)).toContainText("Build succeeded");
-  await expect(output(page)).not.toContainText("Compression is disabled");
+
+  // Nothing to say about a board whose files aren't compressed, or without the flag.
+  for (const [board, name, on] of [["icesugar-1-5", "iCESugar v1.5", true], ["arty-a7-35t", "Arty A7-35T", false]] as const) {
+    await writeToml(board, on);
+    await expect(boardButton(page)).toContainText(name);
+    await verify();
+    await expect(output(page)).not.toContainText("Compression is disabled");
+  }
 });
 
 test("Project Settings: clock check, targets, DSP blocks and macros", async ({ page }) => {
@@ -5437,7 +5453,7 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
     warningsAsErrors: true,
     verboseSynthesis: true,
     verbosePnr: false,
-    disableCompression: false,
+    experimentalDisableCompression: false,
     indentation: 4,
     lineLength: 120,
     macros: [{ name: "WIDTH", value: "8" }],

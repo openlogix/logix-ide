@@ -462,11 +462,6 @@ two tools print, in the output pane, such as when you want to see what became
 of a part of your design. It can be thousands of lines. The project is then
 built each time, even with no changes.
 
-**Disable compression** is shown only for boards with a Xilinx FPGA, whose
-files are compressed for faster uploads. Check it if a board doesn't start
-after an upload, and please tell us if it helps (**Help > Report a Problem**).
-Builds then show a warning, as a reminder that it's on.
-
 **Auto Format.** **Indentation** is how many spaces Auto Format, and the Tab
 key in the editor, indent by. **Line length** is the thin vertical line in the
 editor, and where Auto Format wraps longer lines, where it can. Changing them leaves your files as they are until

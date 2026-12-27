@@ -807,7 +807,7 @@ mod tests {
         warnings_as_errors: false,
         verbose_synthesis: false,
         verbose_pnr: false,
-        disable_compression: false,
+        experimental_disable_compression: false,
         indentation: None,
         line_length: None,
         macros: Vec::new(),
