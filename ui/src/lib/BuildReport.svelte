@@ -6,6 +6,7 @@
   used ones by default, since most are unused, especially on Xilinx FPGAs.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { backend, type BuildReport } from "./backend";
   import {
     clockCheckText,
@@ -76,6 +77,7 @@
       <h2>Board Utilization</h2>
       <span class="muted title">{title}</span>
       <span class="spacer"></span>
+      <HelpButton screen="board-utilization" />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <div class="tools">

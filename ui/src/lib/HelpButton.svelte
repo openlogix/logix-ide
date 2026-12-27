@@ -15,6 +15,13 @@
     "code-wizards": "Code Wizards",
     "constraint-file": "this form",
     "project-settings": "Project Settings",
+    examples: "the examples",
+    devices: "connected devices",
+    settings: "Settings",
+    "system-info": "System Info",
+    "board-utilization": "Board Utilization",
+    upload: "Upload",
+    simulate: "Simulate",
   };
 </script>
 

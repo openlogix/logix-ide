@@ -1276,7 +1276,14 @@ export type HelpScreen =
   | "board-explorer"
   | "code-wizards"
   | "constraint-file"
-  | "project-settings";
+  | "project-settings"
+  | "examples"
+  | "devices"
+  | "settings"
+  | "system-info"
+  | "board-utilization"
+  | "upload"
+  | "simulate";
 
 export type MenuId =
   | "new"

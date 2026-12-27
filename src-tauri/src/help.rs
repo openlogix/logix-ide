@@ -18,6 +18,13 @@ pub enum Screen {
     CodeWizards,
     ConstraintFile,
     ProjectSettings,
+    Examples,
+    Devices,
+    Settings,
+    SystemInfo,
+    BoardUtilization,
+    Upload,
+    Simulate,
     Waveforms,
     Diagram,
 }
@@ -34,6 +41,13 @@ impl Screen {
             Screen::CodeWizards => ("using-logix", "code-wizards"),
             Screen::ConstraintFile => ("using-logix", "pin-file"),
             Screen::ProjectSettings => ("using-logix", "project-settings"),
+            Screen::Examples => ("using-logix", "boards-and-examples"),
+            Screen::Devices => ("using-logix", "connected-devices"),
+            Screen::Settings => ("using-logix", "settings"),
+            Screen::SystemInfo => ("using-logix", "help"),
+            Screen::BoardUtilization => ("using-logix", "board-utilization"),
+            Screen::Upload => ("using-logix", "verify-and-upload"),
+            Screen::Simulate => ("testbenches", "simulate"),
             Screen::Waveforms => ("testbenches", "simulate"),
             Screen::Diagram => ("using-logix", "diagram"),
         }
@@ -59,6 +73,13 @@ mod tests {
         Screen::CodeWizards,
         Screen::ConstraintFile,
         Screen::ProjectSettings,
+        Screen::Examples,
+        Screen::Devices,
+        Screen::Settings,
+        Screen::SystemInfo,
+        Screen::BoardUtilization,
+        Screen::Upload,
+        Screen::Simulate,
         Screen::Waveforms,
         Screen::Diagram,
     ];
@@ -101,6 +122,13 @@ mod tests {
                 continue;
             }
             let text = std::fs::read_to_string(&file).unwrap();
+            // Every window with a title bar has one (the user's request).
+            assert!(
+                !(text.contains("role=\"dialog\"") && text.contains("<header"))
+                    || text.contains("<HelpButton "),
+                "{} has no help button",
+                file.display()
+            );
             for part in text.split("<HelpButton screen=\"").skip(1) {
                 let name = part.split('"').next().unwrap();
                 let screen = serde_json::from_value::<Screen>(name.into());
@@ -108,6 +136,6 @@ mod tests {
                 buttons += 1;
             }
         }
-        assert!(buttons >= 8, "found only {buttons} help buttons");
+        assert!(buttons >= 16, "found only {buttons} help buttons");
     }
 }

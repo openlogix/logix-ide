@@ -977,10 +977,8 @@ marked **(custom)**, and the commands use them like any other board.
 
 ## Help
 
-The round **?** at the top right of the main window, the Debugger, the
-Serial Monitor, the Board Explorer, the Code Wizards, the pin file's form
-and Project Settings opens the part of these pages about that screen, in
-your browser. In the Waveforms and Diagram windows, the **?** shows what the
+The round **?** at the top right of the main window and of each other window
+opens the part of these pages about it, in your browser. In the Waveforms and Diagram windows, the **?** shows what the
 keyboard and mouse do, with **Documentation** below.
 
 The **Help** menu links to these pages, the keyboard shortcuts and
@@ -988,6 +986,9 @@ troubleshooting.
 **Report a Problem** opens a new report on GitHub, and **Show Log Folder**
 opens this run's folder of logs, to attach to a report (see
 [Troubleshooting](troubleshooting.md#still-stuck)).
+
+**System Info** shows the version of Logix IDE and of everything it uses,
+with a button to copy it all, such as for a report.
 
 **Check for Updates** gets the newest FPGA tools and examples now (Logix
 IDE also gets them by itself, at most once a day), and says whether a newer

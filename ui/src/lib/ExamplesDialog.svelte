@@ -15,6 +15,7 @@
   Cancel, Esc and ✕ cancel the board change.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { focusOnMount } from "./focus";
   import { arrowNav, moveTo, navItems } from "./arrowNav";
   import { onMount } from "svelte";
@@ -247,6 +248,7 @@
           onkeydown={onSearchKey}
         />
       {/if}
+      <HelpButton screen="examples" />
       <button
         class="close"
         title={onlyBoard ? "Cancel: keep the board as it was" : "Close"}

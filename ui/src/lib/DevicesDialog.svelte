@@ -13,6 +13,7 @@
   2026-11-14), above the Close button.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { backend, type Devices } from "./backend";
   import { SvelteSet } from "svelte/reactivity";
   import { arrowNav } from "./arrowNav";
@@ -136,6 +137,7 @@
       <button onclick={onRefresh} disabled={busy}
         >{busy ? "Scanning…" : "Refresh"}</button
       >
+      <HelpButton screen="devices" />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
 
