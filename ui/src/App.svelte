@@ -2247,7 +2247,10 @@
 
   /** The box at the name: the uses found, or why it can't be renamed. */
   let renaming = $state.raw<{
-    at: { file: string; line: number; column: number; engineColumn: number };
+    at:
+      | { file: string; line: number; column: number; engineColumn: number }
+      // A port in the pin file's form, asked for on this row of it.
+      | { port: string; row: string };
     found: NameUses | null;
     reason: string;
     problem: string | null;
@@ -2261,14 +2264,22 @@
   function askUses(at: NonNullable<typeof renaming>["at"], newName: string | null) {
     return backend.findNameUses(
       project!.files.map(({ name, text }) => ({ name, text })),
-      { file: at.file, line: at.line, column: at.engineColumn },
+      "port" in at ? { port: at.port } : { file: at.file, line: at.line, column: at.engineColumn },
       newName,
+      settingsClocks(),
       pinExtension,
     );
   }
 
+  /** The clocks Project Settings knows: those with targets, and the last build's. */
+  function settingsClocks(): string[] {
+    const built = lastClocks?.clocks.map((c) => c.name) ?? [];
+    return [...new Set([...Object.keys(project!.build.clocks), ...built])];
+  }
+
   async function renameName() {
     if (!project || !menuState.rename) return;
+    if (pinFormShown) return renamePort(pinForm?.chosenPort() ?? null);
     const name = editor?.nameAtCursor();
     if (!name) {
       // In a box at the cursor: the status bar is easy to miss.
@@ -2304,10 +2315,30 @@
     if (found) showNewName(found.name);
   }
 
+  /** Rename of a port in the pin file's form: its right-click menu, or F2
+   *  on the row last clicked (null when none was). */
+  async function renamePort(at: { port: string; row: string } | null) {
+    if (!project) return;
+    const asked = ++renameAsked;
+    let found: NameUses | null = null;
+    let reason = "Click the port you want to rename, then choose Rename again.";
+    if (at) {
+      try {
+        found = await askUses(at, null);
+      } catch (e) {
+        reason = toUserError(e).message;
+      }
+    }
+    if (asked !== renameAsked || !project || !pinFormShown) return;
+    const row = at ?? pinForm?.firstPort();
+    if (row) renaming = { at: row, found, reason, problem: null };
+  }
+
   /** The new name at its places in the shown file. */
   function showNewName(newName: string) {
     if (!project || !renaming?.found) return;
     const { found, at } = renaming;
+    if ("port" in at) return;
     const places = renames.matchesOf(project.files, found.name, found.uses);
     editor?.setRename(places?.get(at.file) ?? [], newName || found.name);
   }
@@ -2325,11 +2356,17 @@
     if (asked === renameAsked && renaming) renaming = { ...renaming, problem };
   }
 
+  /** Back to the code, or to the form in its place. */
+  function focusShown() {
+    if (pinFormShown) pinForm?.focus();
+    else editor?.focus();
+  }
+
   function closeRename(refocus: boolean) {
     renameAsked++;
     renaming = null;
     editor?.setRename(null);
-    if (refocus) editor?.focus();
+    if (refocus) focusShown();
   }
 
   async function applyRename(newName: string) {
@@ -2339,6 +2376,7 @@
     if (newName === name) return closeRename(true);
     // Asked again, on the files as they are now.
     const asked = ++renameAsked;
+    const clocks = settingsClocks();
     let found: NameUses;
     try {
       found = await askUses(at, newName);
@@ -2361,9 +2399,12 @@
         const before = findFile(project!, file)!.text;
         return { file, before, after: renames.replaceIn(before, places, newName) };
       }),
-      clocks: renames.renameClocks(project.build.clocks, found.module, name, newName),
+      clocks: clocks
+        .map((before, i) => ({ before, after: found.nets[i] ?? before }))
+        .filter((c) => c.after !== c.before),
     };
     closeRename(false);
+    if ("port" in at) pinForm?.portRenamed(name, newName);
     changingRename = true;
     const tabs = new Set(tabFiles(project.files).map((f) => f.name));
     for (const { file, after } of done.files) {
@@ -2373,7 +2414,7 @@
       onEdit(file, after);
     }
     changingRename = false;
-    if (done.clocks) project.build.clocks = done.clocks.after;
+    renameClocks(done, "after");
     pastRenames = [...pastRenames, done];
     if (!isBusy)
       status = {
@@ -2381,7 +2422,21 @@
         kind: "ok",
         renamed: done,
       };
-    editor?.focus();
+    focusShown();
+  }
+
+  /** Project Settings' clocks follow a rename: their targets, and the last
+   *  build's, which the window lists. */
+  function renameClocks(r: Renamed, to: "before" | "after") {
+    if (!project) return;
+    const now = (clock: string) => renames.renameClock(clock, r, to);
+    const targets = Object.entries(project.build.clocks);
+    if (targets.some(([clock]) => now(clock) !== clock)) {
+      project.build.clocks = Object.fromEntries(targets.map(([clock, t]) => [now(clock), t]));
+    }
+    if (lastClocks) {
+      lastClocks = { ...lastClocks, clocks: lastClocks.clocks.map((c) => ({ ...c, name: now(c.name) })) };
+    }
   }
 
   /** Takes a rename back, or makes it again, in all its files. */
@@ -2395,7 +2450,7 @@
       onEdit(f.file, f[to]);
     }
     changingRename = false;
-    if (r.clocks) project.build.clocks = r.clocks[to];
+    renameClocks(r, to);
     if (isBusy) return;
     status =
       to === "before"
@@ -2573,6 +2628,10 @@
     await tick();
     if (view === "text") editor?.focus();
   }
+  let pinForm = $state<ReturnType<typeof PinForm>>();
+  /** Right-click menu on a port of the form. */
+  let portMenu = $state<{ port: string; row: string; x: number; y: number } | null>(null);
+  $effect(() => onClosePopups(() => (portMenu = null)));
   /** How the pins are, from the form. */
   let pinSummary = $state({ text: "", ok: true });
   /** The pin file's tab is shown, and can be a form. */
@@ -2613,7 +2672,10 @@
     if (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) return;
     e.preventDefault();
     const back = key === "z" && !e.shiftKey;
-    if (!editor?.undoEdit(back)) {
+    // A rename that isn't in the pin file (a port with no pin) is undone too.
+    if (back && undoRename && !undoRename.files.some((f) => f.file === pinFile)) {
+      setRenamed(undoRename, "before");
+    } else if (!editor?.undoEdit(back)) {
       status = { text: back ? "Nothing to undo." : "Nothing to redo.", kind: "info" };
     }
   }
@@ -2631,7 +2693,6 @@
     rename:
       project !== null &&
       activeFile !== WIZARDS_FILE &&
-      !pinFormShown &&
       (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     testbenches: project !== null && testbenches(project).length > 0,
     simulate: project !== null && testbenches(project).length > 0,
@@ -3948,13 +4009,13 @@
 <!-- The tab menu closes on any click, and on Escape wherever the focus is
      (something may take it from the menu right after it opens). -->
 <svelte:window
-  onclick={() => (tabMenu = null)}
+  onclick={() => (tabMenu = portMenu = null)}
   onkeydown={(e) => (onFindKey(e), onPinUndoKey(e))}
   onkeydowncapture={(e) => {
-    if (tabMenu && e.key === "Escape") {
+    if ((tabMenu || portMenu) && e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      tabMenu = null;
+      tabMenu = portMenu = null;
     }
   }}
 />
@@ -4118,6 +4179,27 @@
     onOpen={openExample}
     onClose={() => closeExamples(false)}
   />
+{/if}
+
+{#if portMenu}
+  {@const { port, row, x, y } = portMenu}
+  <div
+    class="context-menu"
+    role="menu"
+    tabindex="-1"
+    use:arrowNav={{ items: "[role=menuitem]", whileOpen: true }}
+    style:left="{x}px"
+    style:top="{y}px"
+  >
+    <button
+      role="menuitem"
+      onclick={() => {
+        const at = { port, row };
+        portMenu = null;
+        renamePort(at);
+      }}>Rename {port}…</button
+    >
+  </div>
 {/if}
 
 {#if tabMenu}
@@ -4538,7 +4620,8 @@
           found={renaming.found}
           reason={renaming.reason}
           problem={renaming.problem}
-          place={() => editor?.placeInWindow(at.line, at.column) ?? null}
+          place={() =>
+            ("port" in at ? pinForm?.placeOf(at.row) : editor?.placeInWindow(at.line, at.column)) ?? null}
           onType={checkNewName}
           onRename={applyRename}
           onClose={closeRename}
@@ -4550,6 +4633,7 @@
         <div class="wizards-page">
           <!-- Each reads the project as it is when it's called. -->
           <PinForm
+            bind:this={pinForm}
             text={pinText}
             project={buildKey(p)}
             design={pinDesign}
@@ -4569,6 +4653,11 @@
               backend.editPinFile(board, currentVariant, boardsFolder, boardsSaved, text, ports, operations)}
             onText={setPinText}
             onSummary={(s) => (pinSummary = s)}
+            onPortMenu={(e, at) => {
+              e.preventDefault();
+              tabMenu = null;
+              portMenu = { ...at, x: e.clientX, y: e.clientY };
+            }}
             onStatus={(text, kind) => (status = { text, kind })}
             onShowLine={(line) => pinFile && revealLine(pinFile, line)}
           />
@@ -5160,7 +5249,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 24px;
-    padding: 6px 14px;
+    padding: 12px 14px;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
     font-size: 13px;

@@ -221,6 +221,10 @@ export const steps = [
     await app.until("the rename", () => document.querySelector(".status-text").textContent.startsWith("Renamed"));
     has(await status(), "Renamed clk to clock_in: ");
     has(await status(), "in 3 files.");
+    // Project Settings lists the clock by its new name, before any build.
+    await app.menu("project-settings");
+    await app.until("the clock's new name", () => !!document.querySelector('[aria-label="Target speed of clock_in in MHz"]'));
+    await app.click(`${DIALOG}//button[normalize-space(.)="Cancel"]`);
     // The design, its testbench and its pin file still fit together.
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
     has(await app.task(() => app.click(TOOLBAR("Run tests"))), "passed");
@@ -321,6 +325,29 @@ export const steps = [
   ["The pin file's form changes its text, and the build uses it", async (app) => {
     await example(app, "blinky");
     await pinForm(app, "Every signal has a pin.");
+    // Rename from one signal of the bus, in every file, and its undo.
+    await app.page(() => {
+      const at = document.querySelector('[data-name="rgb_led[1]"]');
+      const { left, top } = at.getBoundingClientRect();
+      at.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: left + 5, clientY: top + 5 }));
+    });
+    await app.click(`//button[@role="menuitem"][starts-with(normalize-space(.), "Rename rgb_led")]`);
+    await app.until("the box", () => !!document.querySelector(".rename input"));
+    await app.page(() => {
+      const field = document.querySelector(".rename input");
+      field.value = "lamp";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await app.picture("pin-form-rename");
+    await app.click(`//div[@role="dialog"]//button[normalize-space(.)="Rename"]`);
+    await app.until("the new name", () => !!document.querySelector('[data-name="lamp[1]"]'));
+    has(await app.page(() => document.querySelector(".status-text").textContent), "Renamed rgb_led to lamp: ");
+    await pinFormSays(app, "Every signal has a pin.");
+    has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
+    await app.page(() => {
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: true, bubbles: true, cancelable: true }));
+    });
+    await app.until("the old name", () => !!document.querySelector('[data-name="rgb_led[1]"]'));
     await choosePin(app, "rgb_led[0]", "35", "Clock");
     await pinFormSays(app, "2 signals have a problem.");
     await app.picture("pin-form");

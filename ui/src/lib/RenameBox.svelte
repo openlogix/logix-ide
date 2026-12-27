@@ -1,5 +1,5 @@
 <!--
-  Edit > Rename's box, at the name in the editor (the user's choice of two
+  Edit > Rename's box, at the name in the editor or in the pin file's form (the user's choice of two
   previews, 2026-12-25): the new name, what the rename changes, and why a
   name can't be used. With no `found`, only the reason the name can't be
   renamed.

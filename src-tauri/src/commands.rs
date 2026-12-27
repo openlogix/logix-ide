@@ -2078,16 +2078,18 @@ pub async fn format_file(
     })
 }
 
-/// Every use of the name at a place in the project's current, possibly
-/// unsaved, files, and whether `new_name` can take its place (Edit > Rename;
-/// Logix Engine's `find_name_uses`). It changes nothing: the UI replaces
-/// the name in the project in memory.
+/// Every use of a name (at a place, or a port of `main`) in the project's
+/// current, possibly unsaved, files, whether `new_name` can take its place,
+/// and what Project Settings' `clocks` then become (Edit > Rename; Logix
+/// Engine's `find_name_uses`). It changes nothing: the UI replaces the name
+/// in the project in memory.
 #[tauri::command]
 pub async fn find_name_uses(
     state: State<'_, AppState>,
     files: Vec<ProjectFile>,
-    at: engine::NameUse,
+    at: engine::NameAt,
     new_name: Option<String>,
+    clocks: Vec<String>,
     pin_extension: Option<String>,
 ) -> Result<engine::NameUses, UserError> {
     let engine = ready_engine(&state).await?;
@@ -2110,6 +2112,7 @@ pub async fn find_name_uses(
         &files,
         &at,
         new_name.as_deref(),
+        &clocks,
         pin_extension.as_deref(),
     )
     .await

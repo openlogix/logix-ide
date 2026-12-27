@@ -5530,6 +5530,100 @@ test("the pin form follows the design, and lists the additional settings", async
   await expect(page.locator(".cm-activeLine")).toHaveText("set_frequency clk 12");
 });
 
+test("Rename on a port in the pin form renames it in every file", async ({ page }) => {
+  await start(page);
+  await tab(page, "pinout.pcf").click();
+  const form = formOf(page);
+  const field = page.getByLabel("New name");
+  const statusText = page.locator(".status-text");
+  await expect(pinSummary(page)).toHaveText("Every signal has a pin.");
+
+  // With no row clicked yet, the box says what to do.
+  await menu(page, "rename");
+  await expect(page.getByRole("dialog", { name: "Rename" })).toHaveText(
+    "Click the port you want to rename, then choose Rename again.",
+  );
+  await page.keyboard.press("Escape");
+
+  // The right-click menu, on one signal of a bus: the bus is renamed. The
+  // box is at the name.
+  const name = form.locator('[data-name="rgb_led[1]"]');
+  await name.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: "Rename rgb_led…" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await name.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename rgb_led…" }).click();
+  const box = page.getByRole("dialog", { name: "Rename rgb_led" });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("rgb_led");
+  const [at, shown] = [(await name.boundingBox())!, (await box.boundingBox())!];
+  expect(Math.abs(shown.x - at.x)).toBeLessThan(4);
+  expect(shown.y).toBeGreaterThan(at.y + at.height);
+  await field.fill("clk");
+  await expect(box.getByRole("alert")).toHaveText("The module main already uses the name clk.");
+  await field.fill("lamp");
+  await page.keyboard.press("Enter");
+  await expect(statusText).toContainText("Renamed rgb_led to lamp: ");
+  await expect(box).toHaveCount(0);
+  await expect(pinOf(page, "lamp[1]")).toContainText("39");
+  await expect(form.locator("[data-row]")).toHaveCount(4);
+  await expect(pinSummary(page)).toHaveText("Every signal has a pin.");
+  await tab(page, "main.v").click();
+  await expect(page.locator(".cm-content")).toContainText("lamp");
+  await expect(page.locator(".cm-content")).not.toContainText("rgb_led");
+
+  // Undo from the form takes it back in every file.
+  await tab(page, "pinout.pcf").click();
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(statusText).toHaveText("Undid the rename of rgb_led to lamp.");
+  await expect(pinOf(page, "rgb_led[1]")).toContainText("39");
+
+  // F2 is for the row clicked last. A port with no pin isn't in the pin
+  // file; its rename is undone from the form too.
+  await pinOf(page, "clk").click();
+  await page.getByRole("button", { name: "No pin", exact: true }).click();
+  await expect(pinOf(page, "clk")).toContainText("Choose a pin…");
+  await menu(page, "rename");
+  await field.fill("osc");
+  await page.keyboard.press("Enter");
+  await expect(pinOf(page, "osc")).toContainText("Choose a pin…");
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(statusText).toHaveText("Undid the rename of clk to osc.");
+  await expect(pinOf(page, "clk")).toContainText("Choose a pin…");
+});
+
+test("Project Settings lists a renamed clock by its new name", async ({ page }) => {
+  await start(page);
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
+  const row = dialog.getByRole("table", { name: "Clocks" }).locator("tbody tr");
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText("Details: Board Utilization");
+  await menu(page, "project-settings");
+  await dialog.getByLabel("Target speed of clk in MHz").fill("70");
+  await dialog.getByRole("button", { name: "OK" }).click();
+
+  // Its target and the last build's speeds stay with it, with no new build.
+  await tab(page, "pinout.pcf").click();
+  await formOf(page).locator('[data-name="clk"]').click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Rename clk…" }).click();
+  await page.getByLabel("New name").fill("osc");
+  await page.keyboard.press("Enter");
+  await expect(pinOf(page, "osc")).toBeVisible();
+  await menu(page, "project-settings");
+  await expect(row).toHaveCount(1);
+  await expect(dialog.getByLabel("Target speed of osc in MHz")).toHaveValue("70");
+  await expect(row).toContainText("79.7 MHz");
+  await page.keyboard.press("Escape");
+
+  // And back with Undo.
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(pinOf(page, "clk")).toBeVisible();
+  await menu(page, "project-settings");
+  await expect(row).toHaveCount(1);
+  await expect(dialog.getByLabel("Target speed of clk in MHz")).toHaveValue("70");
+});
+
 test("the pin form's attributes follow the board's pin file", async ({ page }) => {
   await start(page);
   await pinFake(page, (f) => {

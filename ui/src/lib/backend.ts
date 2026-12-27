@@ -917,6 +917,8 @@ export interface NameUses {
   comments: number;
   /** Why the new name can't be used, for people. */
   problem: string | null;
+  /** With a new name: Project Settings' clocks after the rename, in the order asked. */
+  nets: string[];
 }
 
 // The pin file's form (PinForm.svelte): what Logix Engine's list_ports,
@@ -1938,18 +1940,20 @@ export const backend = {
     invoke<void>("show_editor_menu", { module, name }),
 
   /**
-   * Every use of the name at a place in the project's files, and why
+   * Every use of the name at a place, or of a port of `main`, in the project's files, and why
    * `newName` can't take its place, if it can't (Logix Engine's
-   * find_name_uses). Fails, with the reason, for a name that can't be
+   * find_name_uses). With a new name, `nets` are what `clocks` (Project
+   * Settings') become, in their order. Fails, with the reason, for a name that can't be
    * renamed. Nothing is changed.
    */
   findNameUses: (
     files: { name: string; text: string }[],
-    at: NameUse,
+    at: NameUse | { port: string },
     newName: string | null,
+    clocks: string[],
     pinExtension: string | null,
   ): Promise<NameUses> =>
-    invoke<NameUses>("find_name_uses", { files, at, newName, pinExtension }),
+    invoke<NameUses>("find_name_uses", { files, at, newName, clocks, pinExtension }),
 
   /** The ports of the design's top module, from the current files (Logix Engine's list_ports). */
   listDesignPorts: (

@@ -3,19 +3,20 @@
 // aren't tabs included (the debugger's file, the waveform views), and keeps
 // an Undo of all of them together.
 
-import type { ClockTarget, NameUse } from "./backend";
+import type { NameUse } from "./backend";
 import type { Match } from "./find";
 
-/** What a rename changed: each file's text before and after, and the clock
- *  targets of Project Settings, when one goes by the name. */
+/** What a rename changed: each file's text before and after. The clocks of
+ *  Project Settings that go by the name follow it (`renameClock`). */
 export interface Renamed {
   name: string;
   newName: string;
   files: { file: string; before: string; after: string }[];
-  clocks: { before: Clocks; after: Clocks } | null;
+  /** The clocks it renamed: a clock goes by its net's path from the top
+   *  module (clk, div1.tick), which any module's rename may change. */
+  clocks: { before: string; after: string }[];
 }
 
-type Clocks = Record<string, ClockTarget>;
 type TextFile = { name: string; text: string };
 
 /** The engine's place (from 1, in characters) as an offset in the line. */
@@ -66,22 +67,10 @@ export function placesText(uses: NameUse[]): string {
   return `${count(uses.length, "place")} in ${count(new Set(uses.map((u) => u.file)).size, "file")}`;
 }
 
-/** The clock targets after a rename in the top module: a clock goes by its
- *  net's path from there (clk, pll.clock_out). Null when none changes. */
-export function renameClocks(
-  clocks: Clocks,
-  module: string | null,
-  name: string,
-  newName: string,
-): { before: Clocks; after: Clocks } | null {
-  if (module !== "main") return null;
-  const renamed = (key: string) => {
-    const [first, ...rest] = key.split(".");
-    return first === name ? [newName, ...rest].join(".") : key;
-  };
-  if (!Object.keys(clocks).some((k) => renamed(k) !== k)) return null;
-  const after = Object.fromEntries(Object.entries(clocks).map(([k, v]) => [renamed(k), v]));
-  return { before: { ...clocks }, after };
+/** A clock's name after a rename, or after its Undo ("before"). */
+export function renameClock(clock: string, r: Renamed, to: "before" | "after"): string {
+  const from = to === "after" ? "before" : "after";
+  return r.clocks.find((c) => c[from] === clock)?.[to] ?? clock;
 }
 
 /** Whether every file of a rename, but `except`, has the given text. */

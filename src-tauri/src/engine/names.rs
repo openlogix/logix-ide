@@ -25,6 +25,15 @@ pub struct NameUse {
     pub column: u32,
 }
 
+/// Which name is meant: the one at a place, or a port of `main` by its name
+/// (the pin file's form shows ports, not places).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(untagged)]
+pub enum NameAt {
+    Place(NameUse),
+    Port { port: String },
+}
+
 /// A name and every place it's used.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NameUses {
@@ -38,14 +47,18 @@ pub struct NameUses {
     /// Why the new name can't be used, for people.
     #[serde(default)]
     pub problem: Option<String>,
+    /// With a new name: the request's clocks after the rename, in its order.
+    #[serde(default)]
+    pub nets: Vec<String>,
 }
 
 /// The request for the project's files, written in `folder`.
 fn arguments(
     folder: &Path,
     files: &[ProjectFile],
-    at: &NameUse,
+    at: &NameAt,
     new_name: Option<&str>,
+    clocks: &[String],
     pin_extension: Option<&str>,
 ) -> serde_json::Value {
     let named = |wanted: &dyn Fn(&str) -> bool| -> Vec<&str> {
@@ -55,14 +68,22 @@ fn arguments(
     let mut args = json!({
         "source_folder": folder.to_string_lossy(),
         "source_files": named(&project::is_hdl_source),
-        "file": at.file,
-        "line": at.line,
-        "column": at.column,
         "top_module": TOP_MODULE,
         "view_files": named(&project::is_layout),
     });
+    match at {
+        NameAt::Place(at) => {
+            args["file"] = json!(at.file);
+            args["line"] = json!(at.line);
+            args["column"] = json!(at.column);
+        }
+        NameAt::Port { port } => args["port"] = json!(port),
+    }
     if let Some(name) = new_name {
         args["new_name"] = json!(name);
+        if !clocks.is_empty() {
+            args["nets"] = json!(clocks);
+        }
     }
     if let Some(pins) = build_dir::constraint_file(files, pin_extension) {
         args["constraint_file"] = json!(pins);
@@ -75,17 +96,18 @@ fn arguments(
     args
 }
 
-/// Every use of the name at `at` in the project's files, written in `folder`.
+/// Every use of the name `at` means in the project's files, written in `folder`.
 /// A name that can't be renamed is a `ToolFailure` with the reason.
 pub async fn find_name_uses(
     engine: &Engine,
     folder: &Path,
     files: &[ProjectFile],
-    at: &NameUse,
+    at: &NameAt,
     new_name: Option<&str>,
+    clocks: &[String],
     pin_extension: Option<&str>,
 ) -> Result<NameUses> {
-    let args = arguments(folder, files, at, new_name, pin_extension);
+    let args = arguments(folder, files, at, new_name, clocks, pin_extension);
     let answer = engine
         .call("find_name_uses", args, None)
         .await?
@@ -114,18 +136,26 @@ mod tests {
             text: String::new(),
         })
         .collect();
-        let at = NameUse {
+        let at = NameAt::Place(NameUse {
             file: "main.v".into(),
             line: 2,
             column: 3,
-        };
+        });
         assert_eq!(
-            arguments(Path::new("/p"), &files, &at, Some("clock"), Some("pcf")),
+            arguments(
+                Path::new("/p"),
+                &files,
+                &at,
+                Some("clock"),
+                &["clk".into()],
+                Some("pcf")
+            ),
             json!({
                 "source_folder": "/p",
                 "source_files": ["main.v", "main_tb.v", "wizards.sv"],
                 "file": "main.v", "line": 2, "column": 3,
                 "new_name": "clock",
+                "nets": ["clk"],
                 "top_module": "main",
                 "constraint_file": "pinout.pcf",
                 "debug_file": "debug.toml",
@@ -134,8 +164,15 @@ mod tests {
             })
         );
         // Without them, they're left out.
-        let args = arguments(Path::new("/p"), &files[..1], &at, None, None);
+        let args = arguments(Path::new("/p"), &files[..1], &at, None, &[], None);
         for field in ["new_name", "constraint_file", "debug_file", "wizards_file"] {
+            assert!(args.get(field).is_none(), "{field}");
+        }
+        // A port by its name, as the UI sends it.
+        let at: NameAt = serde_json::from_value(json!({"port": "led"})).unwrap();
+        let args = arguments(Path::new("/p"), &files[..1], &at, None, &[], None);
+        assert_eq!(args["port"], "led");
+        for field in ["file", "line", "column"] {
             assert!(args.get(field).is_none(), "{field}");
         }
     }

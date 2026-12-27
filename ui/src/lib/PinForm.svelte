@@ -46,6 +46,7 @@
     onText,
     onStatus,
     onSummary,
+    onPortMenu,
     onShowLine,
   }: {
     /** The pin file's text, as the editor has it now. */
@@ -65,6 +66,8 @@
     onStatus: (text: string, kind: "ok" | "error") => void;
     /** How the pins are, for the bar above the form. */
     onSummary: (summary: { text: string; ok: boolean }) => void;
+    /** A right-click on a port of the design: its name, and the row's. */
+    onPortMenu: (e: MouseEvent, at: { port: string; row: string }) => void;
     /** Shows a line in the text. */
     onShowLine: (line: number) => void;
   } = $props();
@@ -207,6 +210,50 @@
     const next = new Set(folded);
     if (!next.delete(name)) next.add(name);
     folded = next;
+  }
+
+  // ---- Rename (App.svelte's, with its box at the port's name) ----
+
+  /** The row clicked or focused last: what Edit > Rename (F2) is for. */
+  let chosen: { port: string; row: string } | null = null;
+  const isPort = (name: string) => rows.some((r) => r.name === name);
+
+  export function chosenPort(): { port: string; row: string } | null {
+    return chosen && isPort(chosen.port) ? chosen : null;
+  }
+  export function firstPort(): { port: string; row: string } | null {
+    return rows.length ? { port: rows[0].name, row: rows[0].name } : null;
+  }
+  /** Where a row's name is in the window; null when it's out of view. */
+  export function placeOf(row: string): { left: number; top: number; bottom: number } | null {
+    const at = page?.querySelector(`[data-name="${CSS.escape(row)}"]`)?.getBoundingClientRect();
+    const area = page?.getBoundingClientRect();
+    if (!at || !area || at.bottom < area.top || at.top > area.bottom) return null;
+    return { left: at.left, top: at.top, bottom: at.bottom };
+  }
+  export function focus() {
+    page?.focus({ preventScroll: true });
+  }
+  /** Shows the new name at once: the design is read again a moment later. */
+  export function portRenamed(name: string, newName: string) {
+    ports =
+      ports?.map((p) =>
+        p.name === name
+          ? { ...p, name: newName, bits: p.bits.map((b) => newName + b.slice(name.length)) }
+          : p,
+      ) ?? null;
+    if (folded.has(name)) folded = new Set([...folded].map((n) => (n === name ? newName : n)));
+    if (chosen?.port === name) chosen = { port: newName, row: newName + chosen.row.slice(name.length) };
+  }
+  function choose(port: string, row: string) {
+    chosen = { port, row };
+  }
+  function menuOf(e: MouseEvent, port: string, row: string) {
+    close(false);
+    choose(port, row);
+    // macOS selects the word under a right-click.
+    getSelection()?.removeAllRanges();
+    onPortMenu(e, { port, row });
   }
 
   // ---- The two boxes: a pin's list, and the attributes ----
@@ -375,11 +422,19 @@
 <svelte:window onresize={() => close(false)} />
 <svelte:document onpointerdown={onPointerDown} />
 
-{#snippet bitRow(row: BitRow, direction: string, inBus: boolean)}
+{#snippet bitRow(row: BitRow, port: string, direction: string, inBus: boolean)}
   {@const e = row.entry}
   {@const extraWords = e?.unread?.length ?? 0}
-  <div class="row" class:sub={inBus} data-row={row.bit}>
-    <code class="name">{row.bit}</code>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div
+    class="row"
+    class:sub={inBus}
+    data-row={row.bit}
+    onpointerdown={() => choose(port, row.bit)}
+    onfocusin={() => choose(port, row.bit)}
+    oncontextmenu={(e) => menuOf(e, port, row.bit)}
+  >
+    <code class="name" data-name={row.bit} title="Right-click to rename">{row.bit}</code>
     <span class="direction">{direction}</span>
     <button
       class="pick"
@@ -426,7 +481,7 @@
   </label>
 {/snippet}
 
-<div class="page" bind:this={page} aria-label="Pin form" role="region" onscroll={onScroll} style:--name-chars={nameChars} style:--pin-chars={pinChars}>
+<div class="page" bind:this={page} aria-label="Pin form" role="region" tabindex="-1" onscroll={onScroll} style:--name-chars={nameChars} style:--pin-chars={pinChars}>
   {#if pinsError}<p class="message error" role="alert">{pinsError}</p>{/if}
   {#if error}<p class="message error" role="alert">{error}</p>{/if}
   {#if portsError}
@@ -446,9 +501,17 @@
   {#each rows as port (port.name)}
     {#if port.bus}
       {@const shown = !folded.has(port.name)}
-      <div class="row">
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="row"
+        onpointerdown={() => choose(port.name, port.name)}
+        onfocusin={() => choose(port.name, port.name)}
+        oncontextmenu={(e) => menuOf(e, port.name, port.name)}
+      >
         <button
           class="fold"
+          data-name={port.name}
+          title="Right-click to rename"
           aria-expanded={shown}
           aria-label="{port.name}, {port.bits.length} bits"
           onclick={() => fold(port.name)}><i>▶</i><code>{port.name}{port.range}</code></button
@@ -466,10 +529,10 @@
         {/if}
       </div>
       {#if shown}
-        {#each port.bits as b (b.bit)}{@render bitRow(b, port.direction, true)}{/each}
+        {#each port.bits as b (b.bit)}{@render bitRow(b, port.name, port.direction, true)}{/each}
       {/if}
     {:else}
-      {@render bitRow(port.bits[0], port.direction, false)}
+      {@render bitRow(port.bits[0], port.name, port.direction, false)}
     {/if}
   {/each}
 
@@ -642,6 +705,7 @@
     color: var(--fg);
     font-size: 13px;
     container-type: inline-size;
+    outline: none;
   }
   button,
   input,
@@ -704,10 +768,15 @@
     top: 0;
     z-index: 1;
     min-height: 32px;
+    padding-top: 16px;
+    padding-bottom: 8px;
     background: var(--bg);
     border-bottom: 1px solid var(--border);
     color: var(--muted);
     font-size: 12px;
+  }
+  .head + * {
+    margin-top: 10px;
   }
   .direction {
     color: var(--muted);
@@ -812,11 +881,11 @@
     color: var(--ansi-3);
   }
   section {
-    margin-top: 12px;
+    margin-top: 20px;
     border-top: 1px solid var(--border);
   }
   section h3 {
-    margin: 10px 14px 2px;
+    margin: 18px 14px 4px;
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 600;
