@@ -196,8 +196,9 @@ export interface BuildSettings {
   /** Print all that synthesis, and place and route, say. */
   verboseSynthesis: boolean;
   verbosePnr: boolean;
-  /** Upload whole Xilinx bitstreams instead of compressed ones (temporary). */
-  disableCompression: boolean;
+  /** Upload whole Xilinx bitstreams instead of compressed ones: a temporary
+   * fallback that people write in logix-ide.toml by hand, not in Project Settings. */
+  experimentalDisableCompression: boolean;
   /** Spaces per level, in Auto Format and the editor; null for 2. */
   indentation: number | null;
   /** Auto Format's line length and the editor's vertical line; null for 80. */
