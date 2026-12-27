@@ -755,15 +755,15 @@
       >
     </span>
     {#if plotView}
-      <label class="field" title="How many lines the plot shows"
+      <label class="field" title="How many points the plot shows: one for each line the board sends"
         >Show
-        <select aria-label="Lines to plot" bind:value={plotCount}>
-          {#each PLOT_COUNTS as n (n)}<option value={n}>{n} lines</option>{/each}
+        <select aria-label="Points to show" bind:value={plotCount}>
+          {#each PLOT_COUNTS as n (n)}<option value={n}>{n} points</option>{/each}
         </select>
       </label>
       <button
         class="pause"
-        title={plotPaused ? "Go on with the newest lines" : "Hold the plot still; what the board sends meanwhile is kept"}
+        title={plotPaused ? "Go on with the newest points" : "Hold the plot still; what the board sends meanwhile is kept"}
         onclick={() => (plotPaused = plotPaused ? null : plotted.points.slice())}>{plotPaused ? "Continue" : "Pause"}</button
       >
     {/if}

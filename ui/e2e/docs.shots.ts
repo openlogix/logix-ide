@@ -582,7 +582,7 @@ test("serial monitor's plot", async ({ page }) => {
   await expect(plot.locator("path")).toHaveCount(2);
   const box = (await plot.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.42, box.y + box.height / 2);
-  await expect(plot).toContainText("lines ago");
+  await expect(plot).toContainText("points ago");
   await page.locator(".monitor").screenshot({ path: `${IMAGES}/serial-monitor-plot.png` });
 });
 
