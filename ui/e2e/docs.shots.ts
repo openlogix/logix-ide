@@ -91,7 +91,7 @@ test("the board picker", async ({ page }) => {
     [panel.getByRole("combobox"), "end"],
     [group("Recently used"), [0.6, 0.5], { x: 3 }],
     [group("Lattice iCE40"), [0.6, 0.5], { x: 3 }],
-  ], { x, y: 0, width: Math.max(area.x + area.width, link.x + link.width) + 16 - x, height: area.y + area.height + 16 });
+  ], { x, y: 0, width: Math.max(area.x + area.width, link.x + link.width) + 16 - x, height: area.y + area.height + 16 }, 20);
 });
 
 test("main window after Verify", async ({ page }) => {
@@ -116,10 +116,15 @@ type Part = [Locator, "above" | "before" | "after" | "text" | "end" | "corner" |
  * in the docs (`.numbered` in docs/stylesheets/extra.css): keep the parts and
  * the list in the same order. The numbers are placed from the real elements,
  * so they follow UI changes. `crop` keeps only that part of the page, an
- * element or a box.
+ * element or a box. `shown` is the picture's width on its docs page, in rem,
+ * when it's narrower than the text column (its `width` in the page's text).
+ * All numbers show at the same size there, the main window's (the user's
+ * request, 2026-12-27): the page scales each picture to its width, so a
+ * smaller window's numbers are drawn smaller.
  */
+const COLUMN = 34.4;
 type Box = { x: number; y: number; width: number; height: number };
-async function numbered(page: Page, name: string, parts: Part[], crop?: Locator | Box) {
+async function numbered(page: Page, name: string, parts: Part[], crop?: Locator | Box, shown = COLUMN) {
   await page.mouse.move(0, 0);
   await page.waitForTimeout(300);
   const view = page.viewportSize()!;
@@ -136,8 +141,10 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator 
       return range.getBoundingClientRect().right;
     });
   const clip = crop ? ("x" in crop ? crop : await box(crop)) : { x: 0, y: 0, width: view.width, height: view.height };
+  // The numbers' scale: 1 for the main window, 1100 px wide.
+  const k = (clip.width / 1100) * (COLUMN / shown);
   // The space above the picture, for the numbers there.
-  const strip = parts.some(([, side]) => side === "above") ? 54 : 0;
+  const strip = parts.some(([, side]) => side === "above") ? Math.round(54 * k) : 0;
   const spots: { x: number; y: number; top: number }[] = [];
   for (const [part, side] of parts) {
     const b = await box(part);
@@ -146,10 +153,10 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator 
     const [x, y] = Array.isArray(side)
       ? [left + b.width * side[0], top + b.height * side[1]]
       : {
-          above: [left + b.width / 2, 20],
-          before: [left - 18, middle],
-          after: [left + b.width + 18, middle],
-          text: [side === "text" ? (await textEnd(part)) - clip.x + 18 : 0, middle],
+          above: [left + b.width / 2, 20 * k],
+          before: [left - 18 * k, middle],
+          after: [left + b.width + 18 * k, middle],
+          text: [side === "text" ? (await textEnd(part)) - clip.x + 18 * k : 0, middle],
           end: [left + b.width - 40, middle],
           corner: [left + b.width - 40, top + 24],
         }[side];
@@ -171,10 +178,10 @@ async function numbered(page: Page, name: string, parts: Part[], crop?: Locator 
       body { margin: 0; background: #f3f4f6; }
       img { position: absolute; left: 0; top: ${strip}px; width: ${clip.width}px; }
       b, i { position: absolute; transform: translateX(-50%); }
-      b { width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
-          background: #c2410c; color: #fff; font: 700 17px/28px system-ui;
-          text-align: center; box-shadow: 0 0 0 2px #fff; }
-      i { width: 2px; background: #c2410c; }
+      b { width: ${28 * k}px; height: ${28 * k}px; margin-top: ${-14 * k}px; border-radius: 50%;
+          background: #c2410c; color: #fff; font: 700 ${17 * k}px/${28 * k}px system-ui;
+          text-align: center; box-shadow: 0 0 0 ${2 * k}px #fff; }
+      i { width: ${2 * k}px; background: #c2410c; }
     </style><img src="data:image/png;base64,${image}">${marks}`,
   );
   await shot(sheet, `${name}-numbered`);
@@ -637,7 +644,7 @@ test("board options", async ({ page }) => {
     [rows.nth(0).locator(".label"), "end"],
     [rows.nth(1).locator(".label"), "end"],
     [rows.nth(2).locator(".label"), "end"],
-  ], { x, y: 0, width: options.x + options.width + 16 - x, height: options.y + options.height + 16 });
+  ], { x, y: 0, width: options.x + options.width + 16 - x, height: options.y + options.height + 16 }, 24);
 });
 
 test("board explorer", async ({ page }) => {

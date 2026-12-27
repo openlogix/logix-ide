@@ -1,6 +1,7 @@
 <!-- Simulate: choose the testbench when the project has several and none is
      open or was simulated before (simulateChoice.ts). -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { arrowNav } from "./arrowNav";
 
@@ -40,7 +41,7 @@
       <h2>Simulate which testbench?</h2>
       <span class="spacer"></span>
       <HelpButton screen="simulate" />
-      <button class="close" title="Cancel" onclick={onClose}>✕</button>
+      <CloseButton title="Cancel" onclick={onClose} />
     </header>
     <div class="body">
       <p class="muted">
@@ -107,9 +108,6 @@
     background: var(--bg);
     color: var(--fg);
     cursor: pointer;
-  }
-  .close {
-    border: none;
   }
   .body {
     overflow: auto;

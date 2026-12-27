@@ -131,7 +131,7 @@ inside another project.
 Choose the board in the toolbar's board list; the project remembers it.
 The keyboard works too.
 
-![The board list, its parts numbered as in the list below](images/boards-numbered.png){ .numbered width="400" }
+![The board list, its parts numbered as in the list below](images/boards-numbered.png){ .numbered style="width: 20rem" }
 
 1. **Your board**. Click it to open the list.
 1. **Detected** or **Not detected**: whether Upload can find the selected
@@ -288,7 +288,7 @@ iCESugar-Pro or the Arty A7); for these, choose the option there or in
 **Tools > Board Connection** and **Tools > Board Memory**. The project
 remembers it.
 
-![The ButterStick's options, open next to the board, its parts numbered as in the list below](images/board-options-numbered.png){ .numbered width="480" }
+![The ButterStick's options, open next to the board, its parts numbered as in the list below](images/board-options-numbered.png){ .numbered style="width: 24rem" }
 
 1. **The board's options** now. Click them to open the panel.
 1. **Connection**: what programs the board. The text under the choices says

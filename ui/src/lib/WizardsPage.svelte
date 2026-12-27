@@ -14,6 +14,7 @@
   when the user asks.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { onClosePopups } from "./popups";
   import { tick } from "svelte";
@@ -478,7 +479,7 @@
         <h2>{v.module_name}</h2>
         <CodeSearch />
         <HelpButton screen="code-wizards" />
-        <button class="close" title="Close" onclick={() => (viewing = null)}>✕</button>
+        <CloseButton onclick={() => (viewing = null)} />
       </header>
       <!-- Both parts scroll as one (the user's request, 2026-12-23). -->
       <div class="parts">
@@ -819,11 +820,6 @@
      user's request, 2026-12-23). */
   .dialog h2 {
     color: var(--accent);
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
   }
   /* The one scroll bar, for both parts. 80 columns wide, the width
      Wizards' code is written for (no line is longer), at the editor's font

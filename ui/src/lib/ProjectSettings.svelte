@@ -6,6 +6,7 @@
   (its docs/tool-api.md, "Check the clocks"). Changes apply on OK.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { untrack } from "svelte";
   import type { BuildSettings } from "./backend";
@@ -155,7 +156,7 @@
     <header>
       <h2>Project Settings</h2>
       <HelpButton screen="project-settings" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
 
     <div class="body">
@@ -420,13 +421,6 @@
     margin: 0 0 8px;
     font-size: 13px;
     font-weight: 600;
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
   }
   .body {
     overflow: auto;

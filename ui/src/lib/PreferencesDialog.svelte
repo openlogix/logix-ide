@@ -4,6 +4,7 @@
   OK.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import type { Preferences, ShowOutput, Theme } from "./backend";
 
@@ -92,7 +93,7 @@
     <header>
       <h2>Settings</h2>
       <HelpButton screen="settings" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
 
     <div class="rows">
@@ -236,13 +237,6 @@
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
   }
   .rows {
     display: grid;

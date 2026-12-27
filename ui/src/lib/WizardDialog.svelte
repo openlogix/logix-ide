@@ -11,6 +11,7 @@
   shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import {
     backend,
@@ -444,7 +445,7 @@
       </h2>
       <CodeSearch />
       <HelpButton screen="code-wizards" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
     <p class="about">{wizard.description}</p>
     {#if editing}
@@ -691,13 +692,6 @@
     margin: 0;
     font-size: 16px;
     font-weight: 600;
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
   }
   .about {
     margin: 0 20px;

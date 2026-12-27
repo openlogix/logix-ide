@@ -15,6 +15,7 @@
   Cancel, Esc and ✕ cancel the board change.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { focusOnMount } from "./focus";
   import { arrowNav, moveTo, navItems } from "./arrowNav";
@@ -249,11 +250,7 @@
         />
       {/if}
       <HelpButton screen="examples" />
-      <button
-        class="close"
-        title={onlyBoard ? "Cancel: keep the board as it was" : "Close"}
-        onclick={onClose}>✕</button
-      >
+      <CloseButton title={onlyBoard ? "Cancel: keep the board as it was" : "Close"} onclick={onClose} />
     </header>
 
 
@@ -591,13 +588,6 @@
     gap: 8px;
     padding: 10px 16px;
     border-top: 1px solid var(--border);
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
   }
   /* Arduino-style buttons, as in Settings: outlined secondary, teal primary. */
   footer button {

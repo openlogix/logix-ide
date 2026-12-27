@@ -5855,6 +5855,11 @@ test("each screen's help button opens its own section of the docs", async ({ pag
     expect(await opened()).toEqual([item]);
     // It stays open, to follow the docs with it.
     await expect(dialog).toBeVisible();
+    // The title bar's ? and x are on one line.
+    const middle = (l: Locator) =>
+      l.evaluate((e) => (e.getBoundingClientRect().top + e.getBoundingClientRect().bottom) / 2);
+    const x = await middle(dialog.locator("header button.close svg"));
+    expect(Math.abs(x - (await middle(dialog.locator("header .help"))))).toBeLessThanOrEqual(0.5);
     await dialog.getByRole("button", { name: /^(Close|Cancel)$/ }).last().click();
     await expect(dialog).toBeHidden();
   }
