@@ -716,8 +716,8 @@
     >
     <label class="check"><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
     <!-- Not for bytes in hex, which are typed in the bar and sent alone:
-         hidden, but last and keeping their room, so Text and Hex stay under
-         the mouse (the user's request, 2026-12-26, to hide them). -->
+         hidden, and the others move to the right edge (the user's
+         requests, 2026-12-26). -->
     <label class="field" class:hidden={hexView}
       >Enter sends
       <select aria-label="Line ending" bind:value={ending}>
@@ -895,7 +895,7 @@
     color: var(--muted);
   }
   .hidden {
-    visibility: hidden;
+    display: none;
   }
   select,
   button {

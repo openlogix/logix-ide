@@ -2788,10 +2788,14 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   const text = page.getByRole("button", { name: "Text", exact: true });
   const hex = page.getByRole("button", { name: "Hex", exact: true });
   await expect(text).toHaveAttribute("aria-pressed", "true");
-  const place = await hex.boundingBox();
   await hex.click();
-  // Text and Hex stay under the mouse.
-  expect(await hex.boundingBox()).toEqual(place);
+  // The choices left are at the right edge.
+  const right = async (l: Locator) => {
+    const b = (await l.boundingBox())!;
+    return b.x + b.width;
+  };
+  const last = await right(page.locator(".monitor .check", { hasText: "Timestamps" }));
+  expect((await right(page.locator(".monitor .bar"))) - last).toBeLessThan(12);
   await expect(monitor).toContainText("Opened");
   const lines = monitor.locator(".line.hex");
   await expect(lines).toHaveText([/^48 69 0D 0A FF {36,}Hi\.\.\.$/]);
