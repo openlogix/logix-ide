@@ -9,6 +9,7 @@
   example. The model and the words are in `explorer.ts`.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { focusOnMount } from "./focus";
   import { arrowNav } from "./arrowNav";
@@ -135,7 +136,7 @@
         use:focusOnMount
       />
       <HelpButton screen="board-explorer" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
 
     <div class="body">
@@ -343,13 +344,6 @@
     border-radius: 4px;
     background: var(--bg);
     color: var(--fg);
-  }
-  .close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    font-size: 15px;
-    cursor: pointer;
   }
   .body {
     flex: 1;

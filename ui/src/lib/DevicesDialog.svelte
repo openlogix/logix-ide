@@ -13,6 +13,7 @@
   2026-11-14), above the Close button.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { backend, type Devices } from "./backend";
   import { SvelteSet } from "svelte/reactivity";
@@ -138,7 +139,7 @@
         >{busy ? "Scanning…" : "Refresh"}</button
       >
       <HelpButton screen="devices" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
 
     <div class="body">
@@ -445,9 +446,6 @@
   header button:disabled {
     opacity: 0.5;
     cursor: default;
-  }
-  .close {
-    border: none !important;
   }
   /* Any part can be selected and copied, such as a serial number (the
      user's request, 2026-11-14). */

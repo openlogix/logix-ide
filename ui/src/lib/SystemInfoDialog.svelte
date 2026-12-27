@@ -9,6 +9,7 @@
   hard to read). Copy gives the text form, always the whole tree.
 -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { backend, type SystemInfo, type VersionEntry } from "./backend";
   import { arrowNav } from "./arrowNav";
@@ -112,7 +113,7 @@
       <h2>System Info</h2>
       <span class="spacer"></span>
       <HelpButton screen="system-info" />
-      <button class="close" title="Close" onclick={onClose}>✕</button>
+      <CloseButton onclick={onClose} />
     </header>
     <div class="body">
       {#if error}
@@ -215,9 +216,6 @@
     background: var(--bg);
     color: var(--fg);
     cursor: pointer;
-  }
-  .close {
-    border: none;
   }
   .primary {
     background: var(--accent, #00796b);

@@ -1,5 +1,6 @@
 <!-- Upload: choose the device when several connected devices fit the board. -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import type { UsbDevice } from "./backend";
   import { matchLabel } from "./devices";
@@ -44,7 +45,7 @@
       <h2>Upload to which device?</h2>
       <span class="spacer"></span>
       <HelpButton screen="upload" />
-      <button class="close" title="Cancel" onclick={onClose}>✕</button>
+      <CloseButton title="Cancel" onclick={onClose} />
     </header>
     <div class="body">
       <p class="muted">
@@ -117,9 +118,6 @@
     background: var(--bg);
     color: var(--fg);
     cursor: pointer;
-  }
-  .close {
-    border: none;
   }
   .body {
     overflow: auto;

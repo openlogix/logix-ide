@@ -32,6 +32,8 @@
      fix it in another editor);
      Debug waits until they're dealt with, then writes a clean file. -->
 <script lang="ts">
+  import CloseButton from "./CloseButton.svelte";
+  import Icon from "./Icon.svelte";
   import HelpButton from "./HelpButton.svelte";
   import { onClosePopups } from "./popups";
   import { arrowNav } from "./arrowNav";
@@ -755,7 +757,7 @@
       <h2>Debug which nets?</h2>
       <span class="spacer"></span>
       <HelpButton screen="debug-nets" />
-      <button class="close" title="Cancel" onclick={onClose}>✕</button>
+      <CloseButton title="Cancel" onclick={onClose} />
     </header>
     <div class="body">
       <p class="muted">
@@ -1014,7 +1016,7 @@
                   onclick={(e) => {
                     e.preventDefault();
                     setTestPin(n.path, bit, "");
-                  }}>✕</button
+                  }}><Icon name="close" size={10} /></button
                 >
               </div>
             {/each}
@@ -1178,9 +1180,6 @@
     background: var(--accent);
     border-color: var(--accent);
     color: #fff;
-  }
-  .close {
-    border: none;
   }
   .body {
     flex: 1;
@@ -1362,7 +1361,9 @@
      request, 2026-12-05). */
   .tp-clear {
     flex: 1 1 auto;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 0 1px;
     border: none;
     background: none;
