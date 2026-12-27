@@ -5301,6 +5301,19 @@ test("Project Settings turns compression off, on a Xilinx board only", async ({ 
   await page.getByTitle(/^Verify/).click();
   await expect(output(page)).toContainText("Build succeeded");
   expect((await fake()).taskSettings.disableCompression).toBe(true);
+  // The warning comes last, just before the result.
+  const end = /Warning: compression is disabled[^\n]*issues\s*(Build|Upload) succeeded[^\n]*\s*Ready\.\s*$/;
+  await expect(output(page)).toContainText(end);
+  await page.getByTitle(/^Upload/).first().click();
+  await expect(output(page)).toContainText("Upload succeeded");
+  await expect(output(page)).toContainText(end);
+  // Off again: no warning.
+  await menu(page, "project-settings");
+  await off.uncheck();
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText("Build succeeded");
+  await expect(output(page)).not.toContainText("compression is disabled");
 });
 
 test("Project Settings: clock check, targets, DSP blocks and macros", async ({ page }) => {
