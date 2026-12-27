@@ -1511,15 +1511,15 @@ pub async fn serial_open(
     Ok(session)
 }
 
-/// Sends text to the Serial Monitor's port, as it is (the UI adds the
-/// line ending).
+/// Sends bytes to the Serial Monitor's port, as they are: what's typed, as
+/// UTF-8 with its line ending, or the Hex view's bytes.
 #[tauri::command]
-pub async fn serial_write(state: State<'_, AppState>, text: String) -> Result<(), UserError> {
+pub async fn serial_write(state: State<'_, AppState>, bytes: Vec<u8>) -> Result<(), UserError> {
     let engine = ready_engine(&state).await?;
     let Some(session) = state.serial.lock().await.as_ref().map(|(s, _)| s.clone()) else {
         return Err(anyhow!("The Serial Monitor isn't open.").into());
     };
-    engine::serial::write(&engine, &session, &text).await?;
+    engine::serial::write(&engine, &session, &bytes).await?;
     Ok(())
 }
 

@@ -352,9 +352,20 @@ const fake = {
   /** The Serial Monitor: the ports opened (with their speed) and what was sent. */
   serialOpened: [] as { port: string; baud: number; device: string | null }[],
   serialSent: [] as string[],
+  /** The same, as bytes. */
+  serialSentBytes: [] as number[][],
   /** Text from the board, as Logix Engine's read_serial would return it. */
   serialReceive: (text: string, events: string[] = []) =>
-    handlers.serial?.({ kind: "read", text, events, open: events.length === 0, port: fake.serialOpened.at(-1)?.port ?? "" }),
+    fake.serialReceiveBytes([...new TextEncoder().encode(text)], events),
+  serialReceiveBytes: (bytes: number[], events: string[] = []) =>
+    handlers.serial?.({
+      kind: "read",
+      text: new TextDecoder().decode(new Uint8Array(bytes)),
+      hex: bytes.map((b) => b.toString(16).padStart(2, "0")).join(""),
+      events,
+      open: events.length === 0,
+      port: fake.serialOpened.at(-1)?.port ?? "",
+    }),
   /** The engine's session ended (such as an engine restart). */
   serialEnd: (message: string) => handlers.serial?.({ kind: "ended", message }),
   /** The speed Save wrote (`saveProject`). */
@@ -1385,9 +1396,10 @@ export const backend: typeof Real.backend = {
     fake.serialOpened.push({ port, baud, device });
     return `serial-${fake.serialOpened.length}`;
   },
-  serialWrite: async (text) => {
-    fake.serialSent.push(text);
-    setTimeout(() => fake.serialReceive(text), 10);
+  serialWrite: async (bytes) => {
+    fake.serialSent.push(new TextDecoder().decode(bytes));
+    fake.serialSentBytes.push([...bytes]);
+    setTimeout(() => fake.serialReceiveBytes([...bytes]), 10);
   },
   serialClose: async () => {},
   onSerial: async (handler) => {

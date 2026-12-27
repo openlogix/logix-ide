@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   controlByte,
+  hexBytes,
+  hexDigits,
+  type HexLine,
+  hexLines,
+  hexText,
   LineHistory,
   MAX_LINES,
+  parseHex,
   sendPaced,
   serialLines,
   splitPaste,
@@ -291,5 +297,81 @@ describe("textParts", () => {
       { text: "\\x85", title: "Control character U+0085", copy: "\x85" },
     ]);
     expect(textParts("\x1f")[0].title).toBe("Ctrl+_, byte 31 (0x1f): unit separator");
+  });
+});
+
+describe("the Hex view", () => {
+  const at = (ms: number) => new Date(2026, 11, 26, 10, 0, 0, ms);
+  const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("puts 16 bytes on a line, and goes on with a line until a pause", () => {
+    let l: HexLine[] = hexLines([], "rx", upTo(10), at(0));
+    l = hexLines(l, "rx", upTo(10), at(20));
+    expect(l.map((x) => x.bytes.length)).toEqual([16, 4]);
+    // Only the run's first line has a time.
+    expect(l.map((x) => x.time)).toEqual(["10:00:00.000", null]);
+    l = hexLines(l, "rx", [1], at(69));
+    expect(l.map((x) => x.bytes.length)).toEqual([16, 5]);
+    l = hexLines(l, "rx", [2], at(119));
+    expect(l.map((x) => x.bytes.length)).toEqual([16, 5, 1]);
+    expect(l[2].time).toBe("10:00:00.119");
+    expect(l.map((x) => x.id)).toEqual([0, 1, 2]);
+  });
+
+  it("goes on after a full line with a line of its own, without a time", () => {
+    let l = hexLines([], "rx", upTo(16), at(0));
+    l = hexLines(l, "rx", [7], at(10));
+    expect(l.map((x) => [x.bytes.length, x.time])).toEqual([
+      [16, "10:00:00.000"],
+      [1, null],
+    ]);
+  });
+
+  it("starts a line for what's sent, for what comes after it, and for notes", () => {
+    let l = hexLines([], "rx", [1], at(0));
+    l = hexLines(l, "tx", [2], at(1));
+    l = hexLines(l, "tx", [3], at(2));
+    l = hexLines(l, "rx", [3], at(3));
+    l = hexLines(l, "note", "Closed COM5.", at(4));
+    l = hexLines(l, "rx", [4], at(5));
+    expect(l.map((x) => x.kind)).toEqual(["rx", "tx", "tx", "rx", "note", "rx"]);
+    expect(l[4].note).toBe("Closed COM5.");
+    expect(hexLines(l, "rx", [], at(6))).toEqual(l);
+  });
+
+  it("keeps the newest lines only, each with its id", () => {
+    const l = hexLines([], "rx", new Array((MAX_LINES + 2) * 16).fill(0), at(0));
+    expect(l.length).toBe(MAX_LINES);
+    expect(l[0].id).toBe(2);
+  });
+
+  it("shows the bytes in two groups, as wide as a full line, and their text", () => {
+    expect(hexDigits([0x41, 0x0d, 0xff])).toBe("41 0D FF".padEnd(48));
+    expect(hexDigits(upTo(16))).toBe("00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F".padEnd(48));
+    expect(hexText([0x48, 0x69, 0x0d, 0x0a, 0x7f, 0xe9, 0x2e])).toEqual([
+      { text: "Hi", dots: false },
+      { text: "....", dots: true },
+      { text: ".", dots: false },
+    ]);
+    expect(hexBytes("48690d")).toEqual([0x48, 0x69, 0x0d]);
+  });
+
+  it("reads bytes typed in hex", () => {
+    for (const [text, bytes] of [
+      ["41 0D ff", [0x41, 0x0d, 0xff]],
+      ["410dFF", [0x41, 0x0d, 0xff]],
+      ["0x41,0x0D, 0XFF", [0x41, 0x0d, 0xff]],
+      [" 7 ", [7]],
+      ["", []],
+    ] as const) {
+      expect(parseHex(text), text).toEqual({ bytes, error: null, unfinished: false });
+    }
+    expect(parseHex("41 0G").error).toBe('"0G" isn\'t hex. Type bytes such as 41 0D FF.');
+    expect(parseHex("0x410x42").error).toContain("isn't hex");
+    // While it's typed, the last byte misses a digit; earlier ones don't.
+    expect(parseHex("41 0DF")).toMatchObject({ bytes: [], unfinished: true });
+    expect(parseHex("41 0x").unfinished).toBe(true);
+    expect(parseHex("0DF 41").unfinished).toBe(false);
+    expect(parseHex("41 0DF ").error).toBe('"0DF" has an odd number of digits. Two digits make a byte.');
   });
 });

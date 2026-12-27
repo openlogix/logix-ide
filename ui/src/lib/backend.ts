@@ -803,7 +803,8 @@ export interface SerialChoice {
 
 /** What the Serial Monitor's read loop sends. */
 export type SerialEvent =
-  | { kind: "read"; text: string; events: string[]; open: boolean; port: string }
+  /** `text`: what arrived, as UTF-8; `hex`: the same, exactly, two hex digits a byte. */
+  | { kind: "read"; text: string; hex: string; events: string[]; open: boolean; port: string }
   | { kind: "ended"; message: string };
 
 /**
@@ -1599,8 +1600,8 @@ export const backend = {
    */
   serialOpen: (port: string, baud: number, device: string | null): Promise<string> =>
     invoke<string>("serial_open", { port, baud, device }),
-  /** Sends text as it is (add the line ending). */
-  serialWrite: (text: string): Promise<void> => invoke<void>("serial_write", { text }),
+  /** Sends bytes as they are (for text: UTF-8, with its line ending). */
+  serialWrite: (bytes: Uint8Array): Promise<void> => invoke<void>("serial_write", { bytes: [...bytes] }),
   serialClose: (): Promise<void> => invoke<void>("serial_close"),
   onSerial: (handler: (event: SerialEvent) => void): Promise<UnlistenFn> =>
     listen<SerialEvent>("serial", (e) => handler(e.payload)),

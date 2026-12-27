@@ -36,8 +36,13 @@
     /** Pasted text with line breaks: its complete lines. What follows the
      * last break stays in the bar. */
     onLines: (lines: string[]) => void;
+    /** For the Hex view's bytes, typed as hex digits: Ctrl keys aren't
+     * characters of the line, and pasted line breaks are spaces. */
+    hex?: boolean;
+    /** The line can't be sent as it is. */
+    invalid?: boolean;
   }
-  let { value = $bindable(), disabled, onSend, onHistory, onLines }: Props = $props();
+  let { value = $bindable(), disabled, onSend, onHistory, onLines, hex = false, invalid = false }: Props = $props();
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;
@@ -97,7 +102,7 @@
 
   function onKey(e: KeyboardEvent, view: EditorView): boolean {
     if (e.isComposing) return false;
-    const c = controlByte(e, !view.state.selection.main.empty, navigator.platform);
+    const c = hex ? null : controlByte(e, !view.state.selection.main.empty, navigator.platform);
     if (c) {
       insert(c);
     } else if (e.key === "Enter") {
@@ -115,6 +120,10 @@
     const text = e.clipboardData?.getData("text/plain") ?? "";
     if (view.state.readOnly || !/[\r\n]/.test(text)) return false;
     e.preventDefault();
+    if (hex) {
+      insert(text.replace(/\s+/g, " "));
+      return true;
+    }
     const { from, to } = view.state.selection.main;
     // Only the pasted breaks end a line: a line feed typed in the bar is
     // part of its line.
@@ -141,9 +150,13 @@
           drawSelection(),
           dropCursor(),
           showBoxes,
-          placeholder("Type a message, then Enter to send it to the board"),
+          placeholder(
+            untrack(() => hex)
+              ? "Type bytes in hex, such as 41 0D FF, then Enter to send them to the board"
+              : "Type a message, then Enter to send it to the board",
+          ),
           EditorView.contentAttributes.of({
-            "aria-label": "Message to send",
+            "aria-label": untrack(() => hex) ? "Bytes to send, in hex" : "Message to send",
             "aria-multiline": "false",
             autocapitalize: "off",
           }),
@@ -185,7 +198,7 @@
   }
 </script>
 
-<div class="message" class:disabled bind:this={host}></div>
+<div class="message" class:disabled class:invalid bind:this={host}></div>
 
 <style>
   .message {
@@ -199,6 +212,11 @@
   .message:focus-within {
     outline: 2px solid var(--accent, Highlight);
     outline-offset: -1px;
+  }
+  .message.invalid,
+  .message.invalid:focus-within {
+    border-color: var(--error-mark);
+    outline-color: var(--error-mark);
   }
   .message.disabled {
     opacity: 0.6;

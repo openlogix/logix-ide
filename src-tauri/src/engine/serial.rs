@@ -1,7 +1,7 @@
 //! The Serial Monitor's engine calls: Logix Engine's serial tools
 //! (its docs/tool-api.md, Serial ports). The engine passes bytes through
 //! unchanged, as hex, as a UART does; turning them into text and back is
-//! Logix IDE's (`Utf8Decoder`, and UTF-8 for what's typed). The engine finds the board's port
+//! Logix IDE's (`Utf8Decoder`; the UI makes UTF-8 of what's typed). The engine finds the board's port
 //! (`list_devices` `serial_port`), keeps the session, pauses it during
 //! Upload and reopens it after an unplug; Logix IDE only opens, reads in a
 //! loop (commands.rs, `serial_open`), sends and closes.
@@ -19,8 +19,9 @@ pub struct SerialRead {
     /// What arrived as text (UTF-8, line endings as the board sent them),
     /// decoded by the read loop (`Utf8Decoder`). Empty from `read` itself.
     pub text: String,
-    /// What arrived, exactly (the engine's `hex`).
-    #[serde(skip)]
+    /// What arrived, exactly (the engine's `hex`): hex digits for the UI,
+    /// whose Hex view shows the bytes.
+    #[serde(rename = "hex", serialize_with = "as_hex")]
     pub bytes: Vec<u8>,
     /// The engine's messages for what happened, such as "The serial port
     /// was closed while the board is programmed.", in order.
@@ -29,6 +30,10 @@ pub struct SerialRead {
     pub open: bool,
     /// The port's name now (it may change when the board comes back).
     pub port: String,
+}
+
+fn as_hex<S: serde::Serializer>(bytes: &[u8], s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&hex::encode(bytes))
 }
 
 async fn call(engine: &Engine, tool: &str, args: Value) -> Result<Value> {
@@ -79,13 +84,12 @@ fn parse_read(r: &Value) -> SerialRead {
     }
 }
 
-/// Sends `text` as UTF-8 bytes, as it is (the caller adds the line ending).
-pub async fn write(engine: &Engine, session: &str, text: &str) -> Result<()> {
-    let hex = hex::encode(text.as_bytes());
+/// Sends `bytes`, as they are.
+pub async fn write(engine: &Engine, session: &str, bytes: &[u8]) -> Result<()> {
     call(
         engine,
         "write_serial",
-        json!({ "session": session, "hex": hex }),
+        json!({ "session": session, "hex": hex::encode(bytes) }),
     )
     .await?;
     Ok(())
@@ -133,6 +137,8 @@ mod tests {
             "port": "COM5"
         }));
         assert_eq!(r.bytes, b"Hi\r\n");
+        // The UI gets the bytes too, for its Hex view.
+        assert_eq!(serde_json::to_value(&r).unwrap()["hex"], "48690d0a");
         assert_eq!(r.events, ["The serial port COM5 was reopened."]);
         assert!(r.open);
         assert_eq!(r.port, "COM5");

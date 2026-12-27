@@ -501,12 +501,43 @@ test("serial monitor", async ({ page }) => {
     [page.getByLabel("Serial port"), "above"],
     [page.getByLabel("Baud rate"), "above"],
     [page.getByRole("switch", { name: "Connection" }), "above"],
+    [page.getByRole("group", { name: "Show what arrives as" }), "above"],
     [page.getByLabel("Line ending"), "above"],
     [check("Line buffer"), "above"],
     [check("Local echo"), "above"],
     [check("Timestamps"), "above"],
     [monitor, [0.5, 0.5]],
   ], page.locator(".monitor"));
+});
+
+test("serial monitor in hex", async ({ page }) => {
+  // Room for a few lines.
+  await page.addInitScript(() => localStorage.setItem("logix.consoleHeight", "240"));
+  await startWithBoard(page);
+  await menu(page, "serial-monitor");
+  const monitor = page.getByRole("log", { name: "Serial Monitor output" });
+  await expect(monitor).toContainText("Opened");
+  await page.getByRole("button", { name: "Hex", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Local echo" }).check();
+  const receive = (bytes: number[]) =>
+    page.evaluate((b) => {
+      const f = (window as unknown as { __fake: { serialReceiveBytes: (b: number[]) => void } }).__fake;
+      f.serialReceiveBytes(b);
+    }, bytes);
+  for (const packet of [
+    [0xaa, 0x55, 0x01, 0x00, 0xe7, 0x00, 0x19],
+    [0xaa, 0x55, 0x02, 0x00, 0xe8, 0x00, 0x15],
+  ]) {
+    await page.waitForTimeout(100);
+    await receive(packet);
+  }
+  const bar = page.getByRole("textbox", { name: "Bytes to send, in hex" });
+  await bar.click();
+  await page.keyboard.type("41 0D FF");
+  await page.keyboard.press("Enter");
+  await expect(monitor.locator(".line.hex")).toHaveCount(4);
+  await page.keyboard.type("AA 55 10");
+  await page.locator(".monitor").screenshot({ path: `${IMAGES}/serial-monitor-hex.png` });
 });
 
 test("Find, numbered", async ({ page }) => {

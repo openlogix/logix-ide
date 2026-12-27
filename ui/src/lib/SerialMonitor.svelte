@@ -8,7 +8,21 @@
 <script lang="ts">
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
-  import { controlByte, LineHistory, sendPaced, serialLines, splitPaste, textParts, type SerialLine } from "./serial";
+  import {
+    controlByte,
+    hexBytes,
+    hexDigits,
+    hexLines,
+    hexText,
+    LineHistory,
+    parseHex,
+    sendPaced,
+    serialLines,
+    splitPaste,
+    textParts,
+    type HexLine,
+    type SerialLine,
+  } from "./serial";
   import { findPort, portToOpen, savedPort, savePort } from "./serialPort";
   import MessageBar from "./MessageBar.svelte";
   import { textMenu } from "./textMenu";
@@ -58,13 +72,20 @@
   /** Each key goes to the board as it's pressed, as in a terminal: Line
    * buffer off, the default. Kept under its own key, so the default
    * reaches everyone (the old key, logix.serial.liveKeys, saved it). */
-  let liveKeys = $state(stored("logix.serial.lineBuffer", "false") !== "true");
+  let noLineBuffer = $state(stored("logix.serial.lineBuffer", "false") !== "true");
+  /** The output shows bytes in hex, and the message bar takes them (the
+   * user's choice of the preview, 2026-12-26). Both views are kept as things
+   * arrive, so switching shows the same data the other way. */
+  let hexView = $state(stored("logix.serial.view", "text") === "hex");
+  /** Bytes in hex are typed a line at a time only. */
+  const liveKeys = $derived(noLineBuffer && !hexView);
   let timestamps = $state(stored("logix.serial.timestamps", "false") === "true");
   /** Shows what's sent in the output too, for a design that doesn't echo
    * it back. Off by default: the serial example echoes. */
   let localEcho = $state(stored("logix.serial.localEcho", "false") === "true");
   $effect(() => store("logix.serial.ending", ending));
-  $effect(() => store("logix.serial.lineBuffer", String(!liveKeys)));
+  $effect(() => store("logix.serial.lineBuffer", String(!noLineBuffer)));
+  $effect(() => store("logix.serial.view", hexView ? "hex" : "text"));
   $effect(() => store("logix.serial.timestamps", String(timestamps)));
   $effect(() => store("logix.serial.localEcho", String(localEcho)));
   /** The port the user chose for a board, such as an external USB to
@@ -88,7 +109,18 @@
   /** A line for the user above the output, such as why nothing is open. */
   let note = $state<{ text: string; warn: boolean } | null>(null);
   let lines = $state<SerialLine[]>([]);
+  /** The Hex view's lines. */
+  let hexed = $state.raw<HexLine[]>([]);
   let input = $state("");
+  /** What's typed in the Hex view's message bar, its bytes, and the lines
+   * sent from it. */
+  let hexInput = $state("");
+  const typed = $derived(parseHex(hexInput));
+  /** The line Enter was pressed on: a byte missing its second digit is an
+   * error then, not while it's being typed. */
+  let triedHex = $state<string | null>(null);
+  const hexError = $derived(typed.unfinished && triedHex !== hexInput ? null : typed.error);
+  const hexHistory = new LineHistory();
   /** The lines sent from the message bar, for Up and Down (the user's
    * request, 2026-12-07). */
   const history = new LineHistory();
@@ -155,19 +187,25 @@
     seen.observe(outEl);
     return () => seen.disconnect();
   });
-  function addText(text: string) {
+  /** Text from the board, or sent (Local echo), and its bytes. */
+  function addText(text: string, kind: "rx" | "tx", bytes: number[]) {
     // Every line keeps its time; Timestamps only shows or hides them.
-    lines = serialLines(lines, text, new Date());
+    const now = new Date();
+    lines = serialLines(lines, text, now);
+    hexed = hexLines(hexed, kind, bytes, now);
     queueMicrotask(toEnd);
   }
   function addNote(text: string) {
-    lines = serialLines(lines, null, new Date(), text);
+    const now = new Date();
+    lines = serialLines(lines, null, now, text);
+    hexed = hexLines(hexed, "note", text, now);
     queueMicrotask(toEnd);
   }
 
   /** Empties the monitor: the status bar's Clear, while this tab is shown. */
   export function clear() {
     lines = [];
+    hexed = [];
   }
 
   /**
@@ -348,12 +386,28 @@
    * said otherwise) in the output, in order with what arrives. */
   async function send(text: string, echo = text) {
     if (!open || text === "") return;
-    if (localEcho) addText(echo);
+    await write(utf8(text), echo);
+  }
+  const utf8 = (text: string) => new TextEncoder().encode(text);
+  /** Sends `bytes`, shown as `echo` in the text. Whether they were sent. */
+  async function write(bytes: Uint8Array, echo: string): Promise<boolean> {
+    if (localEcho) addText(echo, "tx", [...bytes]);
     try {
-      await backend.serialWrite(text);
+      await backend.serialWrite(bytes);
+      return true;
     } catch (e) {
       note = { text: String((e as { message?: string })?.message ?? e), warn: true };
+      return false;
     }
+  }
+  /** The Hex view's line: its bytes alone, with no ending. */
+  function sendHex() {
+    triedHex = hexInput;
+    if (!open || typed.error || !typed.bytes.length) return;
+    const bytes = new Uint8Array(typed.bytes);
+    hexHistory.add(hexInput);
+    hexInput = "";
+    write(bytes, new TextDecoder().decode(bytes));
   }
   function sendLine() {
     history.add(input);
@@ -375,13 +429,7 @@
     try {
       return await sendPaced(list, enterText(), {
         write: async (text) => {
-          if (localEcho) addText(text);
-          try {
-            await backend.serialWrite(text);
-          } catch (e) {
-            failed = true;
-            note = { text: String((e as { message?: string })?.message ?? e), warn: true };
-          }
+          if (!(await write(utf8(text), text))) failed = true;
         },
         lastRx: () => lastRx,
         now: () => performance.now(),
@@ -491,8 +539,17 @@
   }
   /** Line buffer turned on or off: typing goes on in the new place. */
   async function setLineBuffer(on: boolean) {
-    liveKeys = !on;
+    noLineBuffer = !on;
     await tick();
+    focusTyping();
+  }
+  /** Text or Hex: at the end again if it was, and typing goes on. */
+  async function setHexView(on: boolean) {
+    const end = following;
+    hexView = on;
+    await tick();
+    following = end;
+    toEnd();
     focusTyping();
   }
   /** The tab was shown while the port wasn't open yet (its field is then
@@ -511,9 +568,10 @@
 
   function onEvent(ev: SerialEvent) {
     if (ev.kind === "read") {
-      if (ev.text) {
+      // The bytes may be the start of a character, with no text yet.
+      if (ev.hex) {
         lastRx = performance.now();
-        addText(ev.text);
+        addText(ev.text, "rx", hexBytes(ev.hex));
       }
       for (const m of ev.events) addNote(m);
       open = ev.open;
@@ -642,10 +700,19 @@
       onclick={() => (open || waiting ? disconnect() : connect(again()))}
       ><span class="dot"></span>{connecting ? "Connecting…" : open ? "Connected" : waiting ? "Waiting…" : "Disconnected"}</button
     >
+    <span class="views" role="group" aria-label="Show what arrives as">
+      <button aria-pressed={!hexView} title="Show what the board sends as text" onclick={() => setHexView(false)}
+        >Text</button
+      ><button
+        aria-pressed={hexView}
+        title="Show every byte the board sends as two hex digits, with its text beside it, and send bytes typed in hex"
+        onclick={() => setHexView(true)}>Hex</button
+      >
+    </span>
     <span class="spacer"></span>
-    <label class="field"
+    <label class="field" class:off={hexView} title={hexView ? "In Hex, only the bytes you type are sent" : undefined}
       >Enter sends
-      <select aria-label="Line ending" bind:value={ending}>
+      <select aria-label="Line ending" bind:value={ending} disabled={hexView}>
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
       </select>
     </label>
@@ -654,8 +721,11 @@
          round, and its saved choice is kept as it was). -->
     <label
       class="check"
-      title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
-      ><input type="checkbox" checked={!liveKeys} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
+      class:off={hexView}
+      title={hexView
+        ? "In Hex, bytes are always typed in the bar below and sent with Enter"
+        : "Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"}
+      ><input type="checkbox" checked={!liveKeys} disabled={hexView} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
     >
     <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
       ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
@@ -685,6 +755,14 @@
       onclick={onOutClick}
       onkeydown={onOutKey}
     >
+      {#if hexView}
+        {#each hexed as l (l.id)}
+          <!-- The lines that go on with a run keep its time's place. -->
+          <div class="line" class:system={l.kind === "note"} class:hex={l.kind !== "note"} class:sent={l.kind === "tx"}>
+            {#if timestamps}<span class="time">{(l.time ?? "").padEnd(14)}</span>{/if}{#if l.kind === "note"}{l.note}{:else}{`${hexDigits(l.bytes)}  `}{#each hexText(l.bytes) as p, i (i)}{#if p.dots}<span class="dots">{p.text}</span>{:else}{p.text}{/if}{/each}{/if}
+          </div>
+        {/each}
+      {:else}
       {#each lines as l, i (i)}
         <div class="line" class:system={l.kind === "note"}>
           {#if timestamps && l.time}<span class="time">{`${l.time}  `}</span>{/if}{#if caretAt(l, i)}{@const [before, after] = caretParts(
@@ -694,6 +772,7 @@
       {/each}
       {#if typing && !(lines.length && lines[lines.length - 1].kind === "rx" && !lines[lines.length - 1].done)}
         <div class="line"><span class="caret"></span></div>
+      {/if}
       {/if}
     </div>
     {#if liveKeys}
@@ -721,7 +800,22 @@
   </div>
   <!-- Without Line buffer, no bar: keys are typed in the output (the
        user's request, 2026-12-05). -->
-  {#if !liveKeys}
+  {#if hexView}
+    <div class="send">
+      <MessageBar
+        hex
+        invalid={hexError !== null}
+        bind:this={bar}
+        bind:value={hexInput}
+        disabled={!open || pacing != null}
+        onSend={sendHex}
+        onHistory={(up) => (up ? hexHistory.up(hexInput) : hexHistory.down())}
+        onLines={() => {}}
+      />
+      <button onclick={sendHex} disabled={!open || pacing != null || hexError !== null || hexInput.trim() === ""}>Send</button>
+      {#if hexError}<div class="hex-error" role="alert">{hexError}</div>{/if}
+    </div>
+  {:else if !liveKeys}
     <div class="send">
       <MessageBar
         bind:this={bar}
@@ -798,9 +892,39 @@
     gap: 4px;
     color: var(--muted);
   }
+  .off {
+    opacity: 0.5;
+  }
   select,
   button {
     font: inherit;
+  }
+  /* As the constraint file's Form and Text. */
+  .views {
+    display: inline-flex;
+  }
+  .views button {
+    padding: 2px 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .views button:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .views button:last-child {
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+  }
+  .views button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+  .hex-error {
+    flex-basis: 100%;
+    color: var(--error-mark);
   }
   .note {
     font-size: 12px;
@@ -880,6 +1004,15 @@
     white-space: pre-wrap;
     word-break: break-word;
     min-height: 1.2em;
+  }
+  .line.hex {
+    white-space: pre;
+  }
+  .line.sent {
+    color: var(--ansi-5);
+  }
+  .dots {
+    color: var(--muted);
   }
   .line.system,
   .time {
