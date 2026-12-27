@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "alinx-ax7035"
+summary = "Echoes what you type over the USB serial port, shows it on the LEDs, and greets you after 5 seconds of quiet."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

@@ -158,6 +158,10 @@ in parentheses):
   low yet.) **No LED resource:** no bullet, port, section or
   wire; the testbench's top comment and echo comment say "echoed back" /
   "echoed" without "and shown on the LEDs", and there are no LED checks.
+- **An LED on the iCE40 UltraPlus's RGB LED driver pads** (its `ai_hints`
+  say so; OK-iCE40Pro): the `assign` becomes `wire led_on = last_char[0];`
+  with a comment saying why, then the driver exactly as in the board's
+  `blinky`.
 - **Baud,** when the UART's `ai_hints` set it: `BAUD`'s default, and the
   try-it line's "(<speed> baud)" adds the hints' reason, rewrapped, as
   "(<speed> baud: <reason>)". No board's hints set one today.
