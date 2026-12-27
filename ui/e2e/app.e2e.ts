@@ -2788,7 +2788,10 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   const text = page.getByRole("button", { name: "Text", exact: true });
   const hex = page.getByRole("button", { name: "Hex", exact: true });
   await expect(text).toHaveAttribute("aria-pressed", "true");
+  const place = await hex.boundingBox();
   await hex.click();
+  // Text and Hex stay under the mouse.
+  expect(await hex.boundingBox()).toEqual(place);
   await expect(monitor).toContainText("Opened");
   const lines = monitor.locator(".line.hex");
   await expect(lines).toHaveText([/^48 69 0D 0A FF {36,}Hi\.\.\.$/]);
@@ -2796,8 +2799,8 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   // Bytes are typed in the bar; the line's ending and Line buffer don't apply.
   const bar = page.getByRole("textbox", { name: "Bytes to send, in hex" });
   await expect(bar).toBeFocused();
-  await expect(page.getByLabel("Line ending")).toBeDisabled();
-  await expect(page.getByRole("checkbox", { name: "Line buffer" })).toBeDisabled();
+  await expect(page.getByLabel("Line ending")).toBeHidden();
+  await expect(page.getByText("Line buffer")).toBeHidden();
   await page.getByRole("checkbox", { name: "Local echo" }).check();
   await bar.click();
   await page.keyboard.type("41 0dF");
@@ -2824,7 +2827,7 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   await text.click();
   await expect(monitor).toContainText("Hi");
   await expect(page.getByRole("textbox", { name: "Keys to send" })).toBeFocused();
-  await expect(page.getByLabel("Line ending")).toBeEnabled();
+  await expect(page.getByLabel("Line ending")).toBeVisible();
   // Clear empties both.
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await hex.click();
