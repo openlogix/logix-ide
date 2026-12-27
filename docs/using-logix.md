@@ -338,7 +338,12 @@ Its tab shows it as a form, with a row for each input and output of `main`:
 - **Attributes**: a pin's settings, such as its pull resistor, voltage,
   drive strength or clock speed. Click them to change them. A signal with
   none set shows **Add…** while you point at its row. The form offers only
-  what the board's FPGA has.
+  what the board's FPGA has: iCE40 UltraPlus boards have four strengths of
+  pull-up, for example. **More settings** has the ones few designs need, such
+  as how fast an output changes (slew rate). Point at a setting to see what it
+  does.
+- **FPGA startup**, on ECP5 boards, has the settings of the whole design, such
+  as how fast the FPGA loads it.
 - **What's wrong** is at the end of the row, such as a signal with no pin, or
   two on the same one. The top row sums it up, next to the board and its
   FPGA.
