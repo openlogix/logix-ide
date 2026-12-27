@@ -15,6 +15,7 @@
 1. **Board Explorer**: the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed, such as **USB · Flash**.
 1. **Detected** or **Not detected**: whether Upload can find the board.
+1. **?**: opens the help for this window, in your browser. Other screens have one too.
 1. **Tabs**: one per file of the project. A dot marks unsaved changes
     (with auto save, only when saving failed). A
     flask marks testbenches, a chip marks the board's pin file (a pin file
@@ -612,6 +613,7 @@ around it. If no line of the file can be read, **Start over** writes a new
 1. **Read now**: reads the watched nets once, such as while paused.
 1. **Choose nets…**: opens the choice of nets again.
 1. **Port**: the debugger's serial port on your computer.
+1. **?**: opens this page, in your browser.
 1. **Drive**: the nets you can set. Give a net a value and click **Drive**
     (a 1-bit net has **0** and **1**), and it keeps that value until
     **Release** gives it back to the design. **Pulse** flips a 1-bit net for
@@ -974,6 +976,12 @@ marked **(custom)**, and the commands use them like any other board.
 [Custom boards](custom-boards.md) says how to write one, step by step.
 
 ## Help
+
+The round **?** at the top right of the main window, the Debugger, the
+Serial Monitor, the Board Explorer, the Code Wizards, the pin file's form
+and Project Settings opens the part of these pages about that screen, in
+your browser. In the Waveforms and Diagram windows, the **?** shows what the
+keyboard and mouse do, with **Documentation** below.
 
 The **Help** menu links to these pages, the keyboard shortcuts and
 troubleshooting.

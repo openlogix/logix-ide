@@ -21,11 +21,12 @@ const SCRIPT: &str = "(function () {\
   const post = (call, body) => fetch(location.pathname.replace(/\\/+$/, '') + '/' + call, { method: 'POST', body: JSON.stringify(body) }).catch(() => {});\
   window.logixHost = {\
     version: 1,\
-    features: ['saveAs', 'writeDeclared', 'openSource', 'openUrl'].concat(MORE),\
+    features: ['saveAs', 'writeDeclared', 'openSource', 'openUrl', 'openHelp'].concat(MORE),\
     saveAs: (name, mime, data) => post('save-as', { name, mime, data }),\
     writeDeclared: (id, text) => post('write-declared', { id, text }),\
     openSource: (file, line) => post('open-source', { file, line }),\
     openUrl: (url) => post('open-url', { url }),\
+    openHelp: () => post('open-help', {}),\
     openDiagram: (module) => post('open-diagram', { module, at: location.hash }),\
     cancelDiagram: () => post('cancel-diagram', {}),\
   };\
@@ -70,6 +71,8 @@ pub enum Call {
     OpenSource { file: String, line: u32 },
     /// A web page, `https://` only.
     OpenUrl(String),
+    /// The documentation of the window the page is in.
+    OpenHelp,
     /// The diagram that starts at another module, in place of the one
     /// shown; `at` is the place to show again on the way back, the page's
     /// `#main/uart`.
@@ -147,6 +150,7 @@ pub fn call(what: &str, body: &[u8]) -> Result<Call, String> {
             })
         }
         "cancel-diagram" => Ok(Call::CancelDiagram),
+        "open-help" => Ok(Call::OpenHelp),
         other => Err(format!("no host call {other:?}")),
     }
 }
@@ -276,6 +280,7 @@ mod tests {
             })
         );
         assert_eq!(call("cancel-diagram", b"{}"), Ok(Call::CancelDiagram));
+        assert_eq!(call("open-help", b"{}"), Ok(Call::OpenHelp));
         assert!(call("save-view", b"{}").is_err());
         assert!(call("open-source", b"not json").is_err());
     }
@@ -288,6 +293,7 @@ mod tests {
             "writeDeclared",
             "openSource",
             "openUrl",
+            "openHelp",
         ] {
             assert!(SCRIPT.contains(name), "{name}");
         }
@@ -296,6 +302,7 @@ mod tests {
             "'write-declared'",
             "'open-source'",
             "'open-url'",
+            "'open-help'",
         ] {
             assert!(SCRIPT.contains(path), "{path}");
         }

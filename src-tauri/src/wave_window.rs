@@ -23,6 +23,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::bring_forward::bring_forward;
+use crate::help::Screen;
 use crate::page_host::{self, Call, Request};
 
 /// The scheme the pages are served on.
@@ -216,6 +217,7 @@ pub fn serve(app: &AppHandle, path: &str, body: &[u8]) -> tauri::http::Response<
             page_host::save_as(app, label, "Waveforms", &name, &mime, &data)
         }
         Ok(Call::OpenUrl(url)) => page_host::open_url("Waveforms", &url),
+        Ok(Call::OpenHelp) => page_host::open_url("Waveforms", &Screen::Waveforms.url()),
         // Only the Diagram window's features list these.
         Ok(Call::OpenDiagram { .. } | Call::CancelDiagram) => {
             crate::log!("Waveforms: ignored a request for a diagram")

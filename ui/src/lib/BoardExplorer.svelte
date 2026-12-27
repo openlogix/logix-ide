@@ -9,6 +9,7 @@
   example. The model and the words are in `explorer.ts`.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { focusOnMount } from "./focus";
   import { arrowNav } from "./arrowNav";
   import { untrack } from "svelte";
@@ -133,6 +134,7 @@
         autocomplete="off"
         use:focusOnMount
       />
+      <HelpButton screen="board-explorer" />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
 

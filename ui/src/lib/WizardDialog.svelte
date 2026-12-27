@@ -11,6 +11,7 @@
   shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import {
     backend,
     toUserError,
@@ -442,6 +443,7 @@
           >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
       </h2>
       <CodeSearch />
+      <HelpButton screen="code-wizards" />
       <button class="close" title="Close" onclick={onClose}>✕</button>
     </header>
     <p class="about">{wizard.description}</p>

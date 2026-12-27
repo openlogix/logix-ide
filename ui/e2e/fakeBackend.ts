@@ -415,6 +415,8 @@ const fake = {
   newerDismissed: 0,
   /** How many times the banner's Download opened the page (`openNewerIdePage`). */
   newerPageOpened: 0,
+  /** The screens whose help button was clicked (`openHelp`). */
+  helpOpened: [] as string[],
   /** The folder Show Project Folder showed last (`showProjectFolder`). */
   shownFolder: null as string | null,
   /** The window's title state last set (`setDocumentState`). */
@@ -1429,6 +1431,9 @@ export const backend: typeof Real.backend = {
   },
   openNewerIdePage: async () => {
     fake.newerPageOpened++;
+  },
+  openHelp: async (screen) => {
+    fake.helpOpened.push(screen);
   },
   checkForUpdates: async (onProgress) => {
     // As the real one: the engine's progress, a console line per package

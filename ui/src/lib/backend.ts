@@ -1268,6 +1268,16 @@ export interface VariantMenu {
 }
 
 /** Ids of native menu items the UI handles (see `menu.rs`). */
+/** The screens with a help button (src-tauri/src/help.rs, `Screen`). */
+export type HelpScreen =
+  | "main-window"
+  | "debug-nets"
+  | "serial-monitor"
+  | "board-explorer"
+  | "code-wizards"
+  | "constraint-file"
+  | "project-settings";
+
 export type MenuId =
   | "new"
   | "close-project"
@@ -1353,6 +1363,9 @@ export const backend = {
 
   /** The banner's Download: the newer release's page, in the browser. */
   openNewerIdePage: (): Promise<void> => invoke<void>("open_newer_ide_page"),
+
+  /** A screen's help button: its section of the docs, in the browser. */
+  openHelp: (screen: HelpScreen): Promise<void> => invoke<void>("open_help", { screen }),
 
   /** Puts text on the clipboard. */
   copyText: (text: string): Promise<void> => invoke<void>("copy_text", { text }),

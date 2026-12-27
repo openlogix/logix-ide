@@ -2789,13 +2789,15 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   const hex = page.getByRole("button", { name: "Hex", exact: true });
   await expect(text).toHaveAttribute("aria-pressed", "true");
   await hex.click();
-  // The choices left are at the right edge.
+  // The choices left are at the right, next to the help button.
   const right = async (l: Locator) => {
     const b = (await l.boundingBox())!;
     return b.x + b.width;
   };
   const last = await right(page.locator(".monitor .check", { hasText: "Timestamps" }));
-  expect((await right(page.locator(".monitor .bar"))) - last).toBeLessThan(12);
+  const help = (await page.locator(".monitor").getByRole("button", { name: "Help", exact: true }).boundingBox())!;
+  expect(help.x - last).toBeLessThan(20);
+  expect((await right(page.locator(".monitor .bar"))) - help.x - help.width).toBeLessThan(20);
   await expect(monitor).toContainText("Opened");
   const lines = monitor.locator(".line.hex");
   await expect(lines).toHaveText([/^48 69 0D 0A FF {36,}Hi\.\.\.$/]);
@@ -5819,4 +5821,50 @@ test("the pin form's attributes follow the board's pin file", async ({ page }) =
       { op: "set_option", port: "clk", name: "hysteresis", value: "on" },
       { op: "set_file_option", name: "transfr", value: "on" },
     ]);
+});
+
+test("each screen's help button opens its own section of the docs", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await start(page);
+  const opened = () =>
+    page.evaluate(() => (window as unknown as { __fake: { helpOpened: string[] } }).__fake.helpOpened.splice(0));
+  const help = (within: Locator) => within.getByRole("button", { name: "Help", exact: true }).click();
+
+  await help(page.locator(".toolbar"));
+  expect(await opened()).toEqual(["main-window"]);
+  await tab(page, "pinout.pcf").click();
+  await help(page.locator(".pin-bar"));
+  expect(await opened()).toEqual(["constraint-file"]);
+  await menu(page, "serial-monitor");
+  await help(page.locator(".monitor"));
+  expect(await opened()).toEqual(["serial-monitor"]);
+  for (const [item, name] of [
+    ["board-explorer", "Board Explorer"],
+    ["project-settings", "Project Settings"],
+  ]) {
+    await menu(page, item);
+    const dialog = page.getByRole("dialog", { name });
+    await help(dialog);
+    expect(await opened()).toEqual([item]);
+    // It stays open, to follow the docs with it.
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /^(Close|Cancel)$/ }).last().click();
+    await expect(dialog).toBeHidden();
+  }
+  await page.getByTitle(/^Debug:/).click();
+  await help(page.getByRole("dialog", { name: "Choose the Nets to Debug" }));
+  expect(await opened()).toEqual(["debug-nets"]);
+});
+
+test("the toolbar with its help button fits the smallest window", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  await start(page);
+  const button = page.locator(".toolbar").getByRole("button", { name: "Help", exact: true });
+  const box = (await button.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(700);
+  // Its round buttons stay round, and the board's name has room.
+  const verify = (await page.getByTitle(/^Verify/).boundingBox())!;
+  expect(verify.width).toBe(verify.height);
+  expect((await boardButton(page).boundingBox())!.width).toBeGreaterThan(110);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
 });

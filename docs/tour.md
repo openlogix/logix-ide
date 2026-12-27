@@ -36,6 +36,7 @@ To get it, see [Installing Logix IDE](installing.md).
 1. **Board Explorer**: shows the board's FPGA, pins and examples.
 1. **Board options**: how the board is programmed.
 1. **Detected** or **Not detected**: whether Upload can find the board.
+1. **?**: opens the help for this window, in your browser. Other screens have one too.
 1. **Tabs**: one for each file of the project.
 1. **Editor**: your code. Mistakes in the grammar, like a missing `;`, are underlined as you type.
 1. **Output**: what the FPGA tools print.

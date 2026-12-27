@@ -6,6 +6,7 @@
   only opens the port, shows what arrives and sends what the user types.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import { backend, type SerialChoice, type SerialEvent } from "./backend";
   import {
@@ -728,6 +729,7 @@
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
       </select>
     </label>
+    <HelpButton screen="serial-monitor" />
   </div>
   {#if note}
     <div class="note" class:warn={note.warn} role="status">{note.text}</div>

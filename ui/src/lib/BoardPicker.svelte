@@ -317,6 +317,19 @@
     text-align: left;
     cursor: pointer;
   }
+  /* In a narrow window, what the rest of the toolbar leaves, so its right
+     end, the help button, stays in the window. */
+  @media (max-width: 870px) {
+    .picker {
+      flex: 1 1 220px;
+      min-width: 120px;
+      max-width: 360px;
+    }
+    .board-button {
+      width: 100%;
+      min-width: 0;
+    }
+  }
   .board-button:disabled {
     opacity: 0.6;
     cursor: default;
