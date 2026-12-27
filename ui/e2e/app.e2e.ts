@@ -5881,3 +5881,72 @@ test("the toolbar with its help button fits the smallest window", async ({ page 
   expect((await boardButton(page).boundingBox())!.width).toBeGreaterThan(110);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
 });
+
+test("the Serial Monitor's Plot view draws the numbers the board sends", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await start(page);
+  await menu(page, "serial-monitor");
+  const monitor = page.locator(".monitor");
+  await expect(monitor.getByRole("log")).toContainText("Opened");
+  const receive = (text: string, events: string[] = []) =>
+    page.evaluate(
+      ([t, e]) =>
+        (window as unknown as { __fake: { serialReceive: (t: string, e: string[]) => void } }).__fake.serialReceive(
+          t as string,
+          e as string[],
+        ),
+      [text, events],
+    );
+  const view = (name: string) => monitor.getByRole("button", { name, exact: true });
+  const legend = monitor.locator(".legend .name");
+
+  // What arrived in Text is there too; the first line may be cut off.
+  await receive("get:999 value:1\r\nHello\r\ntarget:200 value:50\r\ntarget:200 val");
+  await view("Plot").click();
+  await expect(legend).toHaveText(["target 200", "value 50"]);
+  await receive("ue:125\r\n");
+  await expect(legend).toHaveText(["target 200", "value 125"]);
+  const plot = monitor.locator(".plot");
+  await expect(plot.locator("path")).toHaveCount(2);
+  await expect(plot).toHaveAttribute("aria-label", "Plot of target, value");
+  // Only its own controls; nothing is sent from it.
+  for (const label of ["Local echo", "Timestamps", "Line buffer"]) await expect(monitor.getByText(label)).toBeHidden();
+  await expect(monitor.locator(".send")).toHaveCount(0);
+
+  // Pointing at the plot shows that line's values.
+  const box = (await plot.boundingBox())!;
+  const step = (box.width - 46 - 14) / 299;
+  await page.mouse.move(box.x + box.width - 14 - step, box.y + 80);
+  await expect(legend).toHaveText(["target 200", "value 50"]);
+  await expect(plot).toContainText("1 line ago");
+  await page.mouse.move(box.x + 100, box.y - 60);
+  await expect(legend).toHaveText(["target 200", "value 125"]);
+
+  // Paused, it stays as it is, and what arrives meanwhile is kept.
+  await view("Pause").click();
+  await receive("target:50 value:110\r\n");
+  await page.waitForTimeout(100);
+  await expect(legend).toHaveText(["target 200", "value 125"]);
+  await expect(plot).toContainText("paused");
+  await view("Continue").click();
+  await expect(legend).toHaveText(["target 50", "value 110"]);
+
+  // The port closed and opened again: the next line may be cut off.
+  await receive("", ["The port is back."]);
+  await receive("5\r\ntarget:51 value:52\r\n");
+  await expect(legend).toHaveText(["target 51", "value 52"]);
+
+  // Text has it all; Clear empties both.
+  await view("Text").click();
+  await expect(monitor.getByRole("log")).toContainText("target:50 value:110");
+  await view("Plot").click();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(plot).toContainText("No numbers yet.");
+
+  // Plain numbers, more than it shows, at once.
+  await monitor.getByLabel("Lines to plot").selectOption("100");
+  await receive(Array.from({ length: 2000 }, (_, i) => `${i}, ${-i}\r\n`).join(""));
+  await expect(legend).toHaveText(["1 1999", "2 -1999"]);
+  const points = await plot.locator("path").first().getAttribute("d");
+  expect(points!.match(/[ML]/g)).toHaveLength(100);
+});

@@ -549,6 +549,33 @@ test("serial monitor in hex", async ({ page }) => {
   await page.locator(".monitor").screenshot({ path: `${IMAGES}/serial-monitor-hex.png` });
 });
 
+test("serial monitor's plot", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("logix.consoleHeight", "300"));
+  await startWithBoard(page);
+  await menu(page, "serial-monitor");
+  await expect(page.getByRole("log", { name: "Serial Monitor output" })).toContainText("Opened");
+  await page.getByRole("button", { name: "Plot", exact: true }).click();
+  // What the serial-plot example sends: a target that jumps every 100 lines,
+  // and a value that goes 1/16 of the way to it at each line.
+  const three = (n: number) => String(Math.round(n)).padStart(3, "0");
+  let text = "\r\n";
+  let value = 50;
+  for (let i = 0; i < 380; i++) {
+    const target = Math.floor(i / 100) % 2 ? 50 : 200;
+    text += `target:${three(target)} value:${three(value)}\r\n`;
+    value += (target - value) / 16;
+  }
+  await page.evaluate((t) => {
+    (window as unknown as { __fake: { serialReceive: (t: string) => void } }).__fake.serialReceive(t);
+  }, text);
+  const plot = page.locator(".plot");
+  await expect(plot.locator("path")).toHaveCount(2);
+  const box = (await plot.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.42, box.y + box.height / 2);
+  await expect(plot).toContainText("lines ago");
+  await page.locator(".monitor").screenshot({ path: `${IMAGES}/serial-monitor-plot.png` });
+});
+
 test("Find, numbered", async ({ page }) => {
   await startWithBoard(page);
   await menu(page, "replace-in-files");

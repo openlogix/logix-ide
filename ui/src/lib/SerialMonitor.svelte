@@ -25,6 +25,8 @@
     type SerialLine,
   } from "./serial";
   import { findPort, portToOpen, savedPort, savePort } from "./serialPort";
+  import { PlotPoints, type PlotPoint } from "./plot";
+  import SerialPlot from "./SerialPlot.svelte";
   import MessageBar from "./MessageBar.svelte";
   import { textMenu } from "./textMenu";
 
@@ -77,16 +79,21 @@
   /** The output shows bytes in hex, and the message bar takes them (the
    * user's choice of the preview, 2026-12-26). Both views are kept as things
    * arrive, so switching shows the same data the other way. */
-  let hexView = $state(stored("logix.serial.view", "text") === "hex");
+  type View = "text" | "hex" | "plot";
+  let view = $state<View>((["hex", "plot"] as const).find((v) => v === stored("logix.serial.view", "text")) ?? "text");
+  const hexView = $derived(view === "hex");
+  /** The numbers the board sends, as curves (SerialPlot, the user's choice
+   * of the preview, 2026-12-27). Nothing is typed in it. */
+  const plotView = $derived(view === "plot");
   /** Bytes in hex are typed a line at a time only. */
-  const liveKeys = $derived(noLineBuffer && !hexView);
+  const liveKeys = $derived(noLineBuffer && view === "text");
   let timestamps = $state(stored("logix.serial.timestamps", "false") === "true");
   /** Shows what's sent in the output too, for a design that doesn't echo
    * it back. Off by default: the serial example echoes. */
   let localEcho = $state(stored("logix.serial.localEcho", "false") === "true");
   $effect(() => store("logix.serial.ending", ending));
   $effect(() => store("logix.serial.lineBuffer", String(!noLineBuffer)));
-  $effect(() => store("logix.serial.view", hexView ? "hex" : "text"));
+  $effect(() => store("logix.serial.view", view));
   $effect(() => store("logix.serial.timestamps", String(timestamps)));
   $effect(() => store("logix.serial.localEcho", String(localEcho)));
   /** The port the user chose for a board, such as an external USB to
@@ -112,6 +119,31 @@
   let lines = $state<SerialLine[]>([]);
   /** The Hex view's lines. */
   let hexed = $state.raw<HexLine[]>([]);
+  /** The Plot view's points, kept in every view, and those it shows: taken
+   * once a frame at most, since a fast board sends far more often. */
+  const plotted = new PlotPoints();
+  let plotPoints = $state.raw<PlotPoint[]>([]);
+  const PLOT_COUNTS = [100, 300, 1000, 3000];
+  let plotCount = $state(
+    PLOT_COUNTS.find((n) => String(n) === stored("logix.serial.plotLines", "")) ?? 300,
+  );
+  $effect(() => store("logix.serial.plotLines", String(plotCount)));
+  /** Pause: the points at that moment, still, while more arrive. */
+  let plotPaused = $state.raw<PlotPoint[] | null>(null);
+  let plotFrame = 0;
+  function drawPlot() {
+    if (plotFrame || !plotView || plotPaused) return;
+    plotFrame = requestAnimationFrame(() => {
+      plotFrame = 0;
+      plotPoints = plotted.points.slice(-plotCount);
+    });
+  }
+  // The view, the lines to show or Pause changed.
+  $effect(() => {
+    void [view, plotCount, plotPaused];
+    untrack(drawPlot);
+  });
+  onDestroy(() => cancelAnimationFrame(plotFrame));
   let input = $state("");
   /** What's typed in the Hex view's message bar, its bytes, and the lines
    * sent from it. */
@@ -190,6 +222,11 @@
     const now = new Date();
     lines = serialLines(lines, text, now);
     hexed = hexLines(hexed, kind, bytes, now);
+    // Only what the board sends, never Local echo.
+    if (kind === "rx") {
+      plotted.add(text);
+      drawPlot();
+    }
     queueMicrotask(toEnd);
   }
   function addNote(text: string) {
@@ -203,6 +240,9 @@
   export function clear() {
     lines = [];
     hexed = [];
+    plotted.clear();
+    plotPoints = [];
+    plotPaused = null;
   }
 
   /**
@@ -335,6 +375,7 @@
       open = true;
       away = false;
       note = null;
+      plotted.restart();
       addNote(`Opened ${label(pick)} at ${baud} baud.`);
     } catch (e) {
       open = false;
@@ -539,10 +580,10 @@
     await tick();
     focusTyping();
   }
-  /** Text or Hex: at the end again if it was, and typing goes on. */
-  async function setHexView(on: boolean) {
+  /** Text, Hex or Plot: at the end again if it was, and typing goes on. */
+  async function setView(to: View) {
     const end = following;
-    hexView = on;
+    view = to;
     await tick();
     following = end;
     toEnd();
@@ -570,6 +611,8 @@
         addText(ev.text, "rx", hexBytes(ev.hex));
       }
       for (const m of ev.events) addNote(m);
+      // Closed or opened again, such as after Upload.
+      if (ev.events.length || !ev.open) plotted.restart();
       open = ev.open;
       held = !ev.open;
       away = false;
@@ -699,18 +742,36 @@
     <span class="spacer"></span>
     <!-- How things show, then how they're sent (the user's order, 2026-12-26). -->
     <span class="views" role="group" aria-label="Show what arrives as">
-      <button aria-pressed={!hexView} title="Show what the board sends as text" onclick={() => setHexView(false)}
+      <button aria-pressed={view === "text"} title="Show what the board sends as text" onclick={() => setView("text")}
         >Text</button
       ><button
         aria-pressed={hexView}
         title="Show every byte the board sends as two hex digits, with its text beside it, and send bytes typed in hex"
-        onclick={() => setHexView(true)}>Hex</button
+        onclick={() => setView("hex")}>Hex</button
+      ><button
+        aria-pressed={plotView}
+        title="Draw the numbers in the lines the board sends, such as target:200 value:143, as curves"
+        onclick={() => setView("plot")}>Plot</button
       >
     </span>
-    <label class="check" title="Also show what you send in the output, for a design that doesn't echo it back"
+    {#if plotView}
+      <label class="field" title="How many lines the plot shows"
+        >Show
+        <select aria-label="Lines to plot" bind:value={plotCount}>
+          {#each PLOT_COUNTS as n (n)}<option value={n}>{n} lines</option>{/each}
+        </select>
+      </label>
+      <button
+        class="pause"
+        title={plotPaused ? "Go on with the newest lines" : "Hold the plot still; what the board sends meanwhile is kept"}
+        onclick={() => (plotPaused = plotPaused ? null : plotted.points.slice())}>{plotPaused ? "Continue" : "Pause"}</button
+      >
+    {/if}
+    <!-- In Plot, only what it uses: nothing is sent from it. -->
+    <label class="check" class:hidden={plotView} title="Also show what you send in the output, for a design that doesn't echo it back"
       ><input type="checkbox" bind:checked={localEcho} /> Local echo</label
     >
-    <label class="check"><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
+    <label class="check" class:hidden={plotView}><input type="checkbox" bind:checked={timestamps} /> Timestamps</label>
     <!-- Not for bytes in hex, which are typed in the bar and sent alone:
          hidden, and the others move to the right edge (the user's
          requests, 2026-12-26). -->
@@ -719,11 +780,11 @@
          round, and its saved choice is kept as it was). -->
     <label
       class="check"
-      class:hidden={hexView}
+      class:hidden={view !== "text"}
       title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
       ><input type="checkbox" checked={!liveKeys} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
     >
-    <label class="field" class:hidden={hexView}
+    <label class="field" class:hidden={view !== "text"}
       >Enter sends
       <select aria-label="Line ending" bind:value={ending}>
         {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
@@ -741,6 +802,13 @@
     </div>
   {/if}
   <div class="out-area">
+    {#if plotView}
+      <SerialPlot
+        points={plotPaused ? plotPaused.slice(-plotCount) : plotPoints}
+        count={plotCount}
+        paused={plotPaused !== null}
+      />
+    {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div
       class="out"
@@ -774,6 +842,7 @@
       {/if}
       {/if}
     </div>
+    {/if}
     {#if liveKeys}
       <!-- Takes the keys typed in the output (without Line buffer). -->
       <textarea
@@ -814,7 +883,7 @@
       <button onclick={sendHex} disabled={!open || pacing != null || typed.error !== null || hexInput.trim() === ""}>Send</button>
       {#if typed.error}<div class="hex-error" role="alert">{typed.error}</div>{/if}
     </div>
-  {:else if !liveKeys}
+  {:else if !plotView && !liveKeys}
     <div class="send">
       <MessageBar
         bind:this={bar}
@@ -912,14 +981,20 @@
   .views button:first-child {
     border-radius: 6px 0 0 6px;
   }
-  .views button:last-child {
+  .views button + button {
     border-left: 0;
+  }
+  .views button:last-child {
     border-radius: 0 6px 6px 0;
   }
   .views button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent);
     color: #fff;
+  }
+  /* As wide as its longer word, so the bar doesn't move. */
+  .pause {
+    min-width: 6.5em;
   }
   .hex-error {
     flex-basis: 100%;

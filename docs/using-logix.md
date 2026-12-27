@@ -888,9 +888,11 @@ shows as it arrives.
     another program. **Waiting…** means the board isn't there, or is being
     programmed: the port opens by itself when it's ready, and a click stops
     waiting.
-1. **Text** or **Hex** is how what the board sends is shown. **Text** is for
-    a design that sends text; **Hex** shows every byte, and sends bytes
-    you type in hex (see [Bytes in hex](#bytes-in-hex)).
+1. **Text**, **Hex** or **Plot** is how what the board sends is shown.
+    **Text** is for a design that sends text; **Hex** shows every byte, and
+    sends bytes you type in hex (see [Bytes in hex](#bytes-in-hex));
+    **Plot** draws numbers as curves (see
+    [Numbers as curves](#numbers-as-curves)).
 1. **Local echo** also shows what you send in the output, for a design
     that doesn't send it back. Leave it off for one that does, such as the
     **serial** example, or you'll see everything twice.
@@ -959,6 +961,30 @@ A design may send bytes that aren't text, such as a sensor's packets. Click
 
 Click **Text** to go back. Both show the same data, what came before the
 click included.
+
+### Numbers as curves
+
+A design may print numbers that change, such as a sensor's readings. Click
+**Plot**, in the bar above the output, to see them as curves. To try it on
+the iCESugar v1.5, upload its **serial-plot** example.
+
+![The Serial Monitor's Plot: a target that jumps and a value that follows it, with the values of the line under the pointer](images/serial-monitor-plot.png)
+
+- Each line the board sends is one point of each curve. A line may be:
+    - names and numbers, such as `target:200 value:143`: a curve for each
+      name;
+    - only numbers, with spaces, tabs or commas between them, such as
+      `512 130`: the curves are called 1, 2 and so on.
+- Other lines, such as a greeting, are skipped. **Text** still shows them.
+- Up to 8 curves are drawn, and the scale fits itself to what's shown.
+- From left to right is lines, not time: the newest line is at the right.
+  **Show** is how many lines fit.
+- The names at the top have their latest values. Point at the plot to see
+  another line's values there.
+- **Pause** holds the picture still, and **Continue** goes on with the newest
+  lines. What the board sends meanwhile isn't lost.
+
+Nothing is typed in **Plot**: click **Text** to send something to the board.
 
 The Serial Monitor stays open while you look at the **Output** tab, so
 nothing the board sends is missed. When a command starts (Verify, Upload,
