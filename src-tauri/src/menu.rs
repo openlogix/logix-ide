@@ -339,14 +339,6 @@ const SYSTEM_INFO: &str = "system-info";
 /// Ctrl+Shift+E (dropped 2026-11-18, the user's decision). Simulate, Debug
 /// and Stop got new ones on 2026-12-26.
 const NO_KEY: &str = "";
-/// Project > Debug's key: next to Upload's on macOS. Elsewhere F5, as
-/// Ctrl+Shift+U starts typing a character by its code on Linux (the user's
-/// decision, 2026-12-26).
-const DEBUG_KEY: &str = if cfg!(target_os = "macos") {
-    "Cmd+Shift+U"
-} else {
-    "F5"
-};
 /// Help > Check for Updates: the UI runs `check_for_updates`.
 const CHECK_UPDATES: &str = "check-for-updates";
 const CLOSE: &str = "close";
@@ -661,14 +653,14 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let project = SubmenuBuilder::with_id(app, PROJECT_MENU, "Project")
         .item(&item(VERIFY, "Verify", "CmdOrCtrl+R")?)
         .item(&item(UPLOAD, "Upload", "CmdOrCtrl+U")?)
-        .item(&item(DEBUG, "Debug…", DEBUG_KEY)?)
+        .item(&item(DEBUG, "Debug…", "F5")?)
         .separator()
         // First, above Add Wizard Module (the user's request, 2026-12-24).
         .item(&item(PROJECT_SETTINGS, "Project Settings…", NO_KEY)?)
         // Before Run Tests, as on the toolbar (the user's request, 2026-12-18).
         .item(&wizards_entry(app, &state)?)
         .item(&item(RUN_TESTS, "Run Tests", "CmdOrCtrl+Shift+T")?)
-        .item(&item(SIMULATE, "Simulate", "CmdOrCtrl+Shift+R")?)
+        .item(&item(SIMULATE, "Simulate", "F6")?)
         // The file commands for the open tab, under their project commands
         // (Commands, their scope and where they are: the menu bar has every
         // command; the user's report, 2026-11-22: only right-click menus
@@ -688,7 +680,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 .build(app)?,
         )
         .separator()
-        .item(&item(STOP, "Stop", "CmdOrCtrl+Shift+.")?)
+        .item(&item(STOP, "Stop", "Shift+F5")?)
         .separator()
         // As in the Arduino IDE (Sketch > Show Sketch Folder).
         .item(&item(SHOW_FOLDER, "Show Project Folder", NO_KEY)?)
