@@ -741,7 +741,9 @@ Every module of the design is in it.
 1. **Find** (Ctrl+F, or ⌘F on a Mac): finds a name in the module shown, such
     as a signal's or a block's, and moves to it; Enter goes to the next one.
 1. **Export**: copies or saves the diagram, to share.
-1. **?**: what the mouse and the keys do.
+1. **Keyboard**: what the keys and the mouse do, as
+    [below](#keys-and-mouse-in-the-diagram-window).
+1. **?**: opens this page, in your browser.
 1. **A port** of the module, here an input.
 1. **A register**, with its clock.
 1. **A splitter**: takes some bits out of a bus, or joins bits into one.
@@ -774,6 +776,25 @@ diagram shows three levels of modules below where it starts. When you open a
 deeper one, choose **Create diagram** there: the window then shows the
 diagram that starts at that module, and the link at its top left goes back to
 the one you came from.
+
+### Keys and mouse in the Diagram window
+
+The keyboard button, at the top right of the window, shows this list too.
+
+| Keys or mouse | What it does |
+| --- | --- |
+| Point at a block, port, wire, pin or label | Shows its details |
+| Double-click a module | Opens its diagram |
+| Click the path at the top left | Goes back to a module above |
+| Drag | Moves around |
+| Wheel or pinch | Zooms around the pointer |
+| ++plus++ and ++minus++ | Zoom in and out |
+| ++f++ | Shows the whole module |
+| ++ctrl+f++ (++cmd+f++ on a Mac) | Finds a name in the module |
+| ++enter++ and ++shift+enter++ | Next and previous match, while finding |
+| Right-click a block | Expands a module, or goes to its source |
+| Right-click a name | Copies it |
+| Right-click, **Up** | Goes one module up |
 
 ## Connected devices
 
@@ -1004,8 +1025,8 @@ marked **(custom)**, and the commands use them like any other board.
 ## Help
 
 The round **?** at the top right of the main window and of each other window
-opens the part of these pages about it, in your browser. In the Waveforms and Diagram windows, the **?** shows what the
-keyboard and mouse do, with **Documentation** below.
+opens the part of these pages about it, in your browser. In the Waveforms and Diagram windows, the
+keyboard button next to it shows what the keys and the mouse do.
 
 The **Help** menu links to these pages, the keyboard shortcuts and
 troubleshooting.

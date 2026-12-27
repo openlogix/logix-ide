@@ -398,6 +398,10 @@ test("diagram", async ({ page }) => {
   // The Diagram window shows Logix Engine's page, captured for the blinky
   // design (fixtures/diagram.html), at the window's size.
   await page.setViewportSize({ width: 1000, height: 640 });
+  // As in Logix IDE, which offers its docs: the page then has a ?.
+  await page.addInitScript(() => {
+    Object.assign(window, { logixHost: { version: 1, features: ["openHelp"], openHelp: () => {} } });
+  });
   await page.goto("/e2e/fixtures/diagram.html");
   await expect(page.locator("svg.logix-diagram")).toBeVisible();
   await shot(page, "diagram");
@@ -407,10 +411,11 @@ test("diagram", async ({ page }) => {
     [page.locator("#fit"), "above"],
     [page.locator("#findBtn"), "above"],
     [page.locator("#exportBtn"), "above"],
+    [page.locator("#keysBtn"), "above"],
     [page.locator("#helpBtn"), "above"],
     [page.locator("[data-pin=clk] .nodelabel"), "after"],
-    [page.locator(".cat-reg .nodelabel"), "after", { y: 6 }],
-    [page.locator("[data-kind=split]"), [0.5, -0.5], { y: 6 }],
+    [page.locator(".cat-reg .nodelabel"), "after", { y: 7 }],
+    [page.locator("[data-kind=split]"), [0.5, -0.5], { y: 7 }],
     [text(/^24$/), "after"],
     [page.locator("[data-label=l0]"), "before"],
     [page.locator(".cat-fpga"), [0.5, 0.5]],
@@ -423,6 +428,10 @@ test("waveforms", async ({ page }) => {
   // the testbench's signals, the design's counter and green_on added, and
   // the cursor on one of the LED's changes.
   await page.setViewportSize({ width: 1100, height: 640 });
+  // As in Logix IDE, which offers its docs: the page then has a ?.
+  await page.addInitScript(() => {
+    Object.assign(window, { logixHost: { version: 1, features: ["openHelp"], openHelp: () => {} } });
+  });
   await page.goto("/e2e/fixtures/waveforms.html?theme=light");
   await expect(page.locator(".nrow")).toHaveCount(2);
   await page.locator(".scope-h", { hasText: "dut" }).click();
@@ -440,12 +449,13 @@ test("waveforms", async ({ page }) => {
     [page.locator("#setMarker"), "above"],
     [page.locator("#tbTime"), "above"],
     [page.locator("#imageBtn"), "above"],
-    [page.locator("#helpBtn"), "above"],
     [page.locator("#settingsBtn"), "above"],
+    [page.locator("#keysBtn"), "above"],
+    [page.locator("#helpBtn"), "above"],
     [page.locator("#browser"), "corner"],
     [page.locator("#names"), [0.8, 0.86]],
-    [page.locator("#vals"), [0.35, 0.86], { y: 11 }],
-    [page.locator("#waves"), [0.12, 0.82], { y: 11 }],
+    [page.locator("#vals"), [0.35, 0.86], { y: 12 }],
+    [page.locator("#waves"), [0.12, 0.82], { y: 12 }],
     [page.locator("#status"), "end"],
   ]);
 });
