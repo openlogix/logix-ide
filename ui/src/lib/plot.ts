@@ -9,21 +9,24 @@ export interface PlotPoint {
 
 const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?`;
 /** A name, a colon or an equals sign, and a number that ends there or in a
- * unit ("temp: 25.5C"), but doesn't go on as something else ("12:30"). */
-const PAIR = new RegExp(String.raw`([A-Za-z_][\w.[\]-]*)[ \t]*[:=][ \t]*(${NUMBER})(?![\w.]*[:\d])`, "g");
+ * unit ("temp: 25.5C"), but doesn't go on as something else ("12:30"). The
+ * name is any text without spaces, such as "3V3" or "temp°". */
+const PAIR = new RegExp(String.raw`(?:^|[\s,;])([^\s,;:=]+)[ \t]*[:=][ \t]*(${NUMBER})(?![\w.]*[:\d])`, "g");
 const PLAIN = new RegExp(`^${NUMBER}$`);
 
 /**
  * The numbers in a line: `name:value` or `name=value` pairs, whatever else
  * the line has, or only numbers, with spaces, tabs, commas or semicolons
- * between them, named by their place ("1", "2"). Null for any other line,
+ * between them, named by their place ("1", "2") unless a header line named
+ * them (PlotPoints). Null for any other line,
  * such as a sentence with a number in it.
  */
 export function parsePoint(line: string): PlotPoint | null {
   const names: string[] = [];
   const values: number[] = [];
   for (const [, name, value] of line.matchAll(PAIR)) {
-    if (names.includes(name)) continue;
+    // A number isn't a name: "12:30" is a time.
+    if (names.includes(name) || PLAIN.test(name)) continue;
     names.push(name);
     values.push(Number(value));
   }
@@ -38,6 +41,21 @@ export function parsePoint(line: string): PlotPoint | null {
   return values.every(Number.isFinite) ? { names, values } : null;
 }
 
+/**
+ * The names in a header line, such as "target,value", for `count` numbers.
+ * With commas, semicolons or tabs between them, a name may have spaces. Null
+ * when the line isn't `count` different names.
+ */
+export function headerNames(line: string, count: number): string[] | null {
+  for (const between of [/[,;\t]/, /[\s,;]+/]) {
+    const names = line.trim().split(between).map((n) => n.trim());
+    if (names.length === count && new Set(names).size === count && names.every((n) => n && !PLAIN.test(n))) return names;
+  }
+  return null;
+}
+/** Whether a point's numbers came without names (parsePoint). */
+const unnamed = (p: PlotPoint) => p.names.every((n, i) => n === String(i + 1));
+
 /** The points kept: more than the most the view shows, for a pause. */
 export const KEPT_POINTS = 5000;
 
@@ -47,13 +65,17 @@ export class PlotPoints {
   /** The line arriving. Null until the first line ends: after the port
    * opens, it may be cut off, and would be a wrong point. */
   private line: string | null = null;
+  /** The line before, when it has no numbers: a header, if the next line has
+   * a number for each of its words. */
+  private words: string | null = null;
+  /** The last header's names, for the lines of numbers only after it. */
+  private header: string[] | null = null;
 
   add(text: string) {
     const parts = text.split(/\r\n|\n|\r/);
     const rest = parts.pop()!;
     for (const part of parts) {
-      const whole = this.line === null ? null : parsePoint(this.line + part);
-      if (whole) this.points.push(whole);
+      if (this.line !== null) this.addLine(this.line + part);
       this.line = "";
     }
     // Not kept past a sane length: a board may never end its line.
@@ -61,9 +83,37 @@ export class PlotPoints {
     if (this.points.length > KEPT_POINTS * 1.2) this.points = this.points.slice(-KEPT_POINTS);
   }
 
-  /** The port closed or opened: the next line may be cut off. */
+  private addLine(line: string) {
+    const point = parsePoint(line);
+    if (!point) {
+      if (line.trim()) this.words = line;
+      return;
+    }
+    const count = point.values.length;
+    if (unnamed(point)) {
+      const names = this.words === null ? null : headerNames(this.words, count);
+      if (names) {
+        this.header = names;
+        // The numbers before it are the same curves: a design may send its
+        // header now and then, for a plot opened late.
+        for (let i = this.points.length - 1; i >= 0; i--) {
+          const p = this.points[i];
+          if (p.values.length !== count || !unnamed(p)) break;
+          this.points[i] = { names, values: p.values };
+        }
+      }
+      if (this.header?.length === count) point.names = this.header;
+    }
+    this.words = null;
+    this.points.push(point);
+  }
+
+  /** The port closed or opened: the next line may be cut off, and the board
+   * may run another design, with other names. */
   restart() {
     this.line = null;
+    this.words = null;
+    this.header = null;
   }
 
   clear() {

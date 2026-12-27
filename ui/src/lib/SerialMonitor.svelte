@@ -824,9 +824,8 @@
     >
       {#if hexView}
         {#each hexed as l (l.id)}
-          <!-- The lines that go on with a run keep its time's place. -->
           <div class="line" class:system={l.kind === "note"} class:hex={l.kind !== "note"} class:sent={l.kind === "tx"}>
-            {#if timestamps}<span class="time">{(l.time ?? "").padEnd(14)}</span>{/if}{#if l.kind === "note"}{l.note}{:else}{`${hexDigits(l.bytes)}      `}{#each hexText(l.bytes) as p, i (i)}{#if p.dots}<span class="dots">{p.text}</span>{:else}{p.text}{/if}{/each}{/if}
+            {#if timestamps}<span class="time">{`${l.time}  `}</span>{/if}{#if l.kind === "note"}{l.note}{:else}{`${hexDigits(l.bytes)}      `}{#each hexText(l.bytes) as p, i (i)}{#if p.dots}<span class="dots">{p.text}</span>{:else}{p.text}{/if}{/each}{/if}
           </div>
         {/each}
       {:else}
