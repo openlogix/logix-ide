@@ -1,0 +1,7 @@
+# Pins of AZUKAR v2 used by main.v.
+
+# clk12: 12 MHz clock.
+set_io clk12 49
+
+# uart: the USB serial port.
+set_io uart_tx 63

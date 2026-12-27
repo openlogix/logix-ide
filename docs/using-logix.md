@@ -986,8 +986,8 @@ click included.
 ### Numbers as curves
 
 A design may print numbers that change, such as a sensor's readings. Click
-**Plot**, in the bar above the output, to see them as curves. To try it on
-the iCESugar v1.5, upload its **serial-plot** example.
+**Plot**, in the bar above the output, to see them as curves. To try it,
+upload your board's **serial-plot** example, if it has one.
 
 ![The Serial Monitor's Plot: a target that jumps and a value that follows it, with the values of the point under the pointer](images/serial-monitor-plot.png)
 

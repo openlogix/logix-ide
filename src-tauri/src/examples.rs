@@ -280,7 +280,7 @@ mod tests {
             "upduino31",
             "vsdsquadron-fm",
         ];
-        let names = ["serial", "debugger-demo", "forth-engine"];
+        let names = ["serial", "serial-plot", "debugger-demo", "forth-engine"];
         for e in all() {
             assert!(
                 !(boards.contains(&e.board.as_str()) && names.contains(&e.name.as_str())),

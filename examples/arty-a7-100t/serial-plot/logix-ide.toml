@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "arty-a7-100t"
+summary = "Prints two changing numbers 50 times a second, to see as curves in the Serial Monitor's Plot view."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true
