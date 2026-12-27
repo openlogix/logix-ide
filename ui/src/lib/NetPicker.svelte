@@ -32,6 +32,7 @@
      fix it in another editor);
      Debug waits until they're dealt with, then writes a clean file. -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { onClosePopups } from "./popups";
   import { arrowNav } from "./arrowNav";
   import ComboField, { type Choice } from "./ComboField.svelte";
@@ -753,6 +754,7 @@
     <header>
       <h2>Debug which nets?</h2>
       <span class="spacer"></span>
+      <HelpButton screen="debug-nets" />
       <button class="close" title="Cancel" onclick={onClose}>✕</button>
     </header>
     <div class="body">

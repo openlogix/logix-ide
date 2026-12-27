@@ -1,7 +1,7 @@
 <script lang="ts">
   import { focusOnMount } from "./lib/focus";
   import { arrowNav } from "./lib/arrowNav";
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, tick, untrack, setContext } from "svelte";
   import {
     backend,
     toUserError,
@@ -103,6 +103,7 @@
   } from "./lib/simulateChoice";
   import PreferencesDialog from "./lib/PreferencesDialog.svelte";
   import WizardDialog from "./lib/WizardDialog.svelte";
+  import HelpButton from "./lib/HelpButton.svelte";
   import PinForm from "./lib/PinForm.svelte";
   import WizardsPage from "./lib/WizardsPage.svelte";
   import WizardMenu from "./lib/WizardMenu.svelte";
@@ -1022,6 +1023,8 @@
 
   /** Ends a file command that failed: the error (banner, and in red in
    * the output with its details), then "Ready.". */
+  // For the help buttons (lib/HelpButton.svelte).
+  setContext("commandFailed", commandFailed);
   function commandFailed(e: unknown) {
     const err = toUserError(e);
     // The banner says it in red, with the reason; the status line repeats
@@ -4383,6 +4386,7 @@
         >{detected ? "Detected" : "Not detected"}</button
       >
     {/if}
+    <span class="toolbar-help"><HelpButton screen="main-window" /></span>
   </header>
 
   {#if developerSettings.length > 0}
@@ -4600,6 +4604,7 @@
           {#if pinFormShown}
             <span class="summary" class:bad={!pinSummary.ok} role="status">{pinSummary.text}</span>
           {/if}
+          <span class="pin-help"><HelpButton screen="constraint-file" /></span>
         </div>
       {/if}
       <div
@@ -4946,8 +4951,26 @@
     background: var(--toolbar-bg);
     color: var(--toolbar-fg);
   }
+  /* Near the smallest window, so its right end stays in the window. */
+  @media (max-width: 760px) {
+    .toolbar {
+      gap: 5px;
+    }
+  }
+  .toolbar-help {
+    margin-left: auto;
+  }
+  .toolbar-help :global(.help) {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--toolbar-fg);
+    border-color: color-mix(in srgb, var(--toolbar-fg) 60%, transparent);
+  }
   .toolbar button {
     display: grid;
+    flex: none;
     place-items: center;
     padding: 0;
     width: 32px;
@@ -5275,6 +5298,9 @@
   .pin-bar .about b {
     color: var(--fg);
     font-weight: 600;
+  }
+  .pin-bar .pin-help {
+    margin-left: auto;
   }
   .pin-bar .summary {
     color: var(--ansi-2);

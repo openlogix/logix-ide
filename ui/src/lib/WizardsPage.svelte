@@ -14,6 +14,7 @@
   when the user asks.
 -->
 <script lang="ts">
+  import HelpButton from "./HelpButton.svelte";
   import { onClosePopups } from "./popups";
   import { tick } from "svelte";
   import {
@@ -321,6 +322,7 @@
       <span class="muted"
         >wizards.sv · {modules.length} {modules.length === 1 ? "module" : "modules"}, {onCount} on · {boardName}</span
       >
+      <HelpButton screen="code-wizards" />
     </div>
     <!-- Below the title, on the left, so a group's Wizards open to the
          right, where its arrow points (the user's requests, 2026-12-18). -->
@@ -533,6 +535,7 @@
     margin-bottom: 12px;
   }
   .title {
+    align-self: stretch;
     display: flex;
     align-items: baseline;
     gap: 12px;
@@ -545,6 +548,9 @@
   .actions {
     display: flex;
     gap: 8px;
+  }
+  .title :global(.help) {
+    margin-left: auto;
   }
   .muted {
     color: var(--muted);

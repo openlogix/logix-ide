@@ -14,9 +14,10 @@
 //! its docs/tool-api.md): the window defines `chooseNets` (the panel's
 //! "Choose nets…", which opens the net picker in the main window),
 //! `saveDebugLayout` (the panel's row order, rate and chart span, which the
-//! main window writes into the project's debug.toml) and `debugPortChanged`
+//! main window writes into the project's debug.toml), `debugPortChanged`
 //! (the panel's Port menu chose another serial port, which the main window
-//! remembers for the project's next Debug). With no Tauri access, each call
+//! remembers for the project's next Debug) and `openHelp` (the panel's ?,
+//! `help.rs`). With no Tauri access, each call
 //! is a navigation to `/__logix-host/...` on the panel's server, which the
 //! window stops here and passes to the main window as an event
 //! (`debug-choose-nets`, `debug-layout`, `debug-port`); the engine answers
@@ -29,6 +30,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
 use crate::bring_forward::bring_forward;
+use crate::help::Screen;
+use crate::page_host;
 
 /// Window labels start with this.
 pub const LABEL_PREFIX: &str = "debug-";
@@ -52,7 +55,8 @@ fn allowed(url: &Url, panel: &Url) -> bool {
 /// The page's host, defined before the panel's own script runs.
 const HOST_SCRIPT: &str = r#"window.logixHost = Object.freeze({
   version: 1,
-  features: ["chooseNets", "saveDebugLayout", "debugPortChanged"],
+  features: ["chooseNets", "saveDebugLayout", "debugPortChanged", "openHelp"],
+  openHelp: () => location.assign("/__logix-host/help"),
   chooseNets: () => location.assign("/__logix-host/choose-nets"),
   debugPortChanged: (port) => location.assign("/__logix-host/debug-port?port=" + encodeURIComponent(port)),
   saveDebugLayout: (layout) =>
@@ -89,6 +93,7 @@ enum HostCall {
     ChooseNets,
     SaveLayout(DebugLayout),
     PortChanged(String),
+    OpenHelp,
     /// A host call this window doesn't know, or one it couldn't read.
     Unknown,
 }
@@ -101,6 +106,7 @@ fn host_call(url: &Url, panel: &Url) -> Option<HostCall> {
     let call = url.path().strip_prefix(HOST_CALL_PATH)?;
     Some(match call {
         "choose-nets" => HostCall::ChooseNets,
+        "help" => HostCall::OpenHelp,
         "debug-layout" => url
             .query_pairs()
             .find(|(k, _)| k == "data")
@@ -130,7 +136,7 @@ struct PortEvent {
     port: String,
 }
 
-/// Passes a host call to the main window.
+/// Does a host call: most are the main window's, which gets an event.
 fn pass_on(app: &AppHandle, key: &str, call: HostCall) {
     let Some(main) = app.get_webview_window("main") else {
         return;
@@ -158,6 +164,7 @@ fn pass_on(app: &AppHandle, key: &str, call: HostCall) {
                 },
             );
         }
+        HostCall::OpenHelp => page_host::open_url("Debugger", &Screen::Debugger.url()),
         HostCall::Unknown => crate::log!("Debugger: ignored a host call it doesn't know"),
     }
 }
@@ -257,6 +264,10 @@ mod tests {
         assert_eq!(
             call("http://127.0.0.1:4321/__logix-host/choose-nets"),
             Some(HostCall::ChooseNets)
+        );
+        assert_eq!(
+            call("http://127.0.0.1:4321/__logix-host/help"),
+            Some(HostCall::OpenHelp)
         );
         let data = r#"{"watch":["b","a"],"drive":["d"],"refresh_ms":500,"window_s":30,"formats":{"b":"bin"},"colors":{}}"#;
         let mut u: Url = "http://127.0.0.1:4321/__logix-host/debug-layout"

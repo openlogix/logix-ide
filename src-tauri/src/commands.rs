@@ -270,6 +270,16 @@ pub fn open_newer_ide_page() -> Result<(), UserError> {
     Ok(())
 }
 
+/// A screen's help button: opens its section of the documentation in the
+/// browser.
+#[tauri::command]
+pub fn open_help(screen: crate::help::Screen) -> Result<(), UserError> {
+    platform::current_implemented()?
+        .open_url(&screen.url())
+        .context("Couldn't open the documentation.")?;
+    Ok(())
+}
+
 /// Puts text on the clipboard (System Info's Copy).
 #[tauri::command]
 pub fn copy_text(text: String) -> Result<(), UserError> {

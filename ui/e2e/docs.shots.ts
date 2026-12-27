@@ -196,6 +196,7 @@ test("the window, numbered", async ({ page }) => {
     [page.locator(".board-explorer"), "above"],
     [page.getByTitle(/Click to change how the board is programmed/), "above"],
     [page.locator(".board-link"), "above"],
+    [page.locator(".toolbar").getByRole("button", { name: "Help", exact: true }), "above"],
     [page.locator(".tab-add"), "after"],
     [page.locator("main.editor"), "end", { x: 16 }],
     [page.locator(".console"), "end", { x: 16 }],
@@ -246,7 +247,7 @@ test("the Debugger, numbered", async ({ page }) => {
         : { name: "Logix Engine" };
       return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
     };
-    Object.assign(window, { logixHost: { version: 1, features: ["chooseNets"], chooseNets: () => {} } });
+    Object.assign(window, { logixHost: { version: 1, features: ["chooseNets", "openHelp"], chooseNets: () => {}, openHelp: () => {} } });
   });
   await page.goto("/e2e/fixtures/debug-panel.html");
   await expect(page.locator("#drive tbody tr")).toHaveCount(4);
@@ -257,6 +258,7 @@ test("the Debugger, numbered", async ({ page }) => {
     [page.locator("#refresh"), "above"],
     [page.locator("#choose-nets"), "above"],
     [page.locator("#port"), "above"],
+    [page.locator("#help"), "above"],
     [page.locator("#section-drive summary"), "after", { x: 8 }],
     [page.locator("#plot-clear"), "after"],
     [page.locator("#plot-card"), [0.5, 0.055], { x: 6 }],

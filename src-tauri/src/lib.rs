@@ -11,6 +11,7 @@ mod edit_commands;
 mod engine;
 mod examples;
 mod formats;
+mod help;
 mod language_server;
 pub mod logging;
 mod menu;
@@ -229,6 +230,7 @@ pub fn run() {
             commands::newer_ide_notice,
             commands::dismiss_newer_ide,
             commands::open_newer_ide_page,
+            commands::open_help,
             commands::copy_text,
             commands::paste_text,
             commands::setup,
