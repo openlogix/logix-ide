@@ -196,6 +196,8 @@ export interface BuildSettings {
   /** Print all that synthesis, and place and route, say. */
   verboseSynthesis: boolean;
   verbosePnr: boolean;
+  /** Upload whole Xilinx bitstreams instead of compressed ones (temporary). */
+  disableCompression: boolean;
   /** Spaces per level, in Auto Format and the editor; null for 2. */
   indentation: number | null;
   /** Auto Format's line length and the editor's vertical line; null for 80. */
@@ -336,6 +338,8 @@ export interface Fpga {
   label: string;
   /** Whether builds multiply with its DSP blocks by default; null when the tools can't use any on it. */
   dspDefault?: boolean | null;
+  /** Whether builds compress its bitstream, so the project can turn that off. */
+  compressed?: boolean;
 }
 
 /**

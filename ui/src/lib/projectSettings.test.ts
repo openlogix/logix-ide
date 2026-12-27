@@ -23,7 +23,7 @@ const last: LastClocks = {
   clocks: [clock("clk", 44.9, 12), clock("pix_clk", 55, 48), clock("slow", 90, null)],
 };
 
-const OFF = { warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false };
+const OFF = { warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, disableCompression: false };
 const STYLE = { indentation: 2, lineLength: 80 };
 
 describe("project settings", () => {
@@ -59,6 +59,7 @@ describe("project settings", () => {
       warningsAsErrors: true,
       verboseSynthesis: false,
       verbosePnr: true,
+      disableCompression: false,
       indentation: 4,
       lineLength: null,
       macros: [{ name: "W", value: "8" }],

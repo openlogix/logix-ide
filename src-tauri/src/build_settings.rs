@@ -73,6 +73,9 @@ pub struct BuildSettings {
     /// Print all that synthesis, and place and route, say (off by default).
     pub verbose_synthesis: bool,
     pub verbose_pnr: bool,
+    /// Upload whole Xilinx bitstreams instead of compressed ones, for a board
+    /// that has trouble with them. Temporary (off by default).
+    pub disable_compression: bool,
     /// Auto Format's spaces per level, and the editor's; `None` is 2.
     pub indentation: Option<u32>,
     /// Auto Format's longest line where it can wrap it, and the editor's
@@ -96,6 +99,7 @@ impl BuildSettings {
         let mut macros = Vec::new();
         let (mut check_clocks, mut dsp, mut warnings_as_errors) = (false, None, false);
         let (mut verbose_synthesis, mut verbose_pnr) = (false, false);
+        let mut disable_compression = false;
         match section(file, "clocks") {
             Ok(Some(table)) => {
                 match table.get("check").map(|v| v.as_bool()) {
@@ -149,6 +153,7 @@ impl BuildSettings {
                 warnings_as_errors = switch("warnings_as_errors").unwrap_or(false);
                 verbose_synthesis = switch("verbose_synthesis").unwrap_or(false);
                 verbose_pnr = switch("verbose_pnr").unwrap_or(false);
+                disable_compression = switch("disable_compression").unwrap_or(false);
             }
             Ok(None) => {}
             Err(e) => wrong(e),
@@ -203,6 +208,7 @@ impl BuildSettings {
             warnings_as_errors,
             verbose_synthesis,
             verbose_pnr,
+            disable_compression,
             indentation,
             line_length,
             macros,
@@ -358,11 +364,12 @@ impl BuildSettings {
 
     /// The options of `[build]` that are off by default, by their name in
     /// the file, which is the engine's too.
-    fn build_switches(&self) -> [(&'static str, bool); 3] {
+    fn build_switches(&self) -> [(&'static str, bool); 4] {
         [
             ("warnings_as_errors", self.warnings_as_errors),
             ("verbose_synthesis", self.verbose_synthesis),
             ("verbose_pnr", self.verbose_pnr),
+            ("disable_compression", self.disable_compression),
         ]
     }
 
@@ -482,6 +489,7 @@ mod tests {
             warnings_as_errors: true,
             verbose_synthesis: true,
             verbose_pnr: false,
+            disable_compression: true,
             indentation: Some(4),
             line_length: Some(120),
             macros: vec![
@@ -511,6 +519,7 @@ pix_clk = { mhz = 48, margin = 10 }
 dsp = true
 warnings_as_errors = true
 verbose_synthesis = true
+disable_compression = true
 
 [format]
 indentation = 4
@@ -541,7 +550,7 @@ USE_PLL = ""
             .split_once("[macros]\n")
             .unwrap()
             .1,
-            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\n\n[format]\nindentation = 4\nline_length = 120\n"
+            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\ndisable_compression = true\n\n[format]\nindentation = 4\nline_length = 120\n"
         );
         // Targets alone need no [clocks] line.
         let targets = BuildSettings {
@@ -549,6 +558,7 @@ USE_PLL = ""
             dsp: None,
             warnings_as_errors: false,
             verbose_synthesis: false,
+            disable_compression: false,
             indentation: None,
             line_length: None,
             macros: vec![],
@@ -627,7 +637,7 @@ WIDTH = 8 # bits
         sample().add_to_build(&mut args);
         assert_eq!(
             args,
-            json!({"check_clocks": true, "use_dsp": true, "warnings_as_errors": true, "verbose_synthesis": true, "clocks": {
+            json!({"check_clocks": true, "use_dsp": true, "warnings_as_errors": true, "verbose_synthesis": true, "disable_compression": true, "clocks": {
                 "pix_clk": {"mhz": 48.0, "margin_percent": 10.0}, "div[1]": {"mhz": 25.175}}})
         );
         assert_eq!(sample().defines(), json!({"WIDTH": "8", "USE_PLL": ""}));

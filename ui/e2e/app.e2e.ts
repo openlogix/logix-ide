@@ -3712,7 +3712,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, indentation: null, lineLength: null, macros: [], problem: null } });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, disableCompression: false, indentation: null, lineLength: null, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -5280,6 +5280,29 @@ test("a menu command that opens something closes the dialog that's open, but not
   await expect(dialog).toContainText("Settings");
 });
 
+test("Project Settings turns compression off, on a Xilinx board only", async ({ page }) => {
+  type Fake = { taskSettings: { disableCompression: boolean } };
+  const fake = () => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake);
+  await start(page);
+  await chooseBoard(page);
+  const dialog = page.getByRole("dialog", { name: "Project Settings" });
+  const off = dialog.getByLabel("Disable compression");
+  await menu(page, "project-settings");
+  await expect(dialog.getByLabel("Verbose synthesis")).toBeVisible();
+  await expect(off).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await pickBoard(page, "Arty A7-35T (Xilinx, Artix7)");
+  await changeTheBoard(page);
+  await menu(page, "project-settings");
+  await expect(off).not.toBeChecked();
+  await off.check();
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await page.getByTitle(/^Verify/).click();
+  await expect(output(page)).toContainText("Build succeeded");
+  expect((await fake()).taskSettings.disableCompression).toBe(true);
+});
+
 test("Project Settings: clock check, targets, DSP blocks and macros", async ({ page }) => {
   type Fake = {
     taskSettings: unknown;
@@ -5401,6 +5424,7 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
     warningsAsErrors: true,
     verboseSynthesis: true,
     verbosePnr: false,
+    disableCompression: false,
     indentation: 4,
     lineLength: 120,
     macros: [{ name: "WIDTH", value: "8" }],
