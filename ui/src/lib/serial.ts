@@ -157,9 +157,9 @@ export interface HexLine {
   kind: "rx" | "tx" | "note";
   bytes: number[];
   note: string;
-  /** When its bytes started to arrive, on the first line of a run; null on
-   * the lines that go on with it. */
-  time: string | null;
+  /** When its first byte came, on every line: a board that never pauses
+   * would scroll a run's only time away (the user's report, 2026-12-27). */
+  time: string;
   /** When its last byte came (milliseconds). */
   last: number;
 }
@@ -193,8 +193,7 @@ export function hexLines(
       out[out.length - 1] = { ...last, bytes: [...last.bytes, ...what.slice(0, from)], last: at };
     }
     for (; from < what.length; from += HEX_WIDTH) {
-      const time = goesOn || from > 0 ? null : clock(now);
-      out.push({ id: id++, kind, bytes: what.slice(from, from + HEX_WIDTH), note: "", time, last: at });
+      out.push({ id: id++, kind, bytes: what.slice(from, from + HEX_WIDTH), note: "", time: clock(now), last: at });
     }
   }
   return out.length > MAX_LINES ? out.slice(out.length - MAX_LINES) : out;

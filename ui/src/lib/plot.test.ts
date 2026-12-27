@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curves, KEPT_POINTS, parsePoint, PlotPoints, scaleMarks } from "./plot";
+import { curves, headerNames, KEPT_POINTS, parsePoint, PlotPoints, scaleMarks } from "./plot";
 
 describe("parsePoint", () => {
   const read = (line: string) => {
@@ -14,13 +14,18 @@ describe("parsePoint", () => {
     expect(read("acc.x:1 acc[2]:3")).toEqual({ "acc.x": 1, "acc[2]": 3 });
     expect(read("a:1 a:2")).toEqual({ a: 1 });
   });
+  it("takes any name without spaces", () => {
+    expect(read("3V3:3.1,x/y:3")).toEqual({ "3V3": 3.1, "x/y": 3 });
+    expect(read("temp°:20 v$:2 温度:21")).toEqual({ "temp°": 20, v$: 2, 温度: 21 });
+    expect(read("[INFO] speed:7")).toEqual({ speed: 7 });
+  });
   it("reads plain numbers, named by their place", () => {
     expect(read("512")).toEqual({ 1: 512 });
     expect(read(" 512 130 ")).toEqual({ 1: 512, 2: 130 });
     expect(read("1,2;-3.5\t4")).toEqual({ 1: 1, 2: 2, 3: -3.5, 4: 4 });
   });
   it("skips other lines", () => {
-    for (const line of ["", "  ", "Hello from your FPGA board", "Ready in 5 seconds", "at 12:30:05", "time: 12:30", "0x1F", "-", "1.2.3"]) {
+    for (const line of ["", "  ", "Hello from your FPGA board", "Ready in 5 seconds", "at 12:30:05", "12:30", "see http://a.b:80/x", "time: 12:30", "0x1F", "-", "1.2.3"]) {
       expect(read(line), line).toBeNull();
     }
     expect(read("1e999")).toBeNull();
@@ -50,6 +55,28 @@ describe("PlotPoints", () => {
     p.add("\nHello\n1\n\n2\n");
     expect(values(p)).toEqual([1, 2]);
   });
+  const names = (p: PlotPoints) => p.points.map((x) => x.names.join("|"));
+  it("names the numbers after a header line", () => {
+    const p = new PlotPoints();
+    p.add("\ntarget,value\n\n1,2\n3,4\n5\nin,out\n6,7\n");
+    expect(names(p)).toEqual(["target|value", "target|value", "1", "in|out"]);
+    p.clear();
+    p.add("8,9\n");
+    expect(names(p)).toEqual(["in|out"]);
+    p.restart();
+    p.add("\n8,9\n");
+    expect(names(p)).toEqual(["in|out", "1|2"]);
+  });
+  it("a header sent again later names the numbers before it too", () => {
+    const p = new PlotPoints();
+    p.add("\n5\n1 2\n3 4\ntarget value\n5 6\n");
+    expect(names(p)).toEqual(["1", "target|value", "target|value", "target|value"]);
+  });
+  it("other text isn't a header", () => {
+    const p = new PlotPoints();
+    p.add("\nHello from your board\n1 2\na b\nReady to go\n3 4\na b\nx:1\n5 6\n");
+    expect(names(p)).toEqual(["1|2", "1|2", "x", "1|2"]);
+  });
   it("keeps the latest points", () => {
     const p = new PlotPoints();
     p.add("\n" + Array.from({ length: 3 * KEPT_POINTS }, (_, i) => `${i}\n`).join(""));
@@ -58,6 +85,13 @@ describe("PlotPoints", () => {
     p.clear();
     expect(p.points).toEqual([]);
   });
+});
+
+it("headerNames: as many different names as numbers", () => {
+  expect(headerNames("target value", 2)).toEqual(["target", "value"]);
+  expect(headerNames("room temp, humidity %", 2)).toEqual(["room temp", "humidity %"]);
+  expect(headerNames("a, b c", 3)).toEqual(["a", "b", "c"]);
+  for (const line of ["a b c", "a", "a a", "a 1", "a,"]) expect(headerNames(line, 2), line).toBeNull();
 });
 
 it("curves: one per name, with holes where a line has no value", () => {

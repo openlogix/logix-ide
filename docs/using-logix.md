@@ -996,6 +996,9 @@ the iCESugar v1.5, upload its **serial-plot** example.
       name;
     - only numbers, with spaces, tabs or commas between them, such as
       `512 130`: the curves are called 1, 2 and so on.
+- To name the curves of lines with only numbers, send a line with a name for
+  each number, such as `target,value`, right before a line of numbers. Send it
+  again now and then, so a plot opened later gets the names too.
 - Other lines, such as a greeting, are skipped. **Text** still shows them.
 - Up to 8 curves are drawn, and the scale fits itself to what's shown.
 - From left to right is points, not time: the newest one is at the right.

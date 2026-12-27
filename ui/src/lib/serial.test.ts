@@ -308,8 +308,8 @@ describe("the Hex view", () => {
     let l: HexLine[] = hexLines([], "rx", upTo(10), at(0));
     l = hexLines(l, "rx", upTo(10), at(20));
     expect(l.map((x) => x.bytes.length)).toEqual([16, 4]);
-    // Only the run's first line has a time.
-    expect(l.map((x) => x.time)).toEqual(["10:00:00.000", null]);
+    // Every line has the time of its first byte.
+    expect(l.map((x) => x.time)).toEqual(["10:00:00.000", "10:00:00.020"]);
     l = hexLines(l, "rx", [1], at(69));
     expect(l.map((x) => x.bytes.length)).toEqual([16, 5]);
     l = hexLines(l, "rx", [2], at(119));
@@ -318,12 +318,12 @@ describe("the Hex view", () => {
     expect(l.map((x) => x.id)).toEqual([0, 1, 2]);
   });
 
-  it("goes on after a full line with a line of its own, without a time", () => {
+  it("goes on after a full line with a line of its own", () => {
     let l = hexLines([], "rx", upTo(16), at(0));
     l = hexLines(l, "rx", [7], at(10));
     expect(l.map((x) => [x.bytes.length, x.time])).toEqual([
       [16, "10:00:00.000"],
-      [1, null],
+      [1, "10:00:00.010"],
     ]);
   });
 
