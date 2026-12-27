@@ -893,8 +893,6 @@ shows as it arrives.
     that doesn't send it back. Leave it off for one that does, such as the
     **serial** example, or you'll see everything twice.
 1. **Timestamps**: shows when each line arrived.
-1. **Enter sends**: what's added at the end of what you type when you press
-    ++enter++ (a newline by default).
 1. **Line buffer** (off by default): off, it works as in a terminal: click
     the output and type, and each key goes to the board as you press it.
     ++enter++ sends the **Enter sends** ending, ++backspace++ sends a
@@ -903,6 +901,8 @@ shows as it arrives.
     copy it. Turn it on to type a whole line in a bar under
     the output first, and send it with ++enter++. There, ++up++ and
     ++down++ bring back the lines you sent before, as in a shell.
+1. **Enter sends**: what's added at the end of what you type when you press
+    ++enter++ (a newline by default).
 1. **The output**: what the board sends. With **Line buffer** off, click it
     and type to send. **Clear**, at the bottom right of the window, empties the
     tab you're looking at: the Serial Monitor or the output.

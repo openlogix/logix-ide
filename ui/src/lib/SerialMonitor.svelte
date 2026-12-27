@@ -713,12 +713,6 @@
     <!-- Not for bytes in hex, which are typed in the bar and sent alone:
          hidden, and the others move to the right edge (the user's
          requests, 2026-12-26). -->
-    <label class="field" class:hidden={hexView}
-      >Enter sends
-      <select aria-label="Line ending" bind:value={ending}>
-        {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
-      </select>
-    </label>
     <!-- Line buffer, on by default; off, each key goes as it's pressed (the
          user's request, 2026-12-07; it was "Send each key", the other way
          round, and its saved choice is kept as it was). -->
@@ -728,6 +722,12 @@
       title="Type a line in the bar below and send it with Enter. Off: type in the output, and each key goes to the board as you press it, as in a terminal"
       ><input type="checkbox" checked={!liveKeys} onchange={(e) => setLineBuffer(e.currentTarget.checked)} /> Line buffer</label
     >
+    <label class="field" class:hidden={hexView}
+      >Enter sends
+      <select aria-label="Line ending" bind:value={ending}>
+        {#each ENDINGS as e (e.label)}<option value={e.value}>{e.label}</option>{/each}
+      </select>
+    </label>
   </div>
   {#if note}
     <div class="note" class:warn={note.warn} role="status">{note.text}</div>
