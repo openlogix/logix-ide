@@ -122,7 +122,7 @@
       verboseSynthesis,
       verbosePnr,
       // Only in the file, by hand: kept as it is.
-      experimentalDisableCompression: start.experimentalDisableCompression,
+      disableXilinxCompression: start.disableXilinxCompression,
     };
     onSave(editedSettings(check, rows, dspChoice, dspDefault, switches, { indentation, lineLength }, macros));
     onClose();

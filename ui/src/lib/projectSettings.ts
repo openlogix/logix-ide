@@ -25,7 +25,7 @@ export const NO_BUILD_SETTINGS: BuildSettings = {
   warningsAsErrors: false,
   verboseSynthesis: false,
   verbosePnr: false,
-  experimentalDisableCompression: false,
+  disableXilinxCompression: false,
   indentation: null,
   lineLength: null,
   macros: [],
@@ -155,7 +155,7 @@ export function editedSettings(
   rows: ClockRow[],
   dsp: boolean | null,
   dspDefault: boolean | null,
-  switches: Pick<BuildSettings, "warningsAsErrors" | "verboseSynthesis" | "verbosePnr" | "experimentalDisableCompression">,
+  switches: Pick<BuildSettings, "warningsAsErrors" | "verboseSynthesis" | "verbosePnr" | "disableXilinxCompression">,
   style: { indentation: number; lineLength: number },
   macros: BuildSettings["macros"],
 ): BuildSettings {

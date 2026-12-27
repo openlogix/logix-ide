@@ -3712,7 +3712,7 @@ test("changes other programs make in the project folder show up, without asking"
   await page.keyboard.press("ControlOrMeta+z");
   await expect(page.locator(".cm-content")).toContainText("// mine");
   // It chooses another board in logix-ide.toml: the toolbar follows.
-  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, experimentalDisableCompression: false, indentation: null, lineLength: null, macros: [], problem: null } });
+  await disk([], { board: "icesugar-1-5", variant: {}, serialBaud: null, build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, disableXilinxCompression: false, indentation: null, lineLength: null, macros: [], problem: null } });
   await expect(boardButton(page)).toContainText("iCESugar v1.5");
 });
 
@@ -5280,8 +5280,8 @@ test("a menu command that opens something closes the dialog that's open, but not
   await expect(dialog).toContainText("Settings");
 });
 
-test("experimental_disable_compression in logix-ide.toml: a note, and Project Settings keeps it", async ({ page }) => {
-  type Build = { experimentalDisableCompression: boolean; verbosePnr: boolean };
+test("disable_xilinx_compression in logix-ide.toml: a note, and Project Settings keeps it", async ({ page }) => {
+  type Build = { disableXilinxCompression: boolean; verbosePnr: boolean };
   type Fake = { taskSettings: Build; diskChange: (files: unknown[], settings: unknown) => void };
   const taskSettings = () =>
     page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.taskSettings);
@@ -5293,7 +5293,7 @@ test("experimental_disable_compression in logix-ide.toml: a note, and Project Se
           board,
           variant: {},
           serialBaud: null,
-          build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, experimentalDisableCompression: on, indentation: null, lineLength: null, macros: [], problem: null },
+          build: { checkClocks: false, clocks: {}, dsp: null, warningsAsErrors: false, verboseSynthesis: false, verbosePnr: false, disableXilinxCompression: on, indentation: null, lineLength: null, macros: [], problem: null },
         }),
       [board, on] as const,
     );
@@ -5317,7 +5317,7 @@ test("experimental_disable_compression in logix-ide.toml: a note, and Project Se
   // The note comes last, just before the result.
   const end = /Compression is disabled in logix-ide\.toml[^\n]*issues\s*(Build|Upload) succeeded[^\n]*\s*Ready\.\s*$/;
   await verify();
-  expect(await taskSettings()).toMatchObject({ experimentalDisableCompression: true, verbosePnr: true });
+  expect(await taskSettings()).toMatchObject({ disableXilinxCompression: true, verbosePnr: true });
   await expect(output(page)).toContainText(end);
   await page.getByTitle(/^Upload/).first().click();
   await expect(output(page)).toContainText("Upload succeeded");
@@ -5453,7 +5453,7 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
     warningsAsErrors: true,
     verboseSynthesis: true,
     verbosePnr: false,
-    experimentalDisableCompression: false,
+    disableXilinxCompression: false,
     indentation: 4,
     lineLength: 120,
     macros: [{ name: "WIDTH", value: "8" }],

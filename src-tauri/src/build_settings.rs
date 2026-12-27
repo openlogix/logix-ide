@@ -2,7 +2,8 @@
 //! Settings… (`ui/src/lib/ProjectSettings.svelte`) and the project file
 //! (`logix-ide.toml`) keeps: the clock check and the clocks' targets
 //! (`[clocks]`), the build's options (`[build]`), Auto Format's style
-//! (`[format]`) and the macros (`[macros]`). Logix Engine takes them as request fields
+//! (`[format]`), the macros (`[macros]`) and flags that only people who
+//! write the file see (`[experimental]`). Logix Engine takes them as request fields
 //! (`engine_build_fields`, `defines`), never the file.
 //!
 //! ```toml
@@ -53,8 +54,11 @@ pub struct ClockTarget {
 /// Format leaves them as they are.
 const DEFAULT_LINE_LENGTH: u32 = 80;
 
-/// `experimental_disable_compression`'s name in `[build]`.
-const DISABLE_COMPRESSION: &str = "experimental_disable_compression";
+/// Temporary flags for testing, diagnostics and fallbacks. People add them
+/// to the file by hand, as Open Logix tells them to: Project Settings
+/// doesn't show them, and leaves them as they are.
+const EXPERIMENTAL: &str = "experimental";
+const DISABLE_COMPRESSION: &str = "disable_xilinx_compression";
 
 /// A Verilog macro; an empty value defines it with no text, for `` `ifdef ``.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,10 +81,8 @@ pub struct BuildSettings {
     pub verbose_synthesis: bool,
     pub verbose_pnr: bool,
     /// Upload whole Xilinx bitstreams instead of compressed ones, for a board
-    /// that has trouble with them (off by default). A temporary fallback that
-    /// people add to the file by hand, as Open Logix tells them to: Project
-    /// Settings doesn't show it, and keeps it.
-    pub experimental_disable_compression: bool,
+    /// that has trouble with them (off by default; in `[experimental]`).
+    pub disable_xilinx_compression: bool,
     /// Auto Format's spaces per level, and the editor's; `None` is 2.
     pub indentation: Option<u32>,
     /// Auto Format's longest line where it can wrap it, and the editor's
@@ -104,7 +106,7 @@ impl BuildSettings {
         let mut macros = Vec::new();
         let (mut check_clocks, mut dsp, mut warnings_as_errors) = (false, None, false);
         let (mut verbose_synthesis, mut verbose_pnr) = (false, false);
-        let mut experimental_disable_compression = false;
+        let mut disable_xilinx_compression = false;
         match section(file, "clocks") {
             Ok(Some(table)) => {
                 match table.get("check").map(|v| v.as_bool()) {
@@ -158,8 +160,18 @@ impl BuildSettings {
                 warnings_as_errors = switch("warnings_as_errors").unwrap_or(false);
                 verbose_synthesis = switch("verbose_synthesis").unwrap_or(false);
                 verbose_pnr = switch("verbose_pnr").unwrap_or(false);
-                experimental_disable_compression = switch(DISABLE_COMPRESSION).unwrap_or(false);
             }
+            Ok(None) => {}
+            Err(e) => wrong(e),
+        }
+        match section(file, EXPERIMENTAL) {
+            Ok(Some(table)) => match table.get(DISABLE_COMPRESSION).map(|v| v.as_bool()) {
+                Some(Some(on)) => disable_xilinx_compression = on,
+                Some(None) => wrong(format!(
+                    "{DISABLE_COMPRESSION} in [{EXPERIMENTAL}] must be true or false."
+                )),
+                None => {}
+            },
             Ok(None) => {}
             Err(e) => wrong(e),
         }
@@ -213,7 +225,7 @@ impl BuildSettings {
             warnings_as_errors,
             verbose_synthesis,
             verbose_pnr,
-            experimental_disable_compression,
+            disable_xilinx_compression,
             indentation,
             line_length,
             macros,
@@ -293,15 +305,6 @@ impl BuildSettings {
                 build.remove(key);
             }
         }
-        // Only people add or remove it; a wrong value goes, as elsewhere.
-        if self.experimental_disable_compression {
-            set(build, DISABLE_COMPRESSION, true.into());
-        } else if build
-            .get(DISABLE_COMPRESSION)
-            .is_some_and(|v| v.as_bool().is_none())
-        {
-            build.remove(DISABLE_COMPRESSION);
-        }
         let format = table(file, "format");
         for (key, n) in [
             ("indentation", self.indentation),
@@ -340,6 +343,25 @@ impl BuildSettings {
                     if let Some((key, item)) = table.remove_entry(&m.name) {
                         table.insert_formatted(&key, item);
                     }
+                }
+            }
+        }
+        // Only people add or remove an experimental flag; a wrong value goes,
+        // as elsewhere.
+        if self.disable_xilinx_compression {
+            set(table(file, EXPERIMENTAL), DISABLE_COMPRESSION, true.into());
+        } else if let Some(flags) = file.get_mut(EXPERIMENTAL) {
+            match flags.as_table_like_mut() {
+                Some(flags) => {
+                    if flags
+                        .get(DISABLE_COMPRESSION)
+                        .is_some_and(|v| v.as_bool().is_none())
+                    {
+                        flags.remove(DISABLE_COMPRESSION);
+                    }
+                }
+                None => {
+                    file.remove(EXPERIMENTAL);
                 }
             }
         }
@@ -415,7 +437,7 @@ impl BuildSettings {
             }
         }
         // The engine ignores it for FPGAs whose files it doesn't compress.
-        if self.experimental_disable_compression {
+        if self.disable_xilinx_compression {
             args["disable_compression"] = json!(true);
         }
     }
@@ -506,7 +528,7 @@ mod tests {
             warnings_as_errors: true,
             verbose_synthesis: true,
             verbose_pnr: false,
-            experimental_disable_compression: true,
+            disable_xilinx_compression: true,
             indentation: Some(4),
             line_length: Some(120),
             macros: vec![
@@ -536,7 +558,6 @@ pix_clk = { mhz = 48, margin = 10 }
 dsp = true
 warnings_as_errors = true
 verbose_synthesis = true
-experimental_disable_compression = true
 
 [format]
 indentation = 4
@@ -545,16 +566,19 @@ line_length = 120
 [macros]
 WIDTH = "8"
 USE_PLL = ""
+
+[experimental]
+disable_xilinx_compression = true
 "#;
 
     #[test]
     fn writes_and_reads_every_setting() {
         assert_eq!(write(&sample(), "board = \"icesugar-1-5\"\n"), SAMPLE);
         assert_eq!(read(SAMPLE), sample());
-        // Back to the defaults: nothing left but the experimental flag.
+        // Back to the defaults: nothing left but the experimental flags.
         assert_eq!(
             write(&BuildSettings::default(), SAMPLE),
-            "board = \"icesugar-1-5\"\n\n[build]\nexperimental_disable_compression = true\n"
+            "board = \"icesugar-1-5\"\n\n[experimental]\ndisable_xilinx_compression = true\n"
         );
         // Another order of the macros, each with its comments.
         let mut swapped = sample();
@@ -567,7 +591,7 @@ USE_PLL = ""
             .split_once("[macros]\n")
             .unwrap()
             .1,
-            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\nexperimental_disable_compression = true\n\n[format]\nindentation = 4\nline_length = 120\n"
+            "USE_PLL = \"\"\n# The bus.\nWIDTH = \"8\" # Bits.\n\n[clocks]\ncheck = true\n\n[clocks.targets]\n\"div[1]\" = { mhz = 25.175 }\npix_clk = { mhz = 48, margin = 10 }\n\n[build]\ndsp = true\nwarnings_as_errors = true\nverbose_synthesis = true\n\n[format]\nindentation = 4\nline_length = 120\n\n[experimental]\ndisable_xilinx_compression = true\n"
         );
         // Targets alone need no [clocks] line.
         let targets = BuildSettings {
@@ -575,7 +599,7 @@ USE_PLL = ""
             dsp: None,
             warnings_as_errors: false,
             verbose_synthesis: false,
-            experimental_disable_compression: false,
+            disable_xilinx_compression: false,
             indentation: None,
             line_length: None,
             macros: vec![],
@@ -626,6 +650,7 @@ WIDTH = 8 # bits
         for (text, what) in [
             ("[clocks]\ncheck = \"yes\"\n", "check in [clocks]"),
             ("clocks = 3\n", "[clocks] must be a table"),
+            ("experimental = 3\n", "[experimental] must be a table"),
             (
                 "[clocks.targets]\nclk = 48\n",
                 "the target of the clock clk",
@@ -636,8 +661,8 @@ WIDTH = 8 # bits
             ),
             ("[build]\ndsp = 1\n", "dsp in [build]"),
             (
-                "[build]\nexperimental_disable_compression = \"yes\"\n",
-                "experimental_disable_compression in [build] must be true or false",
+                "[experimental]\ndisable_xilinx_compression = \"yes\"\n",
+                "disable_xilinx_compression in [experimental] must be true or false",
             ),
             ("[macros]\nW = true\n", "the macro W"),
         ] {
@@ -650,18 +675,19 @@ WIDTH = 8 # bits
     }
 
     #[test]
-    fn keeps_the_experimental_flag_people_wrote() {
+    fn keeps_the_experimental_flags_people_wrote() {
         for value in ["true", "false"] {
-            let line = format!("experimental_disable_compression = {value} # for the lab");
-            let text = format!("[build]\n{line}\ndsp = true\n");
+            let line = format!("disable_xilinx_compression = {value} # for the lab");
+            let flags = format!("# Mine.\n[experimental]\n{line}\nlater_flag = 3\n");
+            let text = format!("{flags}\n[build]\ndsp = true\n");
             let mut s = read(&text);
-            assert_eq!(s.experimental_disable_compression, value == "true");
+            assert_eq!(s.disable_xilinx_compression, value == "true");
             // As Project Settings changes the others.
             s.dsp = None;
             s.verbose_pnr = true;
             assert_eq!(
                 write(&s, &text),
-                format!("[build]\n{line}\nverbose_pnr = true\n")
+                format!("{flags}\n[build]\nverbose_pnr = true\n")
             );
         }
     }
