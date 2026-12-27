@@ -996,10 +996,10 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Save / Save As | ++cmd+s++ / ++shift+cmd+s++ | ++ctrl+s++ / ++ctrl+shift+s++ |
 | Verify | ++cmd+r++ | ++ctrl+r++ |
 | Upload | ++cmd+u++ | ++ctrl+u++ |
-| Debug | ++shift+cmd+u++ | ++f5++ |
+| Debug | ++f5++ (on a Mac keyboard, ++fn+f5++) | ++f5++ |
 | Run Tests | ++shift+cmd+t++ | ++ctrl+shift+t++ |
-| Simulate | ++shift+cmd+r++ | ++ctrl+shift+r++ |
-| Stop | ++shift+cmd+period++ | ++ctrl+shift+period++ |
+| Simulate | ++f6++ (on a Mac keyboard, ++fn+f6++) | ++f6++ |
+| Stop | ++shift+f5++ (on a Mac keyboard, ++fn+shift+f5++) | ++shift+f5++ |
 | Show Project Diagram | ++shift+cmd+d++ | ++ctrl+shift+d++ |
 | Auto Format | ++cmd+t++ | ++ctrl+t++ |
 | Toggle Bottom Pane | ++cmd+j++ | ++ctrl+j++ |
