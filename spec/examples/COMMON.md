@@ -87,6 +87,11 @@ board is plugged in again. Today: the ULX3S boards, Icepi Zero, UPduino
 v3.0 and v3.1, and VSDSquadron FPGA Mini. Their `uart` resource stays, for
 users' own designs.
 
+`serial` and `serial-plot` need the same from a board, so a board has both
+or neither (the user's rule, 2026-12-27; a test in `examples.rs` checks it).
+The ECP5 Evaluation Board has neither: its clock and its serial port reach
+the FPGA only after a jumper is moved and two resistors are soldered.
+
 ## Pin file
 
 - Every port of `main` is in it, and nothing else.

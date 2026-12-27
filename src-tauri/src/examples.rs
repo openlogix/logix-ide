@@ -291,6 +291,22 @@ mod tests {
         }
     }
 
+    /// `serial` and `serial-plot` need the same from a board, its serial port,
+    /// so a board has both or neither (the user's rule, 2026-12-27).
+    #[test]
+    fn serial_and_serial_plot_are_on_the_same_boards() {
+        let boards = |name: &str| {
+            let mut found: Vec<String> = all()
+                .into_iter()
+                .filter(|e| e.name == name)
+                .map(|e| e.board)
+                .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(boards("serial"), boards("serial-plot"));
+    }
+
     /// Every Bare Minimum opens as a Logix IDE project with its board.
     #[test]
     fn every_bare_minimum_is_a_project() {
