@@ -19,6 +19,12 @@ const VERB: Record<Task, { running: string; done: string; noun: string }> = {
   },
 };
 
+/** What a build with Project Settings' Disable compression ends with (temporary, as the setting is). */
+export const NOT_COMPRESSED =
+  "Warning: compression is disabled, so uploads take longer. This is only a fallback for a " +
+  "board that doesn't start with a compressed bitstream. If yours doesn't, please report it to " +
+  "Open Logix: https://github.com/openlogix/logix-engine/issues";
+
 export function runningText(task: Task): string {
   return VERB[task].running;
 }

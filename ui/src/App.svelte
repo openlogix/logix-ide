@@ -158,6 +158,7 @@
   import { copyMenuText, pasteMenuText, selectFocusedText, selectMenuText, textMenu } from "./lib/textMenu";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
+    NOT_COMPRESSED,
     byFile,
     debugUartNotice,
     firstLocated,
@@ -1857,6 +1858,8 @@
     const board = project.board;
     /** Upload stopped to ask for the board's driver or udev rule. */
     let askingDriver = false;
+    /** The design was built with Project Settings' Disable compression. */
+    let notCompressed = false;
     /** Debug programs the board as Upload does (device, driver). */
     const programs = task === "upload" || task === "debug";
     // Upload and Debug end the open debug session (the backend closes it).
@@ -1968,6 +1971,8 @@
         status = { text: "Choose the device to upload to.", kind: "info" };
         return;
       }
+      notCompressed =
+        !!outcome.report && !!boardInfo?.fpga?.compressed && p.build.disableCompression;
       if (task === "debug") debugging = outcome.ok && !!outcome.debugSession;
       showCommandProblems(outcome.diagnostics, outcome.checkedFiles);
       if (!outcome.ok && !outcome.cancelled) showOutput("error");
@@ -1995,6 +2000,8 @@
       systemInfoRefresh++;
       taskStep = null;
       if (project === p) {
+        // Last, or a long upload's lines would scroll it away.
+        if (notCompressed) log("", `\x1b[33m${NOT_COMPRESSED}\x1b[0m`);
         if (askingDriver && status) log(status.text);
         else logDone();
       }
