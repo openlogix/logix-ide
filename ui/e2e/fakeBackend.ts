@@ -1827,12 +1827,14 @@ export const backend: typeof Real.backend = {
   },
   // Logix Engine's find_name_uses, by text alone: whole words outside
   // comments, of one module that uses every name of the files.
-  findNameUses: async (files, at, newName) => {
+  findNameUses: async (files, at, newName, clocks) => {
     const words = (text: string) => [...text.matchAll(/[A-Za-z_][\w$]*/g)];
-    const file = files.find((f) => f.name === at.file)!;
-    const name = words(file.text.split("\n")[at.line - 1]).find(
-      (m) => m.index <= at.column - 1 && at.column - 1 <= m.index + m[0].length,
-    )![0];
+    const name =
+      "port" in at
+        ? at.port
+        : words(files.find((f) => f.name === at.file)!.text.split("\n")[at.line - 1]).find(
+            (m) => m.index <= at.column - 1 && at.column - 1 <= m.index + m[0].length,
+          )![0];
     if (name === "main") {
       throw { message: "Can't rename main: it's the design's top module.", details: "" };
     }
@@ -1859,7 +1861,10 @@ export const backend: typeof Real.backend = {
           : taken
             ? `The module main already uses the name ${newName}.`
             : null;
-    return { name, module: "main", uses, comments, problem };
+    // By the text alone, as it finds the uses.
+    const renamed = (part: string) => (part === name && newName ? newName : part);
+    const nets = clocks.map((c) => c.split(".").map(renamed).join("."));
+    return { name, module: "main", uses, comments, problem, nets };
   },
   // Logix Engine's update_wizard_code, on the fake's marks: a block with
   // an "old code" line stands for code an older Wizard made, which the

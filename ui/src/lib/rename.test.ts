@@ -5,7 +5,7 @@ import {
   followUndo,
   matchesOf,
   placesText,
-  renameClocks,
+  renameClock,
   replaceIn,
   type Renamed,
 } from "./rename";
@@ -37,22 +37,26 @@ describe("rename", () => {
     expect(matchesOf(FILES, "clk", [use("gone.v", 1, 1)])).toBeNull();
   });
 
-  test("clock targets follow names of the top module", () => {
-    const t = { mhz: 12, margin: null };
-    expect(renameClocks({ clk: t, "pll.out": t }, "main", "clk", "clock")?.after).toEqual({
-      clock: t,
-      "pll.out": t,
-    });
-    expect(renameClocks({ "pll.out": t }, "main", "pll", "p")?.after).toEqual({ "p.out": t });
-    expect(renameClocks({ "pll.out": t }, "main", "out", "o")).toBeNull();
-    expect(renameClocks({ clk: t }, "blinker", "clk", "clock")).toBeNull();
+  test("clocks follow a rename, and its undo", () => {
+    const r: Renamed = {
+      name: "tick",
+      newName: "pulse",
+      files: [],
+      clocks: [
+        { before: "div1.tick", after: "div1.pulse" },
+        { before: "div2.tick", after: "div2.pulse" },
+      ],
+    };
+    expect(renameClock("div2.tick", r, "after")).toBe("div2.pulse");
+    expect(renameClock("div2.pulse", r, "before")).toBe("div2.tick");
+    expect(renameClock("tick", r, "after")).toBe("tick");
   });
 
   test("undo and redo in one file go for all of a rename's files", () => {
     const renamed: Renamed = {
       name: "a",
       newName: "b",
-      clocks: null,
+      clocks: [],
       files: [
         { file: "x.v", before: "a", after: "b" },
         { file: "y.v", before: "a;", after: "b;" },

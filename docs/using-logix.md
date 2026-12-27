@@ -342,6 +342,9 @@ Its tab shows it as a form, with a row for each input and output of `main`:
 - **What's wrong** is at the end of the row, such as a signal with no pin, or
   two on the same one. The top row sums it up, next to the board and its
   FPGA.
+- **Renaming a signal**: right-click its name and choose **Rename…**, or click
+  its row and press ++f2++. It's renamed [everywhere it's used](#rename), not
+  only in the pin file. For one signal of a bus, the whole bus is renamed.
 - **Buses** have a row for each signal. Click the arrow next to a bus's name
   to fold it into one row.
 
@@ -685,7 +688,8 @@ It searches the files as they are in the editor, saved or not. The code in
 **Edit > Rename…** changes a name everywhere it's used: a signal, port,
 parameter, module, instance, function or named block. Click the name in the
 code, then choose it, press ++f2++, or right-click the name and choose
-**Rename**. A small box opens at the name:
+**Rename**. In the [pin file's form](#pin-file), do the same on a signal's row.
+A small box opens at the name:
 
 ![The Rename box under a signal's name, with the places it changes](images/rename.png){ .shot }
 
@@ -698,7 +702,7 @@ code, then choose it, press ++f2++, or right-click the name and choose
 Unlike Replace, it follows what the name means. Another module's `clk` stays as
 it is, while a port also changes where its module is used (`.clk(...)`), in
 testbenches, in the pin file, in Debug's settings, in the saved waveform views
-and in **Project Settings…**' clock targets. Comments don't change; the box says
+and in **Project Settings…**' clocks. Comments don't change; the box says
 how many mention the name.
 
 **Undo**, in the status bar or **Edit > Undo**, takes the whole rename back, in
