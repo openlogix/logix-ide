@@ -2807,25 +2807,25 @@ test("the Serial Monitor shows bytes in hex, and sends bytes typed in hex", asyn
   await expect(page.getByText("Line buffer")).toBeHidden();
   await page.getByRole("checkbox", { name: "Local echo" }).check();
   await bar.click();
-  await page.keyboard.type("41 0dF");
+  await page.keyboard.type("41 d");
   const error = page.locator(".hex-error");
   await expect(error).toHaveCount(0);
-  await page.keyboard.press("Enter");
-  await expect(error).toHaveText('"0dF" has an odd number of digits. Two digits make a byte.');
-  await page.keyboard.type("G");
-  await expect(error).toHaveText('"0dFG" isn\'t hex. Type bytes such as 41 0D FF.');
+  await page.keyboard.type("FF");
+  await expect(error).toHaveText('"dFF" isn\'t a byte in hex. Type bytes such as 41 0D FF, with spaces between them.');
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await page.keyboard.press("Enter");
   expect(await sent()).toEqual([]);
   await page.keyboard.press("Backspace");
-  await page.keyboard.type("f");
+  await page.keyboard.press("Backspace");
+  await expect(error).toHaveCount(0);
+  await page.keyboard.type(" ff");
   await page.keyboard.press("Enter");
   await expect(bar).toHaveText(/^(Type bytes.*)?$/);
   expect(await sent()).toEqual([[0x41, 0x0d, 0xff]]);
   await expect(monitor.locator(".line.sent")).toHaveText([/^41 0D FF/]);
   await expect(lines).toHaveCount(3);
   await page.keyboard.press("ArrowUp");
-  await expect(bar).toHaveText("41 0dFf");
+  await expect(bar).toHaveText("41 d ff");
 
   // Back to text: the same data, and the keys go to the output again.
   await text.click();

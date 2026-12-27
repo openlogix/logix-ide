@@ -231,34 +231,17 @@ export function hexBytes(hex: string): number[] {
 }
 
 /**
- * The bytes typed in the Hex view's message bar: hex digits, two a byte,
- * with spaces or commas between bytes or not, and 0x before them or not; a
- * digit alone is a byte. `error` says what isn't right; `unfinished`: only
- * that the last byte misses a digit, which may still come.
+ * The bytes typed in the Hex view's message bar: one or two hex digits each,
+ * with at least one space between them, and nothing else (the user's
+ * decision, 2026-12-26). `error` says what isn't right.
  */
-export function parseHex(text: string): { bytes: number[]; error: string | null; unfinished: boolean } {
-  const bytes: number[] = [];
-  const words = text.split(/[\s,]+/).filter((w) => w !== "");
-  for (const [i, word] of words.entries()) {
-    const atEnd = i === words.length - 1 && text.endsWith(word);
-    const digits = word.replace(/^0x/i, "");
-    if (!/^[0-9a-f]+$/i.test(digits)) {
-      return {
-        bytes: [],
-        error: `"${word}" isn't hex. Type bytes such as 41 0D FF.`,
-        unfinished: atEnd && /^0x$/i.test(word),
-      };
-    }
-    if (digits.length === 1) bytes.push(parseInt(digits, 16));
-    else if (digits.length % 2) {
-      return {
-        bytes: [],
-        error: `"${word}" has an odd number of digits. Two digits make a byte.`,
-        unfinished: atEnd,
-      };
-    } else bytes.push(...hexBytes(digits));
+export function parseHex(text: string): { bytes: number[]; error: string | null } {
+  const words = text.split(/\s+/).filter((w) => w !== "");
+  const wrong = words.find((w) => !/^[0-9a-f]{1,2}$/i.test(w));
+  if (wrong !== undefined) {
+    return { bytes: [], error: `"${wrong}" isn't a byte in hex. Type bytes such as 41 0D FF, with spaces between them.` };
   }
-  return { bytes, error: null, unfinished: false };
+  return { bytes: words.map((w) => parseInt(w, 16)), error: null };
 }
 
 /** The ASCII control characters' names, by code. */
