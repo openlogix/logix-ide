@@ -356,22 +356,18 @@ describe("the Hex view", () => {
     expect(hexBytes("48690d")).toEqual([0x48, 0x69, 0x0d]);
   });
 
-  it("reads bytes typed in hex", () => {
-    for (const [text, bytes] of [
-      ["41 0D ff", [0x41, 0x0d, 0xff]],
-      ["410dFF", [0x41, 0x0d, 0xff]],
-      ["0x41,0x0D, 0XFF", [0x41, 0x0d, 0xff]],
-      [" 7 ", [7]],
-      ["", []],
-    ] as const) {
-      expect(parseHex(text), text).toEqual({ bytes, error: null, unfinished: false });
+  it("reads bytes typed in hex, one or two digits each with spaces between", () => {
+    expect(parseHex("1 3 4 11 44 88 44 33 0 7a 09 ff")).toEqual({
+      bytes: [0x01, 0x03, 0x04, 0x11, 0x44, 0x88, 0x44, 0x33, 0x00, 0x7a, 0x09, 0xff],
+      error: null,
+    });
+    expect(parseHex("  41   0D FF ").bytes).toEqual([0x41, 0x0d, 0xff]);
+    expect(parseHex("")).toEqual({ bytes: [], error: null });
+    for (const wrong of ["410DFF", "0DF", "0x41", "41,0D", "0G"]) {
+      expect(parseHex(`41 ${wrong} 7`)).toEqual({
+        bytes: [],
+        error: `"${wrong}" isn't a byte in hex. Type bytes such as 41 0D FF, with spaces between them.`,
+      });
     }
-    expect(parseHex("41 0G").error).toBe('"0G" isn\'t hex. Type bytes such as 41 0D FF.');
-    expect(parseHex("0x410x42").error).toContain("isn't hex");
-    // While it's typed, the last byte misses a digit; earlier ones don't.
-    expect(parseHex("41 0DF")).toMatchObject({ bytes: [], unfinished: true });
-    expect(parseHex("41 0x").unfinished).toBe(true);
-    expect(parseHex("0DF 41").unfinished).toBe(false);
-    expect(parseHex("41 0DF ").error).toBe('"0DF" has an odd number of digits. Two digits make a byte.');
   });
 });

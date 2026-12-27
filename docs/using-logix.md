@@ -949,9 +949,9 @@ A design may send bytes that aren't text, such as a sensor's packets. Click
   beside them; a dot stands for a byte that isn't a printable character.
 - A short pause starts a new line, so packets sent one at a time stand
   apart.
-- To send bytes, type them in the bar under the output, such as
-  `41 0D FF`, and press ++enter++. Spaces, commas and `0x` are fine, or
-  leave them out: `410DFF`. Only those bytes are sent, so **Enter sends**
+- To send bytes, type them in the bar under the output, one or two hex
+  digits each with spaces between them, such as `41 0D FF` or `1 3 7a`, and
+  press ++enter++. Only those bytes are sent, so **Enter sends**
   and **Line buffer** are hidden.
 - With **Local echo**, the bytes you send show too, in another color.
 

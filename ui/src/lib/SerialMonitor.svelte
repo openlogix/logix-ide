@@ -116,10 +116,6 @@
    * sent from it. */
   let hexInput = $state("");
   const typed = $derived(parseHex(hexInput));
-  /** The line Enter was pressed on: a byte missing its second digit is an
-   * error then, not while it's being typed. */
-  let triedHex = $state<string | null>(null);
-  const hexError = $derived(typed.unfinished && triedHex !== hexInput ? null : typed.error);
   const hexHistory = new LineHistory();
   /** The lines sent from the message bar, for Up and Down (the user's
    * request, 2026-12-07). */
@@ -402,7 +398,6 @@
   }
   /** The Hex view's line: its bytes alone, with no ending. */
   function sendHex() {
-    triedHex = hexInput;
     if (!open || typed.error || !typed.bytes.length) return;
     const bytes = new Uint8Array(typed.bytes);
     hexHistory.add(hexInput);
@@ -806,7 +801,7 @@
     <div class="send">
       <MessageBar
         hex
-        invalid={hexError !== null}
+        invalid={typed.error !== null}
         bind:this={bar}
         bind:value={hexInput}
         disabled={!open || pacing != null}
@@ -814,8 +809,8 @@
         onHistory={(up) => (up ? hexHistory.up(hexInput) : hexHistory.down())}
         onLines={() => {}}
       />
-      <button onclick={sendHex} disabled={!open || pacing != null || hexError !== null || hexInput.trim() === ""}>Send</button>
-      {#if hexError}<div class="hex-error" role="alert">{hexError}</div>{/if}
+      <button onclick={sendHex} disabled={!open || pacing != null || typed.error !== null || hexInput.trim() === ""}>Send</button>
+      {#if typed.error}<div class="hex-error" role="alert">{typed.error}</div>{/if}
     </div>
   {:else if !liveKeys}
     <div class="send">
