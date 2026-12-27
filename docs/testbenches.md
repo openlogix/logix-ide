@@ -32,7 +32,7 @@ signals, so you can see what led up to it.
 
 ![A testbench's signals in the Waveforms window, its parts numbered as in the list below](images/waveforms-numbered.png){ .numbered }
 
-1. **Signal list**: hides or shows the list on the left (10).
+1. **Signal list**: hides or shows the list on the left (11).
 1. **Undo** and **Redo**: for what you change in the window.
 1. **Zoom** out and in, and **Fit**, which shows the whole simulation.
 1. **Previous** and **next change** of the selected signal.
@@ -40,8 +40,10 @@ signals, so you can see what led up to it.
 1. **Time** or **Cycles**: what the time line counts. With **Cycles**, the clock
     whose cycles are counted shows next to it, to choose another one.
 1. **Export**: copies or saves the waves, to share.
-1. **?**: what the mouse and the keys do.
 1. **View settings**, such as the grid lines and the height of the rows.
+1. **Keyboard**: what the keys and the mouse do, as
+    [below](#keys-and-mouse-in-the-waveforms-window).
+1. **?**: opens this page, in your browser.
 1. **Signals in the file**: tick a signal to show it, open a module to see its
     signals, or find one by its name.
 1. **Signal**: the signals shown. Drag them to reorder them.
@@ -74,6 +76,34 @@ What you choose is kept: the window saves it as the testbench's view
 (`main_tb.view` for `main_tb.v`), part of your project, and the next
 simulation opens the same way. Undo goes back step by step. The view has no tab: you change it only in the Waveforms
 window.
+
+### Keys and mouse in the Waveforms window
+
+The keyboard button, at the top right of the window, shows this list too.
+
+| Keys or mouse | What it does |
+| --- | --- |
+| Click | Puts the cursor there; near an edge, on the edge |
+| ++shift++ and click | Puts the marker there, the same way |
+| ++alt++ and click | Puts the cursor anywhere, without going to an edge |
+| Drag | Moves along in time |
+| Wheel or pinch | Zooms around the pointer |
+| ++shift++ and wheel, or swipe sideways | Moves along in time |
+| Wheel over the names | Scrolls the rows |
+| ++plus++ and ++minus++ | Zoom in and out |
+| ++f++ | Shows the whole simulation |
+| ++left++ and ++right++ | Previous and next change of the selected signal |
+| ++up++ and ++down++ | Select the signal above and below |
+| ++shift++ and click a name, or ++shift+up++ and ++shift+down++ | Selects several rows |
+| ++alt+up++ and ++alt+down++, or drag them | Moves the selected rows |
+| ++m++ | Puts the marker at the cursor |
+| ++delete++ | Hides the selected rows |
+| ++s++ | Hides or shows the signal list |
+| Right-click | What you can do with what you clicked |
+| Drag a column's border | Resizes the **Signal** or **Value** column |
+| Click the narrow strip | Shows the **Value** column again, when it's hidden |
+| ++ctrl+z++ (++cmd+z++ on a Mac) | Undo |
+| ++ctrl+shift+z++ (++shift+cmd+z++ on a Mac) | Redo |
 
 ## Writing a testbench
 
