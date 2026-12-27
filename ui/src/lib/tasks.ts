@@ -19,7 +19,7 @@ const VERB: Record<Task, { running: string; done: string; noun: string }> = {
   },
 };
 
-/** What a build with experimental_disable_compression ends with (temporary, as the flag is). */
+/** What a build with disable_xilinx_compression ends with (temporary, as the flag is). */
 export const NOT_COMPRESSED =
   "Compression is disabled in logix-ide.toml, so uploads take longer. This is only a fallback " +
   "for a board that doesn't support a compressed bitstream. If yours doesn't, please report it " +

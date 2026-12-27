@@ -1858,7 +1858,7 @@
     const board = project.board;
     /** Upload stopped to ask for the board's driver or udev rule. */
     let askingDriver = false;
-    /** The design was built with experimental_disable_compression. */
+    /** The design was built with disable_xilinx_compression. */
     let notCompressed = false;
     /** Debug programs the board as Upload does (device, driver). */
     const programs = task === "upload" || task === "debug";
@@ -1972,7 +1972,7 @@
         return;
       }
       notCompressed =
-        !!outcome.report && !!boardInfo?.fpga?.compressed && p.build.experimentalDisableCompression;
+        !!outcome.report && !!boardInfo?.fpga?.compressed && p.build.disableXilinxCompression;
       if (task === "debug") debugging = outcome.ok && !!outcome.debugSession;
       showCommandProblems(outcome.diagnostics, outcome.checkedFiles);
       if (!outcome.ok && !outcome.cancelled) showOutput("error");
