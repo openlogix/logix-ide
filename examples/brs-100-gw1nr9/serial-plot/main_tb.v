@@ -1,6 +1,7 @@
 // Testbench for the numbers to plot. It plays the computer's part: it reads
 // the lines the board sends, and checks that:
 //   - each line is complete, with its two numbers;
+//   - the names come before every 10th line of numbers;
 //   - the target jumps between 50 and 200;
 //   - the value moves toward the target, and gets there.
 //
@@ -17,9 +18,11 @@
 module main_tb;
 
   localparam CYCLES_PER_BIT = 12;     // The baud rate below: the clock / 12.
-  // A line is 22 characters of 10 bits: 2640 cycles, and some rest.
+  // The names and the numbers are 23 characters of 10 bits: 2760 cycles, and
+  // some rest.
   localparam LINE_CYCLES = 3000;
   localparam LINES_PER_TARGET = 100;
+  localparam LINES_PER_NAMES = 10;
 
   reg clk_27mhz = 1'b0;
   wire uart_tx;
@@ -27,11 +30,14 @@ module main_tb;
   // The last line's numbers, as read from the serial line.
   integer target = 0;
   integer value = 0;
+  integer last_value = 0;   // The value of the line before.
+  integer n = 0;            // The line of numbers read, from 0.
 
   main #(
     .BAUD(2_250_000),
     .LINE_CYCLES(LINE_CYCLES),
-    .LINES_PER_TARGET(LINES_PER_TARGET)
+    .LINES_PER_TARGET(LINES_PER_TARGET),
+    .LINES_PER_NAMES(LINES_PER_NAMES)
   ) dut (
     .clk_27mhz(clk_27mhz), .uart_tx(uart_tx)
   );
@@ -71,24 +77,30 @@ module main_tb;
     end
   endtask
 
-  // Reads one line into target and value, and checks its text.
-  task read_line;
-    reg [8*7-1:0] text;
+  // Reads the line of names, and checks its text.
+  task read_names;
+    reg [8*14-1:0] text;
     reg [7:0] c;
     integer i;
     begin
       text = 0;
-      for (i = 0; i < 7; i = i + 1) begin
+      for (i = 0; i < 14; i = i + 1) begin
         read_char(c);
-        text = {text[8*6-1:0], c};
+        text = {text[8*13-1:0], c};
       end
-      `EXPECT_EQ(text, "target:")
+      `EXPECT_EQ(text, "target,value\015\012")
+    end
+  endtask
+
+  // Reads one line of numbers into target and value, after the names when
+  // it's their turn, and checks its text.
+  task read_line;
+    reg [7:0] c;
+    begin
+      if (n % LINES_PER_NAMES == 0) read_names;
       read_number(target);
-      for (i = 0; i < 7; i = i + 1) begin
-        read_char(c);
-        text = {text[8*6-1:0], c};
-      end
-      `EXPECT_EQ(text, " value:")
+      read_char(c);
+      `EXPECT_EQ(c, ",")
       read_number(value);
       read_char(c);
       `EXPECT_EQ(c, 8'h0d)  // Carriage return.
@@ -96,9 +108,6 @@ module main_tb;
       `EXPECT_EQ(c, 8'h0a)  // Line feed.
     end
   endtask
-
-  integer last_value = 0;   // The value of the line before.
-  integer n = 0;            // The line read, from 0.
 
   initial begin
     $dumpvars(0, main_tb);

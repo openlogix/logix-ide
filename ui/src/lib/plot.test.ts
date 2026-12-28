@@ -72,6 +72,19 @@ describe("PlotPoints", () => {
     p.add("\n5\n1 2\n3 4\ntarget value\n5 6\n");
     expect(names(p)).toEqual(["1", "target|value", "target|value", "target|value"]);
   });
+  // The serial-plot example: its names before every 10th line of numbers.
+  it("names repeated among the numbers leave no gap and aren't points", () => {
+    const p = new PlotPoints();
+    // The port opens in the middle of a line, and of a group of 10.
+    let text = "0,143\r\n";
+    for (let n = 4; n < 40; n++) text += `${n % 10 === 0 ? "target,value\r\n" : ""}200,${n}\r\n`;
+    p.add(text);
+    const found = curves(p.points);
+    expect(found.map((c) => c.name)).toEqual(["target", "value"]);
+    expect(found[0].values).toEqual(new Array(36).fill(200));
+    expect(found[1].values).toEqual(Array.from({ length: 36 }, (_, i) => i + 4));
+  });
+
   it("other text isn't a header", () => {
     const p = new PlotPoints();
     p.add("\nHello from your board\n1 2\na b\nReady to go\n3 4\na b\nx:1\n5 6\n");
