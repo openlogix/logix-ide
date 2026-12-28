@@ -5152,6 +5152,7 @@ test("Go to source on a Code Wizard's module marks it and opens its code at the 
   const code = page.getByRole("dialog", { name: "pll_b's code" });
   const line = code.locator(".at-line");
   await expect(line).toHaveText(/^module pll_b \(\s*$/);
+  await expect(code.locator("header")).toContainText("wizards.sv");
   await expect(code.getByLabel("Instantiation")).toContainText("pll_b");
   await expect(line).toBeInViewport({ ratio: 1 });
   await expect(wizardsPage.locator(".row.selected .name")).toHaveText("pll_b");
