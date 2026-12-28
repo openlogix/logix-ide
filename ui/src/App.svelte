@@ -2230,16 +2230,7 @@
       await tick();
     }
     editor?.revealMatch(match, focus && match.file !== WIZARDS_FILE);
-    if (match.file !== WIZARDS_FILE || wizardsText === null) return;
-    try {
-      const { modules } = await backend.editWizardsFile(wizardsText, "list");
-      const at = modules.findIndex(
-        (m) => m.code.first_line <= match.line && match.line <= m.code.last_line,
-      );
-      if (at >= 0) pointToWizardsModule(modules[at].index);
-    } catch {
-      // The page says itself what's wrong with the file.
-    }
+    if (match.file === WIZARDS_FILE) await showWizardsLine(match.line, false);
   }
 
   function replaceFound(found: FileMatches[], text: (match: Match) => string): Replaced[] {
@@ -2798,9 +2789,28 @@
   }
 
   /** The Wizards page's pointer to the module just added or updated (its place in the file). */
-  let wizardsChanged = $state<{ index: number; seq: number } | null>(null);
-  function pointToWizardsModule(index: number) {
-    wizardsChanged = { index, seq: (wizardsChanged?.seq ?? 0) + 1 };
+  let wizardsChanged = $state<{ index: number; seq: number; line: number | null } | null>(null);
+  function pointToWizardsModule(index: number, line: number | null = null) {
+    wizardsChanged = { index, seq: (wizardsChanged?.seq ?? 0) + 1, line };
+  }
+
+  /**
+   * Points to the module at a line of the Wizards file: a match of Find in
+   * Project, or, with `view`, the target of Go to source or of a link in the
+   * output, whose code opens at that line (the user's decision, 2026-12-27).
+   */
+  async function showWizardsLine(line: number, view: boolean) {
+    const text = wizardsText;
+    if (text === null) return;
+    try {
+      const { modules } = await backend.editWizardsFile(text, "list");
+      // Changed or left meanwhile.
+      if (text !== wizardsText || activeFile !== WIZARDS_FILE) return;
+      const m = modules.find((m) => m.code.first_line <= line && line <= m.code.last_line);
+      if (m) pointToWizardsModule(m.index, view ? line : null);
+    } catch {
+      // The page says itself what's wrong with the file.
+    }
   }
 
   /** The status line's end for modules an edit turned off: the others of a name. */
@@ -3422,11 +3432,13 @@
     else addFile(p, view.name, view.text);
   }
 
-  /** Shows a file at a 1-based line (from a link in the output). */
+  /** Shows a file at a 1-based line (from a link in the output, or Go to
+   * source in a Diagram or Waveforms window). */
   function jumpTo(file: string, line: number) {
     if (!project || !findFile(project, file)) return;
     activeFile = file;
-    revealLine(file, line);
+    if (file === WIZARDS_FILE) void showWizardsLine(line, true);
+    else revealLine(file, line);
   }
 
   /** Shows a line in the editor; the pin file's, in its text. */
@@ -4688,6 +4700,9 @@
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}
               changed={wizardsChanged}
+              onLineShown={() => {
+                if (wizardsChanged) wizardsChanged = { ...wizardsChanged, line: null };
+              }}
             />
           </div>
       {/if}

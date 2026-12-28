@@ -423,6 +423,8 @@ const fake = {
   documentState: null as { name: string; dirty: boolean } | null,
   /** The last task's project (its build key), as the Waveforms window's events name it. */
   lastRun: null as { key: string; task?: string; target?: string | null } | null,
+  /** The project's files, as the last task got them. */
+  lastFiles: [] as ProjectFile[],
   /** The Wizards' runs (`runWizard`): which Wizard, board and parameters. */
   /** The Wizards file's edits (`editWizardsFile`, not its lists), in order. */
   wizardsEdits: [] as { operation: string; index?: number; on?: boolean; block?: string }[],
@@ -1149,6 +1151,7 @@ export const backend: typeof Real.backend = {
     fake.debugPort = debugPort;
     fake.taskBoardsFolder = sourceDir;
     fake.lastRun = { key, task, target };
+    fake.lastFiles = files;
     // As the backend: Upload and Debug end the open debug session.
     if (task === "upload" || task === "debug") fake.debugSession = null;
     // As the IDE's backend: a file with problems stops the task, its
