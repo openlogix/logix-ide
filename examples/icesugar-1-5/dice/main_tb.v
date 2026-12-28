@@ -6,7 +6,7 @@
 //
 // To keep the run short, it rolls every 1,200 clock cycles instead of every
 // second, with a fast baud rate (1 Mbit/s, so a bit is 12 clock cycles). The
-// rolls are the ones the board sends, in the same order.
+// rolls are the same each time it runs; the board's are different each time.
 // Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
