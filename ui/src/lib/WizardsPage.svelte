@@ -512,6 +512,9 @@
     >
       <header>
         <h2>{v.module_name}</h2>
+        <!-- Where the code is, for those Go to source brings here (the
+             user's request, 2026-12-27). -->
+        <span class="file muted">wizards.sv</span>
         <CodeSearch />
         <HelpButton screen="code-wizards" />
         <CloseButton onclick={() => (viewing = null)} />
@@ -864,6 +867,10 @@
      user's request, 2026-12-23). */
   .dialog h2 {
     color: var(--accent);
+  }
+  .dialog .file {
+    margin-left: 10px;
+    white-space: nowrap;
   }
   /* The one scroll bar, for both parts. 80 columns wide, the width
      Wizards' code is written for (no line is longer), at the editor's font
