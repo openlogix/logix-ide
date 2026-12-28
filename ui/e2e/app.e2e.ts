@@ -5118,6 +5118,59 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   await expect(code).toHaveCount(0);
 });
 
+test("Go to source on a Code Wizard's module marks it and opens its code at the line", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await start(page);
+  await chooseBoard(page);
+  const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
+  // Two modules: pll, then pll_b.
+  for (const name of ["pll", "pll_b"]) {
+    await menu(page, "wizard:pll");
+    const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+    await dialog.locator("input").first().fill(name);
+    await expect(dialog.getByLabel("Generated code")).toContainText(`module ${name} (`);
+    await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
+    await expect(dialog).toHaveCount(0);
+  }
+  await menu(page, "show-diagram");
+  type Fake = {
+    diagramShown: { key: string } | null;
+    diagramClick: (key: string, file: string, line: number) => void;
+    lastFiles: { name: string; text: string }[];
+  };
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.diagramShown?.key)).toBeTruthy();
+  const goTo = (text: string) =>
+    page.evaluate((text) => {
+      const f = (window as unknown as { __fake: Fake }).__fake;
+      const lines = f.lastFiles.find((x) => x.name === "wizards.sv")!.text.split("\n");
+      f.diagramClick(f.diagramShown!.key, "wizards.sv", lines.findIndex((l) => l.startsWith(text)) + 1);
+    }, text);
+  await tab(page, "main.v").click();
+  await expect(wizardsPage).toBeHidden();
+
+  await goTo("module pll_b (");
+  const code = page.getByRole("dialog", { name: "pll_b's code" });
+  const line = code.locator(".at-line");
+  await expect(line).toHaveText(/^module pll_b \(\s*$/);
+  await expect(code.getByLabel("Instantiation")).toContainText("pll_b");
+  await expect(line).toBeInViewport({ ratio: 1 });
+  await expect(wizardsPage.locator(".row.selected .name")).toHaveText("pll_b");
+  // Another one, with this one still open, takes its place.
+  await goTo("module pll (");
+  await expect(page.getByRole("dialog", { name: "pll's code" }).locator(".at-line")).toHaveText(/^module pll \(\s*$/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // It opens once: not when the tab is shown again. View code marks no line.
+  await tab(page, "main.v").click();
+  await tab(page, "wizards.sv").click();
+  await expect(wizardsPage.locator(".row.selected .name")).toHaveText("pll");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await wizardsPage.locator(".row").first().getByRole("button", { name: "View code", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "pll's code" }).getByLabel("Module")).toContainText("module pll (");
+  await expect(line).toHaveCount(0);
+});
+
 test("The Wizard dialog's title has the module name, and it warns of a rename and of a module it turns off", async ({ page }) => {
   await start(page);
   await chooseBoard(page);

@@ -43,6 +43,7 @@
     checkUpdates,
     onUpdate,
     changed = null,
+    onLineShown,
   }: {
     /** The Wizards file's text, as the editor has it now. */
     text: string;
@@ -71,8 +72,12 @@
      * Update, Update and Update all), by its place in the file, with a
      * count that goes up each time: its row is highlighted and scrolled
      * into view, to point to the change (the user's request, 2026-12-18).
+     * With a line of the file (Go to source, a link in the output), its
+     * code opens too, as View code does, at that line.
      */
-    changed?: { index: number; seq: number } | null;
+    changed?: { index: number; seq: number; line?: number | null } | null;
+    /** `changed`'s line was used: it's not for the next time the page shows. */
+    onLineShown?: () => void;
   } = $props();
 
   let modules = $state<WizardModule[]>([]);
@@ -108,6 +113,29 @@
 
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
+  /** The line of its module part to show, from 0, when View opened for one. */
+  let viewLine = $state<number | null>(null);
+  let lineEl = $state<HTMLElement | null>(null);
+
+  /** The code's text before a line, the line and the text after it. */
+  function splitAt(code: string, line: number): [string, string, string] {
+    const lines = code.split("\n").map((l, i, all) => (i < all.length - 1 ? `${l}\n` : l));
+    return [lines.slice(0, line).join(""), lines[line] ?? "", lines.slice(line + 1).join("")];
+  }
+
+  /** A line of the file as a line of the module's code, from 0; null on its
+   * marks. The code ends right before its end line. */
+  function lineInCode(m: WizardModule, line: number): number | null {
+    const count = codeOf(m).split("\n").length;
+    const at = line - (m.code.last_line - count);
+    return at >= 0 && at < count ? at : null;
+  }
+
+  // Scrolls to the line, again once the instantiation above it has come.
+  $effect(() => {
+    void instantiation;
+    lineEl?.scrollIntoView({ block: "center" });
+  });
   /** View's instantiation: null while it's asked for, or the reason there's none. */
   let instantiation = $state<{ text: string } | { error: string } | null>(null);
 
@@ -126,9 +154,10 @@
     copyTimer = setTimeout(() => (copyNote = null), 2000);
   }
 
-  async function view(m: WizardModule) {
+  async function view(m: WizardModule, line: number | null = null) {
     copyNote = null;
     viewing = m;
+    viewLine = line;
     instantiation = null;
     try {
       const text = await instantiationOf(m);
@@ -176,6 +205,12 @@
     if (!m) return;
     pointed = c.seq;
     selected = key(m);
+    if (c.line) {
+      // Not over another dialog, such as a Wizard's; in place of another View.
+      const other = !viewing && document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (!other) void view(m, lineInCode(m, c.line));
+      onLineShown?.();
+    }
     tick().then(() =>
       page?.querySelector(`[data-key="${CSS.escape(key(m))}"]`)?.scrollIntoView({ block: "nearest" }),
     );
@@ -453,7 +488,7 @@
     style:top="{rowMenu.y}px"
   >
     <button role="menuitem" disabled={!editable(rm)} onclick={() => fromRowMenu(onOpen)}>Edit</button>
-    <button role="menuitem" onclick={() => fromRowMenu(view)}>View code</button>
+    <button role="menuitem" onclick={() => fromRowMenu((m) => view(m))}>View code</button>
     <button role="menuitem" onclick={() => fromRowMenu((m) => onEdit("duplicate", m))}>Duplicate</button>
     <button role="menuitem" onclick={() => fromRowMenu(remove)}>Delete</button>
   </div>
@@ -507,11 +542,20 @@
           {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
           <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
         </div>
-        <pre
-          class="code"
-          aria-label="Module"
-          use:textMenu>{codeOf(v)}</pre
-        >
+        {#if viewLine === null}
+          <pre
+            class="code"
+            aria-label="Module"
+            use:textMenu>{codeOf(v)}</pre
+          >
+        {:else}
+          {@const [before, line, after] = splitAt(codeOf(v), viewLine)}
+          <pre
+            class="code"
+            aria-label="Module"
+            use:textMenu>{before}<span class="at-line" bind:this={lineEl}>{line}</span>{after}</pre
+          >
+        {/if}
       </div>
       <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
@@ -852,6 +896,15 @@
     background: var(--tabs-bg);
     border-radius: 4px;
     font: inherit;
+  }
+  /* The line Go to source, or a link in the output, leads to. */
+  .at-line {
+    display: block;
+    margin: 0 -8px;
+    padding: 0 8px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    /* For an empty line. */
+    min-height: 1lh;
   }
   .code:last-child {
     margin-bottom: 0;
