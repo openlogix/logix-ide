@@ -230,13 +230,13 @@ simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
 
 `wizards.sv`'s tab shows the **Code Wizards page**, with the project's
-modules grouped as in the menu. A module you've just added or updated is
-highlighted.
+modules by name. A module you've just added or updated is highlighted.
 
 ![The Code Wizards page with a UART module, its parts numbered as in the list below](images/wizards-page-numbered.png){ .numbered }
 
 1. **Add Wizard Module** adds another module.
-1. **The arrow** shows the module's values.
+1. **The arrow** shows the module's Code Wizard, after its group in the menu,
+    such as **Communication > UART Wizard**, and its values.
 1. **The switch**: a module that's off stays in the file but isn't built.
     Only one module of a name is on, so turning one on turns off the others
     of its name: an easy way to try two versions of a PLL.
@@ -246,7 +246,7 @@ highlighted.
 1. **Edit** opens its Code Wizard with its values; **Update** there puts the new
     code in place of the old. The Code Wizard's title names the module, and
     what it was named when you change its name, such as
-    **UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Code Wizard
+    **Communication > UART Wizard: uart_b (was uart_a)**. Next to **Update**, the Code Wizard
     says what else happens: code that uses the old name needs the new one,
     and another module of the new name is turned off. **Add to wizards.sv**
     says so too when the project has a module of that name.

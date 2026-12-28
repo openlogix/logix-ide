@@ -4754,7 +4754,8 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await expect(tab(page, "wizards.sv")).toBeVisible();
   const wizardsPage = page.getByLabel("Code Wizards", { exact: true });
   await expect(wizardsPage).toContainText("wizards.sv · 1 module, 1 on · iCESugar v1.5");
-  await expect(wizardsPage.locator(".group")).toHaveText("Clocks 1");
+  // One list, with no headings for the groups.
+  await expect(wizardsPage.getByRole("heading")).toHaveText(["Code Wizards"]);
   const rows = wizardsPage.locator(".row");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText("pll");
@@ -4861,7 +4862,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
 
   // Details: the Wizard and its values, no ports (View has the code).
   await row.getByRole("button", { name: "Show details" }).click();
-  await expect(row.locator(".details")).toContainText("PLL Wizard");
+  await expect(row.locator(".details")).toContainText("Clocks > PLL Wizard");
   await expect(row.locator(".details")).not.toContainText("clock_out");
 
   // View: the instantiation (the Wizard run again) and the module without its marks, each with Copy.
@@ -5180,7 +5181,7 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   // Two modules: pll, then pll_b.
   await menu(page, "wizard:pll");
   let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
   await dialog.getByRole("button", { name: /^Add / }).click();
   await menu(page, "wizard:pll");
@@ -5191,7 +5192,7 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   );
   // The title follows the name field.
   await dialog.getByLabel("Module name:", { exact: true }).fill("pll_b");
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll_b");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_b");
   await expect(dialog.getByRole("status")).toHaveText("");
   await dialog.getByRole("button", { name: /^Add / }).click();
   await expect(rows).toHaveCount(2);
@@ -5199,24 +5200,24 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   // Editing pll: the title says what it was once the name changes.
   await rows.nth(0).getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
   const name = dialog.getByLabel("Module name:", { exact: true });
   await name.fill("pll_c");
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll_c (was pll)");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_c (was pll)");
   await expect(dialog.getByRole("status")).toHaveText(
     "Update renames pll to pll_c: code that uses pll needs the new name.",
   );
   // Renamed onto pll_b, which is on: Update would turn it off.
   await name.fill("pll_b");
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll_b (was pll)");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_b (was pll)");
   await expect(dialog.getByRole("status")).toHaveText(
     "Update renames pll to pll_b: code that uses pll needs the new name. " +
       "wizards.sv already has a module named pll_b, on: Update turns it off.",
   );
   // Back to its own name: nothing to warn of.
   await name.fill("pll");
-  await expect(dialog.getByRole("heading")).toHaveText("PLL Wizard: pll");
+  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
 });
 

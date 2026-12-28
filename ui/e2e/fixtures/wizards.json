@@ -22,9 +22,14 @@
     "description": "Talk to other chips and computers: UART, SPI, I2C and more."
    },
    {
+    "id": "registers",
+    "name": "Registers",
+    "description": "Registers that count or shift."
+   },
+   {
     "id": "math",
     "name": "Math",
-    "description": "Counters, multipliers and other arithmetic."
+    "description": "Multipliers, tables of a function, waves and random numbers."
    },
    {
     "id": "debug",
@@ -46,7 +51,7 @@
       "label": "Module name",
       "type": "net",
       "default": "clock_divider",
-      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as clock_divider_1khz, or clock_divider when the divisor or the frequency is a parameter (a .sv file)."
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as clock_divider_1khz, or clock_divider when the divisor or the frequency is a parameter (a .sv file) or the divisor is a port."
      },
      {
       "id": "divide_by",
@@ -168,7 +173,7 @@
      },
      {
       "id": "divisor_mode",
-      "label": "Number as",
+      "label": "Divisor as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -183,9 +188,13 @@
        {
         "value": "required",
         "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
        }
       ],
-      "help": "Hard-coded: built into the module. Optional param: DIVISOR, a parameter with this default. Required param: DIVISOR, which each instantiation sets.",
+      "help": "Hard-coded: built into the module. Optional param: DIVISOR, a parameter with this default. Required param: DIVISOR, which each instantiation sets. Port: divisor, an input that the design can change while it runs.",
       "shown_when": {
        "divide_by": [
         "number"
@@ -195,7 +204,7 @@
      },
      {
       "id": "divisor",
-      "label": "Number",
+      "label": "Divisor",
       "type": "number",
       "min": 2.0,
       "max": 4294967296.0,
@@ -208,6 +217,23 @@
        "divisor_mode": [
         "hard_coded",
         "optional"
+       ]
+      }
+     },
+     {
+      "id": "divisor_bits",
+      "label": "Port bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 32.0,
+      "default": 16,
+      "help": "Bits of the divisor input, enough for the largest number to divide by: 16 bits go up to 65535.",
+      "shown_when": {
+       "divide_by": [
+        "number"
+       ],
+       "divisor_mode": [
+        "port"
        ]
       }
      },
@@ -235,7 +261,44 @@
      "The divided clock is made by logic: fine for a pin or slow logic, not for precise timing.",
      "For a faster clock, or exact frequencies, use the PLL Wizard instead.",
      "A parameter (CLOCK_HZ, FREQUENCY_HZ, DIVISOR) makes one module for several dividers.",
+     "A divisor port changes the speed while it runs, such as from buttons: 2 or more.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "oscillator",
+    "name": "Internal Oscillator Wizard",
+    "description": "Makes a clock with the FPGA's own oscillator: no external clock and no pin, but only an approximate frequency.",
+    "group": "clocks",
+    "version": 1,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "oscillator",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its frequency, such as oscillator_12mhz."
+     },
+     {
+      "id": "frequency_mhz",
+      "label": "Frequency",
+      "type": "number",
+      "unit": "MHz",
+      "min": 0.01,
+      "max": 200.0,
+      "default": 12,
+      "help": "The frequency you want. The Wizard uses the closest one the FPGA's oscillator can make. The real one is only approximate.",
+      "arrows": false
+     }
+    ],
+    "ai_hints": [
+     "Use it when the design needs no exact clock, or the board's clock can't be used.",
+     "Not for a UART, video or USB: the real frequency can be 10% to 50% off, by FPGA.",
+     "Prefer the board's clock when there is one: it's exact, and the PLL Wizard starts from it.",
+     "Signals between this clock and the board's need a synchronizer or a dual-clock FIFO.",
+     "On Xilinx, add the create_clock line of the module's comment to the .xdc file.",
+     "On Xilinx, a design can't have this module and the SPI Flash Wizard's."
     ]
    },
    {
@@ -351,6 +414,7 @@
     "ai_hints": [
      "Prefer it to a hand-written PLL cell: it keeps within the FPGA's divider and VCO limits.",
      "The output is the nearest frequency the PLL can make: results give it and its error.",
+     "If it isn't exact, offer the user the frequencies nearby that are, in better_values.",
      "Clock the logic with <module_name>_clk_out; <module_name>_locked can reset it.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used.",
      "For a second PLL in a project, give it another module_name, such as pll_video.",
@@ -1179,7 +1243,7 @@
      },
      {
       "id": "inputs_mode",
-      "label": "Buttons as",
+      "label": "Inputs as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -1201,7 +1265,7 @@
      },
      {
       "id": "inputs",
-      "label": "Buttons",
+      "label": "Inputs",
       "type": "number",
       "min": 1.0,
       "max": 32.0,
@@ -1506,7 +1570,7 @@
      },
      {
       "id": "bits_mode",
-      "label": "Resolution as",
+      "label": "Duty bits as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -1528,13 +1592,13 @@
      },
      {
       "id": "bits",
-      "label": "Resolution",
+      "label": "Duty bits",
       "type": "number",
       "unit": "bits",
       "min": 1.0,
       "max": 16.0,
       "default": 8,
-      "help": "The duty's bits: 8 bits gives 256 steps per period.",
+      "help": "The bits of the duty input: 8 bits gives 256 steps per period.",
       "shown_when": {
        "bits_mode": [
         "hard_coded",
@@ -2774,7 +2838,7 @@
     "id": "counter",
     "name": "Counter Wizard",
     "description": "Counts up, down, or up then down, through a chosen number of values, with optional enable and load.",
-    "group": "math",
+    "group": "registers",
     "version": 4,
     "available": true,
     "parameters": [
@@ -2783,11 +2847,11 @@
       "label": "Module name",
       "type": "net",
       "default": "counter",
-      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as counter_256_up or counter_256_bounce; with the values as a parameter: counter."
+      "help": "The module's name, and its file's. The Wizard suggests one that says its values, such as counter_256_up or counter_256_bounce; with the values as a parameter or a port: counter."
      },
      {
       "id": "modulus_mode",
-      "label": "Values as",
+      "label": "Modulus as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -2802,14 +2866,18 @@
        {
         "value": "required",
         "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
        }
       ],
-      "help": "Hard-coded: built into the module. Optional param: MODULUS, a parameter with this default. Required param: MODULUS, which each instantiation sets.",
+      "help": "Hard-coded: built into the module. Optional param: MODULUS, a parameter with this default. Required param: MODULUS, which each instantiation sets. Port: modulus, an input that the design can change while it runs.",
       "mode_for": "modulus"
      },
      {
       "id": "modulus",
-      "label": "Values",
+      "label": "Modulus",
       "type": "number",
       "min": 2.0,
       "max": 4294967296.0,
@@ -2819,6 +2887,20 @@
        "modulus_mode": [
         "hard_coded",
         "optional"
+       ]
+      }
+     },
+     {
+      "id": "modulus_bits",
+      "label": "Port bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 32.0,
+      "default": 8,
+      "help": "Bits of the modulus input, and of the count: 8 bits count through 255 values at most, 0 to 254.",
+      "shown_when": {
+       "modulus_mode": [
+        "port"
        ]
       }
      },
@@ -2912,8 +2994,100 @@
     ],
     "ai_hints": [
      "wrap is 1 in the cycle the count wraps: chain counters with it as the next enable.",
+     "wrap ignores load and reset: use wrap && !load && !reset where a load may come then.",
      "Up, then down (an LED fading in and out) has no wrap; its down output is 1 going down.",
      "A required MODULUS or LOWEST is set by each instantiation.",
+     "A modulus port sets the values while it runs, such as a timer's period.",
+     "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "shift_register",
+    "name": "Shift Register Wizard",
+    "description": "Shifts bits in one at a time and shows them all, or loads them all and shifts them out.",
+    "group": "registers",
+    "version": 3,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "shift_register",
+      "help": "The module's name, and its file's (shift_register.v, or shift_register.sv with a parameter)."
+     },
+     {
+      "id": "bits_mode",
+      "label": "Bits as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: BITS, a parameter with this default. Required param: BITS, which each instantiation sets.",
+      "mode_for": "bits"
+     },
+     {
+      "id": "bits",
+      "label": "Bits",
+      "type": "number",
+      "min": 2.0,
+      "max": 1024.0,
+      "default": 8,
+      "help": "How many bits it holds.",
+      "shown_when": {
+       "bits_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
+     },
+     {
+      "id": "order",
+      "label": "Bit order",
+      "type": "choice",
+      "default": "msb_first",
+      "choices": [
+       {
+        "value": "msb_first",
+        "label": "Top bit first",
+        "help": "Bits move toward the top bit, as SPI and most chips send them."
+       },
+       {
+        "value": "lsb_first",
+        "label": "Bit 0 first",
+        "help": "Bits move toward bit 0, as a UART sends them."
+       }
+      ]
+     },
+     {
+      "id": "enable",
+      "label": "Shift input",
+      "type": "boolean",
+      "default": false,
+      "help": "Shift only while shift is 1."
+     },
+     {
+      "id": "load",
+      "label": "Load input",
+      "type": "boolean",
+      "default": false,
+      "help": "Inputs that load all the bits at once."
+     }
+    ],
+    "ai_hints": [
+     "Serial to parallel: shift bits in, read data. Parallel to serial: load, then shift out.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
     ]
    },
@@ -2930,7 +3104,50 @@
       "label": "Module name",
       "type": "net",
       "default": "dds",
-      "help": "The module's name, and its file's. The Wizard suggests one that says its frequency, such as dds_1khz; with the frequency a parameter, one module serves every frequency: dds (a .sv file)."
+      "help": "The module's name, and its file's. The Wizard suggests one that says its frequency, such as dds_1khz; with the frequency a parameter (a .sv file) or a port, one module serves every frequency: dds."
+     },
+     {
+      "id": "frequency_mode",
+      "label": "Frequency as",
+      "type": "choice",
+      "default": "hard_coded",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
+       }
+      ],
+      "help": "Hard-coded: built into the module. Optional param: FREQUENCY_HZ, a parameter with this default. Required param: FREQUENCY_HZ, which each instantiation sets. Port: step, an input that sets the frequency while it runs, as the module's comment says.",
+      "mode_for": "frequency"
+     },
+     {
+      "id": "frequency",
+      "label": "Frequency",
+      "type": "number",
+      "unit": "Hz",
+      "min": 1e-06,
+      "max": 1000000000.0,
+      "default": 1000,
+      "help": "The sine's frequency. It gets the nearest one its phase bits allow, and says how far off it is. A whole number of Hz when it's a parameter.",
+      "shown_when": {
+       "frequency_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      },
+      "arrows": false
      },
      {
       "id": "clock_mhz_mode",
@@ -2952,6 +3169,13 @@
        }
       ],
       "help": "Hard-coded: built into the module. Optional param: CLOCK_HZ, a parameter with this default. Required param: CLOCK_HZ, which each instantiation sets.",
+      "shown_when": {
+       "frequency_mode": [
+        "hard_coded",
+        "optional",
+        "required"
+       ]
+      },
       "mode_for": "clock_mhz"
      },
      {
@@ -2967,6 +3191,11 @@
        "clock_mhz_mode": [
         "hard_coded",
         "optional"
+       ],
+       "frequency_mode": [
+        "hard_coded",
+        "optional",
+        "required"
        ]
       },
       "suggestions": [
@@ -2975,45 +3204,6 @@
         "label": "clk"
        }
       ],
-      "arrows": false
-     },
-     {
-      "id": "frequency_mode",
-      "label": "Frequency as",
-      "type": "choice",
-      "default": "hard_coded",
-      "choices": [
-       {
-        "value": "hard_coded",
-        "label": "Hard-coded"
-       },
-       {
-        "value": "optional",
-        "label": "Optional param"
-       },
-       {
-        "value": "required",
-        "label": "Required param"
-       }
-      ],
-      "help": "Hard-coded: built into the module. Optional param: FREQUENCY_HZ, a parameter with this default. Required param: FREQUENCY_HZ, which each instantiation sets.",
-      "mode_for": "frequency"
-     },
-     {
-      "id": "frequency",
-      "label": "Frequency",
-      "type": "number",
-      "unit": "Hz",
-      "min": 1e-06,
-      "max": 1000000000.0,
-      "default": 1000,
-      "help": "The sine's frequency. It gets the nearest one its phase bits allow, and says how far off it is. A whole number of Hz when it's a parameter.",
-      "shown_when": {
-       "frequency_mode": [
-        "hard_coded",
-        "optional"
-       ]
-      },
       "arrows": false
      },
      {
@@ -3093,6 +3283,7 @@
     "ai_hints": [
      "Feed the samples to a PWM or a DAC, with a low-pass filter, to hear or see the sine.",
      "A parameter (CLOCK_HZ, FREQUENCY_HZ, whole Hz) makes one module for several sines.",
+     "With Frequency as a port, step = f * 2^phase_bits / clk's Hz: for tones and sweeps.",
      "STEP, the phase step, follows from the clock and the frequency: see the comment above it.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
     ]
@@ -3229,7 +3420,7 @@
      },
      {
       "id": "width_a_mode",
-      "label": "A bits as",
+      "label": "Width A as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -3251,7 +3442,7 @@
      },
      {
       "id": "width_a",
-      "label": "A bits",
+      "label": "Width A",
       "type": "number",
       "min": 2.0,
       "max": 18.0,
@@ -3266,7 +3457,7 @@
      },
      {
       "id": "width_b_mode",
-      "label": "B bits as",
+      "label": "Width B as",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -3288,7 +3479,7 @@
      },
      {
       "id": "width_b",
-      "label": "B bits",
+      "label": "Width B",
       "type": "number",
       "min": 2.0,
       "max": 18.0,
@@ -3328,19 +3519,19 @@
     ]
    },
    {
-    "id": "shift_register",
-    "name": "Shift Register Wizard",
-    "description": "Shifts bits in one at a time and shows them all, or loads them all and shifts them out.",
+    "id": "random",
+    "name": "Random Number Wizard",
+    "description": "Makes random-looking numbers, such as for games and test data: a new one each clock cycle if wanted, in a sequence that a seed chooses, or another one each time.",
     "group": "math",
-    "version": 3,
+    "version": 1,
     "available": true,
     "parameters": [
      {
       "id": "module_name",
       "label": "Module name",
       "type": "net",
-      "default": "shift_register",
-      "help": "The module's name, and its file's (shift_register.v, or shift_register.sv with a parameter)."
+      "default": "random_8bit",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its bits, such as random_8bit; with the bits as a parameter, random."
      },
      {
       "id": "bits_mode",
@@ -3368,10 +3559,10 @@
       "id": "bits",
       "label": "Bits",
       "type": "number",
-      "min": 2.0,
-      "max": 1024.0,
+      "min": 1.0,
+      "max": 32.0,
       "default": 8,
-      "help": "How many bits it holds.",
+      "help": "Bits of each number. For a range such as 1 to 6, make 16 bits and scale them, as the module's comments show.",
       "shown_when": {
        "bits_mode": [
         "hard_coded",
@@ -3380,40 +3571,57 @@
       }
      },
      {
-      "id": "order",
-      "label": "Bit order",
+      "id": "seed_mode",
+      "label": "Seed as",
       "type": "choice",
-      "default": "msb_first",
+      "default": "hard_coded",
       "choices": [
        {
-        "value": "msb_first",
-        "label": "Top bit first",
-        "help": "Bits move toward the top bit, as SPI and most chips send them."
+        "value": "hard_coded",
+        "label": "Hard-coded"
        },
        {
-        "value": "lsb_first",
-        "label": "Bit 0 first",
-        "help": "Bits move toward bit 0, as a UART sends them."
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
+       },
+       {
+        "value": "random",
+        "label": "Random"
        }
-      ]
+      ],
+      "help": "Hard-coded: built into the module. Optional param: SEED, a parameter with this default. Required param: SEED, which each instantiation sets. Port: seed, an input that the design can change, read at the start and during a reset. Random: made from noise in the FPGA, so the numbers are others each time; seeded is 1 once it's there.",
+      "mode_for": "seed"
      },
      {
-      "id": "enable",
-      "label": "Shift input",
-      "type": "boolean",
-      "default": false,
-      "help": "Shift only while shift is 1."
-     },
-     {
-      "id": "load",
-      "label": "Load input",
-      "type": "boolean",
-      "default": false,
-      "help": "Inputs that load all the bits at once."
+      "id": "seed",
+      "label": "Seed",
+      "type": "number",
+      "min": 0.0,
+      "max": 65535.0,
+      "default": 1,
+      "help": "Chooses the sequence: the same seed gives the same numbers again, another seed gives others.",
+      "shown_when": {
+       "seed_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
      }
     ],
     "ai_hints": [
-     "Serial to parallel: shift bits in, read data. Parallel to serial: load, then shift out.",
+     "The same seed gives the same numbers, so tests repeat: hard-code it, the default.",
+     "For another sequence each time, choose a random seed, and wait until seeded is 1.",
+     "For 0 to N-1, take the top bits of number * N, with 10 bits more than N needs.",
+     "Not for passwords, keys or other security: the numbers can be predicted.",
+     "To test memories or links, the Test Pattern Wizard makes a pattern and checks it.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
     ]
    },
@@ -3630,7 +3838,9 @@
      "Use it to test a link, a FIFO or a memory.",
      "Send pattern through what's tested; feed what comes out to check_data with check_valid.",
      "The checker follows the values it gets, so it needs no start signal or common start.",
+     "It finds a line stuck at 0 or at 1: each value it gets then counts in errors.",
      "A generator and a checker made with the same bits and pattern work together.",
+     "For random numbers in a design, such as a game, use the Random Number Wizard.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
     ]
    }

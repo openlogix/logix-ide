@@ -710,7 +710,7 @@ test("wizards", async ({ page }) => {
   await shot(page, "wizards-menu");
   // The UART Wizard with its default values.
   await page.getByRole("menu", { name: "Communication" }).getByRole("menuitem", { name: "UART…" }).click();
-  const dialog = page.getByRole("dialog", { name: /^UART Wizard/ });
+  const dialog = page.getByRole("dialog", { name: /UART Wizard/ });
   await expect(dialog.getByLabel("Generated code")).toContainText("module uart");
   await page.mouse.move(0, 0);
   await page.setViewportSize({ width: 1100, height: 800 });
