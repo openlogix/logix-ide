@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "arty-a7-35t"
+summary = "Blinks two LEDs, one from the FPGA's own oscillator and one from the board's clock."
+
+[clocks]
+check = true

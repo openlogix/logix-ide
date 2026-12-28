@@ -105,6 +105,8 @@ the FPGA only after a jumper is moved and two resistors are soldered.
   PORT`, and Xilinx `create_clock -period <ns> [get_ports {<clock>}]`
   right after the clock's pin line, with the period in ns to three
   decimals and no `-name` (CLAUDE.md: Clock constraint in Xilinx examples).
+- The oscillator of `internal-oscillator` on Xilinx, a net and not a port, is
+  the one exception to the first rule: its `create_clock` is in the file too.
 - No pull or drive strength settings: the family's defaults.
 - The first line says what the file is: `<comment> Pins of <board name>
   used by main.v.`

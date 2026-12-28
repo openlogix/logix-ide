@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "upduino31"
+summary = "Blinks the RGB LED in green once a second from the FPGA's own oscillator."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

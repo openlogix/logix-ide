@@ -1,0 +1,4 @@
+# Pins of iCE40 UltraPlus Breakout used by main.v.
+
+# led: LED (active low), on the FPGA's RGB LED driver pad RGB2.
+set_io led 41

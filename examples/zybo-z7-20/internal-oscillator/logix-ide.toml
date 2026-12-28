@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "zybo-z7-20"
+summary = "Blinks two LEDs, one from the FPGA's own oscillator and one from the board's clock."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

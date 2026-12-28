@@ -316,6 +316,23 @@ mod tests {
         assert_eq!(boards("serial"), boards("random-dice"));
     }
 
+    /// `internal-oscillator` is where the FPGA has an oscillator the Wizard
+    /// can use: not on iCE40 HX and LP (`spec/examples/internal-oscillator.md`).
+    #[test]
+    fn internal_oscillator_has_its_wizard_module() {
+        let list: Vec<_> = all()
+            .into_iter()
+            .filter(|e| e.name == "internal-oscillator")
+            .collect();
+        assert!(list.len() >= 71, "{}", list.len());
+        assert!(list.iter().all(|e| e.board != "alhambra-ii"));
+        for e in list {
+            let file = root().unwrap().join(&e.board).join(&e.name).join("wizards.sv");
+            let text = std::fs::read_to_string(file).unwrap();
+            assert!(text.contains("\"wizard\": \"oscillator\""), "{}", e.board);
+        }
+    }
+
     /// Every Bare Minimum opens as a Logix IDE project with its board.
     #[test]
     fn every_bare_minimum_is_a_project() {

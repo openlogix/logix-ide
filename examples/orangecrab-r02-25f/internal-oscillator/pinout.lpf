@@ -1,0 +1,5 @@
+# Pins of OrangeCrab r0.2 25K used by main.v.
+
+# led_r: LED (active low).
+LOCATE COMP "led_r" SITE "K4";
+IOBUF PORT "led_r" IO_TYPE=LVCMOS33;
