@@ -1,12 +1,12 @@
-// Testbench for the dice. It plays the computer's part: it types characters to
-// the board and reads what it sends. It checks that:
-//   - nothing is sent before a character is typed;
-//   - each character typed gives a complete line, with a roll of 1 to 6;
+// Testbench for the dice. It plays the computer's part: it reads what the
+// board sends. It checks that:
+//   - nothing is sent before the first roll;
+//   - each roll sends one line, such as "dice:4", with a roll of 1 to 6;
 //   - every roll from 1 to 6 comes up.
 //
-// To keep the run short, it uses a fast baud rate (1 Mbit/s, so a bit is 12
-// clock cycles). A simulation repeats exactly, so it gives the same rolls each
-// time you run it. On the board, the moment you type changes them.
+// To keep the run short, it rolls every 1,200 clock cycles instead of every
+// second, with a fast baud rate (1 Mbit/s, so a bit is 12 clock cycles). The
+// rolls are the ones the board sends, in the same order.
 // Run Tests checks it; Simulate shows the signals.
 
 `timescale 1ns / 1ps
@@ -17,42 +17,26 @@
 
 module main_tb;
 
-  localparam CYCLES_PER_BIT = 12;  // 12 MHz / 1 Mbit/s.
-  localparam ROLLS          = 40;  // How many times it rolls the dice.
+  localparam CYCLES_PER_BIT = 12;     // 12 MHz / 1 Mbit/s.
+  localparam ROLL_CYCLES    = 1_200;  // Clock cycles per roll.
+  localparam ROLLS          = 40;     // How many rolls it reads.
 
   reg           clk = 1'b0;
-  reg           uart_rx = 1'b1;  // The computer's TX line, idle high.
   wire          uart_tx;
   integer       roll = 0;  // The last roll read.
   reg     [6:1] seen = 6'd0;  // Bit n is 1 once a roll was n.
   integer       n = 0;  // Counts the rolls.
 
   main #(
-      .BAUD(1_000_000)
+      .BAUD(1_000_000),
+      .ROLL_CYCLES(ROLL_CYCLES)
   ) dut (
       .clk(clk),
-      .uart_tx(uart_tx),
-      .uart_rx(uart_rx)
+      .uart_tx(uart_tx)
   );
 
   // The board's 12 MHz clock.
   always #41.667 clk = ~clk;
-
-  // Types one character to the board: start bit, 8 data bits (least
-  // significant first), stop bit.
-  task type_char(input [7:0] c);
-    integer i;
-    begin
-      uart_rx = 1'b0;
-      repeat (CYCLES_PER_BIT) @(posedge clk);
-      for (i = 0; i < 8; i = i + 1) begin
-        uart_rx = c[i];
-        repeat (CYCLES_PER_BIT) @(posedge clk);
-      end
-      uart_rx = 1'b1;
-      repeat (CYCLES_PER_BIT) @(posedge clk);
-    end
-  endtask
 
   // Reads one character from the board, as the computer would: waits for
   // the start bit, then reads each bit in its middle.
@@ -71,20 +55,20 @@ module main_tb;
     end
   endtask
 
-  // Reads a line, such as "You rolled 4", checks its text and gives its roll.
+  // Reads a line, such as "dice:4", checks its text and gives its roll.
   task read_roll(output integer rolled);
-    reg [8*14-1:0] text;
+    reg [8*8-1:0] text;
     reg [7:0] c;
     integer i;
     begin
       text = 0;
-      for (i = 0; i < 14; i = i + 1) begin
+      for (i = 0; i < 8; i = i + 1) begin
         read_char(c);
-        text = {text[8*13-1:0], c};
+        text = {text[8*7-1:0], c};
       end
       // The digit is the third character from the end.
       c = text[8*2+:8];
-      `EXPECT_EQ(text, {"You rolled ", c, "\015\012"})
+      `EXPECT_EQ(text, {"dice:", c, "\015\012"})
       `EXPECT_EQ(c >= "1" && c <= "6", 1'b1)
       rolled = {29'd0, c[2:0]};
     end
@@ -93,18 +77,15 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    // Nothing is sent until something is typed.
-    repeat (20 * CYCLES_PER_BIT) begin
+    // Nothing is sent before the first roll.
+    repeat (ROLL_CYCLES - 1) begin
       @(posedge clk);
       `EXPECT_EQ(uart_tx, 1'b1)
     end
 
-    // Roll the dice, and note each roll.
+    // Read the rolls, and note each one.
     for (n = 0; n < ROLLS; n = n + 1) begin
-      fork
-        type_char("r");
-        read_roll(roll);
-      join
+      read_roll(roll);
       seen[roll] = 1'b1;
       $display("Roll %0d: %0d", n + 1, roll);
     end
