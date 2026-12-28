@@ -31,7 +31,6 @@
     defaultHighlightStyle,
     indentOnInput,
     indentUnit,
-    StreamLanguage,
     syntaxHighlighting,
     syntaxTree,
   } from "@codemirror/language";
@@ -47,7 +46,6 @@
     selectNextOccurrence,
     selectSelectionMatches,
   } from "@codemirror/search";
-  import { verilog } from "@codemirror/legacy-modes/mode/verilog";
   import { oneDark } from "@codemirror/theme-one-dark";
   import {
     lintGutter,
@@ -55,6 +53,7 @@
     setDiagnostics as setLintDiagnostics,
     type Diagnostic as LintDiagnostic,
   } from "@codemirror/lint";
+  import { verilogLanguage } from "./verilogMode";
   import type { Diagnostic } from "./backend";
   import type { FileMatches, Match } from "./find";
   import { WIZARDS_FILE } from "./backend";
@@ -135,7 +134,6 @@
     for (const name of docs.keys()) if (fileUri(projectDir, name) === uri) return name;
     return null;
   }
-  const verilogLanguage = StreamLanguage.define(verilog);
 
   function currentTheme() {
     return dark ? oneDark : [];
