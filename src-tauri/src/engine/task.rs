@@ -1702,8 +1702,8 @@ mod tests {
             .collect()
     }
 
-    /// Warnings an example can't avoid: (example, part of the warning's
-    /// text, why it's inevitable). Logix IDE still shows them; they just
+    /// Warnings an example can't avoid: (example, or `*/<name>` for every
+    /// board's, part of the warning's text, why it's inevitable). Logix IDE still shows them; they just
     /// don't fail `real_examples_build`. A warning is listed here only when
     /// no change to the example avoids it without changing what it does:
     /// avoidable warnings are fixed in the example, and Logix Engine never
@@ -1724,7 +1724,16 @@ mod tests {
             "brams_map.v:114",
             WHY_GOWIN_BRAMS,
         ),
+        (
+            "*/random-dice",
+            "Clock net 'random_numbers.g_ring[",
+            WHY_RINGS,
+        ),
     ];
+
+    const WHY_RINGS: &str = "The random seed comes from rings that oscillate by themselves. \
+        nextpnr-xilinx takes each of their signals for a clock, and warns that it has no \
+        timing constraint. They have no speed to reach, so there's none to give.";
 
     const WHY_GOWIN_BRAMS: &str = "yosys's Gowin block RAM map (brams_map.v) selects \
         data bits past the end of a RAM port narrower than 9 bits, as Forth's 4096-cell \
@@ -1733,7 +1742,7 @@ mod tests {
 
     /// Every example verifies (lint, then build) with no warnings and passes
     /// its tests on a real engine, and so does every board's Bare Minimum
-    /// (slow: all 263 projects):
+    /// (slow: hundreds of projects):
     /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> LOGIX_IDE_TEST_ENGINE_FOLDER=<engine folder with packages> cargo test real_examples_build -- --ignored --nocapture`
     #[tokio::test]
     #[ignore]
@@ -1795,9 +1804,13 @@ mod tests {
                         d.message
                     );
                     d.severity != Severity::Error
-                        && !EXPECTED_WARNINGS
-                            .iter()
-                            .any(|(e, text, _)| *e == label && full.contains(text))
+                        && !EXPECTED_WARNINGS.iter().any(|(e, text, _)| {
+                            let named = match e.strip_prefix('*') {
+                                Some(name) => label.ends_with(name),
+                                None => *e == label,
+                            };
+                            named && full.contains(text)
+                        })
                 }) {
                     problems.push(format!(
                         "warning: {}:{} {}",

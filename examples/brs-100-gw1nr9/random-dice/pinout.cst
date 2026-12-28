@@ -1,0 +1,9 @@
+// Pins of BrisbaneSilicon 9k used by main.v.
+
+// clk_27mhz: 27 MHz clock.
+IO_LOC "clk_27mhz" 52;
+IO_PORT "clk_27mhz" IO_TYPE=LVCMOS33;
+
+// uart: the USB serial port.
+IO_LOC "uart_tx" 17;
+IO_PORT "uart_tx" IO_TYPE=LVCMOS33;

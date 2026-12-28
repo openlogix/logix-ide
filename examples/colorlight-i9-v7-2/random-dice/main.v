@@ -1,4 +1,4 @@
-// A dice for the iCESugar v1.5.
+// A dice for the ColorLight-i9 v7.2.
 //
 // What it does: once a second, the board rolls a dice and sends the result,
 // such as "dice:4".
@@ -18,9 +18,9 @@
 
 module main #(
     parameter BAUD        = 115_200,    // Serial speed, in bits per second.
-    parameter ROLL_CYCLES = 12_000_000  // Clock cycles per roll: 1 second.
+    parameter ROLL_CYCLES = 25_000_000  // Clock cycles per roll: 1 second.
 ) (
-    input  clk,     // 12 MHz clock.
+    input  clk,     // 25 MHz clock.
     output uart_tx  // Serial line to the computer.
 );
 
@@ -32,12 +32,12 @@ module main #(
   // The first second starts then.
   wire seeded;
 
-  reg [23:0] cycles = 24'd0;  // Up to 16777215, enough for ROLL_CYCLES.
+  reg [24:0] cycles = 25'd0;  // Up to 33554431, enough for ROLL_CYCLES.
   wire next_roll = cycles == ROLL_CYCLES - 1;
 
   always @(posedge clk) begin
-    if (!seeded || next_roll) cycles <= 24'd0;
-    else cycles <= cycles + 24'd1;
+    if (!seeded || next_roll) cycles <= 25'd0;
+    else cycles <= cycles + 25'd1;
   end
 
   // ---------------------------------------------------------------------
@@ -60,7 +60,12 @@ module main #(
   // is 0 to 5 when rounded down. Dividing by 65536 needs no logic: it leaves
   // out the lower 16 bits.
   wire [18:0] number_times_6 = number * 19'd6;
-  wire [ 2:0] roll = number_times_6[18:16] + 3'd1;
+
+  // The roll is kept in a register, ready long before the text gets to it.
+  // Doing it all in one clock cycle would be too slow for a board with a fast
+  // clock.
+  reg  [ 2:0] roll = 3'd0;
+  always @(posedge clk) roll <= number_times_6[18:16] + 3'd1;
 
   // ---------------------------------------------------------------------
   // The text to send, one character at a time

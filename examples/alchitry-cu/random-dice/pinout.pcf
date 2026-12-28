@@ -1,0 +1,7 @@
+# Pins of Alchitry Cu Development Board used by main.v.
+
+# clk: 100 MHz clock.
+set_io clk P7
+
+# uart: the USB serial port.
+set_io uart_tx M9

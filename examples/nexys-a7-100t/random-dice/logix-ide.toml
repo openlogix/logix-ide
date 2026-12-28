@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "nexys-a7-100t"
+summary = "Rolls a dice once a second, with the Random Number Wizard. See the rolls in the Serial Monitor, as text or as a plot."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true
