@@ -327,7 +327,11 @@ mod tests {
         assert!(list.len() >= 71, "{}", list.len());
         assert!(list.iter().all(|e| e.board != "alhambra-ii"));
         for e in list {
-            let file = root().unwrap().join(&e.board).join(&e.name).join("wizards.sv");
+            let file = root()
+                .unwrap()
+                .join(&e.board)
+                .join(&e.name)
+                .join("wizards.sv");
             let text = std::fs::read_to_string(file).unwrap();
             assert!(text.contains("\"wizard\": \"oscillator\""), "{}", e.board);
         }
