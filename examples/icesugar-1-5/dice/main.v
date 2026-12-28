@@ -6,8 +6,10 @@
 // To try it: upload it and open Tools > Serial Monitor (115200 baud). Click
 // Plot to see the rolls as a graph.
 //
-// The rolls come in the same order each time the board starts. For another
-// order, open wizards.sv, click Edit on random_16bit and change its seed.
+// The rolls are different each time the board starts: the random numbers start
+// from a random seed, made from electrical noise in the FPGA. In a simulation
+// they're the same each time. For the same rolls on the board too, open
+// wizards.sv, click Edit on random_16bit and change Seed as.
 //
 // The random numbers come from the module random_16bit in wizards.sv, made by
 // the Random Number Wizard, and the serial port is the module uart there, made
@@ -26,11 +28,15 @@ module main #(
   // When to roll: once a second
   // ---------------------------------------------------------------------
 
+  // 1 once the random numbers have their seed, a moment after the board starts.
+  // The first second starts then.
+  wire seeded;
+
   reg [23:0] cycles = 24'd0;  // Up to 16777215, enough for ROLL_CYCLES.
   wire next_roll = cycles == ROLL_CYCLES - 1;
 
   always @(posedge clk) begin
-    if (next_roll) cycles <= 24'd0;
+    if (!seeded || next_roll) cycles <= 24'd0;
     else cycles <= cycles + 24'd1;
   end
 
@@ -45,7 +51,8 @@ module main #(
       .clk   (clk),
       .reset (1'b0),       // Not needed: it starts by itself.
       .next  (next_roll),
-      .number(number)
+      .number(number),
+      .seeded(seeded)
   );
 
   // From 0 to 65535, to 1 to 6. The number is a fraction of 65536: number
