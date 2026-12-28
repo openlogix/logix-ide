@@ -280,7 +280,13 @@ mod tests {
             "upduino31",
             "vsdsquadron-fm",
         ];
-        let names = ["serial", "serial-plot", "debugger-demo", "forth-engine"];
+        let names = [
+            "serial",
+            "serial-plot",
+            "random-dice",
+            "debugger-demo",
+            "forth-engine",
+        ];
         for e in all() {
             assert!(
                 !(boards.contains(&e.board.as_str()) && names.contains(&e.name.as_str())),
@@ -293,6 +299,8 @@ mod tests {
 
     /// `serial` and `serial-plot` need the same from a board, its serial port,
     /// so a board has both or neither (the user's rule, 2026-12-27).
+    /// `random-dice` is on every one of them too (the user's request,
+    /// 2026-12-28).
     #[test]
     fn serial_and_serial_plot_are_on_the_same_boards() {
         let boards = |name: &str| {
@@ -305,6 +313,7 @@ mod tests {
             found
         };
         assert_eq!(boards("serial"), boards("serial-plot"));
+        assert_eq!(boards("serial"), boards("random-dice"));
     }
 
     /// Every Bare Minimum opens as a Logix IDE project with its board.

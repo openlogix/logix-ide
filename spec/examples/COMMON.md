@@ -78,7 +78,7 @@ Inputs):
 ## Boards that lose their serial port
 
 An example that needs the board's serial port (`serial`, `serial-plot`,
-`debugger-demo`, `forth-engine`) is only for boards where it works smoothly on macOS,
+`random-dice`, `debugger-demo`, `forth-engine`) is only for boards where it works smoothly on macOS,
 Windows and Linux. Boards that use one single-channel FTDI chip (FT232H or
 FT231X) for both programming and the serial port get none of them: on
 Windows the port is gone while the WinUSB driver, which uploading needs, is
@@ -89,6 +89,7 @@ users' own designs.
 
 `serial` and `serial-plot` need the same from a board, so a board has both
 or neither (the user's rule, 2026-12-27; a test in `examples.rs` checks it).
+`random-dice` is on every one of them too (the user's request, 2026-12-28).
 The ECP5 Evaluation Board has neither: its clock and its serial port reach
 the FPGA only after a jumper is moved and two resistors are soldered.
 
