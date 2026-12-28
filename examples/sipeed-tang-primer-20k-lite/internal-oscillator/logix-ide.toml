@@ -1,0 +1,10 @@
+# Logix IDE project settings.
+board = "sipeed-tang-primer-20k-lite"
+summary = "Blinks two segments, one from the FPGA's own oscillator and one from the board's clock."
+notes = [
+  "Needs the iCEBreaker 7-segment display PMOD on the top-right PMOD connector.",
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

@@ -435,7 +435,9 @@ Once the project is built, a table lists every clock of the last build:
 - **Target speed** is how fast the clock should run. Logix IDE fills it in
   when it knows it: the board's clock, or one a PLL or the FPGA's oscillator
   makes. For any other, such as a clock your design divides, type it in.
-  Empty the field to go back to the speed Logix IDE knows.
+  Empty the field to go back to the speed Logix IDE knows. The FPGA's
+  oscillator is only approximate, so its target is the fastest it may run at,
+  such as 14.4 MHz for a 12 MHz one.
 - **Margin** is how much faster than that the clock must be able to run, to
   be on the safe side. 20% is a good choice.
 - **With margin** is the speed the build must reach, and **Last build** the

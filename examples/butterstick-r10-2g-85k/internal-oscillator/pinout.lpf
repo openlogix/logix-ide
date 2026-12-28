@@ -1,0 +1,31 @@
+# Pins of butterstick r1.0 used by main.v.
+
+# clk_in: 30 MHz clock.
+LOCATE COMP "clk_in" SITE "B12";
+IOBUF PORT "clk_in" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_in" 30 MHZ;
+
+# leds: LED matrix, 7 RGB LEDs (active high): an LED lights when its pin
+# in leds and a color pin in leds_colors are both 1.
+LOCATE COMP "leds[0]" SITE "C13";
+LOCATE COMP "leds[1]" SITE "D12";
+LOCATE COMP "leds[2]" SITE "U2";
+LOCATE COMP "leds[3]" SITE "T3";
+LOCATE COMP "leds[4]" SITE "D13";
+LOCATE COMP "leds[5]" SITE "E13";
+LOCATE COMP "leds[6]" SITE "C16";
+IOBUF PORT "leds[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[2]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[3]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[4]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[5]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds[6]" IO_TYPE=LVCMOS33;
+
+# leds_colors: the LED matrix's colors, [0] red, [1] green, [2] blue.
+LOCATE COMP "leds_colors[0]" SITE "T1";
+LOCATE COMP "leds_colors[1]" SITE "U1";
+LOCATE COMP "leds_colors[2]" SITE "R1";
+IOBUF PORT "leds_colors[0]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds_colors[1]" IO_TYPE=LVCMOS33;
+IOBUF PORT "leds_colors[2]" IO_TYPE=LVCMOS33;

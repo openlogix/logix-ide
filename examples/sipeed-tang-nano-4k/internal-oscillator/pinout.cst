@@ -1,0 +1,5 @@
+// Pins of Sipeed Tang Nano 4k used by main.v.
+
+// led: LED (active high).
+IO_LOC "led" 10;
+IO_PORT "led" IO_TYPE=LVCMOS33;

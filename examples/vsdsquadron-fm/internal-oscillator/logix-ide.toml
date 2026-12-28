@@ -1,0 +1,10 @@
+# Logix IDE project settings.
+board = "vsdsquadron-fm"
+summary = "Blinks the RGB LED in green from the FPGA's own oscillator and in red from the board's clock."
+notes = [
+  "Boards of the first revision (serial number 20241201_J) have a 25 MHz clock: there the red blinks about twice as fast as the green.",
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

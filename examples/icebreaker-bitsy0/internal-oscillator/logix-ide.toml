@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "icebreaker-bitsy0"
+summary = "Blinks the LED once a second from the FPGA's own oscillator."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true

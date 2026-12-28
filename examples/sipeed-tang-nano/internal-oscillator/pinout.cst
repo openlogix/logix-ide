@@ -1,0 +1,5 @@
+// Pins of Sipeed Tang Nano used by main.v.
+
+// led_r: LED (active low).
+IO_LOC "led_r" 18;
+IO_PORT "led_r" IO_TYPE=LVCMOS33;
