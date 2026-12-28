@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "icesugar-1-5"
+summary = "Rolls a dice each time you type a character in the Serial Monitor, with the Random Number Wizard."
+
+[clocks]
+check = true
