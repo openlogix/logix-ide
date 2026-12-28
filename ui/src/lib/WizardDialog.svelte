@@ -18,6 +18,7 @@
     toUserError,
     type WizardCode,
     type WizardInfo,
+    type WizardList,
     type WizardOutput,
     type WizardParameter,
   } from "./backend";
@@ -27,9 +28,11 @@
   import ComboField from "./ComboField.svelte";
   import { textMenu } from "./textMenu";
   import { modulePorts } from "./modulePorts";
+  import { groupPrefix } from "./wizardNames";
 
   let {
     wizard,
+    groups = [],
     onRun,
     onAdd,
     editing = null,
@@ -39,6 +42,8 @@
     onClose,
   }: {
     wizard: WizardInfo;
+    /** The Wizards' groups: the title starts with the Wizard's. */
+    groups?: WizardList["groups"];
     /** Runs the Wizard; rejects with the engine's message for a refused value. */
     onRun: (parameters: Record<string, unknown>) => Promise<WizardOutput>;
     /**
@@ -286,8 +291,9 @@
       )
     : "";
   const renamed = $derived(editing !== null && editedName !== "" && formName !== editedName);
+  const group = $derived(groupPrefix(groups, wizard.group));
   const title = $derived(
-    formName ? `${wizard.name}: ${formName}${renamed ? ` (was ${editedName})` : ""}` : wizard.name,
+    group + (formName ? `${wizard.name}: ${formName}${renamed ? ` (was ${editedName})` : ""}` : wizard.name),
   );
   /**
    * What Add or Update does beyond writing this module: a rename leaves the
@@ -438,9 +444,10 @@
     tabindex="-1"
   >
     <header>
-      <!-- The module's name a bit apart from the Wizard's, in color (the user's requests, 2026-12-17). -->
+      <!-- The module's name a bit apart from the Wizard's, in color (the user's requests, 2026-12-17),
+           and the Wizard's after its group (the user's request, 2026-12-28). -->
       <h2>
-        {#if formName}{wizard.name}:<span class="title-name">{" "}{formName}</span
+        {#if group}<span class="title-group">{group}</span>{/if}{#if formName}{wizard.name}:<span class="title-name">{" "}{formName}</span
           >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
       </h2>
       <CodeSearch />
@@ -990,6 +997,11 @@
   .title-name {
     margin-left: 0.35em;
     color: var(--accent);
+  }
+  .title-group {
+    white-space: pre;
+    font-weight: normal;
+    color: var(--muted);
   }
   .title-was {
     color: var(--accent);

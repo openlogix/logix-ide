@@ -4057,6 +4057,7 @@
   {#key wizardOpened}
   <WizardDialog
     wizard={wizards.wizards.find((w) => w.id === wizardOpen!.id) ?? wizardOpen}
+    groups={wizards.groups}
     onRun={(parameters) =>
       backend.runWizard(wizardOpen!.id, board, variant, boardsFolder, boardsSaved, parameters)}
     onAdd={addToWizardsFile}

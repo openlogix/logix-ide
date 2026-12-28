@@ -3,10 +3,9 @@
   shows in place of its text. The file holds every Wizard module of the
   project as a marked block, and it's valid SystemVerilog that builds as it
   is; this page lists its modules (Logix Engine's edit_wizards_file, which
-  also makes every change: this page never edits the text itself), in
-  groups as Project > Add Wizard Module has them, each with a switch to turn it on or
-  off (an off module stays in the file and isn't built: only one module of
-  a name is on) and its values in plain words (View shows its code). The page never
+  also makes every change: this page never edits the text itself), in one
+  list by name, each with a switch to turn it on or off (an off module stays in
+  the file and isn't built: only one module of a name is on) and its values in plain words (View shows its code). The page never
   shows the file's text: an external viewer does. Each listing also asks Logix Engine
   (update_wizard_code) which modules their Wizards now make differently,
   such as after a newer Logix Catalog fixed a Wizard: those get Update
@@ -27,6 +26,7 @@
     type WizardModule,
   } from "./backend";
   import { arrowNav } from "./arrowNav";
+  import { groupPrefix, sortedModules } from "./wizardNames";
   import WizardMenu from "./WizardMenu.svelte";
   import { textMenu } from "./textMenu";
   import { wordHighlight } from "./wordHighlight";
@@ -250,18 +250,8 @@
     );
   }
 
-  /** The modules by group, in Project > Add Wizard Module's order; unknown Wizards last, under Other. */
-  const groups = $derived.by(() => {
-    const out: { id: string; name: string; modules: WizardModule[] }[] = [];
-    for (const g of wizards.groups) {
-      const ms = modules.filter((m) => m.group === g.id);
-      if (ms.length) out.push({ id: g.id, name: g.name, modules: ms });
-    }
-    const known = new Set(out.map((g) => g.id));
-    const other = modules.filter((m) => !known.has(m.group));
-    if (other.length) out.push({ id: "", name: "Other", modules: other });
-    return out;
-  });
+  /** The page's order: by module name, so the modules of one name are next to each other. */
+  const sorted = $derived(sortedModules(modules));
 
   function key(m: WizardModule): string {
     return `${m.index}:${m.module_name}`;
@@ -391,72 +381,68 @@
     </p>
   {/if}
 
-  {#each groups as g (g.id)}
-    <section>
-      <h3 class="group">{g.name} <span class="count">{g.modules.length}</span></h3>
-      {#each g.modules as m (key(m))}
-        {@const p = pill(m)}
-        {@const open = expanded.has(key(m))}
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div
-          class="row"
-          class:off={!m.on}
-          class:selected={selected === key(m)}
-          data-key={key(m)}
-          onclick={() => (selected = key(m))}
-          ondblclick={(e) => rowDoubleClick(e, m)}
-          oncontextmenu={(e) => openRowMenu(e, m)}
+  {#each sorted as m (key(m))}
+    {@const p = pill(m)}
+    {@const open = expanded.has(key(m))}
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="row"
+      class:off={!m.on}
+      class:selected={selected === key(m)}
+      data-key={key(m)}
+      onclick={() => (selected = key(m))}
+      ondblclick={(e) => rowDoubleClick(e, m)}
+      oncontextmenu={(e) => openRowMenu(e, m)}
+    >
+      <div class="line">
+        <button
+          class="chevron"
+          aria-label={open ? "Hide details" : "Show details"}
+          aria-expanded={open}
+          onclick={() => toggle(m)}>{open ? "▾" : "▸"}</button
         >
-          <div class="line">
+        <label class="switch" title={m.on ? "On: built. Turn it off to keep it without building it." : "Off: not built. Turning it on turns off the other modules of its name."}>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label={`${m.module_name} on`}
+            checked={m.on}
+            onchange={(e) => onEdit("set_on", m, (e.currentTarget as HTMLInputElement).checked)}
+          />
+          <span class="slider"></span>
+        </label>
+        <span class="name">{m.module_name}</span>
+        <span class="summary muted">{m.summary || m.code.name}</span>
+        <span class="pill {p.kind}" title={p.title}>{p.text}</span>
+        <span class="row-actions">
+          {#if outdated(m)}
             <button
-              class="chevron"
-              aria-label={open ? "Hide details" : "Show details"}
-              aria-expanded={open}
-              onclick={() => toggle(m)}>{open ? "▾" : "▸"}</button
+              class="update"
+              title="Make its code again with its Wizard now, with the same values"
+              onclick={() => update([m])}>Update</button
             >
-            <label class="switch" title={m.on ? "On: built. Turn it off to keep it without building it." : "Off: not built. Turning it on turns off the other modules of its name."}>
-              <input
-                type="checkbox"
-                role="switch"
-                aria-label={`${m.module_name} on`}
-                checked={m.on}
-                onchange={(e) => onEdit("set_on", m, (e.currentTarget as HTMLInputElement).checked)}
-              />
-              <span class="slider"></span>
-            </label>
-            <span class="name">{m.module_name}</span>
-            <span class="summary muted">{m.summary || m.code.name}</span>
-            <span class="pill {p.kind}" title={p.title}>{p.text}</span>
-            <span class="row-actions">
-              {#if outdated(m)}
-                <button
-                  class="update"
-                  title="Make its code again with its Wizard now, with the same values"
-                  onclick={() => update([m])}>Update</button
-                >
-              {/if}
-              <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
-              <button onclick={() => view(m)}>View code</button>
-              <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
-              <button onclick={() => remove(m)}>Delete</button>
-            </span>
-          </div>
-          {#if open}
-            <div class="details">
-              <dl>
-                <dt>Wizard</dt>
-                <dd>{m.code.name}</dd>
-                {#each m.values as v (v.id)}
-                  <dt>{v.label}</dt>
-                  <dd>{v.text}</dd>
-                {/each}
-              </dl>
-            </div>
           {/if}
+          <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
+          <button onclick={() => view(m)}>View code</button>
+          <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
+          <button onclick={() => remove(m)}>Delete</button>
+        </span>
+      </div>
+      {#if open}
+        <div class="details">
+          <dl>
+            <dt>Wizard</dt>
+            <!-- With its group, as the menu has it (the user's request, 2026-12-28). -->
+            <dd>{groupPrefix(wizards.groups, m.group)}{m.code.name}</dd>
+            {#each m.values as v (v.id)}
+              <dt>{v.label}</dt>
+              <dd>{v.text}</dd>
+            {/each}
+          </dl>
         </div>
-      {/each}
-    </section>
+      {/if}
+    </div>
   {/each}
 </div>
 
@@ -631,23 +617,6 @@
   }
   .add-wrap {
     position: relative;
-  }
-  section {
-    margin-bottom: 12px;
-  }
-  .group {
-    margin: 0;
-    padding: 4px 10px;
-    font-size: 13px;
-    font-weight: 600;
-    background: var(--group-bg);
-    color: var(--group-fg);
-    border-radius: 4px;
-  }
-  .count {
-    margin-left: 6px;
-    font-weight: 400;
-    color: var(--muted);
   }
   .row {
     border-bottom: 1px solid var(--border);
