@@ -37,7 +37,6 @@
   --banner-bg: #e6f4f5;
   /* The editor's pop-ups, and a net's type in them. */
   --popup-bg: #ffffff;
-  --hover-type: #005c5f;
   --tabs-bg: #f3f4f6;
   /* Group headings in board lists: distinct from the entries. */
   --group-bg: #e3e5e8;
@@ -102,7 +101,6 @@
   --ansi-15: #ffffff;
   --banner-bg: #16323a;
   --popup-bg: #262c33;
-  --hover-type: #5fc9d4;
   --tabs-bg: #15181b;
   --group-bg: #2b3036;
   --group-fg: #c9d1d9;
@@ -142,7 +140,6 @@
     --ansi-15: #ffffff;
     --banner-bg: #16323a;
     --popup-bg: #262c33;
-    --hover-type: #5fc9d4;
     --tabs-bg: #15181b;
     --group-bg: #2b3036;
     --group-fg: #c9d1d9;
@@ -210,24 +207,21 @@ body,
 .cm-editor.cm-editor .cm-tooltip-section:not(:first-child) {
   border-top: 1px solid var(--border);
 }
-/* A net: its name, then its type. */
-.cm-editor .cm-lsp-hover-tooltip {
+/* A name's declaration, and its comment (hover.ts). */
+.cm-editor .declaration-hover {
+  max-height: 320px;
+  overflow: auto;
   padding: 7px 12px;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
 }
-.cm-editor .cm-lsp-hover-tooltip p {
+.cm-editor .declaration-hover pre {
   margin: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
 }
-.cm-editor .cm-lsp-hover-tooltip p + p {
-  margin-top: 4px;
-}
-.cm-editor .cm-lsp-hover-tooltip strong {
-  margin-right: 6px;
-  font-weight: 600;
-}
-.cm-editor .cm-lsp-hover-tooltip code {
-  color: var(--hover-type);
-  font: inherit;
+.cm-editor .declaration-hover p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  white-space: pre-wrap;
 }
 .cm-editor.cm-editor .cm-tooltip .cm-diagnostic {
   margin-left: 0;

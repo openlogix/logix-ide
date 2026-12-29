@@ -1634,12 +1634,7 @@ export const backend: typeof Real.backend = {
   // moves the links a test is about to click.
   lspSend: async (message: string) => {
     const { id, method } = JSON.parse(message);
-    // Hover information, as Verible words it, for any place.
-    const value = "### data/net/var/instance counter\n\n---\n\nType: reg [23:0]\n\n---";
-    const results: Record<string, object> = {
-      initialize: { capabilities: { hoverProvider: true } },
-      "textDocument/hover": { contents: { kind: "markdown", value } },
-    };
+    const results: Record<string, object> = { initialize: { capabilities: {} } };
     if (!results[method]) return;
     const answer = JSON.stringify({ jsonrpc: "2.0", id, result: results[method] });
     setTimeout(() => lspMessage?.(answer), 0);
@@ -1858,13 +1853,15 @@ export const backend: typeof Real.backend = {
     const name = [...line.matchAll(/[A-Za-z_][\w$]*/g)].find(
       (m) => m.index <= at.column - 1 && at.column - 1 <= m.index + m[0].length,
     )![0];
-    const declared = new RegExp(`\\b(?:module|input|output|wire|reg|localparam) +${name}\\b`);
+    const declared = new RegExp(`\\b(?:module|input|output|wire|reg|localparam)(?: *\\[[^\\]]*\\])? +${name}\\b`);
     for (const f of files) {
       for (const [i, text] of f.text.split("\n").entries()) {
         const m = declared.exec(text);
         if (!m) continue;
         const column = m.index + m[0].length - name.length + 1;
-        return { file: f.name, line: i + 1, column };
+        const declaration = text.slice(m.index).split(/ *[;,/]/)[0];
+        const comment = /\/\/\s*(.*)/.exec(text)?.[1];
+        return { file: f.name, line: i + 1, column, declaration, comment: comment ?? null };
       }
     }
     throw { message: `The files given have no definition of ${name}.`, details: "" };

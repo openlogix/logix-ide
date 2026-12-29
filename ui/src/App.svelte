@@ -9,6 +9,7 @@
     type AppInfo,
     type Board,
     type ConnectedDevice,
+    type Definition,
     type Example,
     type Devices,
     type UsbDevice,
@@ -59,7 +60,8 @@
   import type { Renamed } from "./lib/rename";
   import FindPane, { type Replaced, type Scope } from "./lib/FindPane.svelte";
   import type { FileMatches, Match } from "./lib/find";
-  import { setHoverEnabled, startLanguageServer } from "./lib/lsp";
+  import { startLanguageServer } from "./lib/lsp";
+  import type { NameInCode } from "./lib/hover";
   import {
     afterCommand,
     afterEdit,
@@ -1233,7 +1235,6 @@
     const root = document.documentElement;
     root.dataset.theme = p.theme;
     root.style.setProperty("--editor-font-size", `${p.editorFontSize}px`);
-    setHoverEnabled(p.hoverInfo);
     // Live checking on or off (it starts once the FPGA tools are ready).
     if (p.liveChecking) startLsp();
     else if (lsp) stopLsp();
@@ -2326,6 +2327,18 @@
     if (found) showNewName(found.name);
   }
 
+  function definitionOf(p: WorkingProject, file: string, name: NameInCode): Promise<Definition> {
+    const files = p.files.map(({ name, text }) => ({ name, text }));
+    const column = renames.columnOf(name.lineText, name.column);
+    return backend.findDefinition(files, { file, line: name.line, column });
+  }
+
+  /** What the editor shows over a name (Settings > Show info when hovering). */
+  async function declarationOf(file: string, name: NameInCode): Promise<Definition | null> {
+    if (!project || !prefs?.liveChecking || !prefs.hoverInfo) return null;
+    return definitionOf(project, file, name);
+  }
+
   /** Go to Definition: the declaration of the name at the cursor, in any of
    *  the project's files as they are now, or a box there that says why not. */
   async function goToDefinition() {
@@ -2339,12 +2352,7 @@
     let reason = "Click a name in the code, then choose Go to Definition again.";
     if (name) {
       try {
-        const files = p.files.map(({ name, text }) => ({ name, text }));
-        const found = await backend.findDefinition(files, {
-          file,
-          line: name.line,
-          column: renames.columnOf(name.lineText, name.column),
-        });
+        const found = await definitionOf(p, file, name);
         if (asked !== renameAsked || project !== p || activeFile !== file) return;
         const line = findFile(p, found.file)?.text.split("\n")[found.line - 1] ?? "";
         jumpTo(found.file, found.line, renames.offsetIn(line, found.column));
@@ -4744,6 +4752,7 @@
           onChange={onEdit}
           {onMove}
           onContextMenu={openEditorMenu}
+          onHover={declarationOf}
           {dark}
           {lsp}
           projectDir={project?.dir ?? null}
