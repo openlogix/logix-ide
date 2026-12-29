@@ -6,8 +6,8 @@
 //
 // To try it: put in an SD card, upload it and open Tools > Serial Monitor
 // (115200 baud). Each line starts with the number of its first byte. On most
-// cards the last line ends with 55 AA, the mark of a disk's first block. Without
-// a card, it says so.
+// cards the last line ends with 55 AA, the mark of a disk's first block.
+// Without a card, it says so.
 //
 // Which port: the board's USB chip may be listed as two serial ports, and
 // which one carries this one isn't known yet: try the second of the two
