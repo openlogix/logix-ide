@@ -1666,10 +1666,10 @@ mod tests {
             "\n\nmodule d #(\n    parameter integer N  // required\n) (\n    input clk,\n    output reg [N-1:0] q = 0\n);\n  always @(posedge clk) q <= q + 1;\nendmodule\n",
         )
         .unwrap();
-        let files = ["wizards.sv".to_string()];
+        let files =
+            crate::build_dir::without_other_designs([&files[..], &["wizards.sv".into()]].concat());
         let mut alone = TaskInput {
             files: &files,
-            constraint_file: None,
             diagram_module: Some("d".into()),
             diagram_parameters: BTreeMap::from([("N".into(), "8".into())]),
             ..input

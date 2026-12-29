@@ -5326,8 +5326,9 @@ test("Diagram on the Code Wizards page draws a module alone, off too, with examp
   let f = await fake();
   expect(f.diagramShown!.module).toBe("pll_b");
   expect(f.wizardParameters).toEqual({ OUTPUT_MHZ: "48" });
-  // No other design file, and of wizards.sv only this module, on its lines.
-  expect(f.lastFiles.map((x) => x.name)).toEqual(["pinout.pcf", "wizards.sv"]);
+  // Every file, as for other tasks (Rust leaves the other design files out
+  // of the drawing), and of wizards.sv only this module, on its lines.
+  expect(f.lastFiles.map((x) => x.name)).toContain("main.v");
   const text = f.lastFiles.find((x) => x.name === "wizards.sv")!.text;
   expect(text).toContain("module pll_b (");
   expect(text).not.toContain("module pll (");

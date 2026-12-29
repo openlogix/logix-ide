@@ -59,6 +59,13 @@ fn is_constraint_file(name: &str) -> bool {
     crate::formats::current().is_pin_file(name)
 }
 
+/// The files for the diagram of a Code Wizard's module on its own: every
+/// one but the design files other than the Wizards file.
+pub fn without_other_designs(mut names: Vec<String>) -> Vec<String> {
+    names.retain(|n| n == crate::engine::WIZARDS_FILE || !project::is_hdl_source(n));
+    names
+}
+
 /// Fills `root` with the project's files and the project folder's other
 /// contents.
 /// Returns the folder to run the engine in.
@@ -139,6 +146,15 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[test]
+    fn a_wizard_module_alone_has_no_other_design_file() {
+        let files = ["main.v", "main_tb.v", "pinout.pcf", "rom.hex", "wizards.sv"];
+        assert_eq!(
+            without_other_designs(files.map(String::from).to_vec()),
+            ["pinout.pcf", "rom.hex", "wizards.sv"]
+        );
     }
 
     #[test]

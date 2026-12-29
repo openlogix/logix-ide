@@ -204,6 +204,7 @@ export const steps = [
       if (!node) throw new Error("no clk port");
       getSelection().collapse(node, node.data.indexOf("clk") + 1);
     });
+    await app.until("the cursor there", () => document.querySelector(".cm-activeLine")?.innerText.includes("input clk"));
     await app.menu("rename");
     await app.until("the box", () => !!document.querySelector(".rename input"));
     const type = (value) => app.page((value) => {
@@ -364,6 +365,24 @@ export const steps = [
     await sleep(500);
     await app.picture("diagram");
     await app.closeWindow();
+  }],
+  ["Diagram draws each Code Wizard module on its own", async (app) => {
+    await example(app, "wizard-demo");
+    await app.click(`//*[contains(concat(" ", @class, " "), " tab ") and contains(., "wizards.sv")]`);
+    const names = await app.until("the modules", () => {
+      const all = [...document.querySelectorAll(".row .name")].map((n) => n.innerText.trim());
+      return all.length && all;
+    });
+    for (const name of names) {
+      // The project isn't saved, and it goes on once the diagram is there.
+      const row = `//*[contains(concat(" ", @class, " "), " row ")][.//*[contains(@class, "name") and normalize-space(.)="${name}"]]`;
+      const output = await app.task(() => app.click(`${row}//button[normalize-space(.)="Diagram"]`));
+      check(!/error/i.test(output), `${name}: ${output}`);
+      await app.window("diagram-");
+      await app.until(`the diagram of ${name}`, (n) => document.body.innerText.includes(n) && !!document.querySelector("svg"), 15, name);
+      await app.picture(`diagram-${name}`);
+      await app.closeWindow();
+    }
   }],
   ["A new project with a UART from its Code Wizard builds", async (app) => {
     await app.menu("new");

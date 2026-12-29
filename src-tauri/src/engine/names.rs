@@ -15,7 +15,7 @@ use crate::build_dir;
 use crate::project::{self, ProjectFile};
 
 /// The project's Wizards file (the UI's `WIZARDS_FILE`).
-const WIZARDS_FILE: &str = "wizards.sv";
+pub const WIZARDS_FILE: &str = "wizards.sv";
 
 /// One use of the name. The line and column start at 1, the column in
 /// characters.

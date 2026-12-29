@@ -842,8 +842,8 @@ async fn example_doc(
 /// engine's output); `source_dir` is the folder whose other files (e.g.
 /// memory init data) are copied along. `wizard_parameters` is for the
 /// diagram of a Code Wizard's module on its own: the example values of its
-/// parameters without a default, and `files` has that module alone in the
-/// Wizards file.
+/// parameters without a default, and `files` are the project's, with that
+/// module alone in the Wizards file.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn run_task(
@@ -920,7 +920,12 @@ pub async fn run_task(
         .data_dir()?
         .join("_scratch")
         .join("build");
-    let names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
+    let mut names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
+    // A Code Wizard's module on its own: no other design file, so a mistake
+    // elsewhere doesn't stop its diagram.
+    if wizard_parameters.is_some() {
+        names = build_dir::without_other_designs(names);
+    }
     // `testbench` is the testbench for Test/Simulate, or the module the
     // Diagram window opens on. Only accept project testbenches and plain
     // Verilog module names.

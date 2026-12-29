@@ -1792,14 +1792,6 @@
     await runTask("diagram", module.module_name, null, NO_DRIVER, { text: moduleAlone(text, module), parameters });
   }
 
-  /** The files for the diagram of a Wizards file's module: no other design
-   * file, so a mistake elsewhere doesn't stop it. */
-  function filesAlone(p: WorkingProject, text: string) {
-    return filesForSave(p)
-      .filter((f) => f.name === WIZARDS_FILE || !isHdlSource(f.name))
-      .map((f) => (f.name === WIZARDS_FILE ? { ...f, text } : f));
-  }
-
   /** Show Module Diagram's module: in the open tab, a design file, the one at
    * `offset` (the cursor's when null). Right-click moves the cursor to the
    * click first, so the menu bar and the editor's menu agree. */
@@ -1950,7 +1942,7 @@
         buildKey(p),
         copySource(p),
         p.dir,
-        alone ? filesAlone(p, alone.text) : filesForSave(p),
+        filesForSave(p).map((f) => (alone && f.name === WIZARDS_FILE ? { ...f, text: alone.text } : f)),
         board,
         variant,
         p.build,
