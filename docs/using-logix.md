@@ -53,7 +53,8 @@
 Not in the picture:
 
 - **Right-click** in the editor for **Go to Definition** (jump to where the
-  name you clicked is declared, in this file or another), **Rename** (see [Rename](#rename)), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
+  name you clicked is declared, in this file or another), **Go Back** and
+  **Go Forward**, **Rename** (see [Rename](#rename)), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
   Auto Format and **Add Wizard Module**, and for the open file: **Show Module Diagram** in a
   design file, **Run Test** and **Simulate Test** in a testbench.
   These act on that file, or on the module at the cursor; the menu bar's
@@ -62,7 +63,7 @@ Not in the picture:
   own comment mark (`#`, or `//` in `.cst` files); Auto Format is for
   Verilog files only.
 - **Go Back** and **Go Forward** (the arrows at the right end of the file
-  tabs, and in the **Edit** menu) return to where you were in the code, such
+  tabs, and in the **Edit** and right-click menus) return to where you were in the code, such
   as after **Go to Definition**. The arrows show once there's a place to
   return to.
 - **Other windows**: Simulate, Show Project Diagram and Debug open the Waveforms,

@@ -71,8 +71,10 @@ mod linux {
     }
 
     /// The items' texts and their shortcuts.
-    const SHORTCUTS: [(&str, Key, ModifierType); 7] = [
+    const SHORTCUTS: [(&str, Key, ModifierType); 9] = [
         ("Go to Definition", key::F12, ModifierType::empty()),
+        ("Go Back", key::Left, ModifierType::MOD1_MASK),
+        ("Go Forward", key::Right, ModifierType::MOD1_MASK),
         ("Cut", key::x, ModifierType::CONTROL_MASK),
         ("Copy", key::c, ModifierType::CONTROL_MASK),
         ("Paste", key::v, ModifierType::CONTROL_MASK),

@@ -60,6 +60,17 @@ pub const SETTINGS: &str = "settings";
 pub const GO_TO_DEFINITION: &str = "go-to-definition";
 pub const GO_BACK: &str = "go-back";
 pub const GO_FORWARD: &str = "go-forward";
+// VS Code's keys; its Ctrl+Alt+- on Linux could clash (NO_KEY).
+const GO_BACK_KEY: &str = if cfg!(target_os = "macos") {
+    "Ctrl+-"
+} else {
+    "Alt+Left"
+};
+const GO_FORWARD_KEY: &str = if cfg!(target_os = "macos") {
+    "Ctrl+Shift+-"
+} else {
+    "Alt+Right"
+};
 /// Edit > Rename…: the name at the cursor, everywhere it's used (the UI's
 /// `RenameBox`); the editor's right-click menu says which name.
 pub const RENAME: &str = "rename";
@@ -629,17 +640,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
-        // VS Code's keys; its Ctrl+Alt+- on Linux could clash (NO_KEY).
-        .item(&item(
-            GO_BACK,
-            "Go Back",
-            if mac { "Ctrl+-" } else { "Alt+Left" },
-        )?)
-        .item(&item(
-            GO_FORWARD,
-            "Go Forward",
-            if mac { "Ctrl+Shift+-" } else { "Alt+Right" },
-        )?)
+        .item(&item(GO_BACK, "Go Back", GO_BACK_KEY)?)
+        .item(&item(GO_FORWARD, "Go Forward", GO_FORWARD_KEY)?)
         .item(&item(RENAME, "Rename…", "F2")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
         .separator()
@@ -996,7 +998,10 @@ pub fn show_editor_menu<R: Runtime>(
             .build(window)
     };
     let [cut, copy, paste] = edit_commands::items(window)?;
-    let menu = MenuBuilder::new(window).item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?);
+    let menu = MenuBuilder::new(window)
+        .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+        .item(&item(GO_BACK, "Go Back", GO_BACK_KEY)?)
+        .item(&item(GO_FORWARD, "Go Forward", GO_FORWARD_KEY)?);
     // The name clicked, when it's on one.
     let menu = match name.filter(|_| state.rename) {
         Some(name) => menu.item(&item(RENAME, &format!("Rename {name}…"), "F2")?),

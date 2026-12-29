@@ -309,7 +309,13 @@
         title: "Its code was changed since its Wizard made it: Edit replaces those changes.",
       };
     }
-    return { text: "OK", kind: "ok" };
+    return {
+      text: "OK",
+      kind: "ok",
+      title: `The ${w.name} can be used with this board, and the code is as the Wizard made it${
+        u && !u.problem ? ", with no update available" : ""
+      }.`,
+    };
   }
 
   /** A double click on a row opens its Wizard, as Edit does, unless it was
