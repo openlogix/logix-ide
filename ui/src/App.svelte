@@ -3123,12 +3123,6 @@
     if (!going && file === activeFile && cursor) places = moved(places, { file, ...cursor });
   }
 
-  /** The arrows' hover text, with the menu's keys (menu.rs). */
-  function goLabel(by: -1 | 1): string {
-    if (by < 0) return `Go Back (${mac ? "⌃-" : "Alt+←"})`;
-    return `Go Forward (${mac ? "⌃⇧-" : "Alt+→"})`;
-  }
-
   function go(by: -1 | 1) {
     const next = step(places, by);
     if (next === places || !project) return;
@@ -4527,7 +4521,7 @@
     <div class="banner error" role="alert">
       <span>{setupError}</span>
       {#if info?.platformSupported}
-        <button onclick={runSetup}>Retry</button>
+        <button title="Try again to get the FPGA tools ready" onclick={runSetup}>Retry</button>
       {/if}
     </div>
   {/if}
@@ -4667,7 +4661,7 @@
             <div class="tab-go">
               {#each [{ by: -1, name: "back" }, { by: 1, name: "forward" }] as const as g (g.name)}
                 <button
-                  title={goLabel(g.by)}
+                  title={g.by < 0 ? "Go Back" : "Go Forward"}
                   aria-label={g.by < 0 ? "Go Back" : "Go Forward"}
                   disabled={!menuState[g.name]}
                   onmousedown={(e) => e.preventDefault()}
@@ -4718,7 +4712,13 @@
         <div class="pin-bar">
           <div class="views" role="group" aria-label="Show the pin file as">
             {#each [["form", "Form"], ["text", "Text"]] as const as [view, label]}
-              <button aria-pressed={pinView === view} onclick={() => choosePinView(view)}>{label}</button>
+              <button
+                aria-pressed={pinView === view}
+                title={view === "form"
+                  ? "Choose the pins in a form"
+                  : "Edit the file's text"}
+                onclick={() => choosePinView(view)}>{label}</button
+              >
             {/each}
           </div>
           <span class="about"

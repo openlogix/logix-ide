@@ -785,7 +785,7 @@
               and fix it in another editor.
             </p>
             <div class="actions">
-              <button onclick={() => (brokenToml = null)}>Start over</button>
+              <button title="Ignore what debug.toml has now and choose the nets again" onclick={() => (brokenToml = null)}>Start over</button>
             </div>
           </div>
         {/if}
@@ -794,14 +794,14 @@
             <h3>
               <span class="problem">Problems in debug.toml</span>
               <span class="spacer"></span>
-              {#if issues.length > 1}<button onclick={dropAll}>Drop all</button>{/if}
+              {#if issues.length > 1}<button title="Leave all of these out of debug.toml" onclick={dropAll}>Drop all</button>{/if}
             </h3>
             <p class="muted">Logix Engine would refuse these. Drop them, then Debug writes debug.toml without them.</p>
             <ul>
               {#each issues as i (i.key)}
                 <li>
                   <span class="problem">{i.text}</span>
-                  <button aria-label={`Drop ${i.text}`} onclick={() => dropIssue(i)}>Drop</button>
+                  <button aria-label={`Drop ${i.text}`} title="Leave this out of debug.toml" onclick={() => dropIssue(i)}>Drop</button>
                 </li>
               {/each}
             </ul>

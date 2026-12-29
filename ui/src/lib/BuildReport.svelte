@@ -126,7 +126,7 @@
       {#if report.clocks.length > 0}
         <p class="clock-check">
           <span>{clockCheckText(report)}</span>
-          <button class="link" onclick={onClockTargets}>Set clock targets</button>
+          <button class="link" title="Open Project Settings, where each clock's target speed is set" onclick={onClockTargets}>Set clock targets</button>
         </p>
         <table class="clocks" aria-label="Clocks">
           <thead>
@@ -171,7 +171,7 @@
     <footer>
       <span class="muted">{error ?? (copied ? "Copied." : "")}</span>
       <span class="spacer"></span>
-      <button class="primary" onclick={copy}>Copy</button>
+      <button class="primary" title="Copy this report as text" onclick={copy}>Copy</button>
       <button onclick={onClose}>Close</button>
     </footer>
   </div>

@@ -275,14 +275,19 @@
     text: string;
     kind: "ok" | "warning" | "error" | "update";
     title?: string;
+    /** The Status line of the module's details: very short. */
+    status: string;
   } {
-    if (m.code.problem) return { text: "Problem", kind: "error", title: m.code.problem };
+    if (m.code.problem) {
+      return { text: "Problem", kind: "error", title: m.code.problem, status: `Problem: ${m.code.problem}` };
+    }
     const w = wizardOf(m);
     if (!w) {
       return {
         text: "Unknown Wizard",
         kind: "warning",
         title: "This Wizard wasn't found. Try Help > Check for Updates.",
+        status: "Unknown Wizard, try Help > Check for Updates",
       };
     }
     if (!w.available) {
@@ -290,6 +295,7 @@
         text: "Not available",
         kind: "warning",
         title: `This board can't use the ${w.name}${w.reason ? `: ${w.reason}` : "."}`,
+        status: w.reason ? `Not available on this board: ${w.reason}` : "Not available on this board",
       };
     }
     const u = updateOf(m);
@@ -300,6 +306,9 @@
         title: `The ${w.name} has changed: click Update to regenerate this code.${
           m.code.edited ? " Your changes by hand will be lost." : ""
         }`,
+        status: m.code.edited
+          ? "Update available, but it replaces your changes by hand"
+          : "Update available, click Update to regenerate",
       };
     }
     if (m.code.edited) {
@@ -307,13 +316,17 @@
         text: "Edited by hand",
         kind: "warning",
         title: "This code was changed by hand. Regenerating it with Edit will lose those changes.",
+        status: "Edited by hand, regenerating loses the changes",
       };
     }
+    // Whether it's up to date isn't known until update_wizard_code answers.
+    const known = !!u && !u.problem;
     return {
       text: "OK",
       kind: "ok",
-      // The user's words (2026-12-29). None while that isn't known.
-      title: u && !u.problem ? "Up to date: no need to regenerate this code." : undefined,
+      // The user's words (2026-12-29).
+      title: known ? "Up to date: no need to regenerate this code." : undefined,
+      status: known ? "Up to date, no need to regenerate" : "OK, updates not checked",
     };
   }
 
@@ -362,6 +375,7 @@
         <button
           class="primary"
           aria-expanded={adding}
+          title="Make a module with a Code Wizard, and add it to wizards.sv"
           onclick={() => (adding = !adding)}>Add Wizard Module</button
         >
         {#if adding}
@@ -404,6 +418,7 @@
         <button
           class="chevron"
           aria-label={open ? "Hide details" : "Show details"}
+          title={open ? "Hide this module's values" : "Show this module's values"}
           aria-expanded={open}
           onclick={() => toggle(m)}>{open ? "▾" : "▸"}</button
         >
@@ -428,10 +443,14 @@
               onclick={() => update([m])}>Update</button
             >
           {/if}
-          <button disabled={!editable(m)} onclick={() => onOpen(m)}>Edit</button>
-          <button onclick={() => view(m)}>View code</button>
-          <button onclick={() => onEdit("duplicate", m)}>Duplicate</button>
-          <button onclick={() => remove(m)}>Delete</button>
+          <button
+            disabled={!editable(m)}
+            title="Change this module's values and regenerate its code"
+            onclick={() => onOpen(m)}>Edit</button
+          >
+          <button title="Show this module's code, and how to use it in your design" onclick={() => view(m)}>View code</button>
+          <button title="Add a copy of this module, turned off, to wizards.sv" onclick={() => onEdit("duplicate", m)}>Duplicate</button>
+          <button title="Remove this module from wizards.sv" onclick={() => remove(m)}>Delete</button>
         </span>
       </div>
       {#if open}
@@ -440,6 +459,9 @@
             <dt>Wizard</dt>
             <!-- With its group, as the menu has it (the user's request, 2026-12-28). -->
             <dd>{groupPrefix(wizards.groups, m.group)}{m.code.name}</dd>
+            <!-- What the row's mark means, in words (the user's request, 2026-12-29). -->
+            <dt>Status</dt>
+            <dd class="status">{p.status}</dd>
             {#each m.values as v (v.id)}
               <dt>{v.label}</dt>
               <dd>{v.text}</dd>
@@ -517,7 +539,7 @@
           {#if instantiation && "text" in instantiation}
             {@const t = instantiation.text}
             {#if copyNote?.part === "instantiation"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
-            <button class="secondary" onclick={() => copyPart("instantiation", t)}>Copy</button>
+            <button class="secondary" title="Copy the instantiation, to paste into your design" onclick={() => copyPart("instantiation", t)}>Copy</button>
           {/if}
         </div>
         {#if instantiation === null}
@@ -534,7 +556,7 @@
         <div class="part">
           <h3>Module</h3>
           {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
-          <button class="secondary" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
+          <button class="secondary" title="Copy the module's code" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
         </div>
         {#if viewLine === null}
           <pre

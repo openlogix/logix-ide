@@ -135,7 +135,7 @@
     <header>
       <h2>Connected Devices</h2>
       <span class="spacer"></span>
-      <button onclick={onRefresh} disabled={busy}
+      <button title="Look for connected devices again" onclick={onRefresh} disabled={busy}
         >{busy ? "Scanning…" : "Refresh"}</button
       >
       <HelpButton screen="devices" />
@@ -200,7 +200,7 @@
     <footer class="actions">
       <span class="muted copy-note">{copied ?? ""}</span>
       <span class="spacer"></span>
-      <button disabled={!devices} onclick={copy}>Copy</button>
+      <button disabled={!devices} title="Copy this list as text, for a problem report" onclick={copy}>Copy</button>
       <button onclick={onClose}>Close</button>
     </footer>
   </div>
@@ -295,9 +295,9 @@
   <div class="driver">
     <span class="muted">{driver.state}</span>
     {#if driver.canAdd && driver.add}
-      <button disabled={busy} onclick={() => onInstallDriver(id, driver)}>{driver.add.confirm}…</button>
+      <button disabled={busy} title="Explains it first, and asks before changing this computer" onclick={() => onInstallDriver(id, driver)}>{driver.add.confirm}…</button>
     {:else if driver.canRemove && driver.remove}
-      <button disabled={busy} onclick={() => onRemoveDriver(id, driver)}>{driver.remove.confirm}…</button>
+      <button disabled={busy} title="Explains it first, and asks before changing this computer" onclick={() => onRemoveDriver(id, driver)}>{driver.remove.confirm}…</button>
     {/if}
   </div>
 {/snippet}

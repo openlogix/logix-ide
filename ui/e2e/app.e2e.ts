@@ -4895,6 +4895,10 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
     "title",
     "Up to date: no need to regenerate this code.",
   );
+  await expect(rows.first().getByRole("button", { name: "Duplicate" })).toHaveAttribute(
+    "title",
+    "Add a copy of this module, turned off, to wizards.sv",
+  );
   // The module just added is highlighted, and in view.
   await expect(rows.first()).toHaveClass(/selected/);
   await expect(rows.first()).toBeInViewport();
@@ -5386,6 +5390,15 @@ test("Wizards page: Update available, Update and Update all", async ({ page }) =
   await expect(wizardsPage).toContainText("3 modules, 1 on");
   await expect(rows.nth(0).locator(".pill")).toHaveText("Update available");
   await expect(rows.nth(1).locator(".pill")).toHaveText("Update available");
+  for (const [n, status] of [
+    "Update available, click Update to regenerate",
+    "Update available, but it replaces your changes by hand",
+    "Up to date, no need to regenerate",
+  ].entries()) {
+    await rows.nth(n).getByRole("button", { name: "Show details" }).click();
+    await expect(rows.nth(n).locator("dd.status")).toHaveText(status);
+    await rows.nth(n).getByRole("button", { name: "Hide details" }).click();
+  }
   await expect(rows.nth(2).locator(".pill")).toHaveText("OK");
   await expect(rows.nth(2).getByRole("button", { name: "Update", exact: true })).toHaveCount(0);
   await expect(wizardsPage.getByRole("button", { name: "Update all (2)" })).toBeVisible();

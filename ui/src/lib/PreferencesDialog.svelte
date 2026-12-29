@@ -106,7 +106,7 @@
           spellcheck="false"
           autocomplete="off"
         />
-        <button class="secondary" onclick={browse}>Browse</button>
+        <button class="secondary" title="Choose the folder where projects are saved" onclick={browse}>Browse</button>
       </div>
 
       <label for="pref-font">Editor font size:</label>

@@ -798,7 +798,7 @@
   {#if pacing}
     <div class="note pacing" role="status">
       Sending line {pacing.n} of {pacing.count}…
-      <button onclick={() => (stopPacing = true)}>Stop</button>
+      <button title="Stop sending: the lines not sent yet are dropped" onclick={() => (stopPacing = true)}>Stop</button>
     </div>
   {/if}
   <div class="out-area">
@@ -879,7 +879,7 @@
         onHistory={(up) => (up ? hexHistory.up(hexInput) : hexHistory.down())}
         onLines={() => {}}
       />
-      <button onclick={sendHex} disabled={!open || pacing != null || typed.error !== null || hexInput.trim() === ""}>Send</button>
+      <button title="Send these bytes to the board" onclick={sendHex} disabled={!open || pacing != null || typed.error !== null || hexInput.trim() === ""}>Send</button>
       {#if typed.error}<div class="hex-error" role="alert">{typed.error}</div>{/if}
     </div>
   {:else if !plotView && !liveKeys}
@@ -892,7 +892,7 @@
         onHistory={(up) => (up ? history.up(input) : history.down())}
         onLines={pasteLines}
       />
-      <button onclick={sendLine} disabled={!open || pacing != null}>Send</button>
+      <button title="Send this line to the board" onclick={sendLine} disabled={!open || pacing != null}>Send</button>
     </div>
   {/if}
 </div>
