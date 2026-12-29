@@ -11,7 +11,7 @@ import {
   type WorkspaceFile,
 } from "@codemirror/lsp-client";
 import { ChangeSet, Text } from "@codemirror/state";
-import { hoverTooltip, keymap, ViewPlugin, type EditorView } from "@codemirror/view";
+import { hoverTooltip, ViewPlugin, type EditorView } from "@codemirror/view";
 import { backend, type Diagnostic } from "./backend";
 
 /** Relays LSP messages through the backend. */
@@ -209,7 +209,6 @@ export async function startLanguageServer(onProblems: LiveProblemsHandler): Prom
       liveProblems(onProblems),
       // Information about the symbol under the mouse.
       hoverTooltip(hoverSource, { hideOn: (tr) => tr.docChanged }),
-      // F12: jump to where a signal or module is defined.
     ],
   });
   client.connect(backendTransport());
@@ -229,8 +228,9 @@ type HoverContents =
  * Tidies Verible's hover Markdown. It starts with a title naming Verible's
  * internal category, e.g. "### data/net/var/instance counter", followed by
  * the useful part ("Type: reg [23:0]") between "---" lines. Keeps the name
- * (in bold) and the useful part; returns "" when there's nothing beyond the
- * title (e.g. for ports and module names). Other Markdown is kept as is.
+ * (in bold) and the useful part, a type as code next to the name; returns ""
+ * when there's nothing beyond the title (e.g. for ports and module names).
+ * Other Markdown is kept as is.
  */
 export function tidyVeribleHover(markdown: string): string {
   const lines = markdown.split("\n");
@@ -240,7 +240,10 @@ export function tidyVeribleHover(markdown: string): string {
     .slice(1)
     .filter((line) => line.trim() !== "" && line.trim() !== "---");
   if (body.length === 0) return "";
-  return [`**${title[2]}**`, ...body].join("\n\n");
+  const type = /^Type:\s*([^`]*\S)\s*$/.exec(body[0]);
+  const name = `**${title[2]}**`;
+  if (type) return [`${name} \`${type[1]}\``, ...body.slice(1)].join("\n\n");
+  return [name, ...body].join("\n\n");
 }
 
 /**

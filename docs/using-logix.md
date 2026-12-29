@@ -61,6 +61,10 @@ Not in the picture:
   **Comment/Uncomment** also works in pin files, with their
   own comment mark (`#`, or `//` in `.cst` files); Auto Format is for
   Verilog files only.
+- **Go Back** and **Go Forward** (the arrows at the right end of the file
+  tabs, and in the **Edit** menu) return to where you were in the code, such
+  as after **Go to Definition**. The arrows show once there's a place to
+  return to.
 - **Other windows**: Simulate, Show Project Diagram and Debug open the Waveforms,
   Diagram and Debugger windows. When one is hidden behind the main window,
   **View > Debugger**, **View > Waveforms** or **View > Diagram** brings it
@@ -1095,6 +1099,7 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 | Indent / Un-indent lines (to leave the editor: ++escape++, then ++tab++) | ++tab++ / ++shift+tab++ | ++tab++ / ++shift+tab++ |
 | Select All (editor or output) | ++cmd+a++ | ++ctrl+a++ |
 | Go to Definition | ++f12++ (on a Mac keyboard, ++fn+f12++) | ++f12++ |
+| Go Back / Go Forward | ++ctrl+minus++ / ++ctrl+shift+minus++ | ++alt+arrow-left++ / ++alt+arrow-right++ |
 | Rename | ++f2++ (on a Mac keyboard, ++fn+f2++) | ++f2++ |
 | Go to File | ++cmd+p++ | ++ctrl+p++ |
 | Find | ++cmd+f++ | ++ctrl+f++ |
