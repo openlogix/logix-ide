@@ -232,6 +232,7 @@
                         <button
                           class="link"
                           aria-label="Remove {row.name}"
+                          title="Remove this clock's target: the design no longer has the clock"
                           onclick={() => rows.splice(i, 1)}>Remove</button
                         >
                       {/if}
@@ -360,14 +361,14 @@
                 bind:value={m.value}
                 onkeydown={(e) => onMacroKey(e, i, "value")}
               />
-              <button class="link" aria-label="Remove macro {m.name}" onclick={() => macros.splice(i, 1)}
+              <button class="link" aria-label="Remove macro {m.name}" title="Remove this macro" onclick={() => macros.splice(i, 1)}
                 >Remove</button
               >
             </div>
           {/each}
           <button class="link add" bind:this={addButton} onclick={addMacro}>+ Add a macro</button>
           {#if macros.length > 1}
-            <button class="link sort" onclick={() => (macros = sortedMacros(macros))}>Sort by name</button>
+            <button class="link sort" title="Sort the macros by name" onclick={() => (macros = sortedMacros(macros))}>Sort by name</button>
           {/if}
         </div>
       </section>

@@ -291,11 +291,11 @@
         <button
           class="primary"
           disabled={currentBoard.id === selected}
-          title={currentBoard.id === selected ? "It's the selected board" : undefined}
+          title={currentBoard.id === selected ? "It's the selected board" : "Use this board for your project"}
           onclick={() => onPickBoard(currentBoard!.id)}>Select This Board</button
         >
       {:else if currentExample}
-        <button class="primary" onclick={() => onOpenExample(currentExample!)}>Open Example</button>
+        <button class="primary" title="Open this example as a new project" onclick={() => onOpenExample(currentExample!)}>Open Example</button>
       {/if}
     </footer>
   </div>

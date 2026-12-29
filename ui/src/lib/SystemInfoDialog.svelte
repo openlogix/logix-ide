@@ -144,7 +144,7 @@
     <footer>
       <span class="muted">{copied ? "Copied." : "Paste it into a bug report."}</span>
       <span class="spacer"></span>
-      <button class="primary" disabled={info === null} onclick={copy}>Copy</button>
+      <button class="primary" disabled={info === null} title="Copy all of this as text, for a problem report" onclick={copy}>Copy</button>
       <button onclick={onClose}>Close</button>
     </footer>
   </div>

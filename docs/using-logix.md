@@ -242,7 +242,7 @@ modules by name. A module you've just added or updated is highlighted.
 
 1. **Add Wizard Module** adds another module.
 1. **The arrow** shows the module's Code Wizard, after its group in the menu,
-    such as **Communication > UART Wizard**, and its values.
+    such as **Communication > UART Wizard**, its status in words, and its values.
 1. **The switch**: a module that's off stays in the file but isn't built.
     Only one module of a name is on, so turning one on turns off the others
     of its name: an easy way to try two versions of a PLL.

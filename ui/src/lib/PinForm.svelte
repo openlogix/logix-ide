@@ -575,6 +575,7 @@
           <span></span>
           <button
             class="link"
+            title="Remove the lines of {e.port} from this file"
             onclick={() => edit({ op: "set_pin", port: e.port }, `Removed ${e.port} from the file.`)}
             >Remove from the file</button
           >
@@ -626,7 +627,7 @@
           bind:value={search}
           onkeydown={onSearchKey}
         />
-        {#if current?.pin}<button class="no-pin" onclick={() => pick(null)}>No pin</button>{/if}
+        {#if current?.pin}<button class="no-pin" title="Leave this port without a pin" onclick={() => pick(null)}>No pin</button>{/if}
       </div>
       <div class="list">
         {#each found as g (g.title)}

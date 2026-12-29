@@ -454,7 +454,7 @@
             : ""}</small
         >
         {#if replacing && f.file !== fixedFile && scope === "project"}
-          <button class="one" onclick={() => replace([f.all])}>Replace in file</button>
+          <button class="one" title="Replace every match in {f.file}" onclick={() => replace([f.all])}>Replace in file</button>
         {/if}
       </div>
       {#each f.matches as m (`${m.line}:${m.column}`)}
@@ -474,7 +474,10 @@
             ></button
           >
           {#if replacing && m.file !== fixedFile}
-            <button class="one" onclick={() => replace([{ file: m.file, matches: [m] }])}
+            <button
+              class="one"
+              title="Replace this match only"
+              onclick={() => replace([{ file: m.file, matches: [m] }])}
               >Replace</button
             >
           {/if}
