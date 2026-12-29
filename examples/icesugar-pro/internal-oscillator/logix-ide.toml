@@ -1,9 +1,6 @@
 # Logix IDE project settings.
 board = "icesugar-pro"
 summary = "Blinks the LED once a second from the FPGA's own oscillator."
-notes = [
-  "Not yet tried on the board.",
-]
 
 [clocks]
 check = true
