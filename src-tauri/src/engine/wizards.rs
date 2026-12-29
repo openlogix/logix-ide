@@ -192,6 +192,10 @@ pub struct WizardOutput {
     pub file: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instantiation: Option<String>,
+    /// The values the instantiation gives the module's Verilog parameters:
+    /// examples for those without a default, to draw its diagram.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub instantiation_parameters: BTreeMap<String, String>,
     #[serde(default)]
     pub results: Vec<WizardResult>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

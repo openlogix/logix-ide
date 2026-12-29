@@ -23,7 +23,7 @@
 //! Verify draws the shown one again: the kept ones are then out of date and
 //! are drawn again on the way back.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
 use std::sync::Mutex;
 
@@ -55,6 +55,10 @@ struct Page {
     asked: Option<Asked>,
     /// Verify is drawing this diagram again.
     redrawing: bool,
+    /// A Code Wizard's module, drawn on its own (Diagram on the Code Wizards
+    /// page): Verify doesn't draw it again, since the project's files may
+    /// not have it (turned off) or give its parameters no value.
+    alone: bool,
 }
 
 /// A diagram another one was opened from.
@@ -175,6 +179,28 @@ pub fn is_open(app: &AppHandle, key: &str) -> bool {
     app.get_webview_window(&label(key)).is_some()
 }
 
+/// Whether the project's window shows a Code Wizard's module on its own.
+pub fn is_alone(key: &str) -> bool {
+    let pages = PAGES.lock().unwrap();
+    pages
+        .as_ref()
+        .and_then(|p| p.get(&label(key)))
+        .is_some_and(|p| p.alone)
+}
+
+/// A module for the window's title, with the example values it's drawn with:
+/// "clock_divider (example DIVISOR = 1000)".
+pub fn with_examples(module: &str, parameters: &BTreeMap<String, String>) -> String {
+    if parameters.is_empty() {
+        return module.to_string();
+    }
+    let list: Vec<String> = parameters
+        .iter()
+        .map(|(name, value)| format!("{name} = {value}"))
+        .collect();
+    format!("{module} (example {})", list.join(", "))
+}
+
 /// The page's address.
 fn page_url(label: &str) -> String {
     if cfg!(windows) {
@@ -244,7 +270,9 @@ pub struct OpenSource {
 /// diagram from the same module reloads in place, staying on the module it
 /// shows, and one the page asked for keeps this one for the way back.
 /// `opening` (Show Project Diagram, not Verify) brings the window to the front,
-/// unless its page asked: the user may have gone on to other work.
+/// unless its page asked: the user may have gone on to other work. `alone`:
+/// a Code Wizard's module on its own.
+#[allow(clippy::too_many_arguments)]
 pub fn show(
     app: &AppHandle,
     key: &str,
@@ -253,6 +281,7 @@ pub fn show(
     files: Vec<String>,
     module: Option<&str>,
     opening: bool,
+    alone: bool,
 ) -> tauri::Result<()> {
     let label = label(key);
     let module = module.filter(|m| *m != "main").map(str::to_string);
@@ -266,6 +295,7 @@ pub fn show(
             }
             let asked = page.asked.is_some();
             let change = page.put(html, files, module, title.to_string(), opening);
+            page.alone = alone;
             drop(pages);
             window.set_title(title)?;
             match change {
@@ -297,6 +327,7 @@ pub fn show(
                 back: Vec::new(),
                 asked: None,
                 redrawing: false,
+                alone,
             },
         );
     let url = page_url(&label).parse().expect("a valid URL");
@@ -474,6 +505,7 @@ mod tests {
             back: vec![],
             asked: None,
             redrawing: false,
+            alone: false,
         }
     }
 
@@ -535,6 +567,16 @@ mod tests {
         p.redrawing = true;
         assert!(!p.ask(None, "#usb".into()));
         assert_eq!(p.html, "usb");
+    }
+
+    #[test]
+    fn the_title_says_the_example_values() {
+        assert_eq!(with_examples("pll", &BTreeMap::new()), "pll");
+        let values = [("WIDTH", "8"), ("DEPTH", "16")].map(|(n, v)| (n.into(), v.into()));
+        assert_eq!(
+            with_examples("fifo", &values.into()),
+            "fifo (example DEPTH = 16, WIDTH = 8)"
+        );
     }
 
     #[test]

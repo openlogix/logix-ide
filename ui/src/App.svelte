@@ -152,6 +152,7 @@
     testbenches,
     type WorkingProject,
   } from "./lib/workingProject";
+  import { moduleAlone } from "./lib/wizardNames";
   import { Redraws } from "./lib/redraw";
   import { addLink, addOutputLinks, addPageLink, parseAnsi, type OutputLink, type Segment } from "./lib/ansi";
   import { BARE_MINIMUM, examplesSummary, type ExampleEntry } from "./lib/examples";
@@ -1768,6 +1769,37 @@
     runTask("diagram", module === "main" ? null : module);
   }
 
+  /**
+   * Diagram on the Code Wizards page: the module alone, on or off, used in
+   * the design or not, and whatever the other files have. A parameter with
+   * no default (Required param) takes the Wizard's example value, the one
+   * in its instantiation (the user's decisions, 2026-12-29).
+   */
+  async function showWizardDiagram(module: WizardModule) {
+    const p = project;
+    const text = wizardsText;
+    const board = currentBoard;
+    if (!p || !text || !board || running) return;
+    let parameters: Record<string, string> = {};
+    try {
+      const { wizard, parameters: values } = module.code;
+      const output = await backend.runWizard(wizard, board, currentVariant, boardsFolder, boardsSaved, values);
+      parameters = output.instantiation_parameters ?? {};
+    } catch {
+      // Such as a Wizard this board can't use: the module may need no values.
+    }
+    if (project !== p || text !== wizardsText) return;
+    await runTask("diagram", module.module_name, null, NO_DRIVER, { text: moduleAlone(text, module), parameters });
+  }
+
+  /** The files for the diagram of a Wizards file's module: no other design
+   * file, so a mistake elsewhere doesn't stop it. */
+  function filesAlone(p: WorkingProject, text: string) {
+    return filesForSave(p)
+      .filter((f) => f.name === WIZARDS_FILE || !isHdlSource(f.name))
+      .map((f) => (f.name === WIZARDS_FILE ? { ...f, text } : f));
+  }
+
   /** Show Module Diagram's module: in the open tab, a design file, the one at
    * `offset` (the cursor's when null). Right-click moves the cursor to the
    * click first, so the menu bar and the editor's menu agree. */
@@ -1842,13 +1874,16 @@
   /**
    * Runs a build, upload, test or simulation. `testbench` picks a single
    * testbench for "test" and "simulate". `device` is the device Upload
-   * uses, once the user chose one (null: the only one that fits).
+   * uses, once the user chose one (null: the only one that fits). `alone` is
+   * for the diagram of a Wizards file's module: that module's text alone, and
+   * its example values.
    */
   async function runTask(
     task: Task,
     testbench: string | null = null,
     device: string | null = null,
     driver: UploadDriver = NO_DRIVER,
+    alone: { text: string; parameters: Record<string, string> } | null = null,
   ) {
     if (!project || running) return;
     if (!ready) {
@@ -1915,7 +1950,7 @@
         buildKey(p),
         copySource(p),
         p.dir,
-        filesForSave(p),
+        alone ? filesAlone(p, alone.text) : filesForSave(p),
         board,
         variant,
         p.build,
@@ -1928,6 +1963,7 @@
         },
         programs ? driver : NO_DRIVER,
         task === "debug" ? debugPort : null,
+        alone?.parameters ?? null,
       );
       taskStep = null;
       if (project !== p) return; // Another project was opened meanwhile.
@@ -4825,6 +4861,8 @@
               onOpen={openWizardsModule}
               onAdd={(w) => openWizard(w, null)}
               instantiationOf={wizardsInstantiation}
+              onDiagram={showWizardDiagram}
+              busy={running !== null || !ready}
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}
               changed={wizardsChanged}

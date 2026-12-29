@@ -1,6 +1,7 @@
 //! Tauri commands: the backend side of the UI<->backend interface.
 //! Each command here has a typed wrapper in `src/lib/backend.ts`.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -839,7 +840,10 @@ async fn example_doc(
 /// folder, streaming the tools' output and the phases to `on_event`.
 /// `key` identifies the project (so builds of the same project reuse the
 /// engine's output); `source_dir` is the folder whose other files (e.g.
-/// memory init data) are copied along.
+/// memory init data) are copied along. `wizard_parameters` is for the
+/// diagram of a Code Wizard's module on its own: the example values of its
+/// parameters without a default, and `files` has that module alone in the
+/// Wizards file.
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn run_task(
@@ -858,6 +862,7 @@ pub async fn run_task(
     debug_port: Option<String>,
     install_driver: Option<bool>,
     allow_same_ids: Option<bool>,
+    wizard_parameters: Option<BTreeMap<String, String>>,
     on_event: Channel<outcome::TaskEvent>,
 ) -> Result<outcome::TaskOutcome, UserError> {
     let Ok(_running) = state.task.try_lock() else {
@@ -968,7 +973,9 @@ pub async fn run_task(
         debug_port: debug_port.as_deref(),
         install_driver: install_driver.unwrap_or(false),
         allow_same_ids: allow_same_ids.unwrap_or(false),
-        redraw_diagram: task == outcome::Task::Build && diagram_window::is_open(&app, &key_kept),
+        redraw_diagram: task == outcome::Task::Build
+            && diagram_window::is_open(&app, &key_kept)
+            && !diagram_window::is_alone(&key_kept),
         // Show Project Diagram starts at the chosen module; Verify redraws the
         // module the window shows.
         diagram_module: if task == outcome::Task::Diagram {
@@ -976,6 +983,7 @@ pub async fn run_task(
         } else {
             diagram_window::module(&key_kept)
         },
+        diagram_parameters: wizard_parameters.clone().unwrap_or_default(),
     };
     let channel = on_event.clone();
     let send = move |event| {
@@ -1069,13 +1077,17 @@ pub async fn run_task(
         } else {
             diagram_window::module(&key_kept)
         };
+        let what = module.as_deref().map(|m| {
+            diagram_window::with_examples(m, wizard_parameters.as_ref().unwrap_or(&BTreeMap::new()))
+        });
+        let alone = wizard_parameters.is_some();
         let shown = on_main_thread(&app, {
             let (app, key, names) = (app.clone(), key_kept.clone(), names.clone());
             move || {
                 diagram_window::show(
                     &app,
                     &key,
-                    &match module.as_deref() {
+                    &match what.as_deref() {
                         Some(m) if m != "main" => format!("Logix Diagram · {name} · {m}"),
                         _ => format!("Logix Diagram · {name}"),
                     },
@@ -1083,6 +1095,7 @@ pub async fn run_task(
                     names,
                     module.as_deref(),
                     opening,
+                    alone,
                 )
             }
         })

@@ -1210,6 +1210,8 @@ export interface WizardOutput {
   text: string;
   file?: string;
   instantiation?: string;
+  /** The values it gives the module's parameters: examples for those without a default. */
+  instantiation_parameters?: Record<string, string>;
   results: { id: string; label: string; value: unknown; unit?: string; emphasize?: boolean }[];
   /** Other values for a parameter to pick from, such as exact frequencies near one the PLL can't make. */
   better_values?: { parameter: string; label: string; values: unknown[]; unit?: string }[];
@@ -1445,7 +1447,9 @@ export const backend = {
    * device Upload uses (a `UsbDevice` id the user chose), or null to let
    * Upload use the only one that fits. `debugPort` is, for Debug, the serial
    * port to start a debugger uplink on pins on ("" for none yet; null for
-   * the board's UART): the user may pick another in the Debugger window. The tools' output and the engine's
+   * the board's UART): the user may pick another in the Debugger window.
+   * `wizardParameters` is for a Code Wizard's module drawn on its own: the
+   * example values of its parameters without a default. The tools' output and the engine's
    * phases go to `onEvent`. Resolves with the outcome
    * (including failures); rejects only if the engine couldn't run.
    */
@@ -1463,6 +1467,7 @@ export const backend = {
     onEvent: (event: TaskEvent) => void,
     driver: UploadDriver = NO_DRIVER,
     debugPort: string | null = null,
+    wizardParameters: Record<string, string> | null = null,
   ): Promise<TaskOutcome> => {
     const channel = new Channel<TaskEvent>();
     channel.onmessage = onEvent;
@@ -1480,6 +1485,7 @@ export const backend = {
       debugPort,
       installDriver: driver.install,
       allowSameIds: driver.allowSameIds,
+      wizardParameters,
       onEvent: channel,
     });
   },

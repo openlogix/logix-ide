@@ -9,6 +9,18 @@ export function groupPrefix(groups: WizardList["groups"], group: string): string
   return name ? `${name} > ` : "";
 }
 
+/**
+ * The Wizards file with this module alone, on or off, for its diagram: every
+ * other line is empty, so its lines keep their numbers (Go to source).
+ */
+export function moduleAlone(text: string, module: WizardModule): string {
+  const { first_line, last_line } = module.code;
+  return text
+    .split("\n")
+    .map((line, i) => (first_line <= i + 1 && i + 1 <= last_line ? line : ""))
+    .join("\n");
+}
+
 /** The modules by name, letter case aside, numbers by value; those of one name as in the file. */
 export function sortedModules(modules: WizardModule[]): WizardModule[] {
   return [...modules].sort(

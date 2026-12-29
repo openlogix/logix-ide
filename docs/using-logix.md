@@ -263,6 +263,11 @@ modules by name. A module you've just added or updated is highlighted.
     To find something in the code, press Ctrl+F (⌘F on a Mac) or the magnifier next
     to the title: Enter goes to the next match, and Shift+Enter to the previous one.
     A Code Wizard's own window has the same search.
+1. **Diagram** draws the module, turned on or off and whether your design uses it or
+    not. A **Required param** has no value of its own, so it's drawn with an
+    example value, which the diagram window's title gives, such as
+    `clock_divider (example DIVISOR = 1000)`. To see the module with the values
+    you use, show the diagram of the module that uses it.
 1. **Duplicate** adds a copy, turned off, to try other values.
 1. **Delete** removes it.
 

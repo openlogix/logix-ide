@@ -741,6 +741,7 @@ test("wizards", async ({ page }) => {
     [row.locator(".pill"), under, { y: 6 }],
     [row.getByRole("button", { name: "Edit" }), under],
     [row.getByRole("button", { name: "View code" }), under, { y: 6 }],
+    [row.getByRole("button", { name: "Diagram" }), under, { y: 6 }],
     [row.getByRole("button", { name: "Duplicate" }), under, { y: 6 }],
     [row.getByRole("button", { name: "Delete" }), under, { y: 6 }],
   ], { ...whole, height: line.y + line.height + 48 - whole.y });

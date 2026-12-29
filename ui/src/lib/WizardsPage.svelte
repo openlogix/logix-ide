@@ -40,6 +40,8 @@
     onOpen,
     onAdd,
     instantiationOf,
+    onDiagram,
+    busy,
     checkUpdates,
     onUpdate,
     changed = null,
@@ -63,6 +65,10 @@
     onAdd: (wizard: WizardInfo) => void;
     /** The module's instantiation, from its Wizard (run_wizard), for View. */
     instantiationOf: (module: WizardModule) => Promise<string>;
+    /** Shows the module's diagram, of the module alone. */
+    onDiagram: (module: WizardModule) => void;
+    /** A task is running, or the FPGA tools aren't ready: no diagram now. */
+    busy: boolean;
     /** Every module's block made again with its Wizard now (update_wizard_code), without changing the text. */
     checkUpdates: (text: string) => Promise<BlockUpdate[]>;
     /** Makes the blocks (their indexes, update_wizard_code's) again and puts the text in the editor. */
@@ -93,8 +99,8 @@
   let rowMenu = $state<{ m: WizardModule; x: number; y: number } | null>(null);
   $effect(() => onClosePopups(() => (rowMenu = null)));
 
-  /** A right-click on a row highlights it and opens its menu: Edit, View,
-   * Duplicate and Delete, as its buttons. */
+  /** A right-click on a row highlights it and opens its menu: Edit, View code,
+   * Diagram, Duplicate and Delete, as its buttons. */
   function openRowMenu(e: MouseEvent, m: WizardModule) {
     e.preventDefault();
     selected = key(m);
@@ -449,6 +455,7 @@
             onclick={() => onOpen(m)}>Edit</button
           >
           <button title="Show this module's code, and how to use it in your design" onclick={() => view(m)}>View code</button>
+          <button title="Show this module's diagram" disabled={busy} onclick={() => onDiagram(m)}>Diagram</button>
           <button title="Add a copy of this module, turned off, to wizards.sv" onclick={() => onEdit("duplicate", m)}>Duplicate</button>
           <button title="Remove this module from wizards.sv" onclick={() => remove(m)}>Delete</button>
         </span>
@@ -502,6 +509,7 @@
   >
     <button role="menuitem" disabled={!editable(rm)} onclick={() => fromRowMenu(onOpen)}>Edit</button>
     <button role="menuitem" onclick={() => fromRowMenu((m) => view(m))}>View code</button>
+    <button role="menuitem" disabled={busy} onclick={() => fromRowMenu(onDiagram)}>Diagram</button>
     <button role="menuitem" onclick={() => fromRowMenu((m) => onEdit("duplicate", m))}>Duplicate</button>
     <button role="menuitem" onclick={() => fromRowMenu(remove)}>Delete</button>
   </div>
