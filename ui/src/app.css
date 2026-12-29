@@ -35,6 +35,9 @@
   --ansi-14: #075f66; /* bright cyan */
   --ansi-15: #424a53; /* bright white */
   --banner-bg: #e6f4f5;
+  /* The editor's pop-ups, and a net's type in them. */
+  --popup-bg: #ffffff;
+  --hover-type: #005c5f;
   --tabs-bg: #f3f4f6;
   /* Group headings in board lists: distinct from the entries. */
   --group-bg: #e3e5e8;
@@ -98,6 +101,8 @@
   --ansi-14: #5ce1e6;
   --ansi-15: #ffffff;
   --banner-bg: #16323a;
+  --popup-bg: #262c33;
+  --hover-type: #5fc9d4;
   --tabs-bg: #15181b;
   --group-bg: #2b3036;
   --group-fg: #c9d1d9;
@@ -136,6 +141,8 @@
     --ansi-14: #5ce1e6;
     --ansi-15: #ffffff;
     --banner-bg: #16323a;
+    --popup-bg: #262c33;
+    --hover-type: #5fc9d4;
     --tabs-bg: #15181b;
     --group-bg: #2b3036;
     --group-fg: #c9d1d9;
@@ -168,6 +175,77 @@ body,
    with tabindex="-1") aren't something to act on: no outline. */
 [tabindex="-1"]:focus-visible {
   outline: none;
+}
+
+/* The editor's boxes (hover information, problems, completions), as the
+   other pop-ups, in place of CodeMirror's sharp gray ones (the user's
+   request, 2026-12-29). */
+.cm-editor.cm-editor .cm-tooltip {
+  overflow: hidden;
+  max-width: min(560px, 90vw);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popup-bg);
+  color: var(--fg);
+  box-shadow:
+    0 1px 2px #0000001a,
+    0 8px 24px #0000002e;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover {
+  animation: tooltip-in 0.12s ease-out;
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover {
+    animation: none;
+  }
+}
+/* Two in one box, such as a problem and a net's type. */
+.cm-editor.cm-editor .cm-tooltip-section:not(:first-child) {
+  border-top: 1px solid var(--border);
+}
+/* A net: its name, then its type. */
+.cm-editor .cm-lsp-hover-tooltip {
+  padding: 7px 12px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.cm-editor .cm-lsp-hover-tooltip p {
+  margin: 0;
+}
+.cm-editor .cm-lsp-hover-tooltip p + p {
+  margin-top: 4px;
+}
+.cm-editor .cm-lsp-hover-tooltip strong {
+  margin-right: 6px;
+  font-weight: 600;
+}
+.cm-editor .cm-lsp-hover-tooltip code {
+  color: var(--hover-type);
+  font: inherit;
+}
+.cm-editor.cm-editor .cm-tooltip .cm-diagnostic {
+  margin-left: 0;
+  padding: 7px 12px 7px 10px;
+  border-left-width: 3px;
+}
+.cm-editor.cm-editor .cm-tooltip .cm-diagnostic-error {
+  border-left-color: var(--error-mark);
+}
+.cm-editor.cm-editor .cm-tooltip .cm-diagnostic-warning {
+  border-left-color: var(--warning-mark);
+}
+.cm-editor.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 3px 10px;
+}
+.cm-editor.cm-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--accent);
+  color: #fff;
 }
 
 /* Checkboxes and progress bars, drawn here in Logix IDE's accent color.

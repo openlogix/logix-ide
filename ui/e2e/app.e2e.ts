@@ -970,6 +970,54 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
   await expect(first).toHaveText(before);
 });
 
+test("hovering a name shows its type, when Settings says so", async ({ page }) => {
+  await start(page);
+  await menu(page, "settings");
+  await page.getByLabel("Show info when hovering").check();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await page.locator(".cm-line", { hasText: "counter" }).first().hover();
+  await expect(page.locator(".cm-lsp-hover-tooltip")).toHaveText("counter reg [23:0]");
+});
+
+test("Go Back and Go Forward return to the places in the code", async ({ page }) => {
+  await start(page);
+  const editor = page.locator(".cm-content");
+  const line = page.locator(".cm-lineNumbers .cm-activeLineGutter");
+  const back = page.getByRole("button", { name: "Go Back" });
+  const forward = page.getByRole("button", { name: "Go Forward" });
+  await expect(tab(page, "main.v")).toHaveClass(/active/);
+  await expect(back).toBeHidden();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(
+    `module main(input clk);\n${"// text\n".repeat(60)}  wire tick = clk;\nendmodule`,
+  );
+  await expect(line).toHaveText("63");
+  await page.keyboard.press("ArrowUp");
+
+  await tab(page, "main_tb.v").click();
+  await expect(back).toBeEnabled();
+  await expect(forward).toBeDisabled();
+  await back.click();
+  await expect(tab(page, "main.v")).toHaveClass(/active/);
+  await expect(line).toHaveText("62");
+
+  // An edit above moves the place; the menu does the same as the arrows.
+  await menu(page, "go-forward");
+  await expect(tab(page, "main_tb.v")).toHaveClass(/active/);
+  await expect(forward).toBeDisabled();
+  await menu(page, "go-back");
+  await expect(line).toHaveText("62");
+  await page.keyboard.press("ControlOrMeta+Home");
+  await expect(line).toHaveText("1");
+  await page.keyboard.press("Enter");
+  await menu(page, "go-back");
+  await expect(line).toHaveText("63");
+  // Typing goes to the code at once.
+  await page.keyboard.insertText("x");
+  await expect(editor).toContainText("x");
+});
+
 test("Go to Definition works in unfinished code and across tabs", async ({ page }) => {
   await start(page);
   const editor = page.locator(".cm-content");

@@ -1634,8 +1634,14 @@ export const backend: typeof Real.backend = {
   // moves the links a test is about to click.
   lspSend: async (message: string) => {
     const { id, method } = JSON.parse(message);
-    if (method !== "initialize") return;
-    const answer = JSON.stringify({ jsonrpc: "2.0", id, result: { capabilities: {} } });
+    // Hover information, as Verible words it, for any place.
+    const value = "### data/net/var/instance counter\n\n---\n\nType: reg [23:0]\n\n---";
+    const results: Record<string, object> = {
+      initialize: { capabilities: { hoverProvider: true } },
+      "textDocument/hover": { contents: { kind: "markdown", value } },
+    };
+    if (!results[method]) return;
+    const answer = JSON.stringify({ jsonrpc: "2.0", id, result: results[method] });
     setTimeout(() => lspMessage?.(answer), 0);
   },
   lspStop: async () => {},

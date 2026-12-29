@@ -58,6 +58,8 @@ pub const SERIAL_MONITOR: &str = "serial-monitor";
 pub const BOARD_EXPLORER: &str = "board-explorer";
 pub const SETTINGS: &str = "settings";
 pub const GO_TO_DEFINITION: &str = "go-to-definition";
+pub const GO_BACK: &str = "go-back";
+pub const GO_FORWARD: &str = "go-forward";
 /// Edit > Rename…: the name at the cursor, everywhere it's used (the UI's
 /// `RenameBox`); the editor's right-click menu says which name.
 pub const RENAME: &str = "rename";
@@ -134,6 +136,8 @@ pub const NEEDS_PROJECT: &[&str] = &[
     SAVE_AS,
     TOGGLE_COMMENT,
     GO_TO_DEFINITION,
+    GO_BACK,
+    GO_FORWARD,
     RENAME,
     GO_TO_FILE,
     FIND,
@@ -183,6 +187,8 @@ const FOR_UI: &[&str] = &[
     SERIAL_MONITOR,
     SETTINGS,
     GO_TO_DEFINITION,
+    GO_BACK,
+    GO_FORWARD,
     RENAME,
     GO_TO_FILE,
     FIND,
@@ -219,8 +225,14 @@ pub struct MenuState {
     /// The open tab has line comments: Verilog (`//`) or a pin file (`#`,
     /// or `//` for .cst): Comment/Uncomment.
     pub comment: bool,
-    /// Go to Definition can answer: a Verilog tab and live checking running.
+    /// Go to Definition can answer: a Verilog tab.
     pub definition: bool,
+    /// There's an earlier place in the code: Go Back.
+    #[serde(default)]
+    pub back: bool,
+    /// There's a place to return to after Go Back: Go Forward.
+    #[serde(default)]
+    pub forward: bool,
     /// The open tab has names Rename can change: Verilog (not the Wizards
     /// file) or a pin file.
     #[serde(default)]
@@ -310,6 +322,8 @@ pub fn is_enabled(id: &str, state: &MenuState) -> bool {
         AUTO_FORMAT => state.formattable,
         TOGGLE_COMMENT => state.comment,
         GO_TO_DEFINITION => state.definition,
+        GO_BACK => state.back,
+        GO_FORWARD => state.forward,
         RENAME => state.rename,
         RUN_TESTS => state.testbenches,
         SIMULATE => state.simulate,
@@ -615,6 +629,17 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .separator()
         .item(&item(TOGGLE_COMMENT, "Comment/Uncomment", "CmdOrCtrl+/")?)
         .item(&item(GO_TO_DEFINITION, "Go to Definition", "F12")?)
+        // VS Code's keys; its Ctrl+Alt+- on Linux could clash (NO_KEY).
+        .item(&item(
+            GO_BACK,
+            "Go Back",
+            if mac { "Ctrl+-" } else { "Alt+Left" },
+        )?)
+        .item(&item(
+            GO_FORWARD,
+            "Go Forward",
+            if mac { "Ctrl+Shift+-" } else { "Alt+Right" },
+        )?)
         .item(&item(RENAME, "Rename…", "F2")?)
         .item(&item(GO_TO_FILE, "Go to File…", "CmdOrCtrl+P")?)
         .separator()
@@ -957,7 +982,7 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
 
 /// Shows the editor's right-click menu at the mouse, like the Arduino IDE's
 /// (a shorter one). Its items go to the UI as `menu` events, as in the menu
-/// bar; Cut, Copy and Paste are the Edit menu's (edit_commands.rs). Go to Definition needs live checking.
+/// bar; Cut, Copy and Paste are the Edit menu's (edit_commands.rs).
 pub fn show_editor_menu<R: Runtime>(
     window: &WebviewWindow<R>,
     state: &MenuState,
@@ -1412,6 +1437,8 @@ mod tests {
             AUTO_FORMAT,
             TOGGLE_COMMENT,
             GO_TO_DEFINITION,
+            GO_BACK,
+            GO_FORWARD,
             RENAME,
             RUN_TESTS,
             SIMULATE,
@@ -1434,6 +1461,8 @@ mod tests {
             formattable: true,
             comment: true,
             definition: true,
+            back: true,
+            forward: true,
             rename: true,
             testbenches: true,
             simulate: true,
@@ -1446,6 +1475,8 @@ mod tests {
             AUTO_FORMAT,
             TOGGLE_COMMENT,
             GO_TO_DEFINITION,
+            GO_BACK,
+            GO_FORWARD,
             RENAME,
             RUN_TESTS,
             SIMULATE,

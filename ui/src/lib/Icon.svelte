@@ -14,6 +14,8 @@
     | "folder"
     | "close"
     | "search"
+    | "back"
+    | "forward"
     | "up"
     | "down"
     | "chip"
@@ -40,6 +42,12 @@
     <polyline points="5 12.5 10 17.5 19 7" />
   {:else if name === "upload"}
     <!-- Arrow to the right -->
+    <line x1="5" y1="12" x2="19" y2="12" />
+    <polyline points="13 6 19 12 13 18" />
+  {:else if name === "back"}
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="11 6 5 12 11 18" />
+  {:else if name === "forward"}
     <line x1="5" y1="12" x2="19" y2="12" />
     <polyline points="13 6 19 12 13 18" />
   {:else if name === "debug"}

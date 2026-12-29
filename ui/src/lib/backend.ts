@@ -1073,8 +1073,12 @@ export interface MenuState {
   formattable: boolean;
   /** The open tab has line comments (Verilog or a pin file): Comment/Uncomment. */
   comment: boolean;
-  /** Go to Definition can answer (a Verilog tab, live checking running). */
+  /** Go to Definition can answer (a Verilog tab). */
   definition: boolean;
+  /** There's an earlier place in the code (Go Back). */
+  back: boolean;
+  /** Go Back was used, and there's a place to return to (Go Forward). */
+  forward: boolean;
   /** The open tab has names Rename can change (Verilog, but the Wizards file, or a pin file). */
   rename: boolean;
   /** The project has testbenches (Run Tests). */
@@ -1311,6 +1315,8 @@ export type MenuId =
   | "board-explorer"
   | "settings"
   | "go-to-definition"
+  | "go-back"
+  | "go-forward"
   | "rename"
   | "go-to-file"
   | "find"

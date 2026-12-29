@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+  import { Compartment, EditorState, MapMode, StateEffect, StateField } from "@codemirror/state";
   import {
     crosshairCursor,
     Decoration,
@@ -18,6 +18,7 @@
     lineNumbers,
     rectangularSelection,
     WidgetType,
+    type ViewUpdate,
   } from "@codemirror/view";
   import {
     defaultKeymap,
@@ -69,6 +70,7 @@
 
   let {
     onChange,
+    onMove,
     onContextMenu,
     dark = false,
     lsp = null,
@@ -77,6 +79,9 @@
     lineLength = 80,
   }: {
     onChange: (file: string, text: string) => void;
+    /** The cursor moved in the shown file, or its text changed: `lineOf`
+     *  then gives a line's new number. For Go Back and Go Forward. */
+    onMove?: (file: string, lineOf: ((line: number) => number) | null) => void;
     /** Right-click in the text, after the cursor moved there. */
     onContextMenu?: () => void;
     /** Dark colors (from the theme in Settings). */
@@ -319,7 +324,10 @@
     renameMarks,
     keymap.of([
       ...closeBracketsKeymap,
-      ...defaultKeymap,
+      // Alt with the arrows is Go Back and Go Forward on Windows and Linux.
+      ...defaultKeymap.map((b) =>
+        /^Alt-Arrow(Left|Right)$/.test(b.key ?? "") ? { ...b, key: undefined } : b,
+      ),
       // CodeMirror's search keys without its search bar: the Find tab has
       // ⌘F, F3 and ⌘G (App.svelte), so there's one search (the user's
       // decision, 2026-12-25).
@@ -385,9 +393,21 @@
         }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(file, update.state.doc.toString());
+          if (update.docChanged || update.selectionSet)
+            onMove?.(file, update.docChanged ? lineAfter(update) : null);
         }),
       ],
     });
+  }
+
+  /** Where an edit moved each line. A line in replaced text keeps its
+   *  number, such as when Auto Format replaces the whole text. */
+  function lineAfter({ startState, state, changes }: ViewUpdate) {
+    return (line: number) => {
+      const { from } = startState.doc.line(Math.min(line, startState.doc.lines));
+      const pos = changes.mapPos(from, 1, MapMode.TrackDel);
+      return pos === null ? line : state.doc.lineAt(pos).number;
+    };
   }
 
   /** Keeps the shown document's latest state (edits, cursor, history). */

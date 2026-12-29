@@ -40,7 +40,7 @@ describe("tidyVeribleHover", () => {
       tidyVeribleHover(
         "### data/net/var/instance counter\n\n---\n\nType: reg [23:0]\n\n---",
       ),
-    ).toBe("**counter**\n\nType: reg [23:0]");
+    ).toBe("**counter** `reg [23:0]`");
   });
   it("shows nothing when there's only the title", () => {
     expect(tidyVeribleHover("### data/net/var/instance sys_clk\n\n")).toBe("");

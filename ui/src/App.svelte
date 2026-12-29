@@ -157,6 +157,7 @@
   import FileList from "./lib/FileList.svelte";
   import { closePopups, onClosePopups } from "./lib/popups";
   import { copyMenuText, pasteMenuText, selectFocusedText, selectMenuText, textMenu } from "./lib/textMenu";
+  import { canStep, edited, fileRenamed, moved, NO_PLACES, step, type Place } from "./lib/places";
   import { loadHistory, renamed, saveHistory, shortcutLabel, visit } from "./lib/fileList";
   import {
     NOT_COMPRESSED,
@@ -2016,6 +2017,10 @@
   let editor = $state<Editor | null>(null);
   let project = $state<WorkingProject | null>(null);
   let activeFile = $state(MAIN_FILE);
+  /** For Go Back and Go Forward (`go`). */
+  let places = $state.raw(NO_PLACES);
+  /** The code is moving the cursor: where it ends is recorded, not the way. */
+  let going = false;
   /** Short error from a file operation, shown in a dismissible banner. */
   let fileError = $state<string | null>(null);
   /** Set while a file operation (with its dialogs) is in progress. */
@@ -2229,7 +2234,10 @@
       pinView = "text";
       await tick();
     }
+    going = true;
     editor?.revealMatch(match, focus && match.file !== WIZARDS_FILE);
+    going = false;
+    places = moved(places, { file: match.file, line: match.line, column: match.column, match: true });
     if (match.file === WIZARDS_FILE) await showWizardsLine(match.line, false);
   }
 
@@ -2731,6 +2739,8 @@
       !pinFormShown &&
       (isHdlSource(activeFile) || pinComment(activeFile) !== null),
     definition: project !== null && activeFile !== WIZARDS_FILE && isHdlSource(activeFile),
+    back: project !== null && canStep(places, -1),
+    forward: project !== null && canStep(places, 1),
     rename:
       project !== null &&
       activeFile !== WIZARDS_FILE &&
@@ -3076,6 +3086,7 @@
     fileError = null;
     cancelNaming();
     editor?.reset(tabFiles(doc.files), main);
+    places = moved(NO_PLACES, { file: main, line: 1, column: 0 });
     editor?.focus();
   }
 
@@ -3100,7 +3111,37 @@
   function selectFile(name: string) {
     activeFile = name;
     editor?.show(name);
+    places = moved(places, { file: name, ...(editor?.cursorPlace() ?? { line: 1, column: 0 }) });
     editor?.focus();
+  }
+
+  // ---- Go Back and Go Forward: the places in the code (lib/places.ts) ----
+
+  function onMove(file: string, lineOf: ((line: number) => number) | null) {
+    if (lineOf) places = edited(places, file, lineOf);
+    const cursor = editor?.cursorPlace();
+    if (!going && file === activeFile && cursor) places = moved(places, { file, ...cursor });
+  }
+
+  /** The arrows' hover text, with the menu's keys (menu.rs). */
+  function goLabel(by: -1 | 1): string {
+    if (by < 0) return `Go Back (${mac ? "⌃-" : "Alt+←"})`;
+    return `Go Forward (${mac ? "⌃⇧-" : "Alt+→"})`;
+  }
+
+  function go(by: -1 | 1) {
+    const next = step(places, by);
+    if (next === places || !project) return;
+    const { file, line, column }: Place = next.list[next.at];
+    cancelNaming();
+    // The pin file's form and the Code Wizards page show as they are.
+    const page = file === WIZARDS_FILE || (file === pinFile && pinView === "form");
+    going = true;
+    activeFile = file;
+    if (page) editor?.show(file);
+    else editor?.reveal(file, line, column);
+    going = false;
+    places = next;
   }
 
   // ---- Many files: the tab bar scrolls by itself, and the All files list
@@ -3286,6 +3327,7 @@
     if (!project) return;
     renameFile(project, from, to);
     fileHistory = renamed(fileHistory, from, to);
+    places = fileRenamed(places, from, to);
     editor?.rename(from, to);
     forgetProblems(from);
     if (activeFile === from) activeFile = to;
@@ -3311,6 +3353,7 @@
     if (!ok || !project) return;
     deleteFile(project, file);
     fileHistory = renamed(fileHistory, file, null);
+    places = fileRenamed(places, file, null);
     editor?.remove(file);
     forgetProblems(file);
     if (activeFile === file) selectFile(mainFile(project));
@@ -3478,15 +3521,20 @@
   function jumpTo(file: string, line: number, column = 0) {
     if (!project || !findFile(project, file)) return;
     activeFile = file;
-    if (file === WIZARDS_FILE) void showWizardsLine(line, true);
-    else revealLine(file, line, column);
+    if (file === WIZARDS_FILE) {
+      places = moved(places, { file, line, column }, true);
+      void showWizardsLine(line, true);
+    } else revealLine(file, line, column);
   }
 
   /** Shows a line in the editor; the pin file's, in its text. */
   function revealLine(file: string, line: number, column = 0) {
     const hidden = file === pinFile && pinView === "form";
     if (hidden) pinView = "text";
+    going = true;
     editor?.reveal(file, line, column);
+    going = false;
+    places = moved(places, { file, line, column }, true);
     // Again once the text is on the screen: scrolling and the keyboard
     // focus need it there.
     if (hidden) tick().then(() => editor?.reveal(file, line, column));
@@ -3614,6 +3662,7 @@
       if (!isHidden(name)) editor?.remove(name);
       forgetProblems(name);
       fileHistory = renamed(fileHistory, name, null);
+      places = fileRenamed(places, name, null);
       if (activeFile === name) selectFile(mainFile(p));
     }
     if (disk.settings) {
@@ -3841,6 +3890,10 @@
       goToDefinition();
       return;
     }
+    if (id === "go-back" || id === "go-forward") {
+      go(id === "go-back" ? -1 : 1);
+      return;
+    }
     if (id === "rename") {
       renameName();
       return;
@@ -3936,6 +3989,8 @@
         | "check-for-updates"
         | "settings"
         | "go-to-definition"
+        | "go-back"
+        | "go-forward"
         | "rename"
         | "go-to-file"
         | "find"
@@ -4606,6 +4661,21 @@
           <button class="tab-add" title="New file" onclick={startNewFile}
             >+</button
           >
+          <!-- Only once there's a place to go to, so a new project's tab bar
+               stays as simple as it was. -->
+          {#if menuState.back || menuState.forward}
+            <div class="tab-go">
+              {#each [{ by: -1, name: "back" }, { by: 1, name: "forward" }] as const as g (g.name)}
+                <button
+                  title={goLabel(g.by)}
+                  aria-label={g.by < 0 ? "Go Back" : "Go Forward"}
+                  disabled={!menuState[g.name]}
+                  onmousedown={(e) => e.preventDefault()}
+                  onclick={() => go(g.by)}><Icon name={g.name} size={14} /></button
+                >
+              {/each}
+            </div>
+          {/if}
           {#if tabsOverflow}
             <button
               class="tab-all"
@@ -4672,6 +4742,7 @@
         <Editor
           bind:this={editor}
           onChange={onEdit}
+          {onMove}
           onContextMenu={openEditorMenu}
           {dark}
           {lsp}
@@ -5175,6 +5246,33 @@
   }
   .tab-strip::-webkit-scrollbar {
     display: none;
+  }
+  .tab-go {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-left: auto;
+    padding: 0 6px;
+  }
+  .tab-go button {
+    display: flex;
+    padding: 4px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab-go button:hover:not(:disabled) {
+    background: var(--border);
+    color: var(--fg);
+  }
+  .tab-go button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .tab-go + .tab-all {
+    margin-left: 0;
   }
   .tab-all {
     margin-left: auto;
