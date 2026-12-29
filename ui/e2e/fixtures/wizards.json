@@ -297,6 +297,7 @@
      "Not for a UART, video or USB: the real frequency can be 10% to 50% off, by FPGA.",
      "Prefer the board's clock when there is one: it's exact, and the PLL Wizard starts from it.",
      "Signals between this clock and the board's need a synchronizer or a dual-clock FIFO.",
+     "On Xilinx there's no frequency_mhz: the oscillator's only frequency is 65 MHz.",
      "On Xilinx, add the create_clock line of the module's comment to the .xdc file.",
      "On Xilinx, a design can't have this module and the SPI Flash Wizard's."
     ]
@@ -1555,6 +1556,58 @@
      "Most such LCDs run on 5 V but read 3.3 V inputs; check the module's data sheet.",
      "With CLOCK_HZ as a parameter, one module serves several clocks.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
+    ]
+   },
+   {
+    "id": "ddr_io",
+    "name": "DDR I/O Wizard",
+    "description": "Sends or reads two bits per clock cycle on each FPGA pin, one on each edge of the clock (DDR, double data rate).",
+    "group": "io",
+    "version": 1,
+    "available": true,
+    "parameters": [
+     {
+      "id": "module_name",
+      "label": "Module name",
+      "type": "net",
+      "default": "ddr_output",
+      "help": "The module's name, and its file's. The Wizard suggests one that says its direction and pins, such as ddr_output_8."
+     },
+     {
+      "id": "direction",
+      "label": "Direction",
+      "type": "choice",
+      "default": "output",
+      "choices": [
+       {
+        "value": "output",
+        "label": "Output",
+        "help": "The FPGA drives the pins, such as to send data or a clock."
+       },
+       {
+        "value": "input",
+        "label": "Input",
+        "help": "The FPGA reads the pins."
+       }
+      ]
+     },
+     {
+      "id": "pins",
+      "label": "Pins",
+      "type": "number",
+      "min": 1.0,
+      "max": 32.0,
+      "default": 1,
+      "help": "How many FPGA pins the module has. Each carries two bits per clock cycle."
+     }
+    ],
+    "ai_hints": [
+     "To send a clock out of a pin: Output, 1 pin, rise_data tied to 1 and fall_data to 0.",
+     "Connect the module's pins straight to top-level ports, and use those ports nowhere else.",
+     "On iCE40, an input module's top-level ports must be inout, not input.",
+     "Its comment gives its delay in clk cycles, which differs between FPGA families.",
+     "There's no two-way (tristate) version, which memories such as HyperRAM need for data.",
+     "It adds no phase shift: use the PLL Wizard's clock when data and clock must be offset."
     ]
    },
    {
