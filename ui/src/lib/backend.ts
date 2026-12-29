@@ -913,6 +913,14 @@ export interface NameUse {
   column: number;
 }
 
+/** Where a name is declared (`findDefinition`). */
+export interface Definition extends NameUse {
+  /** The declaration as the code has it, such as "reg [3:0] count = 4'd0". */
+  declaration: string | null;
+  /** Its comment, after it or right above it. */
+  comment: string | null;
+}
+
 /** A name and every place it's used (`findNameUses`). */
 export interface NameUses {
   name: string;
@@ -2000,8 +2008,8 @@ export const backend = {
    * Engine's find_definition). Fails, with the reason, when they don't
    * declare it.
    */
-  findDefinition: (files: { name: string; text: string }[], at: NameUse): Promise<NameUse> =>
-    invoke<NameUse>("find_definition", { files, at }),
+  findDefinition: (files: { name: string; text: string }[], at: NameUse): Promise<Definition> =>
+    invoke<Definition>("find_definition", { files, at }),
 
   /**
    * Every use of the name at a place, or of a port of `main`, in the project's files, and why

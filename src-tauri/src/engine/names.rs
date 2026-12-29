@@ -26,6 +26,18 @@ pub struct NameUse {
     pub column: u32,
 }
 
+/// Where a name is declared, with the declaration's text and comment, which
+/// the editor shows over the name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Definition {
+    #[serde(flatten)]
+    pub at: NameUse,
+    #[serde(default)]
+    pub declaration: Option<String>,
+    #[serde(default)]
+    pub comment: Option<String>,
+}
+
 /// Which name is meant: the one at a place, or a port of `main` by its name
 /// (the pin file's form shows ports, not places).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -122,7 +134,7 @@ pub async fn find_definition(
     folder: &Path,
     files: &[ProjectFile],
     at: &NameUse,
-) -> Result<NameUse> {
+) -> Result<Definition> {
     let args = json!({
         "source_folder": folder.to_string_lossy(),
         "source_files": hdl_files(files),
@@ -177,14 +189,16 @@ mod tests {
             line,
             column,
         };
-        for (column, declared) in [
-            (16, place("main.v", 2, 8)),
-            (3, place("blink.v", 1, 8)),
-            (12, place("blink.v", 1, 20)),
+        for (column, declared, declaration) in [
+            (16, place("main.v", 2, 8), "wire tick = clk"),
+            (3, place("blink.v", 1, 8), "module blink(input clk)"),
+            (12, place("blink.v", 1, 20), "input clk"),
         ] {
             let at = place("main.v", 4, column);
             let found = find_definition(&engine, &dir, &files, &at).await;
-            assert_eq!(found.unwrap(), declared);
+            let found = found.unwrap();
+            assert_eq!(found.at, declared);
+            assert_eq!(found.declaration.as_deref(), Some(declaration));
         }
         let none = find_definition(&engine, &dir, &files, &place("main.v", 5, 1)).await;
         let why = none.unwrap_err().to_string();

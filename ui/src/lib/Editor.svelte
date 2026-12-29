@@ -57,7 +57,7 @@
   import { verilogLanguage } from "./verilogMode";
   import type { Diagnostic } from "./backend";
   import type { FileMatches, Match } from "./find";
-  import { WIZARDS_FILE } from "./backend";
+  import { WIZARDS_FILE, type Definition } from "./backend";
   import { pinLanguage } from "./pinFiles";
   import {
     redo as cmRedo,
@@ -67,11 +67,13 @@
   } from "@codemirror/commands";
   import type { LSPClient } from "@codemirror/lsp-client";
   import { fileUri, ProjectWorkspace } from "./lsp";
+  import { declarationHover, nameAt, type NameInCode } from "./hover";
 
   let {
     onChange,
     onMove,
     onContextMenu,
+    onHover,
     dark = false,
     lsp = null,
     projectDir = null,
@@ -84,6 +86,8 @@
     onMove?: (file: string, lineOf: ((line: number) => number) | null) => void;
     /** Right-click in the text, after the cursor moved there. */
     onContextMenu?: () => void;
+    /** The mouse rests on a name: its declaration, to show, or null. */
+    onHover?: (file: string, at: NameInCode) => Promise<Definition | null>;
     /** Dark colors (from the theme in Settings). */
     dark?: boolean;
     /** The language server client (live errors), once it's running. */
@@ -257,19 +261,8 @@
   /** The name at the cursor of the shown file and where it starts (the line
    *  from 1, the column from 0), or null: not on a name, but on a keyword,
    *  in a comment or a text. */
-  export function nameAtCursor(): { name: string; line: number; column: number; lineText: string } | null {
-    if (!view) return null;
-    const { state } = view;
-    const head = state.selection.main.head;
-    const line = state.doc.lineAt(head);
-    const at = head - line.from;
-    for (const m of line.text.matchAll(/[A-Za-z_][\w$]*/g)) {
-      if (m.index > at || at > m.index + m[0].length) continue;
-      const kind = syntaxTree(state).resolveInner(line.from + m.index, 1).name;
-      if (/keyword|comment|string|number|meta/.test(kind)) return null;
-      return { name: m[0], line: line.number, column: m.index, lineText: line.text };
-    }
-    return null;
+  export function nameAtCursor(): NameInCode | null {
+    return view && nameAt(view.state, view.state.selection.main.head);
   }
 
   /** The cursor's line (from 1) and column (from 0). */
@@ -322,6 +315,7 @@
     highlightSelectionMatches(),
     matchMarks,
     renameMarks,
+    declarationHover(async (at) => (shown && onHover && isVerilog(shown) ? onHover(shown, at) : null)),
     keymap.of([
       ...closeBracketsKeymap,
       // Alt with the arrows is Go Back and Go Forward on Windows and Linux.

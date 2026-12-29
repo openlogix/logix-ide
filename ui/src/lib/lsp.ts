@@ -11,7 +11,7 @@ import {
   type WorkspaceFile,
 } from "@codemirror/lsp-client";
 import { ChangeSet, Text } from "@codemirror/state";
-import { hoverTooltip, ViewPlugin, type EditorView } from "@codemirror/view";
+import { ViewPlugin, type EditorView } from "@codemirror/view";
 import { backend, type Diagnostic } from "./backend";
 
 /** Relays LSP messages through the backend. */
@@ -207,103 +207,11 @@ export async function startLanguageServer(onProblems: LiveProblemsHandler): Prom
     extensions: [
       // Errors as you type, in every file.
       liveProblems(onProblems),
-      // Information about the symbol under the mouse.
-      hoverTooltip(hoverSource, { hideOn: (tr) => tr.docChanged }),
     ],
   });
   client.connect(backendTransport());
   await client.initializing;
   return client;
-}
-
-// LSP hover contents: a string or {language, value} ("marked strings", one
-// or a list), or {kind, value} (markup).
-type MarkedString = string | { language: string; value: string };
-type HoverContents =
-  | MarkedString
-  | MarkedString[]
-  | { kind: string; value: string };
-
-/**
- * Tidies Verible's hover Markdown. It starts with a title naming Verible's
- * internal category, e.g. "### data/net/var/instance counter", followed by
- * the useful part ("Type: reg [23:0]") between "---" lines. Keeps the name
- * (in bold) and the useful part, a type as code next to the name; returns ""
- * when there's nothing beyond the title (e.g. for ports and module names).
- * Other Markdown is kept as is.
- */
-export function tidyVeribleHover(markdown: string): string {
-  const lines = markdown.split("\n");
-  const title = /^###\s+(.*\S)\s+(\S+)\s*$/.exec(lines[0] ?? "");
-  if (!title) return markdown;
-  const body = lines
-    .slice(1)
-    .filter((line) => line.trim() !== "" && line.trim() !== "---");
-  if (body.length === 0) return "";
-  const type = /^Type:\s*([^`]*\S)\s*$/.exec(body[0]);
-  const name = `**${title[2]}**`;
-  if (type) return [`${name} \`${type[1]}\``, ...body.slice(1)].join("\n\n");
-  return [name, ...body].join("\n\n");
-}
-
-/**
- * The hover contents as Markdown snippets, without empty ones. (Verible
- * answers with empty contents for most of the code.)
- */
-export function hoverMarkdown(contents: HoverContents | null | undefined): string[] {
-  if (!contents) return [];
-  const list = Array.isArray(contents) ? contents : [contents];
-  return list
-    .map((item) => {
-      if (typeof item === "string") return tidyVeribleHover(item);
-      if ("language" in item) {
-        // An empty code block would still draw a box.
-        if (item.value.trim() === "") return "";
-        return "```" + item.language + "\n" + item.value + "\n```";
-      }
-      return tidyVeribleHover(item.value);
-    })
-    .filter((text) => text.trim() !== "");
-}
-
-/** Settings > "Show info when hovering" (off by default). */
-let hoverEnabled = false;
-
-export function setHoverEnabled(enabled: boolean) {
-  hoverEnabled = enabled;
-}
-
-/**
- * Hover tooltips, like the LSP client's own (`hoverTooltips`), except that
- * they can be turned off and empty answers show nothing instead of an
- * empty box.
- */
-async function hoverSource(view: EditorView, pos: number) {
-  if (!hoverEnabled) return null;
-  const plugin = LSPPlugin.get(view);
-  if (!plugin || !plugin.client.serverCapabilities?.hoverProvider) return null;
-  plugin.client.sync();
-  const result = await plugin.client
-    .request<
-      object,
-      { contents: HoverContents; range?: { start: { line: number; character: number } } } | null
-    >("textDocument/hover", {
-      position: plugin.toPosition(pos),
-      textDocument: { uri: plugin.uri },
-    })
-    .catch(() => null);
-  const parts = hoverMarkdown(result?.contents);
-  if (!result || parts.length === 0) return null;
-  return {
-    pos: result.range ? plugin.fromPosition(result.range.start, view.state.doc) : pos,
-    above: true,
-    create() {
-      const dom = document.createElement("div");
-      dom.className = "cm-lsp-hover-tooltip cm-lsp-documentation";
-      dom.innerHTML = parts.map((p) => plugin.docToHTML(p, "markdown")).join("<br>");
-      return { dom };
-    },
-  };
 }
 
 /**

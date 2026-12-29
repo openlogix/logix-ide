@@ -320,7 +320,7 @@ The settings are:
   hide it.
 - **Show lint warnings on Verify**: turn it off to skip the design check.
 - **Check code while typing**: mark syntax errors as you type.
-- **Show info when hovering**: show what a name is when you hover over it.
+- **Show info when hovering**: show how a name is declared when you hover over it.
 - **Save changes automatically**: on by default; once a project is saved,
   your changes are saved as you work.
 

@@ -2115,7 +2115,7 @@ pub async fn find_definition(
     state: State<'_, AppState>,
     files: Vec<ProjectFile>,
     at: engine::NameUse,
-) -> Result<engine::NameUse, UserError> {
+) -> Result<engine::Definition, UserError> {
     let engine = ready_engine(&state).await?;
     let _folder = NAMES_FOLDER.lock().await;
     let (dir, files) = names_folder(files).await?;

@@ -1,0 +1,83 @@
+// The box over a name in the editor: its declaration, as the code has it,
+// and its comment (Settings > Show info when hovering). They come from Logix
+// Engine's find_definition, for every name the project declares, in
+// unfinished code too. (It was Verible's language server, which has nothing
+// for parameters, ports and modules: the user's report, 2026-12-29.)
+import { highlightingFor, syntaxTree } from "@codemirror/language";
+import type { EditorState, Extension } from "@codemirror/state";
+import { hoverTooltip, type EditorView } from "@codemirror/view";
+import { highlightTree } from "@lezer/highlight";
+import type { Definition } from "./backend";
+import { verilogLanguage } from "./verilogMode";
+
+/** A name in the code: its line from 1, its column from 0. */
+export interface NameInCode {
+  name: string;
+  line: number;
+  column: number;
+  lineText: string;
+}
+
+/** The name at a position, or right before it: none in a comment or a text,
+ *  or for a word of the language. */
+export function nameAt(state: EditorState, pos: number): NameInCode | null {
+  const line = state.doc.lineAt(pos);
+  const at = pos - line.from;
+  for (const m of line.text.matchAll(/[A-Za-z_][\w$]*/g)) {
+    if (m.index > at || at > m.index + m[0].length) continue;
+    const kind = syntaxTree(state).resolveInner(line.from + m.index, 1).name;
+    if (/keyword|comment|string|number|meta/.test(kind)) return null;
+    return { name: m[0], line: line.number, column: m.index, lineText: line.text };
+  }
+  return null;
+}
+
+/** `lookup` gives a name's declaration; null shows nothing. */
+export function declarationHover(
+  lookup: (at: NameInCode) => Promise<Definition | null>,
+): Extension {
+  return hoverTooltip(
+    async (view, pos) => {
+      const at = nameAt(view.state, pos);
+      const found = at && (await lookup(at).catch(() => null));
+      if (!found?.declaration) return null;
+      const from = view.state.doc.line(at!.line).from + at!.column;
+      return {
+        pos: from,
+        end: from + at!.name.length,
+        above: true,
+        create: (view) => ({ dom: box(view, found) }),
+      };
+    },
+    { hideOn: (tr) => tr.docChanged },
+  );
+}
+
+function box(view: EditorView, found: Definition): HTMLElement {
+  const dom = document.createElement("div");
+  dom.className = "declaration-hover";
+  dom.append(code(view, found.declaration!));
+  if (found.comment) {
+    const p = document.createElement("p");
+    p.textContent = found.comment;
+    dom.append(p);
+  }
+  return dom;
+}
+
+/** Verilog in the editor's colors. */
+function code(view: EditorView, text: string): HTMLElement {
+  const pre = document.createElement("pre");
+  let done = 0;
+  const highlighter = { style: (tags: Parameters<typeof highlightingFor>[1]) => highlightingFor(view.state, tags) };
+  highlightTree(verilogLanguage.parser.parse(text), highlighter, (from, to, classes) => {
+    pre.append(text.slice(done, from));
+    const span = document.createElement("span");
+    span.className = classes;
+    span.textContent = text.slice(from, to);
+    pre.append(span);
+    done = to;
+  });
+  pre.append(text.slice(done));
+  return pre;
+}
