@@ -2333,6 +2333,11 @@
     return backend.findDefinition(files, { file, line: name.line, column });
   }
 
+  function showDefinition(found: Definition) {
+    const line = project && findFile(project, found.file)?.text.split("\n")[found.line - 1];
+    jumpTo(found.file, found.line, renames.offsetIn(line ?? "", found.column));
+  }
+
   /** What the editor shows over a name (Settings > Show info when hovering). */
   async function declarationOf(file: string, name: NameInCode): Promise<Definition | null> {
     if (!project || !prefs?.liveChecking || !prefs.hoverInfo) return null;
@@ -2354,8 +2359,7 @@
       try {
         const found = await definitionOf(p, file, name);
         if (asked !== renameAsked || project !== p || activeFile !== file) return;
-        const line = findFile(p, found.file)?.text.split("\n")[found.line - 1] ?? "";
-        jumpTo(found.file, found.line, renames.offsetIn(line, found.column));
+        showDefinition(found);
         return;
       } catch (e) {
         reason = toUserError(e).message;
@@ -4753,6 +4757,7 @@
           {onMove}
           onContextMenu={openEditorMenu}
           onHover={declarationOf}
+          onGoTo={showDefinition}
           {dark}
           {lsp}
           projectDir={project?.dir ?? null}

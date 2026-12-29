@@ -319,7 +319,7 @@ let preferences: Real.Preferences = {
   theme: "system",
   lintOnVerify: true,
   liveChecking: true,
-  hoverInfo: false,
+  hoverInfo: true,
   showOutput: "onCommand",
   autoSave: true,
 };

@@ -990,17 +990,29 @@ function namePlace(line: Locator, name: string) {
   }, name);
 }
 
-test("hovering a name shows its declaration, when Settings says so", async ({ page }) => {
+test("hovering a name shows its declaration, unless Settings says not to", async ({ page }) => {
   await start(page);
-  await menu(page, "settings");
-  await page.getByLabel("Show info when hovering").check();
-  await page.getByRole("button", { name: "OK", exact: true }).click();
   const { x, y } = await namePlace(
     page.locator(".cm-line", { hasText: "counter <= counter + 1" }),
     "counter",
   );
   await page.mouse.move(x, y);
   await expect(page.locator(".declaration-hover pre")).toHaveText("reg [N-1:0] counter = {N{1'b0}}");
+  // Its name goes to the declaration, and the box closes; there, no link.
+  const link = page.locator(".declaration-hover button");
+  await expect(link).toHaveText("counter");
+  await link.click();
+  await expect(page.locator(".declaration-hover")).toHaveCount(0);
+  await expect(page.locator(".cm-line", { hasText: "reg [N-1:0] counter" })).toHaveClass(/cm-activeLine/);
+  await expect(page.getByRole("button", { name: "Go Back" })).toBeEnabled();
+
+  // Turned off in Settings: nothing.
+  await menu(page, "settings");
+  await page.getByLabel("Show info when hovering").uncheck();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await page.mouse.move(x, y);
+  await page.waitForTimeout(800);
+  await expect(page.locator(".declaration-hover")).toHaveCount(0);
 });
 
 test("Go Back and Go Forward return to the places in the code", async ({ page }) => {

@@ -122,7 +122,7 @@ impl Settings {
             theme: self.theme.unwrap_or(Theme::System),
             lint_on_verify: self.lint_on_verify.unwrap_or(true),
             live_checking: self.live_checking.unwrap_or(true),
-            hover_info: self.hover_info.unwrap_or(false),
+            hover_info: self.hover_info.unwrap_or(true),
             show_output: self.show_output.unwrap_or(ShowOutput::OnCommand),
             auto_save: self.auto_save.unwrap_or(true),
         }
@@ -160,7 +160,7 @@ impl Settings {
         self.theme = (prefs.theme != Theme::System).then_some(prefs.theme);
         self.lint_on_verify = (!prefs.lint_on_verify).then_some(false);
         self.live_checking = (!prefs.live_checking).then_some(false);
-        self.hover_info = prefs.hover_info.then_some(true);
+        self.hover_info = (!prefs.hover_info).then_some(false);
         self.show_output =
             (prefs.show_output != ShowOutput::OnCommand).then_some(prefs.show_output);
         self.auto_save = (!prefs.auto_save).then_some(false);
@@ -328,7 +328,7 @@ mod tests {
             (p.editor_font_size, p.ui_scale, p.theme, p.lint_on_verify),
             (13, None, Theme::System, true)
         );
-        assert_eq!((p.live_checking, p.hover_info), (true, false));
+        assert_eq!((p.live_checking, p.hover_info), (true, true));
         assert_eq!(p.show_output, ShowOutput::OnCommand);
         assert!(p.auto_save);
 
@@ -344,7 +344,7 @@ mod tests {
             theme: Theme::Dark,
             lint_on_verify: false,
             live_checking: false,
-            hover_info: true,
+            hover_info: false,
             show_output: ShowOutput::OnError,
             auto_save: false,
         };
