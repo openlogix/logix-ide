@@ -4893,7 +4893,7 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await expect(rows.first()).toContainText("OK");
   await expect(rows.first().locator(".pill")).toHaveAttribute(
     "title",
-    /can be used with this board, and the code is as the Wizard made it/,
+    "Up to date: no need to regenerate this code.",
   );
   // The module just added is highlighted, and in view.
   await expect(rows.first()).toHaveClass(/selected/);

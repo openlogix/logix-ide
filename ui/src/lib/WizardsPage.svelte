@@ -282,14 +282,14 @@
       return {
         text: "Unknown Wizard",
         kind: "warning",
-        title: `Logix Engine has no ${m.code.wizard} Wizard now: Help > Check for Updates may bring it.`,
+        title: "This Wizard wasn't found. Try Help > Check for Updates.",
       };
     }
     if (!w.available) {
       return {
         text: "Not available",
         kind: "warning",
-        title: `The ${w.name} can't be used with this board${w.reason ? `: ${w.reason}` : "."}`,
+        title: `This board can't use the ${w.name}${w.reason ? `: ${w.reason}` : "."}`,
       };
     }
     const u = updateOf(m);
@@ -297,24 +297,23 @@
       return {
         text: "Update available",
         kind: "update",
-        title: `The ${w.name} now makes other code for these values${
-          u?.current_version && u.current_version !== m.code.version ? ` (version ${u.current_version})` : ""
-        }: Update makes it again.${m.code.edited ? " Its code was also changed by hand: Update replaces those changes." : ""}`,
+        title: `The ${w.name} has changed: click Update to regenerate this code.${
+          m.code.edited ? " Your changes by hand will be lost." : ""
+        }`,
       };
     }
     if (m.code.edited) {
       return {
         text: "Edited by hand",
         kind: "warning",
-        title: "Its code was changed since its Wizard made it: Edit replaces those changes.",
+        title: "This code was changed by hand. Regenerating it with Edit will lose those changes.",
       };
     }
     return {
       text: "OK",
       kind: "ok",
-      title: `The ${w.name} can be used with this board, and the code is as the Wizard made it${
-        u && !u.problem ? ", with no update available" : ""
-      }.`,
+      // The user's words (2026-12-29). None while that isn't known.
+      title: u && !u.problem ? "Up to date: no need to regenerate this code." : undefined,
     };
   }
 
