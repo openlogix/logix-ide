@@ -1,0 +1,10 @@
+# Logix IDE project settings.
+board = "icesugar-pro"
+summary = "Reads the first block of an SD card, with the SD Card Wizard, and shows it in the Serial Monitor. It never writes to the card."
+notes = [
+  "Needs an SD card in the board's card slot.",
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true
