@@ -53,13 +53,22 @@ export function declarationHover(
   );
 }
 
+/** A comment's first sentence, on one line: the box is kept short (the
+ *  user's request, 2026-12-29), and the code has the rest. */
+export function firstSentence(comment: string): string {
+  // Up to an empty line or a list.
+  const start = comment.trim().split(/\n\s*(?=\n|[-*] )/)[0].replace(/\s+/g, " ");
+  // Not at "e.g. its": another sentence starts after it.
+  return /^.*?[.!?](?= [^a-z]|$)/.exec(start)?.[0] ?? start;
+}
+
 function box(view: EditorView, found: Definition): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "declaration-hover";
   dom.append(code(view, found.declaration!));
   if (found.comment) {
     const p = document.createElement("p");
-    p.textContent = found.comment;
+    p.textContent = firstSentence(found.comment);
     dom.append(p);
   }
   return dom;

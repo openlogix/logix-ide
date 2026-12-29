@@ -220,8 +220,10 @@ body,
 }
 .cm-editor .declaration-hover p {
   margin: 5px 0 0;
+  overflow: hidden;
   color: var(--muted);
-  white-space: pre-wrap;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cm-editor.cm-editor .cm-tooltip .cm-diagnostic {
   margin-left: 0;
