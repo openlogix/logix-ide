@@ -5,7 +5,7 @@
 // for parameters, ports and modules: the user's report, 2026-12-29.)
 import { highlightingFor, syntaxTree } from "@codemirror/language";
 import type { EditorState, Extension } from "@codemirror/state";
-import { closeHoverTooltips, hoverTooltip, type EditorView } from "@codemirror/view";
+import { closeHoverTooltips, hoverTooltip } from "@codemirror/view";
 import { highlightTree } from "@lezer/highlight";
 import type { Definition } from "./backend";
 import { verilogLanguage } from "./verilogMode";
@@ -18,14 +18,21 @@ export interface NameInCode {
   lineText: string;
 }
 
+/** Finds the declaration of a name in one of the files given; null shows no box. */
+export type HoverIn = (
+  files: { name: string; text: string }[],
+  file: string,
+  at: NameInCode,
+) => Promise<Definition | null>;
+
 /** The name at a position, or right before it: none in a comment or a text,
  *  or for a word of the language. */
-export function nameAt(state: EditorState, pos: number): NameInCode | null {
+export function nameAt(state: EditorState, pos: number, tree = syntaxTree(state)): NameInCode | null {
   const line = state.doc.lineAt(pos);
   const at = pos - line.from;
   for (const m of line.text.matchAll(/[A-Za-z_][\w$]*/g)) {
     if (m.index > at || at > m.index + m[0].length) continue;
-    const kind = syntaxTree(state).resolveInner(line.from + m.index, 1).name;
+    const kind = tree.resolveInner(line.from + m.index, 1).name;
     if (/keyword|comment|string|number|meta/.test(kind)) return null;
     return { name: m[0], line: line.number, column: m.index, lineText: line.text };
   }
@@ -57,7 +64,8 @@ export function declarationHover(
             view.dispatch({ selection: { anchor: from }, effects: closeHoverTooltips });
             go(found);
           };
-          return { dom: box(view, found, at!.name, isHere(at!, found) ? null : follow) };
+          const style: Style = (tags) => highlightingFor(view.state, tags);
+          return { dom: declarationBox(style, found, at!.name, isHere(at!, found) ? null : follow) };
         },
       };
     },
@@ -74,15 +82,19 @@ export function firstSentence(comment: string): string {
   return /^.*?[.!?](?= [^a-z]|$)/.exec(start)?.[0] ?? start;
 }
 
-function box(
-  view: EditorView,
+/** The class of a piece of code by its kind, as the code's colors have it. */
+type Style = (tags: Parameters<typeof highlightingFor>[1]) => string | null;
+
+/** What the box holds (codeHover.ts shows it over read-only code too). */
+export function declarationBox(
+  style: Style,
   found: Definition,
   name: string,
   follow: (() => void) | null,
 ): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "declaration-hover";
-  const pre = code(view, found.declaration!);
+  const pre = code(style, found.declaration!);
   if (follow) linkName(pre, name, follow);
   dom.append(pre);
   if (found.comment) {
@@ -112,11 +124,10 @@ function linkName(pre: HTMLElement, name: string, follow: () => void) {
 }
 
 /** Verilog in the editor's colors. */
-function code(view: EditorView, text: string): HTMLElement {
+function code(style: Style, text: string): HTMLElement {
   const pre = document.createElement("pre");
   let done = 0;
-  const highlighter = { style: (tags: Parameters<typeof highlightingFor>[1]) => highlightingFor(view.state, tags) };
-  highlightTree(verilogLanguage.parser.parse(text), highlighter, (from, to, classes) => {
+  highlightTree(verilogLanguage.parser.parse(text), { style }, (from, to, classes) => {
     pre.append(text.slice(done, from));
     const span = document.createElement("span");
     span.className = classes;

@@ -2356,9 +2356,21 @@
   }
 
   function definitionOf(p: WorkingProject, file: string, name: NameInCode): Promise<Definition> {
-    const files = p.files.map(({ name, text }) => ({ name, text }));
+    return definitionIn(
+      p.files.map(({ name, text }) => ({ name, text })),
+      file,
+      name,
+    );
+  }
+
+  function definitionIn(files: { name: string; text: string }[], file: string, name: NameInCode): Promise<Definition> {
     const column = renames.columnOf(name.lineText, name.column);
     return backend.findDefinition(files, { file, line: name.line, column });
+  }
+
+  /** The same over the code a Code Wizard makes, which isn't the project's. */
+  async function declarationIn(files: { name: string; text: string }[], file: string, name: NameInCode) {
+    return prefs?.liveChecking && prefs.hoverInfo ? definitionIn(files, file, name) : null;
   }
 
   function showDefinition(found: Definition) {
@@ -4195,6 +4207,7 @@
     others={wizardOthers}
     editedOn={wizardEditedOn}
     onReplace={replaceWizardCode}
+    onHover={declarationIn}
     onClose={closeWizard}
   />
   {/key}
@@ -4854,6 +4867,7 @@
               onAdd={(w) => openWizard(w, null)}
               instantiationOf={wizardsInstantiation}
               onDiagram={showWizardDiagram}
+              onHover={declarationIn}
               busy={running !== null || !ready}
               checkUpdates={checkWizardsUpdates}
               onUpdate={updateWizardsModules}

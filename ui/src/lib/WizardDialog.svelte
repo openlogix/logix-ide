@@ -11,11 +11,14 @@
   shows the module alone, without the marks and values around it.
 -->
 <script lang="ts">
+  import { tick } from "svelte";
   import CloseButton from "./CloseButton.svelte";
   import HelpButton from "./HelpButton.svelte";
   import {
     backend,
     toUserError,
+    WIZARDS_FILE,
+    type Definition,
     type WizardCode,
     type WizardInfo,
     type WizardList,
@@ -28,7 +31,9 @@
   import ComboField from "./ComboField.svelte";
   import { textMenu } from "./textMenu";
   import { modulePorts } from "./modulePorts";
-  import { groupPrefix } from "./wizardNames";
+  import { groupPrefix, splitAt } from "./wizardNames";
+  import { codeHover } from "./codeHover";
+  import type { HoverIn, NameInCode } from "./hover";
 
   let {
     wizard,
@@ -39,6 +44,7 @@
     others = [],
     editedOn = true,
     onReplace,
+    onHover,
     onClose,
   }: {
     wizard: WizardInfo;
@@ -66,6 +72,8 @@
      * problem, shown in red).
      */
     onReplace?: (text: string) => Promise<Status | null>;
+    /** The declaration of a name in the code, for its hover box. */
+    onHover: HoverIn;
     onClose: () => void;
   } = $props();
 
@@ -100,6 +108,25 @@
    * the code pane's size (hidden), so the dialog's layout doesn't move.
    */
   let shown = $state<WizardOutput | null>(null);
+
+  /** The line of the code a name's hover box led to, from 0, until the code changes. */
+  let markedLine = $state<{ code: string; line: number } | null>(null);
+  let lineEl = $state<HTMLElement | null>(null);
+  const shownCode = $derived(output?.module_text ?? "");
+  const codeParts = $derived(
+    markedLine?.code === shownCode ? splitAt(shownCode, markedLine.line) : ([shownCode, null, ""] as const),
+  );
+  function hoverIn(code: string) {
+    return {
+      lookup: (at: NameInCode) => onHover([{ name: WIZARDS_FILE, text: code }], WIZARDS_FILE, at),
+      go: async (to: Definition) => {
+        markedLine = { code, line: to.line - 1 };
+        await tick();
+        lineEl?.scrollIntoView({ block: "center" });
+      },
+      isHere: (at: NameInCode, to: Definition) => to.line === at.line,
+    };
+  }
   /** The status line: what the last action did, red for a problem (cleared by the next change). */
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
@@ -634,7 +661,11 @@
       <pre
         class="text"
         aria-label="Generated code"
-        use:textMenu>{#if output}{output.module_text}{:else if shown}<span
+        use:textMenu
+        use:codeHover={hoverIn(shownCode)}>{#if output}{codeParts[0]}{#if codeParts[1] !== null}<span
+              class="at-line"
+              bind:this={lineEl}>{codeParts[1]}</span
+            >{/if}{codeParts[2]}{:else if shown}<span
             class="hidden"
             aria-hidden="true">{shown.module_text}</span
           >{/if}</pre>

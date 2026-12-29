@@ -4,6 +4,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), Channel: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 
 const { firstSentence } = await import("./hover");
+const { nameInText } = await import("./codeHover");
 
 describe("firstSentence", () => {
   it("keeps the first sentence, on one line", () => {
@@ -19,5 +20,17 @@ describe("firstSentence", () => {
     expect(firstSentence("The states\n- idle\n- busy")).toBe("The states");
     expect(firstSentence("Clock\n\nMore. Text.")).toBe("Clock");
     expect(firstSentence("100 MHz clock")).toBe("100 MHz clock");
+  });
+});
+
+describe("nameInText", () => {
+  const code = "// clk here\nmodule m(input clk);\n  /* a\n  b */ wire x = 4'd3;";
+  const at = (text: string, from = 0) => nameInText(code, code.indexOf(text, from) + 1);
+  it("gives a name with its line and column", () => {
+    expect(at("clk", 12)).toMatchObject({ name: "clk", line: 2, column: 15 });
+    expect(at("x =")).toMatchObject({ name: "x", line: 4, column: 12 });
+  });
+  it("gives none in a comment, a number or a word of the language", () => {
+    for (const x of [at("clk"), at("b */"), at("d3"), at("wire")]) expect(x).toBeNull();
   });
 });

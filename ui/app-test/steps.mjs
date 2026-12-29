@@ -384,6 +384,29 @@ export const steps = [
       await app.closeWindow();
     }
   }],
+  ["A name in a Code Wizard module's code shows its declaration", async (app) => {
+    await app.click(`//*[contains(concat(" ", @class, " "), " row ")][.//*[contains(@class, "name") and normalize-space(.)="clock_divider"]]//button[normalize-space(.)="View code"]`);
+    await app.until("the instantiation", () => document.querySelector('[aria-label="Instantiation"]')?.innerText.includes(".tick"));
+    // The mouse on .tick, a port, in the instantiation.
+    await app.page(() => {
+      const text = document.querySelector('[aria-label="Instantiation"]').firstChild;
+      const range = document.createRange();
+      const at = text.data.indexOf(".tick") + 1;
+      range.setStart(text, at);
+      range.setEnd(text, at + 4);
+      const r = range.getBoundingClientRect();
+      const mouse = { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true };
+      text.parentElement.dispatchEvent(new MouseEvent("mousemove", mouse));
+    });
+    await app.until("its declaration", () => document.querySelector(".code-hover pre")?.innerText.includes("output reg tick"));
+    // Its fade-in waits while the test's window is behind others.
+    await app.page(() => document.getAnimations().forEach((a) => a.finish()));
+    await app.picture("wizard-code-hover");
+    await app.click(`//*[contains(@class, "code-hover")]//button`);
+    await app.until("its line", () => document.querySelector('[aria-label="Module"] .at-line')?.innerText.includes(" tick = "));
+    await app.picture("wizard-code-line");
+    await app.click(`${DIALOG}//button[normalize-space(.)="Close"]`);
+  }],
   ["A new project with a UART from its Code Wizard builds", async (app) => {
     await app.menu("new");
     await app.until("an empty design", () => document.querySelector(".console")?.innerText.includes("New project."));
