@@ -5290,6 +5290,100 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   await expect(code).toHaveCount(0);
 });
 
+/** A word's middle in a piece of read-only code: its n-th appearance. */
+const wordPlace = (code: Locator, word: string, nth = 0) =>
+  code.evaluate(
+    (el, [word, nth]) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let left = nth as number;
+      while (walk.nextNode()) {
+        const t = walk.currentNode as Text;
+        for (const m of t.data.matchAll(new RegExp(`\\b${word}\\b`, "g"))) {
+          if (left--) continue;
+          const r = document.createRange();
+          r.setStart(t, m.index);
+          r.setEnd(t, m.index + m[0].length);
+          t.parentElement!.scrollIntoView({ block: "nearest" });
+          const b = r.getBoundingClientRect();
+          return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        }
+      }
+      throw new Error(`no ${word}`);
+    },
+    [word, nth] as [string, number],
+  );
+
+test("Hovering a name in a Code Wizard's code shows its declaration", async ({ page }) => {
+  await start(page);
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const box = page.locator(".code-hover");
+  const link = box.getByRole("button");
+  let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+  const made = dialog.getByLabel("Generated code");
+  await expect(made).toContainText("module pll");
+  // On its own declaration: the box, with no link; it goes with the mouse.
+  let at = await wordPlace(made, "clock_in");
+  await page.mouse.move(at.x, at.y);
+  await expect(box.locator("pre")).toHaveText("input clock_in");
+  await expect(box.locator("p")).toHaveText("The board's clock.");
+  await expect(link).toHaveCount(0);
+  await page.mouse.move(5, 5);
+  await expect(box).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const row = page.getByLabel("Code Wizards", { exact: true }).locator(".row").first();
+  await row.getByRole("button", { name: "View code", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: "pll's code" });
+  const use = dialog.getByLabel("Instantiation");
+  const code = dialog.getByLabel("Module");
+  await expect(use).toContainText("clock_in");
+  // From the instantiation, the name leads to the module's code below.
+  at = await wordPlace(use, "clock_out");
+  await page.mouse.move(at.x, at.y);
+  await expect(box.locator("pre")).toHaveText("output clock_out");
+  // The mouse can go to the box, and the dialog's search doesn't see it.
+  const b = (await link.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+  await expect(box).toHaveCount(1);
+  await link.click();
+  await expect(box).toHaveCount(0);
+  await expect(dialog.locator(".at-line")).toHaveText(/^\s*output clock_out,/);
+  await expect(code.locator(".at-line")).toBeInViewport();
+  // In the module's own code, with a line above still marked.
+  at = await wordPlace(code, "clock_in");
+  await page.mouse.move(at.x, at.y);
+  await expect(box.locator("pre")).toHaveText("input clock_in");
+  await page.mouse.move(5, 5);
+  await expect(box).toHaveCount(0);
+  // The dialog still has the keys.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // In the dark theme, with its syntax colors.
+  await menu(page, "settings");
+  await page.getByLabel("Theme").selectOption("dark");
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await row.getByRole("button", { name: "View code", exact: true }).click();
+  at = await wordPlace(code, "clock_in");
+  await page.mouse.move(at.x, at.y);
+  await expect(box.locator("pre span").first()).toHaveCSS("color", "rgb(198, 120, 221)");
+  await page.mouse.move(5, 5);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  // Off in Settings: nothing.
+  await menu(page, "settings");
+  await page.getByLabel("Show info when hovering").uncheck();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
+  await row.getByRole("button", { name: "View code", exact: true }).click();
+  at = await wordPlace(code, "clock_out");
+  await page.mouse.move(at.x, at.y);
+  await page.waitForTimeout(800);
+  await expect(box).toHaveCount(0);
+});
+
 test("Diagram on the Code Wizards page draws a module alone, off too, with example values", async ({ page }) => {
   type Fake = {
     wizardModes: boolean;

@@ -20,13 +20,17 @@
   import {
     backend,
     toUserError,
+    WIZARDS_FILE,
     type BlockUpdate,
+    type Definition,
     type WizardInfo,
     type WizardList,
     type WizardModule,
   } from "./backend";
   import { arrowNav } from "./arrowNav";
-  import { groupPrefix, sortedModules } from "./wizardNames";
+  import { groupPrefix, sortedModules, splitAt } from "./wizardNames";
+  import { codeHover } from "./codeHover";
+  import type { HoverIn, NameInCode } from "./hover";
   import WizardMenu from "./WizardMenu.svelte";
   import { textMenu } from "./textMenu";
   import { wordHighlight } from "./wordHighlight";
@@ -41,6 +45,7 @@
     onAdd,
     instantiationOf,
     onDiagram,
+    onHover,
     busy,
     checkUpdates,
     onUpdate,
@@ -67,6 +72,8 @@
     instantiationOf: (module: WizardModule) => Promise<string>;
     /** Shows the module's diagram, of the module alone. */
     onDiagram: (module: WizardModule) => void;
+    /** The declaration of a name in the code View shows, for its hover box. */
+    onHover: HoverIn;
     /** A task is running, or the FPGA tools aren't ready: no diagram now. */
     busy: boolean;
     /** Every module's block made again with its Wizard now (update_wizard_code), without changing the text. */
@@ -119,14 +126,33 @@
 
   /** The module whose code View shows. */
   let viewing = $state<WizardModule | null>(null);
-  /** The line of its module part to show, from 0, when View opened for one. */
-  let viewLine = $state<number | null>(null);
+  type Part = "instantiation" | "module";
+  /** The line marked in one of its parts, from 0: View opened for it, or a
+   * name's hover box led to it. */
+  let viewLine = $state<{ part: Part; line: number } | null>(null);
   let lineEl = $state<HTMLElement | null>(null);
 
-  /** The code's text before a line, the line and the text after it. */
-  function splitAt(code: string, line: number): [string, string, string] {
-    const lines = code.split("\n").map((l, i, all) => (i < all.length - 1 ? `${l}\n` : l));
-    return [lines.slice(0, line).join(""), lines[line] ?? "", lines.slice(line + 1).join("")];
+  /** Its hover boxes: the instantiation is looked up in a module around it. */
+  const USE_FILE = "use.sv";
+  function hoverIn(m: WizardModule, part: Part) {
+    const file = part === "module" ? WIZARDS_FILE : USE_FILE;
+    const added = part === "module" ? 0 : 1;
+    return {
+      lookup: (at: NameInCode) => {
+        const files = [{ name: WIZARDS_FILE, text: codeOf(m) }];
+        if (instantiation && "text" in instantiation) {
+          files.push({ name: USE_FILE, text: `module use_of_it;\n${instantiation.text}\nendmodule\n` });
+        }
+        return onHover(files, file, { ...at, line: at.line + added });
+      },
+      go: async (to: Definition) => {
+        const inModule = to.file === WIZARDS_FILE;
+        viewLine = { part: inModule ? "module" : "instantiation", line: to.line - (inModule ? 1 : 2) };
+        await tick();
+        lineEl?.scrollIntoView({ block: "center" });
+      },
+      isHere: (at: NameInCode, to: Definition) => to.file === file && to.line === at.line + added,
+    };
   }
 
   /** A line of the file as a line of the module's code, from 0; null on its
@@ -147,9 +173,9 @@
 
   /** View code's Copy that was just pressed, and what it says next to it
    * ("Copied.", or why it failed), for 2 seconds. */
-  let copyNote = $state<{ part: "instantiation" | "module"; text: string; failed?: boolean } | null>(null);
+  let copyNote = $state<{ part: Part; text: string; failed?: boolean } | null>(null);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
-  async function copyPart(part: "instantiation" | "module", text: string) {
+  async function copyPart(part: Part, text: string) {
     clearTimeout(copyTimer);
     try {
       await backend.copyText(text);
@@ -163,7 +189,7 @@
   async function view(m: WizardModule, line: number | null = null) {
     copyNote = null;
     viewing = m;
-    viewLine = line;
+    viewLine = line === null ? null : { part: "module", line };
     instantiation = null;
     try {
       const text = await instantiationOf(m);
@@ -517,6 +543,15 @@
 
 {#if viewing}
   {@const v = viewing}
+  {#snippet code(part: Part, label: string, text: string)}
+    {@const [before, line, after] = viewLine?.part === part ? splitAt(text, viewLine.line) : [text, null, ""]}
+    <pre
+      class="code"
+      aria-label={label}
+      use:textMenu
+      use:codeHover={hoverIn(v, part)}>{before}{#if line !== null}<span class="at-line" bind:this={lineEl}>{line}</span>{/if}{after}</pre
+    >
+  {/snippet}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="overlay" onclick={() => (viewing = null)}>
@@ -555,31 +590,14 @@
         {:else if "error" in instantiation}
           <p class="muted">{instantiation.error}</p>
         {:else}
-          <pre
-            class="code"
-            aria-label="Instantiation"
-            use:textMenu>{instantiation.text}</pre
-          >
+          {@render code("instantiation", "Instantiation", instantiation.text)}
         {/if}
         <div class="part">
           <h3>Module</h3>
           {#if copyNote?.part === "module"}<span class="copied" class:failed={copyNote.failed} role="status">{copyNote.text}</span>{/if}
           <button class="secondary" title="Copy the module's code" onclick={() => copyPart("module", codeOf(v))}>Copy</button>
         </div>
-        {#if viewLine === null}
-          <pre
-            class="code"
-            aria-label="Module"
-            use:textMenu>{codeOf(v)}</pre
-          >
-        {:else}
-          {@const [before, line, after] = splitAt(codeOf(v), viewLine)}
-          <pre
-            class="code"
-            aria-label="Module"
-            use:textMenu>{before}<span class="at-line" bind:this={lineEl}>{line}</span>{after}</pre
-          >
-        {/if}
+        {@render code("module", "Module", codeOf(v))}
       </div>
       <footer>
         <button class="primary" onclick={() => (viewing = null)}>Close</button>
@@ -909,15 +927,6 @@
     background: var(--tabs-bg);
     border-radius: 4px;
     font: inherit;
-  }
-  /* The line Go to source, or a link in the output, leads to. */
-  .at-line {
-    display: block;
-    margin: 0 -8px;
-    padding: 0 8px;
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
-    /* For an empty line. */
-    min-height: 1lh;
   }
   .code:last-child {
     margin-bottom: 0;

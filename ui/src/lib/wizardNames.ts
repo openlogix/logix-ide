@@ -28,3 +28,9 @@ export function sortedModules(modules: WizardModule[]): WizardModule[] {
       a.module_name.localeCompare(b.module_name, "en", { numeric: true, sensitivity: "base" }) || a.index - b.index,
   );
 }
+
+/** The code's text before a line (from 0), the line and the text after it. */
+export function splitAt(code: string, line: number): [string, string, string] {
+  const lines = code.split("\n").map((l, i, all) => (i < all.length - 1 ? `${l}\n` : l));
+  return [lines.slice(0, line).join(""), lines[line] ?? "", lines.slice(line + 1).join("")];
+}

@@ -32,8 +32,8 @@
     and marked when you click it. Hover over a mark to read it. A tab with a
     problem has a red circle with "!" after its name (a yellow triangle for a
     warning), whether it's open or not; it goes when the problem is fixed, or
-    for problems Verify found, when you edit the file. If you turn it on in Settings, hovering
-    over a name shows what it is.
+    for problems Verify found, when you edit the file. Hovering over a name shows how it's
+    declared.
 1. **Output**: what the FPGA tools print. References like `main.v:12` are
     links to that line. Select text in it and copy it as usual, or
     right-click for **Copy**, **Select All** and **Clear Output**. **Clear**
@@ -263,6 +263,8 @@ modules by name. A module you've just added or updated is highlighted.
     To find something in the code, press Ctrl+F (⌘F on a Mac) or the magnifier next
     to the title: Enter goes to the next match, and Shift+Enter to the previous one.
     A Code Wizard's own window has the same search.
+    Hover over a name in either window to see how it's declared and its comment's
+    first sentence, as in the editor. Click the name there to go to its declaration.
 1. **Diagram** draws the module, turned on or off and whether your design uses it or
     not. A **Required param** has no value of its own, so it's drawn with an
     example value, which the diagram window's title gives, such as
@@ -1082,7 +1084,7 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 1. **Show info when hovering**: hovering over a name shows how it's
     declared, such as `localparam [4:0] LAST = LENGTH - 1`, and its comment's first sentence. Click
     the name there to go to its declaration. It
-    works for every name your project declares. On by default.
+    works for every name your project declares, and in the code Code Wizards make. On by default.
 
 ## Keyboard shortcuts
 

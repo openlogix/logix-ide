@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WizardModule } from "./backend";
-import { groupPrefix, moduleAlone, sortedModules } from "./wizardNames";
+import { groupPrefix, moduleAlone, sortedModules, splitAt } from "./wizardNames";
 
 const groups = [{ id: "math", name: "Math", description: "" }];
 
@@ -25,5 +25,12 @@ describe("moduleAlone", () => {
   it("empties every other line, keeping the numbers", () => {
     const module = { code: { first_line: 3, last_line: 4 } } as WizardModule;
     expect(moduleAlone("a\nb\nc\nd\ne\n", module)).toBe("\n\nc\nd\n\n");
+  });
+});
+
+describe("splitAt", () => {
+  it("gives the text before a line, the line and the text after it", () => {
+    expect(splitAt("a\nb\nc", 1)).toEqual(["a\n", "b\n", "c"]);
+    expect(splitAt("a\nb", 1)).toEqual(["a\n", "b", ""]);
   });
 });

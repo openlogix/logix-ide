@@ -177,7 +177,8 @@ body,
 /* The editor's boxes (hover information, problems, completions), as the
    other pop-ups, in place of CodeMirror's sharp gray ones (the user's
    request, 2026-12-29). */
-.cm-editor.cm-editor .cm-tooltip {
+.cm-editor.cm-editor .cm-tooltip,
+.code-hover {
   overflow: hidden;
   max-width: min(560px, 90vw);
   border: 1px solid var(--border);
@@ -190,8 +191,14 @@ body,
   font-size: 13px;
   line-height: 1.45;
 }
-.cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover {
+.cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover,
+.code-hover {
   animation: tooltip-in 0.12s ease-out;
+}
+/* The same box over read-only code (codeHover.ts), over its dialog. */
+.code-hover {
+  position: fixed;
+  z-index: 30;
 }
 @keyframes tooltip-in {
   from {
@@ -199,7 +206,8 @@ body,
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover {
+  .cm-editor.cm-editor .cm-tooltip.cm-tooltip-hover,
+  .code-hover {
     animation: none;
   }
 }
@@ -208,17 +216,17 @@ body,
   border-top: 1px solid var(--border);
 }
 /* A name's declaration, and its comment (hover.ts). */
-.cm-editor .declaration-hover {
+.declaration-hover {
   max-height: 320px;
   overflow: auto;
   padding: 7px 12px;
 }
-.cm-editor .declaration-hover pre {
+.declaration-hover pre {
   margin: 0;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   white-space: pre-wrap;
 }
-.cm-editor .declaration-hover button {
+.declaration-hover button {
   padding: 0;
   border: none;
   background: none;
@@ -228,10 +236,10 @@ body,
   text-underline-offset: 2px;
   cursor: pointer;
 }
-.cm-editor .declaration-hover button:hover {
+.declaration-hover button:hover {
   color: var(--accent);
 }
-.cm-editor .declaration-hover p {
+.declaration-hover p {
   margin: 5px 0 0;
   overflow: hidden;
   color: var(--muted);
@@ -333,6 +341,16 @@ progress:indeterminate::-moz-progress-bar {
   }
 }
 
+/* The line of a Code Wizard's code that Go to source, a link in the output
+   or a name's hover box leads to, across the code's 8px padding. */
+.at-line {
+  display: block;
+  margin: 0 -8px;
+  padding: 0 8px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  /* For an empty line. */
+  min-height: 1lh;
+}
 /* Every instance of the word selected in a Wizard's code (wordHighlight.ts). */
 ::highlight(wizard-word) {
   background-color: color-mix(in srgb, var(--accent) 28%, transparent);
