@@ -10,8 +10,7 @@
 //     "module_name": "sd_card",
 //     "clock_mhz": 50.0,
 //     "sck_hz": 25000000,
-//     "access": "read",
-//     "cards": "all"
+//     "access": "read"
 //   }
 // }
 // SD card: reads an SD or microSD card's 512-byte blocks.
