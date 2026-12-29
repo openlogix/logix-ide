@@ -284,6 +284,7 @@ mod tests {
             "serial",
             "serial-plot",
             "random-dice",
+            "sd-card",
             "debugger-demo",
             "forth-engine",
         ];
@@ -314,6 +315,19 @@ mod tests {
         };
         assert_eq!(boards("serial"), boards("serial-plot"));
         assert_eq!(boards("serial"), boards("random-dice"));
+    }
+
+    /// `sd-card` only reads the card, never writes to it (the user's decision,
+    /// 2026-12-28): its module has no write input at all.
+    #[test]
+    fn sd_card_never_writes() {
+        let list: Vec<_> = all().into_iter().filter(|e| e.name == "sd-card").collect();
+        assert!(list.len() >= 9, "{}", list.len());
+        for e in list {
+            let file = root().unwrap().join(&e.board).join("sd-card/wizards.sv");
+            let text = std::fs::read_to_string(&file).unwrap();
+            assert!(text.contains("\"access\": \"read\""), "{}", e.board);
+        }
     }
 
     /// `internal-oscillator` is where the FPGA has an oscillator the Wizard

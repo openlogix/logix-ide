@@ -1,0 +1,20 @@
+# Pins of Icesugar Pro used by main.v.
+
+# clk_25mhz: 25 MHz clock.
+LOCATE COMP "clk_25mhz" SITE "P6";
+IOBUF PORT "clk_25mhz" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk_25mhz" 25 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "B9";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;
+
+# sd: the SD card slot.
+LOCATE COMP "sd_clk" SITE "J12";
+IOBUF PORT "sd_clk" IO_TYPE=LVCMOS33;
+LOCATE COMP "sd_cmd" SITE "H12";
+IOBUF PORT "sd_cmd" IO_TYPE=LVCMOS33;
+LOCATE COMP "sd_dat0" SITE "K12";
+IOBUF PORT "sd_dat0" IO_TYPE=LVCMOS33;
+LOCATE COMP "sd_dat3" SITE "G12";
+IOBUF PORT "sd_dat3" IO_TYPE=LVCMOS33;

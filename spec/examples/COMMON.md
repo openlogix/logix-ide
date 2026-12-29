@@ -78,7 +78,8 @@ Inputs):
 ## Boards that lose their serial port
 
 An example that needs the board's serial port (`serial`, `serial-plot`,
-`random-dice`, `debugger-demo`, `forth-engine`) is only for boards where it works smoothly on macOS,
+`random-dice`, `sd-card`, `debugger-demo`, `forth-engine`) is only for
+boards where it works smoothly on macOS,
 Windows and Linux. Boards that use one single-channel FTDI chip (FT232H or
 FT231X) for both programming and the serial port get none of them: on
 Windows the port is gone while the WinUSB driver, which uploading needs, is
