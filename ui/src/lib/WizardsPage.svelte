@@ -312,9 +312,8 @@
     return {
       text: "OK",
       kind: "ok",
-      title: `The ${w.name} can be used with this board, and the code is as the Wizard made it${
-        u && !u.problem ? ", with no update available" : ""
-      }.`,
+      // The user's words (2026-12-29). None while that isn't known.
+      title: u && !u.problem ? "Up to date: no need to regenerate this code." : undefined,
     };
   }
 
