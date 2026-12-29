@@ -14,10 +14,34 @@ describe("modulePorts", () => {
       "endmodule",
     ].join("\n");
     expect(modulePorts(text)).toEqual([
-      { name: "clk", direction: "input", range: "", comment: "12 MHz" },
-      { name: "tx_data", direction: "input", range: "[7:0]", comment: "The byte to send" },
-      { name: "rx_data", direction: "output", range: "[7:0]", comment: "The last byte received" },
-      { name: "sda", direction: "inout", range: "", comment: "" },
+      { name: "clk", direction: "input", range: "", comment: "12 MHz", group: "" },
+      { name: "tx_data", direction: "input", range: "[7:0]", comment: "The byte to send", group: "" },
+      { name: "rx_data", direction: "output", range: "[7:0]", comment: "The last byte received", group: "" },
+      { name: "sda", direction: "inout", range: "", comment: "", group: "" },
+    ]);
+  });
+
+  it("reads the groups, each started by a comment line of its own", () => {
+    const text = [
+      "// SD card: reads an SD card's blocks.",
+      "module sd_card (",
+      "    input  wire       clk,      // 27 MHz",
+      "    // Your design",
+      "    input  wire       read,     // 1: read block, if ready",
+      "    output reg  [7:0] rd_data,",
+      "    // SD card",
+      "    output wire       cs_n,     // The card's CS (DAT3)",
+      "    input  wire       miso",
+      ");",
+      "  // Not a group",
+      "endmodule",
+    ].join("\n");
+    expect(modulePorts(text).map((p) => [p.name, p.group])).toEqual([
+      ["clk", ""],
+      ["read", "Your design"],
+      ["rd_data", "Your design"],
+      ["cs_n", "SD card"],
+      ["miso", "SD card"],
     ]);
   });
 

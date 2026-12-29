@@ -2,7 +2,9 @@
  * The ports of a Verilog module, read from its header, for the Wizard
  * dialog's symbol (WizardDialog.svelte). A Wizard's code declares its
  * ports in the header, one a line (ANSI style), with an optional comment
- * after each, which the symbol shows as the port's hover text.
+ * after each, which the symbol shows as the port's hover text. A comment
+ * line of its own starts a group of ports, such as "// SD card", which the
+ * symbol draws as a section (Logix Catalog's docs/wizards.md).
  */
 
 export type PortDirection = "input" | "output" | "inout";
@@ -14,6 +16,8 @@ export interface ModulePort {
   range: string;
   /** The comment after it, if any. */
   comment: string;
+  /** The name of its group, such as "SD card"; empty before the first one. */
+  group: string;
 }
 
 const PORT =
@@ -32,10 +36,12 @@ export function modulePorts(text: string): ModulePort[] {
   const end = skipParens(text, i);
   const list = text.slice(i + 1, end - 1);
   const ports: ModulePort[] = [];
+  let group = "";
   for (const line of list.split("\n")) {
     const cut = line.indexOf("//");
     const code = cut >= 0 ? line.slice(0, cut) : line;
     const comment = cut >= 0 ? line.slice(cut + 2).trim() : "";
+    if (comment && !code.trim()) group = comment;
     const m = PORT.exec(code);
     if (!m) continue;
     ports.push({
@@ -43,6 +49,7 @@ export function modulePorts(text: string): ModulePort[] {
       range: (m[2] ?? "").replace(/\s+/g, ""),
       name: m[3],
       comment,
+      group,
     });
   }
   return ports;

@@ -18,8 +18,8 @@ async function pickBoard(page: Page, name: string) {
  * Opens the app, waits until the (fake) FPGA tools are ready, and starts
  * with the Alhambra II's blinky (the start screen's Examples…).
  */
-async function start(page: Page) {
-  await page.goto("/");
+async function start(page: Page, query = "") {
+  await page.goto(`/${query}`);
   await expect(output(page)).toContainText("Ready.");
   await page.getByRole("button", { name: "Examples…" }).click();
   const dialog = page.getByRole("dialog", { name: "Examples" });
@@ -4426,6 +4426,19 @@ test("The net picker shows the design's hierarchy, and the filter opens the bran
   await expect(row("uart")).toContainText("2 nets · 1 chosen");
   await picker.getByRole("button", { name: "Debug", exact: true }).click();
   await expect(picker).toBeHidden();
+});
+
+test("The Wizard dialog's symbol draws the groups of ports as sections, their names on top", async ({ page }) => {
+  await start(page, "?wizards=real");
+  await menu(page, "wizard:uart");
+  const symbol = page.getByRole("dialog", { name: /UART Wizard/ }).locator("svg.symbol");
+  await expect(symbol.locator(".group")).toHaveText(["Send", "Receive"]);
+  await expect(symbol.locator(".divider")).toHaveCount(2);
+  // Each name is above its group's ports and below the ports before it.
+  const top = async (text: string) => (await symbol.getByText(text, { exact: true }).boundingBox())!.y;
+  const order = ["clk", "reset", "Send", "tx_data[7:0]", "tx_valid", "Receive", "rx"];
+  const tops = await Promise.all(order.map(top));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
 test("The Wizard dialog's module name follows the Wizard's suggestion until it's typed", async ({ page }) => {
