@@ -20,7 +20,7 @@ export interface Renamed {
 type TextFile = { name: string; text: string };
 
 /** The engine's place (from 1, in characters) as an offset in the line. */
-function offsetIn(line: string, column: number): number {
+export function offsetIn(line: string, column: number): number {
   return [...line].slice(0, column - 1).join("").length;
 }
 

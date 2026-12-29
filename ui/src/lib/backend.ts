@@ -1990,6 +1990,14 @@ export const backend = {
     invoke<void>("show_editor_menu", { module, name }),
 
   /**
+   * Where the name at a place is declared, in the project's files (Logix
+   * Engine's find_definition). Fails, with the reason, when they don't
+   * declare it.
+   */
+  findDefinition: (files: { name: string; text: string }[], at: NameUse): Promise<NameUse> =>
+    invoke<NameUse>("find_definition", { files, at }),
+
+  /**
    * Every use of the name at a place, or of a port of `main`, in the project's files, and why
    * `newName` can't take its place, if it can't (Logix Engine's
    * find_name_uses). With a new name, `nets` are what `clocks` (Project

@@ -6,7 +6,6 @@ import {
   LSPClient,
   LSPPlugin,
   Workspace,
-  jumpToDefinitionKeymap,
   type LSPClientExtension,
   type Transport,
   type WorkspaceFile,
@@ -211,7 +210,6 @@ export async function startLanguageServer(onProblems: LiveProblemsHandler): Prom
       // Information about the symbol under the mouse.
       hoverTooltip(hoverSource, { hideOn: (tr) => tr.docChanged }),
       // F12: jump to where a signal or module is defined.
-      keymap.of(jumpToDefinitionKeymap),
     ],
   });
   client.connect(backendTransport());

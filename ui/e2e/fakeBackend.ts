@@ -1845,6 +1845,24 @@ export const backend: typeof Real.backend = {
     }
     return fakeEditWizardsFile(text, operation, options);
   },
+  // Logix Engine's find_definition, by text alone: the first file and line
+  // with a declaration's word before the name.
+  findDefinition: async (files, at) => {
+    const line = files.find((f) => f.name === at.file)!.text.split("\n")[at.line - 1];
+    const name = [...line.matchAll(/[A-Za-z_][\w$]*/g)].find(
+      (m) => m.index <= at.column - 1 && at.column - 1 <= m.index + m[0].length,
+    )![0];
+    const declared = new RegExp(`\\b(?:module|input|output|wire|reg|localparam) +${name}\\b`);
+    for (const f of files) {
+      for (const [i, text] of f.text.split("\n").entries()) {
+        const m = declared.exec(text);
+        if (!m) continue;
+        const column = m.index + m[0].length - name.length + 1;
+        return { file: f.name, line: i + 1, column };
+      }
+    }
+    throw { message: `The files given have no definition of ${name}.`, details: "" };
+  },
   // Logix Engine's find_name_uses, by text alone: whole words outside
   // comments, of one module that uses every name of the files.
   findNameUses: async (files, at, newName, clocks) => {

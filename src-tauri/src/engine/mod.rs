@@ -32,7 +32,7 @@ pub use devices::{
 };
 pub use format::format_file;
 pub use info::{language_server, ServerCommand};
-pub use names::{find_name_uses, NameAt, NameUses};
+pub use names::{find_definition, find_name_uses, NameAt, NameUse, NameUses};
 pub use setup::{
     check_for_updates, check_packages_at_start, newer_ide_release, start as start_engine,
     update_if_due,

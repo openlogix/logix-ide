@@ -1,6 +1,7 @@
 //! Rename (Edit > Rename): Logix Engine's `find_name_uses` finds every use
 //! of the name at a place in the project's files, and checks the new name.
 //! It changes nothing: the UI replaces the name in the project in memory.
+//! Go to Definition too: its `find_definition` finds where a name is declared.
 
 use std::path::Path;
 
@@ -61,15 +62,13 @@ fn arguments(
     clocks: &[String],
     pin_extension: Option<&str>,
 ) -> serde_json::Value {
-    let named = |wanted: &dyn Fn(&str) -> bool| -> Vec<&str> {
-        let names = files.iter().map(|f| f.name.as_str());
-        names.filter(|n| wanted(n)).collect()
-    };
+    let names = files.iter().map(|f| f.name.as_str());
+    let views: Vec<&str> = names.filter(|n| project::is_layout(n)).collect();
     let mut args = json!({
         "source_folder": folder.to_string_lossy(),
-        "source_files": named(&project::is_hdl_source),
+        "source_files": hdl_files(files),
         "top_module": TOP_MODULE,
-        "view_files": named(&project::is_layout),
+        "view_files": views,
     });
     match at {
         NameAt::Place(at) => {
@@ -115,9 +114,82 @@ pub async fn find_name_uses(
     serde_json::from_value(answer).context("Logix Engine's find_name_uses answer isn't readable")
 }
 
+/// Where the name at `at` is declared, in the project's files, written in
+/// `folder`. A name with no definition in them is a `ToolFailure` with the
+/// reason.
+pub async fn find_definition(
+    engine: &Engine,
+    folder: &Path,
+    files: &[ProjectFile],
+    at: &NameUse,
+) -> Result<NameUse> {
+    let args = json!({
+        "source_folder": folder.to_string_lossy(),
+        "source_files": hdl_files(files),
+        "file": at.file,
+        "line": at.line,
+        "column": at.column,
+    });
+    let answer = engine
+        .call("find_definition", args, None)
+        .await?
+        .map_err(|e| anyhow::Error::new(ToolFailure::from_value(&e)))?;
+    serde_json::from_value(answer).context("Logix Engine's find_definition answer isn't readable")
+}
+
+/// The names of the project's Verilog and SystemVerilog files.
+fn hdl_files(files: &[ProjectFile]) -> Vec<&str> {
+    let names = files.iter().map(|f| f.name.as_str());
+    names.filter(|n| project::is_hdl_source(n)).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Go to Definition against a real engine, in unfinished code (no board
+    /// needed):
+    /// `LOGIX_DEV_ENGINE_FOLDER=<folder with logix-engine> cargo test real_engine_definition -- --ignored`
+    #[tokio::test]
+    #[ignore]
+    async fn real_engine_definition() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::start(
+            &crate::engine::test_engine_exe(),
+            &tmp.path().join("engine"),
+        )
+        .await
+        .unwrap();
+        let files: Vec<ProjectFile> = [
+            ("main.v", "module main(input clk);\n  wire tick = clk;\n  assign = ;\n  blink b(.clk(tick));\nendmodule\n"),
+            ("blink.v", "module blink(input clk);\nendmodule\n"),
+            ("pinout.pcf", "set_io clk 35\n"),
+        ]
+        .iter()
+        .map(|(name, text)| ProjectFile {
+            name: name.to_string(),
+            text: text.to_string(),
+        })
+        .collect();
+        let dir = build_dir::prepare_texts(&tmp.path().join("design (1)"), &files).unwrap();
+        let place = |file: &str, line, column| NameUse {
+            file: file.into(),
+            line,
+            column,
+        };
+        for (column, declared) in [
+            (16, place("main.v", 2, 8)),
+            (3, place("blink.v", 1, 8)),
+            (12, place("blink.v", 1, 20)),
+        ] {
+            let at = place("main.v", 4, column);
+            let found = find_definition(&engine, &dir, &files, &at).await;
+            assert_eq!(found.unwrap(), declared);
+        }
+        let none = find_definition(&engine, &dir, &files, &place("main.v", 5, 1)).await;
+        let why = none.unwrap_err().to_string();
+        assert!(why.contains("a word of the Verilog language"), "{why}");
+    }
 
     #[test]
     fn sends_each_file_as_what_it_is() {

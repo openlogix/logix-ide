@@ -2,7 +2,8 @@
   Edit > Rename's box, at the name in the editor or in the pin file's form (the user's choice of two
   previews, 2026-12-25): the new name, what the rename changes, and why a
   name can't be used. With no `found`, only the reason the name can't be
-  renamed.
+  renamed. Go to Definition says in it, under its own title, why there's
+  nowhere to go.
 -->
 <script lang="ts">
   import { onMount, tick } from "svelte";
@@ -10,6 +11,7 @@
   import { placesText } from "./rename";
 
   let {
+    title = "Rename",
     found,
     reason,
     problem,
@@ -18,6 +20,8 @@
     onRename,
     onClose,
   }: {
+    /** What the box is called with no `found`. */
+    title?: string;
     found: NameUses | null;
     /** Why the name can't be renamed. */
     reason: string;
@@ -97,7 +101,7 @@
   class="rename"
   role="dialog"
   tabindex="-1"
-  aria-label={found ? `Rename ${found.name}` : "Rename"}
+  aria-label={found ? `Rename ${found.name}` : title}
   bind:this={box}
   style:left="{left}px"
   style:top="{top}px"
