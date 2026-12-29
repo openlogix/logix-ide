@@ -961,6 +961,8 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
     testbenches: true,
     simulate: true,
     testbenchOpen: false,
+    back: false,
+    forward: false,
   });
   const first = page.locator(".cm-line", { hasText: "module main" });
   const before = (await first.textContent()) ?? "";
@@ -970,12 +972,34 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
   await expect(first).toHaveText(before);
 });
 
+/** The middle of a name in a line of code, for the mouse. Where a line's own
+ *  middle is depends on the font, and may be past its text. */
+function namePlace(line: Locator, name: string) {
+  return line.evaluate((el, name) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const at = walk.currentNode.textContent!.indexOf(name);
+      if (at < 0) continue;
+      const range = document.createRange();
+      range.setStart(walk.currentNode, at);
+      range.setEnd(walk.currentNode, at + name.length);
+      const r = range.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    throw new Error(`no ${name}`);
+  }, name);
+}
+
 test("hovering a name shows its type, when Settings says so", async ({ page }) => {
   await start(page);
   await menu(page, "settings");
   await page.getByLabel("Show info when hovering").check();
   await page.getByRole("button", { name: "OK", exact: true }).click();
-  await page.locator(".cm-line", { hasText: "counter" }).first().hover();
+  const { x, y } = await namePlace(
+    page.locator(".cm-line", { hasText: "counter" }).first(),
+    "counter",
+  );
+  await page.mouse.move(x, y);
   await expect(page.locator(".cm-lsp-hover-tooltip")).toHaveText("counter reg [23:0]");
 });
 
@@ -1039,22 +1063,8 @@ test("Go to Definition works in unfinished code and across tabs", async ({ page 
       const s = getSelection()!;
       return s.focusNode!.textContent!.slice(s.focusOffset);
     });
-  const clickName = (line: number, name: string) =>
-    code.nth(line).evaluate((el, name) => {
-      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      while (walk.nextNode()) {
-        const at = walk.currentNode.textContent!.indexOf(name);
-        if (at < 0) continue;
-        const range = document.createRange();
-        range.setStart(walk.currentNode, at);
-        range.setEnd(walk.currentNode, at + name.length);
-        const r = range.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      }
-      throw new Error(`no ${name}`);
-    }, name);
   const goTo = async (line: number, name: string) => {
-    const { x, y } = await clickName(line, name);
+    const { x, y } = await namePlace(code.nth(line), name);
     await page.mouse.click(x, y);
     await menu(page, "go-to-definition");
   };
@@ -4881,6 +4891,10 @@ test("Project > Add Wizard Module: the PLL Wizard adds its module to wizards.sv"
   await expect(rows.first()).toContainText("pll");
   await expect(rows.first()).toContainText("12 MHz → 36 MHz");
   await expect(rows.first()).toContainText("OK");
+  await expect(rows.first().locator(".pill")).toHaveAttribute(
+    "title",
+    /can be used with this board, and the code is as the Wizard made it/,
+  );
   // The module just added is highlighted, and in view.
   await expect(rows.first()).toHaveClass(/selected/);
   await expect(rows.first()).toBeInViewport();
