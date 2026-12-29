@@ -717,7 +717,7 @@ test("wizards", async ({ page }) => {
   await numbered(page, "wizard", [
     [dialog.locator(".symbol-pane"), [0.5, 1.12]],
     [dialog.getByLabel("Module name:"), "after", { x: 3 }],
-    [dialog.locator(".rows"), "end", { y: 1 }],
+    [dialog.locator(".rows"), [0.92, 0.5]],
     [dialog.getByRole("table", { name: "Results" }), "end", { x: 3 }],
     [dialog.getByLabel("Generated code"), "corner", { x: 3 }],
     [dialog.getByRole("button", { name: "Close" }).last(), "before"],

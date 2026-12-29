@@ -204,8 +204,9 @@ nearby** lists a few close ones that it can: click one to use it.
 ![The UART Wizard, its parts numbered as in the list below](images/wizard-numbered.png){ .numbered }
 
 1. **The module as a block**, its inputs on the left and its outputs on the
-    right (buses drawn thicker, with their bits). Hover over a port to read
-    what it's for.
+    right (buses drawn thicker, with their bits). When the module has clear
+    sides, such as your design and an SD card, each has a section of its own
+    with its name. Hover over a port to read what it's for.
 1. **Module name**: names the module, so a project can have several PLLs,
     such as `pll` and `pll_video`. Some Code Wizards fill it in with a name
     that says the values, such as `clock_divider_1khz`, until you type your
