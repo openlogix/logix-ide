@@ -1015,6 +1015,27 @@ test("hovering a name shows its declaration, unless Settings says not to", async
   await expect(page.locator(".declaration-hover")).toHaveCount(0);
 });
 
+test("Go Back returns to a name whose hover link was clicked", async ({ page }) => {
+  await start(page);
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+A");
+  const gap = "\n".repeat(60);
+  await page.keyboard.insertText(`module main;\n  wire tick = 1;\n${gap}  assign y = tick;\n${gap}endmodule\n`);
+  // The cursor stays at the top; only the view scrolls to the name.
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.locator(".cm-line", { hasText: "wire tick" }).click();
+  const use = page.locator(".cm-line", { hasText: "assign y" });
+  await page.locator(".cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight / 2 - 150));
+  const { x, y } = await namePlace(use, "tick");
+  await page.mouse.move(x, y);
+  await page.locator(".declaration-hover button").click();
+  const active = page.locator(".cm-activeLine");
+  await expect(active).toContainText("wire tick");
+  await page.getByRole("button", { name: "Go Back" }).click();
+  await expect(active).toContainText("assign y");
+  await expect(use).toBeInViewport();
+});
+
 test("Go Back and Go Forward return to the places in the code", async ({ page }) => {
   await start(page);
   const editor = page.locator(".cm-content");

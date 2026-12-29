@@ -52,7 +52,9 @@ export function declarationHover(
         above: true,
         create: (view) => {
           const follow = () => {
-            view.dispatch({ effects: closeHoverTooltips });
+            // The cursor goes to the hovered name first, so Go Back returns
+            // there, not to where the cursor was left.
+            view.dispatch({ selection: { anchor: from }, effects: closeHoverTooltips });
             go(found);
           };
           return { dom: box(view, found, at!.name, isHere(at!, found) ? null : follow) };
