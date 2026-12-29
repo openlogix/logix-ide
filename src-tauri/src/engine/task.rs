@@ -1903,11 +1903,17 @@ mod tests {
     /// no speed to spare at 100 MHz, and Logix Engine flattens Xilinx designs
     /// since 2026-12-17 (openlogix/logix-engine#218), which made it a little
     /// slower. Its cpu.v is faster since openlogix/logix-ide#339, so the
-    /// current example passes. Any other error in them still fails the test.
+    /// current example passes. Four more boards' miss it since the FPGA tools
+    /// of 2026-12-25, whose Xilinx timing is stricter (the user's decision,
+    /// 2026-12-29). Any other error in them still fails the test.
     const OLD_MISSED_CLOCKS: &[&str] = &[
+        "2026-12-12/alchitry-au/forth-engine",
         "2026-12-12/alchitry-au-plus/forth-engine",
         "2026-12-12/arty-a7-35t/forth-engine",
+        "2026-12-12/arty-a7-100t/forth-engine",
+        "2026-12-12/basys3/forth-engine",
         "2026-12-12/nexys-a7-50t/forth-engine",
+        "2026-12-12/nexys-a7-100t/forth-engine",
     ];
 
     /// Old projects (backward compatibility, in the website repo's
