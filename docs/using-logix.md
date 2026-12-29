@@ -1075,7 +1075,7 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 1. **Check code while typing**: underline syntax errors as you type. On by
     default.
 1. **Show info when hovering**: hovering over a name shows how it's
-    declared, such as `localparam [4:0] LAST = LENGTH - 1`, and its comment. It
+    declared, such as `localparam [4:0] LAST = LENGTH - 1`, and its comment's first sentence. It
     works for every name your project declares. Off by default.
 
 ## Keyboard shortcuts
