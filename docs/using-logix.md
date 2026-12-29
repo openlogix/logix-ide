@@ -53,7 +53,7 @@
 Not in the picture:
 
 - **Right-click** in the editor for **Go to Definition** (jump to where the
-  name you clicked is defined), **Rename** (see [Rename](#rename)), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
+  name you clicked is declared, in this file or another), **Rename** (see [Rename](#rename)), Cut, Copy, Paste, Select All, **Comment/Uncomment**,
   Auto Format and **Add Wizard Module**, and for the open file: **Show Module Diagram** in a
   design file, **Run Test** and **Simulate Test** in a testbench.
   These act on that file, or on the module at the cursor; the menu bar's

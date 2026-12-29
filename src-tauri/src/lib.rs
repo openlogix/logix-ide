@@ -265,6 +265,7 @@ pub fn run() {
             commands::set_preferences,
             commands::choose_folder_dialog,
             commands::format_file,
+            commands::find_definition,
             commands::find_name_uses,
             commands::board_pins,
             commands::list_design_ports,

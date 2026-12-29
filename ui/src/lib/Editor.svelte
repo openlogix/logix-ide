@@ -64,7 +64,7 @@
     toggleComment as cmToggleComment,
     undo as cmUndo,
   } from "@codemirror/commands";
-  import { jumpToDefinition, type LSPClient } from "@codemirror/lsp-client";
+  import type { LSPClient } from "@codemirror/lsp-client";
   import { fileUri, ProjectWorkspace } from "./lsp";
 
   let {
@@ -522,12 +522,14 @@
     }
   }
 
-  /** Shows a file and puts the cursor at the start of a 1-based line. */
-  export function reveal(file: string, line: number) {
+  /** Shows a file and puts the cursor in a 1-based line, at its start or at
+   *  a column (from 0). */
+  export function reveal(file: string, line: number, column = 0) {
     show(file);
     if (!view) return;
     const doc = view.state.doc;
-    const pos = doc.line(Math.min(Math.max(line, 1), doc.lines)).from;
+    const { from, to } = doc.line(Math.min(Math.max(line, 1), doc.lines));
+    const pos = Math.min(from + column, to);
     view.dispatch({
       selection: { anchor: pos },
       effects: EditorView.scrollIntoView(pos, { y: "center" }),
@@ -604,13 +606,6 @@
   /** The cursor's offset in the shown file, or null with none shown. */
   export function cursorOffset(): number | null {
     return view ? view.state.selection.main.head : null;
-  }
-
-  /** Jumps to where the name at the cursor is defined (live checking). */
-  export function goToDefinition() {
-    if (!view) return;
-    view.focus();
-    jumpToDefinition(view);
   }
 
   /** Whether the editor has the keyboard focus. */

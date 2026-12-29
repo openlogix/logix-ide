@@ -2248,6 +2248,8 @@
 
   /** The box at the name: the uses found, or why it can't be renamed. */
   let renaming = $state.raw<{
+    /** The box's title when it only says a reason; Rename's without it. */
+    title?: string;
     at:
       | { file: string; line: number; column: number; engineColumn: number }
       // A port in the pin file's form, asked for on this row of it.
@@ -2314,6 +2316,44 @@
     editor?.showCursor();
     renaming = { at, found, reason, problem: null };
     if (found) showNewName(found.name);
+  }
+
+  /** Go to Definition: the declaration of the name at the cursor, in any of
+   *  the project's files as they are now, or a box there that says why not. */
+  async function goToDefinition() {
+    if (!project || !menuState.definition) return;
+    const p = project;
+    const file = activeFile;
+    const name = editor?.nameAtCursor();
+    const at = name ?? editor?.cursorPlace();
+    if (!at) return;
+    const asked = ++renameAsked;
+    let reason = "Click a name in the code, then choose Go to Definition again.";
+    if (name) {
+      try {
+        const files = p.files.map(({ name, text }) => ({ name, text }));
+        const found = await backend.findDefinition(files, {
+          file,
+          line: name.line,
+          column: renames.columnOf(name.lineText, name.column),
+        });
+        if (asked !== renameAsked || project !== p || activeFile !== file) return;
+        const line = findFile(p, found.file)?.text.split("\n")[found.line - 1] ?? "";
+        jumpTo(found.file, found.line, renames.offsetIn(line, found.column));
+        return;
+      } catch (e) {
+        reason = toUserError(e).message;
+      }
+    }
+    if (asked !== renameAsked || project !== p || activeFile !== file) return;
+    editor?.showCursor();
+    renaming = {
+      title: "Go to Definition",
+      at: { file, line: at.line, column: at.column, engineColumn: 0 },
+      found: null,
+      reason,
+      problem: null,
+    };
   }
 
   /** Rename of a port in the pin file's form: its right-click menu, or F2
@@ -2690,7 +2730,7 @@
       project !== null &&
       !pinFormShown &&
       (isHdlSource(activeFile) || pinComment(activeFile) !== null),
-    definition: project !== null && lsp !== null && isHdlSource(activeFile),
+    definition: project !== null && activeFile !== WIZARDS_FILE && isHdlSource(activeFile),
     rename:
       project !== null &&
       activeFile !== WIZARDS_FILE &&
@@ -3432,23 +3472,24 @@
     else addFile(p, view.name, view.text);
   }
 
-  /** Shows a file at a 1-based line (from a link in the output, or Go to
-   * source in a Diagram or Waveforms window). */
-  function jumpTo(file: string, line: number) {
+  /** Shows a file at a 1-based line, and a column from 0 (from a link in the
+   * output, Go to source in a Diagram or Waveforms window, or Go to
+   * Definition). */
+  function jumpTo(file: string, line: number, column = 0) {
     if (!project || !findFile(project, file)) return;
     activeFile = file;
     if (file === WIZARDS_FILE) void showWizardsLine(line, true);
-    else revealLine(file, line);
+    else revealLine(file, line, column);
   }
 
   /** Shows a line in the editor; the pin file's, in its text. */
-  function revealLine(file: string, line: number) {
+  function revealLine(file: string, line: number, column = 0) {
     const hidden = file === pinFile && pinView === "form";
     if (hidden) pinView = "text";
-    editor?.reveal(file, line);
+    editor?.reveal(file, line, column);
     // Again once the text is on the screen: scrolling and the keyboard
     // focus need it there.
-    if (hidden) tick().then(() => editor?.reveal(file, line));
+    if (hidden) tick().then(() => editor?.reveal(file, line, column));
   }
 
   async function openProject() {
@@ -3797,7 +3838,7 @@
       return;
     }
     if (id === "go-to-definition") {
-      editor?.goToDefinition();
+      goToDefinition();
       return;
     }
     if (id === "rename") {
@@ -4642,6 +4683,7 @@
       {#if renaming}
         {@const at = renaming.at}
         <RenameBox
+          title={renaming.title}
           found={renaming.found}
           reason={renaming.reason}
           problem={renaming.problem}

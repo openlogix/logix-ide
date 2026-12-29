@@ -2088,6 +2088,42 @@ pub async fn format_file(
     })
 }
 
+/// The scratch folder Logix Engine reads names in, one request at a time:
+/// Rename's box asks at every key.
+static NAMES_FOLDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// The project's current files, written in that folder.
+async fn names_folder(
+    files: Vec<ProjectFile>,
+) -> Result<(std::path::PathBuf, Vec<ProjectFile>), UserError> {
+    let root = platform::current_implemented()?
+        .data_dir()?
+        .join("_scratch")
+        .join("rename");
+    Ok(blocking(move || {
+        build_dir::prepare_texts(&root, &files)
+            .context("Couldn't write the project's files for Logix Engine.")
+            .map(|dir| (dir, files))
+    })
+    .await??)
+}
+
+/// Where the name at a place is declared, in the project's current, possibly
+/// unsaved, files (Go to Definition; Logix Engine's `find_definition`).
+#[tauri::command]
+pub async fn find_definition(
+    state: State<'_, AppState>,
+    files: Vec<ProjectFile>,
+    at: engine::NameUse,
+) -> Result<engine::NameUse, UserError> {
+    let engine = ready_engine(&state).await?;
+    let _folder = NAMES_FOLDER.lock().await;
+    let (dir, files) = names_folder(files).await?;
+    Ok(engine::find_definition(&engine, &dir, &files, &at)
+        .await
+        .context("Couldn't look for the definition.")?)
+}
+
 /// Every use of a name (at a place, or a port of `main`) in the project's
 /// current, possibly unsaved, files, whether `new_name` can take its place,
 /// and what Project Settings' `clocks` then become (Edit > Rename; Logix
@@ -2103,19 +2139,8 @@ pub async fn find_name_uses(
     pin_extension: Option<String>,
 ) -> Result<engine::NameUses, UserError> {
     let engine = ready_engine(&state).await?;
-    // One at a time in the scratch folder: the box asks at every key.
-    static FOLDER: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _folder = FOLDER.lock().await;
-    let root = platform::current_implemented()?
-        .data_dir()?
-        .join("_scratch")
-        .join("rename");
-    let (dir, files) = blocking(move || {
-        build_dir::prepare_texts(&root, &files)
-            .context("Couldn't prepare the rename.")
-            .map(|dir| (dir, files))
-    })
-    .await??;
+    let _folder = NAMES_FOLDER.lock().await;
+    let (dir, files) = names_folder(files).await?;
     Ok(engine::find_name_uses(
         &engine,
         &dir,

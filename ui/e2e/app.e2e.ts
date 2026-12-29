@@ -952,9 +952,7 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
     page.evaluate(() => (window as unknown as { __fake: Fake }).__fake.editorMenu);
   const menu = (id: string) =>
     page.evaluate((id) => (window as unknown as { __fake: Fake }).__fake.menu(id), id);
-  // In main.v. Go to Definition needs the live checker: the fake's must
-  // answer, or it's given up after 3 s with a late line in the output, which
-  // moves the links other tests click.
+  // In main.v.
   expect(await editorMenu()).toMatchObject({
     project: true,
     formattable: true,
@@ -970,6 +968,67 @@ test("the editor's right-click menu comments lines", async ({ page }) => {
   await expect(first).toHaveText(`// ${before}`);
   await menu("toggle-comment");
   await expect(first).toHaveText(before);
+});
+
+test("Go to Definition works in unfinished code and across tabs", async ({ page }) => {
+  await start(page);
+  const editor = page.locator(".cm-content");
+  const type = async (file: string, text: string) => {
+    await tab(page, file).click();
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(text);
+  };
+  await type("main_tb.v", "module main_tb;\n  main dut();\nendmodule");
+  await type(
+    "main.v",
+    "// é\nmodule main(input clk);\n  /* é */ wire tick = clk;\n  assign = ;\n  SB_IO pad(tick);\nendmodule",
+  );
+  const code = page.locator(".cm-line");
+  // The text right after the cursor in its line.
+  const after = () =>
+    page.evaluate(() => {
+      const s = getSelection()!;
+      return s.focusNode!.textContent!.slice(s.focusOffset);
+    });
+  const clickName = (line: number, name: string) =>
+    code.nth(line).evaluate((el, name) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const at = walk.currentNode.textContent!.indexOf(name);
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(walk.currentNode, at);
+        range.setEnd(walk.currentNode, at + name.length);
+        const r = range.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      throw new Error(`no ${name}`);
+    }, name);
+  const goTo = async (line: number, name: string) => {
+    const { x, y } = await clickName(line, name);
+    await page.mouse.click(x, y);
+    await menu(page, "go-to-definition");
+  };
+
+  await goTo(4, "tick");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("3");
+  await expect.poll(after).toMatch(/^tick/);
+
+  // Another file's module: its tab opens.
+  await tab(page, "main_tb.v").click();
+  await goTo(1, "main");
+  await expect(code.nth(1)).toContainText("module main(input clk)");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("2");
+
+  // Why there's nowhere to go, at the cursor.
+  await goTo(4, "SB_IO");
+  const box = page.getByRole("dialog", { name: "Go to Definition" });
+  await expect(box).toHaveText("The files given have no definition of SB_IO.");
+  await page.keyboard.press("Escape");
+  await expect(box).toHaveCount(0);
+  await goTo(1, "module");
+  await expect(box).toHaveText("Click a name in the code, then choose Go to Definition again.");
 });
 
 test("Rename changes a name in every file, and undoes it as one", async ({ page }) => {
