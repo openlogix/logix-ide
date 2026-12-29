@@ -4,7 +4,7 @@
 //   - with no card, the board says so;
 //   - once there's a card, it sends the card's first block, byte by byte.
 //
-// To keep the run short, it waits for 3 ms between reads instead of 3 s, with a
+// To keep the run short, it waits for 5 ms between reads instead of 3 s, with a
 // fast baud rate (a bit is 12 clock cycles).
 // Run Tests checks it; Simulate shows the signals.
 
@@ -17,7 +17,7 @@
 module main_tb;
 
   localparam CYCLES_PER_BIT = 12;  // The baud rate below: the clock / 12.
-  localparam WAIT_CYCLES = 300_000;  // 3 ms.
+  localparam WAIT_CYCLES = 500_000;  // 5 ms.
 
   reg clk = 1'b0;
   wire uart_tx;
@@ -128,7 +128,7 @@ module main_tb;
           card_send(8'h01);
           card_send(8'hAA);
         end
-        6'd41:   card_send(8'h00);  // It has started.
+        6'd16, 6'd41: card_send(8'h00);  // It has started.
         6'd58: begin  // It has started, and it's 4 GB or more.
           card_send(8'h00);
           card_send(8'hC0);

@@ -4,10 +4,10 @@
 // card in its slot and sends them as text, 16 to a line, in hex. It never
 // writes to the card.
 //
-// To try it: put in an SD card of 4 GB or more, upload it and open Tools >
-// Serial Monitor (115200 baud). Each line starts with the number of its first
-// byte. On most cards the last line ends with 55 AA, the mark of a disk's first
-// block. Without a card, it says so.
+// To try it: put in an SD card, upload it and open Tools > Serial Monitor
+// (115200 baud). Each line starts with the number of its first byte. On most
+// cards the last line ends with 55 AA, the mark of a disk's first block. Without
+// a card, it says so.
 //
 // Which port: the board's serial port has its own USB chip (a CH340), apart
 // from the chip that programs the board, so computers may list two serial

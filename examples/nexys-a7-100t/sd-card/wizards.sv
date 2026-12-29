@@ -10,11 +10,12 @@
 //     "module_name": "sd_card",
 //     "clock_mhz": 100.0,
 //     "sck_hz": 25000000,
-//     "access": "read"
+//     "access": "read",
+//     "cards": "all"
 //   }
 // }
 // SD card: reads an SD or microSD card's 512-byte blocks.
-// - It takes SDHC and SDXC cards: 4 GB and up.
+// - It takes SD, SDHC and SDXC cards, of any size.
 // - It works with blocks by number, not with files.
 // - SCK is up to 400 kHz while the card starts, then 25 MHz.
 // - It starts the card by itself, then sets ready to 1.
@@ -50,10 +51,12 @@ module sd_card (
   // WAKE puts the card in SPI mode, and VERSION asks if it's a newer one.
   // CHECKS turns on its checks of what it gets.
   // PREFIX and START, again and again, start it.
-  // KIND asks if it's SDHC or SDXC.
+  // KIND asks if it's SDHC or SDXC, or a small card.
+  // SIZE sets a small card's blocks to 512 bytes. Others always have that.
   // At READY, there's nothing to do until read is 1.
   localparam [3:0] WAKE = 4'd0, VERSION = 4'd1, CHECKS = 4'd2, PREFIX = 4'd3,
-    START = 4'd4, KIND = 4'd5, READY = 4'd7, READ = 4'd8;
+    START = 4'd4, KIND = 4'd5, SIZE = 4'd6,
+    READY = 4'd8, READ = 4'd9;
   // The phases of a stage.
   // GAP waits with cs_n high, then SEND sends the command.
   // ANSWER waits for the card's answer, and MORE gets the rest of it.
@@ -79,6 +82,12 @@ module sd_card (
   // Its next byte is on top.
   reg [31:0] argument = 32'd0;
   reg [8:0] left = 9'd0;  // Bytes left in the phase
+  // A small card, of 2 GB or less, numbers its bytes and not its blocks.
+  // So its number for a block is block * 512.
+  // It has no byte for a block of 2^23 or more: all 1s, which it refuses.
+  reg small_card = 1'b0;  // 1: the card is a small one
+  wire past = |block[31:23];
+  wire [31:0] first_byte = past ? 32'hFFFF_FFFF : {block[22:0], 9'd0};
   // The checksums (CRC) of the command going out and of the data.
   // They change with every bit, and show a bit that changed on the way.
   reg [6:0] crc7 = 7'd0;
@@ -114,6 +123,7 @@ module sd_card (
       rx         <= 8'd0;
       argument   <= 32'd0;
       left       <= 9'd0;
+      small_card <= 1'b0;
       crc7       <= 7'd0;
       crc16      <= 16'd0;
       timer      <= 28'd0;
@@ -146,7 +156,7 @@ module sd_card (
           error      <= 1'b0;
           keep_error <= 1'b0;
           timer      <= 28'd0;
-          argument   <= block;
+          argument   <= small_card ? first_byte : block;
           stage      <= READ;
           phase      <= GAP;
         end
@@ -185,6 +195,10 @@ module sd_card (
                   argument <= 32'h4000_0000;
                 end
                 KIND:    tx_n <= ~8'h7A;
+                SIZE: begin
+                  tx_n     <= ~8'h50;
+                  argument <= 32'd512;
+                end
                 default: tx_n <= ~8'h51;  // READ
               endcase
             end
@@ -206,6 +220,8 @@ module sd_card (
             end else if (stage == START && rx == 8'd1 && !late) begin
               stage <= CHECKS;  // Still starting: NEXT goes on to PREFIX
               phase <= NEXT;
+            end else if (stage == VERSION && rx == 8'd5) begin
+              phase <= NEXT;  // An old card doesn't know this command
             end else if (!answer_ok) begin
               phase <= FAILED;
             end else if (stage == VERSION || stage == KIND) begin
@@ -222,8 +238,9 @@ module sd_card (
               phase <= FAILED;
             end
             // The first byte's top bits: started, and SDHC or SDXC.
-            if (stage == KIND && left == 9'd3 && rx[7:6] != 2'b11) begin
-              phase <= FAILED;
+            if (stage == KIND && left == 9'd3) begin
+              small_card <= !rx[6];
+              if (!rx[7]) phase <= FAILED;
             end
           end
           TOKEN: begin  // The mark is 0xFE, and all 1s is not yet
@@ -251,9 +268,9 @@ module sd_card (
             selected <= 1'b0;
             left     <= 9'd0;
             phase    <= GAP;
-            if (stage < KIND) stage <= stage + 4'd1;
+            if (stage < SIZE) stage <= stage + 4'd1;
             else stage <= READY;
-            if (stage == KIND) fast <= 1'b1;
+            if (stage == SIZE) fast <= 1'b1;
           end
           default: begin  // FAILED, and the first phase after a reset
             // 64 bytes with cs_n high: over 1 ms, for a card just put in.
@@ -274,7 +291,7 @@ module sd_card (
     end
   end
 endmodule
-// ---- End Open Logix Wizard (#e667) ----
+// ---- End Open Logix Wizard (#49a6) ----
 
 // ---- Begin Open Logix Wizard ----
 // To change this code, open it in its Wizard again, with the values below.
