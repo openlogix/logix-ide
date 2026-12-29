@@ -385,6 +385,8 @@ const fake = {
   /** The name the editor's right-click menu offers to rename. */
   editorMenuName: null as string | null,
   /** The project and module the last Show Project Diagram opened its window on. */
+  /** The example values of the last diagram of a Code Wizard's module (null: another task). */
+  wizardParameters: null as Record<string, string> | null,
   diagramShown: null as { key: string; module: string | null } | null,
   /** The Diagram window asks for another module's diagram (null: cancel). */
   diagramRequest: (key: string, module: string | null) => handlers.diagramRequest?.({ key, module }),
@@ -1145,7 +1147,9 @@ export const backend: typeof Real.backend = {
     onEvent,
     driver = { install: false, allowSameIds: false },
     debugPort = null,
+    wizardParameters = null,
   ) => {
+    fake.wizardParameters = wizardParameters;
     fake.taskVariant = variant;
     fake.taskSettings = settings;
     fake.debugPort = debugPort;
@@ -1824,6 +1828,7 @@ export const backend: typeof Real.backend = {
       text,
       file: `${name}.v`,
       instantiation: `${name} ${name}(.clock_in(clk), .clock_out(), .locked());`,
+      instantiation_parameters: p.output_mode === "required" ? { OUTPUT_MHZ: "48" } : {},
       results: [
         { id: "output_mhz", label: "Frequency", value: got, unit: "MHz", emphasize: !exact },
         { id: "error", label: "Error", value: ((got - output) / output) * 100, unit: "%", emphasize: !exact },

@@ -5143,7 +5143,7 @@ test("The Wizards page's Edit opens the Wizard with the module's values and repl
   // A right-click on a row opens its menu, with the row's operations.
   await row.locator(".summary").click({ button: "right" });
   const rowMenu = page.getByRole("menu", { name: "pll menu" });
-  await expect(rowMenu.getByRole("menuitem")).toHaveText(["Edit", "View code", "Duplicate", "Delete"]);
+  await expect(rowMenu.getByRole("menuitem")).toHaveText(["Edit", "View code", "Diagram", "Duplicate", "Delete"]);
   await page.keyboard.press("Escape");
   await expect(rowMenu).toHaveCount(0);
   await row.locator(".name").click({ button: "right" });
@@ -5288,6 +5288,66 @@ test("Search in a Wizard's code: in its dialog, and in both parts of View code",
   await expect(code).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(code).toHaveCount(0);
+});
+
+test("Diagram on the Code Wizards page draws a module alone, off too, with example values", async ({ page }) => {
+  type Fake = {
+    wizardModes: boolean;
+    wizardParameters: Record<string, string> | null;
+    diagramShown: { key: string; module: string | null } | null;
+    diagramClick: (key: string, file: string, line: number) => void;
+    lastFiles: { name: string; text: string }[];
+  };
+  const fake = () => page.evaluate(() => {
+    const { wizardParameters, diagramShown, lastFiles } = (window as unknown as { __fake: Fake }).__fake;
+    return { wizardParameters, diagramShown, lastFiles };
+  });
+  await start(page);
+  await page.evaluate(() => ((window as unknown as { __fake: Fake }).__fake.wizardModes = true));
+  await chooseBoard(page, "iCEBreaker");
+  await chooseBoard(page);
+  const add = async (name: string, required: boolean) => {
+    await menu(page, "wizard:pll");
+    const dialog = page.getByRole("dialog", { name: "PLL Wizard" });
+    await dialog.locator("input").first().fill(name);
+    if (required) await dialog.locator("#wizard-output_mode").selectOption("required");
+    await expect(dialog.getByLabel("Generated code")).toContainText(`module ${name} (`);
+    await dialog.getByRole("button", { name: "Add to wizards.sv" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await add("pll", false);
+  await add("pll_b", true);
+  const row = page.getByLabel("Code Wizards", { exact: true }).locator(".row").nth(1);
+  await expect(row.locator(".name")).toHaveText("pll_b");
+  await row.getByRole("switch").uncheck({ force: true });
+  await expect(row.getByRole("switch")).not.toBeChecked();
+  await row.getByRole("button", { name: "Diagram" }).click();
+  await expect(status(page)).toContainText("Diagram ready");
+  let f = await fake();
+  expect(f.diagramShown!.module).toBe("pll_b");
+  expect(f.wizardParameters).toEqual({ OUTPUT_MHZ: "48" });
+  // No other design file, and of wizards.sv only this module, on its lines.
+  expect(f.lastFiles.map((x) => x.name)).toEqual(["pinout.pcf", "wizards.sv"]);
+  const text = f.lastFiles.find((x) => x.name === "wizards.sv")!.text;
+  expect(text).toContain("module pll_b (");
+  expect(text).not.toContain("module pll (");
+  expect(text).not.toContain("`ifdef OPEN_LOGIX_WIZARD_OFF");
+  const line = text.split("\n").findIndex((l) => l.startsWith("module pll_b (")) + 1;
+  await page.evaluate(
+    ([key, line]) => (window as unknown as { __fake: Fake }).__fake.diagramClick(key as string, "wizards.sv", line as number),
+    [f.diagramShown!.key, line],
+  );
+  const code = page.getByRole("dialog", { name: "pll_b's code" });
+  await expect(code.locator(".at-line")).toContainText("module pll_b (");
+  await code.getByRole("button", { name: "Close", exact: true }).click();
+
+  // One whose values are all set needs none, and the row's menu does the same.
+  const first = page.getByLabel("Code Wizards", { exact: true }).locator(".row").first();
+  await first.locator(".name").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Diagram" }).click();
+  await expect.poll(async () => (await fake()).diagramShown!.module).toBe("pll");
+  f = await fake();
+  expect(f.wizardParameters).toEqual({});
 });
 
 test("Go to source on a Code Wizard's module marks it and opens its code at the line", async ({ page }) => {

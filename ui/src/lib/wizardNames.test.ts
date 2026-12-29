@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WizardModule } from "./backend";
-import { groupPrefix, sortedModules } from "./wizardNames";
+import { groupPrefix, moduleAlone, sortedModules } from "./wizardNames";
 
 const groups = [{ id: "math", name: "Math", description: "" }];
 
@@ -18,5 +18,12 @@ describe("sortedModules", () => {
     const file = [module(0, "uart"), module(1, "pll"), module(2, "Counter_16"), module(3, "counter_8"), module(4, "pll")];
     expect(sortedModules(file).map((m) => m.index)).toEqual([3, 2, 1, 4, 0]);
     expect(file[0].module_name).toBe("uart");
+  });
+});
+
+describe("moduleAlone", () => {
+  it("empties every other line, keeping the numbers", () => {
+    const module = { code: { first_line: 3, last_line: 4 } } as WizardModule;
+    expect(moduleAlone("a\nb\nc\nd\ne\n", module)).toBe("\n\nc\nd\n\n");
   });
 });

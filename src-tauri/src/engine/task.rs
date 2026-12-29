@@ -5,6 +5,7 @@
 //! others are `test`, `simulate` and `diagram`. The tools' live output goes to
 //! the console and the engine's phases to the status bar.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
@@ -151,6 +152,9 @@ pub struct TaskInput<'a> {
     /// The module the diagram starts at (`main` if `None`), for Show
     /// Diagram and the redraw.
     pub diagram_module: Option<String>,
+    /// Values for that module's own parameters, for a Code Wizard's module
+    /// drawn on its own.
+    pub diagram_parameters: BTreeMap<String, String>,
 }
 
 /// The engine's build folder inside the prepared folder: `_build` (the
@@ -728,24 +732,24 @@ where
     /// Show Project Diagram: the engine draws every module of the design and
     /// writes its page (`page_file`), for the Diagram window.
     pub async fn diagram(&self, input: &TaskInput<'_>, outcome: &mut TaskOutcome) -> Result<bool> {
-        let result = self
-            .call(
-                "diagram",
-                json!({
-                    "board": input.board,
-                    "board_variant": input.board_variant,
-                    "custom_boards_folder": self.custom_boards_folder,
-                    "display_paths": self.display_paths,
-                    "top_module": input.diagram_module.as_deref().unwrap_or(TOP_MODULE),
-                    "source_folder": self.folder,
-                    "source_files": self.sources,
-                    "build_folder": self.build_folder(),
-                    "defines": self.defines,
-                    // Logix IDE shows the page in its own window.
-                    "open": false,
-                }),
-            )
-            .await?;
+        let mut request = json!({
+            "board": input.board,
+            "board_variant": input.board_variant,
+            "custom_boards_folder": self.custom_boards_folder,
+            "display_paths": self.display_paths,
+            "top_module": input.diagram_module.as_deref().unwrap_or(TOP_MODULE),
+            "source_folder": self.folder,
+            "source_files": self.sources,
+            "build_folder": self.build_folder(),
+            "defines": self.defines,
+            // Logix IDE shows the page in its own window.
+            "open": false,
+        });
+        // Only when there are some: engines before 2026-12-29 refuse them.
+        if !input.diagram_parameters.is_empty() {
+            request["parameters"] = json!(input.diagram_parameters);
+        }
+        let result = self.call("diagram", request).await?;
         match result {
             Ok(diagram) => {
                 outcome
@@ -1516,6 +1520,7 @@ mod tests {
             allow_same_ids: false,
             redraw_diagram: false,
             diagram_module: None,
+            diagram_parameters: Default::default(),
         };
         let cancel = CancellationToken::new();
         let good = run(&engine, Task::Build, &input, sink.clone(), &cancel)
@@ -1650,10 +1655,38 @@ mod tests {
             "{verified:?}"
         );
         input.redraw_diagram = false;
-        let verified = run(&engine, Task::Build, &input, sink, &cancel)
+        let verified = run(&engine, Task::Build, &input, sink.clone(), &cancel)
             .await
             .unwrap();
         assert!(verified.diagram_page.is_none());
+
+        // A Code Wizard's module on its own, with an example value.
+        std::fs::write(
+            input.source_folder.join("wizards.sv"),
+            "\n\nmodule d #(\n    parameter integer N  // required\n) (\n    input clk,\n    output reg [N-1:0] q = 0\n);\n  always @(posedge clk) q <= q + 1;\nendmodule\n",
+        )
+        .unwrap();
+        let files = ["wizards.sv".to_string()];
+        let mut alone = TaskInput {
+            files: &files,
+            constraint_file: None,
+            diagram_module: Some("d".into()),
+            diagram_parameters: BTreeMap::from([("N".into(), "8".into())]),
+            ..input
+        };
+        let drawn = run(&engine, Task::Diagram, &alone, sink.clone(), &cancel)
+            .await
+            .unwrap();
+        assert!(drawn.ok, "{drawn:?}");
+        assert!(drawn.diagram_page.unwrap().contains(r#""top":"d""#));
+        // Without it, the problem in plain words, at the parameter's line.
+        alone.diagram_parameters.clear();
+        let problem = run(&engine, Task::Diagram, &alone, sink, &cancel)
+            .await
+            .unwrap();
+        let d = &problem.diagnostics[0];
+        assert_eq!((d.file.as_deref(), d.line), (Some("wizards.sv"), Some(4)));
+        assert!(d.message.contains("N has no default value"), "{d:?}");
 
         // Auto Format: a messy file is formatted, a broken one reports
         // where the problem is.
@@ -1782,6 +1815,7 @@ mod tests {
                     allow_same_ids: false,
                     redraw_diagram: false,
                     diagram_module: None,
+                    diagram_parameters: Default::default(),
                 };
                 let mut problems = Vec::new();
                 let build = run(engine, Task::Build, &input, |_| {}, cancel)
@@ -1961,6 +1995,7 @@ mod tests {
                         allow_same_ids: false,
                         redraw_diagram: false,
                         diagram_module: None,
+                        diagram_parameters: Default::default(),
                     };
                     let mut problems = Vec::new();
                     let build = run(&engine, Task::Build, &input, |_| {}, &cancel)
@@ -2214,6 +2249,7 @@ mod tests {
                 allow_same_ids: false,
                 redraw_diagram: false,
                 diagram_module: None,
+                diagram_parameters: Default::default(),
             };
             let engine = &engine;
             let path = out.join(name);
