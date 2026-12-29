@@ -566,8 +566,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 12px;
+    /* The buttons have the same space above and below, 24px (the user's
+       request, 2026-12-28): the title's line has 5px of it, under its letters. */
+    gap: 19px;
+    margin-bottom: 24px;
   }
   .title {
     align-self: stretch;
