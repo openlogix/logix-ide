@@ -74,6 +74,7 @@
     onMove,
     onContextMenu,
     onHover,
+    onGoTo,
     dark = false,
     lsp = null,
     projectDir = null,
@@ -88,6 +89,8 @@
     onContextMenu?: () => void;
     /** The mouse rests on a name: its declaration, to show, or null. */
     onHover?: (file: string, at: NameInCode) => Promise<Definition | null>;
+    /** The name in that box was clicked. */
+    onGoTo?: (to: Definition) => void;
     /** Dark colors (from the theme in Settings). */
     dark?: boolean;
     /** The language server client (live errors), once it's running. */
@@ -315,7 +318,11 @@
     highlightSelectionMatches(),
     matchMarks,
     renameMarks,
-    declarationHover(async (at) => (shown && onHover && isVerilog(shown) ? onHover(shown, at) : null)),
+    declarationHover(
+      async (at) => (shown && onHover && isVerilog(shown) ? onHover(shown, at) : null),
+      (to) => onGoTo?.(to),
+      (at, to) => to.file === shown && to.line === at.line,
+    ),
     keymap.of([
       ...closeBracketsKeymap,
       // Alt with the arrows is Go Back and Go Forward on Windows and Linux.

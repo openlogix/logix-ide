@@ -5,7 +5,7 @@
 // for parameters, ports and modules: the user's report, 2026-12-29.)
 import { highlightingFor, syntaxTree } from "@codemirror/language";
 import type { EditorState, Extension } from "@codemirror/state";
-import { hoverTooltip, type EditorView } from "@codemirror/view";
+import { closeHoverTooltips, hoverTooltip, type EditorView } from "@codemirror/view";
 import { highlightTree } from "@lezer/highlight";
 import type { Definition } from "./backend";
 import { verilogLanguage } from "./verilogMode";
@@ -32,9 +32,13 @@ export function nameAt(state: EditorState, pos: number): NameInCode | null {
   return null;
 }
 
-/** `lookup` gives a name's declaration; null shows nothing. */
+/** `lookup` gives a name's declaration; null shows nothing. The name in the
+ *  box is a link: `go` shows its declaration in the code (the user's request,
+ *  2026-12-29), unless the mouse is on that line already. */
 export function declarationHover(
   lookup: (at: NameInCode) => Promise<Definition | null>,
+  go: (to: Definition) => void,
+  isHere: (at: NameInCode, to: Definition) => boolean,
 ): Extension {
   return hoverTooltip(
     async (view, pos) => {
@@ -46,7 +50,13 @@ export function declarationHover(
         pos: from,
         end: from + at!.name.length,
         above: true,
-        create: (view) => ({ dom: box(view, found) }),
+        create: (view) => {
+          const follow = () => {
+            view.dispatch({ effects: closeHoverTooltips });
+            go(found);
+          };
+          return { dom: box(view, found, at!.name, isHere(at!, found) ? null : follow) };
+        },
       };
     },
     { hideOn: (tr) => tr.docChanged },
@@ -62,16 +72,41 @@ export function firstSentence(comment: string): string {
   return /^.*?[.!?](?= [^a-z]|$)/.exec(start)?.[0] ?? start;
 }
 
-function box(view: EditorView, found: Definition): HTMLElement {
+function box(
+  view: EditorView,
+  found: Definition,
+  name: string,
+  follow: (() => void) | null,
+): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "declaration-hover";
-  dom.append(code(view, found.declaration!));
+  const pre = code(view, found.declaration!);
+  if (follow) linkName(pre, name, follow);
+  dom.append(pre);
   if (found.comment) {
     const p = document.createElement("p");
     p.textContent = firstSentence(found.comment);
     dom.append(p);
   }
   return dom;
+}
+
+/** Makes the name in the declaration a link. */
+function linkName(pre: HTMLElement, name: string, follow: () => void) {
+  const walk = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const text = walk.currentNode as Text;
+    const m = [...text.data.matchAll(/[A-Za-z_][\w$]*/g)].find((m) => m[0] === name);
+    if (!m) continue;
+    const link = document.createElement("button");
+    link.textContent = name;
+    link.title = "Go to Definition";
+    link.onclick = follow;
+    const rest = text.splitText(m.index);
+    rest.data = rest.data.slice(name.length);
+    rest.before(link);
+    return;
+  }
 }
 
 /** Verilog in the editor's colors. */
