@@ -34,9 +34,13 @@ const typeInEditor = (app, text, line = "") =>
     document.execCommand("insertText", false, t);
   }, [text, line]);
 
+/** The keys of Undo, in the editor or, without one, where the focus is. */
 const undo = (app) =>
   app.page(() => {
-    document.querySelector(".cm-content").dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: true, bubbles: true, cancelable: true }));
+    const mac = navigator.platform.startsWith("Mac");
+    (document.querySelector(".cm-content") ?? document.activeElement).dispatchEvent(
+      new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: mac, ctrlKey: !mac, bubbles: true, cancelable: true }),
+    );
   });
 
 /** Chooses a port's pin in the pin file's form: the first pin the search finds. */
@@ -345,9 +349,7 @@ export const steps = [
     has(await app.page(() => document.querySelector(".status-text").textContent), "Renamed rgb_led to lamp: ");
     await pinFormSays(app, "Every signal has a pin.");
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
-    await app.page(() => {
-      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "z", code: "KeyZ", keyCode: 90, metaKey: true, bubbles: true, cancelable: true }));
-    });
+    await undo(app);
     await app.until("the old name", () => !!document.querySelector('[data-name="rgb_led[1]"]'));
     await choosePin(app, "rgb_led[0]", "35", "Clock");
     await pinFormSays(app, "2 signals have a problem.");
