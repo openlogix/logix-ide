@@ -21,12 +21,15 @@ its first start.
 
 - **Edit** Verilog and SystemVerilog, with syntax colors, mistakes
   underlined as you type, tabs for the project's files, and Auto Format.
+- **Find** and replace text in the whole project, rename a name everywhere
+  it's used, and go to where it's declared.
+- **Choose** the design's pins in a form.
 - **Verify** a design: lint it for common mistakes, build it, and see how much
   of the FPGA it uses and how fast it can run.
 - **Upload** it to your board; Logix IDE shows when it's connected.
 - **Test** it with testbenches, and **simulate** it to see the signals over
   time.
-- **Learn** from almost 400 examples for over 80 boards.
+- **Learn** from hundreds of examples for over 80 boards.
 - **See** your design as a diagram.
 - **Add** ready-made modules, such as a PLL or a UART, with Code Wizards.
 - **Debug** the design on the board: watch and set its signals as it runs.

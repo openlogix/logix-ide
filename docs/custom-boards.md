@@ -185,6 +185,9 @@ optional: the build uses the project's pin file, not them.
 | `pmod` | `pins`: the 8 signal pins, 1 to 4 then 7 to 10 | `"pmod1": {"type": "pmod", "pins": ["4", "2", "47", "45", "3", "48", "46", "44"]}` |
 | `header` | `positions`: what each position is wired to | other connectors |
 
+The [board format](https://www.openlogix.org/logix-catalog/model/) has the
+other types, such as `sd_card` and `spi_flash`.
+
 `active` is `high` or `low`: whether the LED lights, or the button reads,
 at a high or a low level. Leave it out if you don't know. Pins are named as
 the FPGA's pin file names them, such as `35` for iCE40 boards or `A10` for

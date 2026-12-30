@@ -775,7 +775,7 @@
     <!-- Not for bytes in hex, which are typed in the bar and sent alone:
          hidden, and the others move to the right edge (the user's
          requests, 2026-12-26). -->
-    <!-- Line buffer, on by default; off, each key goes as it's pressed (the
+    <!-- Line buffer, off by default: each key goes as it's pressed (the
          user's request, 2026-12-07; it was "Send each key", the other way
          round, and its saved choice is kept as it was). -->
     <label

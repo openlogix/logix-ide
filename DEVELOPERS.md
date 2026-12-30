@@ -72,8 +72,7 @@ Windows (x64) and Linux (x64); CI builds and tests them.
 
 That's all. The JavaScript packages are installed by the scripts when
 needed, and Logix IDE downloads Logix Engine and the FPGA tools on its first
-run, as it does for users (into `~/.logix/ide`: about 700 MB to download,
-about 3 GB unpacked).
+run, as it does for users (into `~/.logix/ide`; it's a large download).
 
 Optional, only for previewing the documentation site: Python 3.
 
@@ -84,7 +83,7 @@ Optional, only for previewing the documentation site: Python 3.
 | `ui/` | The window's user interface (TypeScript, Svelte), and its tests |
 | `src-tauri/` | The backend (Rust): runs Logix Engine, files, menus |
 | `examples/` | The examples Logix IDE offers, one folder per board and example |
-| `scripts/` | `run.sh`, `test.sh`, `clean.sh` |
+| `scripts/` | `run.sh`, `test.sh`, `test-app.sh`, `clean.sh`, and the ones the examples and releases use |
 | `docs/` | The user documentation site |
 | `.github/` | The GitHub workflows (tests, releases, docs) |
 
@@ -238,8 +237,8 @@ now.
 
 The examples are in `examples/<board>/<name>/`, each a Logix IDE project with
 a `logix-ide.toml` holding its board, a one-line summary and optional notes.
-The standard ones (every board's `blinky`, `bare-minimum`, `serial` and
-`rgb-fade`) are written by an AI from [`spec/examples/`](spec/examples/README.md):
+The standard ones (`bare-minimum`, `blinky`, `debugger-demo`, `macros`,
+`rgb-fade`, `rgb-led` and `serial`) are written by an AI from [`spec/examples/`](spec/examples/README.md):
 change the spec and write them again, never edit them by hand. The others
 are maintained here: edit them in place.
 
@@ -273,11 +272,15 @@ it from the public code (see [`.github/workflows`](.github/workflows)):
   the remote config names, and the app test (**app-test.yaml**: the real app,
   without a board), daily and on demand; green before every promotion. A failed
   app test's run keeps pictures of the app and its logs.
-- **build-pre-release.yaml**: builds the installer, scans it for viruses
-  and publishes it as a dated pre-release, on every push to `main`, daily,
-  and on demand.
+- **test-compat.yaml**: runs the tests of older releases with the current
+  remote config, when the config changes, daily, and on demand.
+- **build-pre-release.yaml**: builds the installers for macOS, Windows and
+  Linux, scans them for viruses and publishes them as a dated pre-release, on
+  every push to `main`, daily, and on demand.
 - **publish-docs.yaml**: publishes the documentation site, on every push to
   `main`, daily, and on demand.
+- **restart-lost-jobs.yaml**: restarts jobs that GitHub cancelled because it
+  had no free runner.
 
 The daily runs catch breakage from changes outside this repository (GitHub's
 runners, tool versions) even when nothing here changed.
