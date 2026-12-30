@@ -341,7 +341,7 @@
     }
     return parts.join(" ");
   });
-  const moduleName = $derived(/\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(code)?.[1] ?? "");
+  const moduleName = $derived(/^\s*module\s+([A-Za-z_][A-Za-z0-9_$]*)/m.exec(code)?.[1] ?? "");
 
   /**
    * A number with suggestions and no arrows (the user's decision,

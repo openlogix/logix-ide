@@ -433,6 +433,10 @@ export const steps = [
     await app.menu("new");
     await app.until("an empty design", () => document.querySelector(".console")?.innerText.includes("New project."));
     await sleep(500);
+    // The symbol's title is the module's name, not a word of a comment.
+    await app.menu("wizard:random");
+    await app.until("the module's name", () => document.querySelector("[role=dialog] svg text.name")?.textContent === "random_8bit", 20);
+    await app.click(`${DIALOG}//button[normalize-space(.)="Close"]`);
     await app.menu("wizard:uart");
     // Its symbol, with the ports in their groups.
     await app.until("the module's symbol", () => {
