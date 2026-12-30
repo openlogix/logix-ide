@@ -74,11 +74,15 @@ export function codeHover(node: HTMLElement, options: CodeHover) {
   }
 
   async function show(x: number, y: number) {
+    const L = (window as any).__d ?? [];
+    L.push('show');
     const found = under(node, x, y);
+    L.push('found ' + JSON.stringify(found));
     if (!found) return;
     const { at, rect } = found;
     const run = ++asked;
-    const to = await current.lookup(at).catch(() => null);
+    const to = await current.lookup(at).catch((e) => (L.push('error ' + JSON.stringify(e) + String(e)), null));
+    L.push(`run ${run} ${asked} to ${JSON.stringify(to)}`);
     if (run !== asked || !to?.declaration || !node.isConnected) return;
     const style = isDark() ? oneDarkHighlightStyle : defaultHighlightStyle;
     const follow = () => {
