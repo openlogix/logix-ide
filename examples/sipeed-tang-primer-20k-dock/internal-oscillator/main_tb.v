@@ -34,13 +34,13 @@ module main_tb;
   initial begin
     // LED 1 is off for 4 cycles of its clock, then on for 4, then off.
     #1;
-    `EXPECT_EQ(led[1], 1'b0)
-    repeat (4) @(posedge clk);
-    #1;
     `EXPECT_EQ(led[1], 1'b1)
     repeat (4) @(posedge clk);
     #1;
     `EXPECT_EQ(led[1], 1'b0)
+    repeat (4) @(posedge clk);
+    #1;
+    `EXPECT_EQ(led[1], 1'b1)
     clock_done = 1'b1;
   end
 
@@ -49,16 +49,16 @@ module main_tb;
 
     // LED 0 is off for 4 cycles of its clock, then on for 4, then off.
     #1;
-    `EXPECT_EQ(led[0], 1'b0)
-    repeat (4) @(posedge dut.oscillator_clk);
-    #1;
     `EXPECT_EQ(led[0], 1'b1)
     repeat (4) @(posedge dut.oscillator_clk);
     #1;
     `EXPECT_EQ(led[0], 1'b0)
+    repeat (4) @(posedge dut.oscillator_clk);
+    #1;
+    `EXPECT_EQ(led[0], 1'b1)
 
     // The rest stays off.
-    `EXPECT_EQ(led[5:2], 4'b0000)
+    `EXPECT_EQ(led[5:2], 4'b1111)
 
     // Wait for the other light's checks, above.
     wait (clock_done);

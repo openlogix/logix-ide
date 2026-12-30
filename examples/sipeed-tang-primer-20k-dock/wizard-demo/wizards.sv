@@ -466,22 +466,23 @@ endmodule
 //     "bits": 8,
 //     "dimming": "none",
 //     "channels": 1,
-//     "active": "high"
+//     "active": "low"
 //   }
 // }
 // PWM: a channel at 105.4688 kHz, with 8-bit resolution.
 // - Each step is one cycle of the 27 MHz clock.
-// - A period is 256 steps; out is 1 for duty of them.
+// - A period is 256 steps; out is 0 for duty of them.
 // - A duty of 0 is always off; 255 is on for 255 steps of 256.
 // - duty can change at any time, and acts from the next cycle of clk.
 // - Its period may then have a pulse of neither the old length nor the new.
-// - While reset is 1, out is 0.
+// - out is active low, for an LED lit by a 0: on is 0, off is 1.
+// - While reset is 1, out is 1, off.
 // - A period starts when reset goes back to 0, as at power-up.
 module pwm_8bit (
-    input  wire       clk,        // 27 MHz
-    input  wire       reset,      // 1: stop, back to its start, out at 0
-    input  wire [7:0] duty,       // 0 to 255
-    output reg        out = 1'd0  // 1 for duty steps of each period
+    input  wire       clk,    // 27 MHz
+    input  wire       reset,  // 1: stop, back to its start, out at 1
+    input  wire [7:0] duty,   // 0 to 255
+    output wire       out     // 0 for duty steps of each period
 );
   // count is the step in the period, 0 to 255.
   // It takes a step each cycle.
@@ -493,8 +494,12 @@ module pwm_8bit (
     if (reset) count <= 8'd0;
     else count <= count + 8'd1;
   end
-  // out is 1 for the steps before duty: duty steps of each period.
+  // out is the inverse of on, a register: out is 0 while on is 1.
+  // on starts at 0, so out starts at 1, off.
+  reg on = 1'd0;
+  assign out = ~on;
+  // on is 1 for the steps before duty: duty steps of each period.
   // !reset keeps it at 0 on reset.
-  always @(posedge clk) out <= !reset && count < duty;
+  always @(posedge clk) on <= !reset && count < duty;
 endmodule
-// ---- End Open Logix Wizard (#f818) ----
+// ---- End Open Logix Wizard (#894b) ----

@@ -43,7 +43,7 @@ module main #(
   parameter STEP_CLOCKS = 211_000
 ) (
   input clk,       // 27 MHz clock.
-  output [5:0] led // 6 LEDs, lit when 1.
+  output [5:0] led // 6 LEDs, lit when 0.
 );
 
   // The reset: 1 for the first 16 cycles of clk after the FPGA starts, then 0.
@@ -100,8 +100,8 @@ module main #(
 
   // The LED at that level. The PWM, at 105.469 kHz, is too fast for the eye to
   // see the LED blink, so it sees a steady light as bright as the share of the
-  // time it's lit. It lights LED 0; led's other LEDs stay off (0, since an LED
-  // is lit when 1).
+  // time it's lit. It lights LED 0; led's other LEDs stay off (1, since an LED
+  // is lit when 0).
   wire led_pwm;
   // A Wizard module, defined in wizards.sv by the PWM Wizard.
   pwm_8bit led_pwm_out (
@@ -111,6 +111,6 @@ module main #(
       .out  (led_pwm)
   );
   // {a, b} joins bits, b lowest.
-  assign led = {5'b00000, led_pwm};
+  assign led = {5'b11111, led_pwm};
 
 endmodule

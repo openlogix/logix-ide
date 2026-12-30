@@ -27,7 +27,7 @@ module main_tb;
   // The board's 27 MHz clock: a period of 37.037 ns.
   always #18.519 clk = !clk;
 
-  // While counting is 1: the cycles in which the LED is lit (led[0] is 1), all
+  // While counting is 1: the cycles in which the LED is lit (led[0] is 0), all
   // the cycles, and the lowest and highest level.
   reg counting = 1'b0;
   integer lit_cycles = 0;
@@ -37,7 +37,7 @@ module main_tb;
   always @(posedge clk) begin
     if (counting) begin
       all_cycles <= all_cycles + 1;
-      if (led[0]) lit_cycles <= lit_cycles + 1;
+      if (!led[0]) lit_cycles <= lit_cycles + 1;
       if (dut.level < lowest) lowest <= dut.level;
       if (dut.level > highest) highest <= dut.level;
     end
@@ -49,7 +49,7 @@ module main_tb;
     // At first the phase is 0 and the LED is off.
     #1;
     `EXPECT_EQ(dut.phase, 8'd0)
-    `EXPECT_EQ(led, 6'b000000)
+    `EXPECT_EQ(led, 6'b111111)
 
     // Once the phase has taken a step, level is past the sine's middle and
     // rising: the table gives 128 at phase 0, 131 at 1.
@@ -71,7 +71,7 @@ module main_tb;
         lit_cycles * 10000 > all_cycles * 5500)
       $error("The LED was lit %0d of %0d cycles, expected half the time",
              lit_cycles, all_cycles);
-    `EXPECT_EQ(led[5:1], 5'b00000)
+    `EXPECT_EQ(led[5:1], 5'b11111)
 
     // Add your own checks here.
 

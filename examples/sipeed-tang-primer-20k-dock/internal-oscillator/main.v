@@ -16,7 +16,7 @@ module main #(
     parameter CLOCK_HALF = 13_500_000  // At 27 MHz
 ) (
     input clk,  // 27 MHz clock
-    output [5:0] led  // 6 LEDs, lit when 1
+    output [5:0] led  // 6 LEDs, lit when 0
 );
 
   // The FPGA's own oscillator.
@@ -48,7 +48,7 @@ module main #(
   end
 
   // LED 0 is the oscillator's, LED 1 the board's clock's. The others stay
-  // off.
-  assign led = {4'b0000, clock_blink, oscillator_blink};
+  // off. The LEDs light at 0, so the bits are inverted.
+  assign led = {4'b1111, !clock_blink, !oscillator_blink};
 
 endmodule

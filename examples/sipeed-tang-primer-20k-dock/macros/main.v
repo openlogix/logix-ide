@@ -8,7 +8,7 @@ module main #(
   parameter CYCLES_PER_MS = 27000  // Clock cycles in a millisecond, at 27 MHz.
 ) (
   input clk,         // 27 MHz clock.
-  output [5:0] led   // 6 LEDs, lit when 1.
+  output [5:0] led   // 6 LEDs, lit when 0.
 );
 
   // Counts the clock cycles of a millisecond, again and again.
@@ -32,7 +32,8 @@ module main #(
   // 1 while the LED is on.
   wire lit = (ms >= `OFF_MS);
 
-  // LED 0 is lit while lit is 1; the others stay off.
-  assign led = {5'b00000, lit};
+  // LED 0 is lit while lit is 1. The LEDs light at 0, so lit is inverted, and
+  // the others stay off at 1.
+  assign led = {5'b11111, !lit};
 
 endmodule
