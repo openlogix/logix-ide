@@ -101,7 +101,7 @@ Run these from the repository folder (the `scripts/` ones work from anywhere).
 | Run all checks and tests | `scripts/test.sh` |
 | Delete all build output and Logix IDE's data (`~/.logix/ide`) | `scripts/clean.sh` |
 | Type-check the UI | `npm run check` |
-| Test the real app (macOS; with `--board <id>`, also upload, the Serial Monitor and the debugger, which replaces the board's design) | `scripts/test-app.sh` |
+| Test the real app (with `--board <id>`, also upload, the Serial Monitor and the debugger, which replaces the board's design) | `scripts/test-app.sh` |
 | UI unit tests | `npm test` |
 | UI end-to-end tests | `npm run test:e2e` |
 | One end-to-end test | `npx playwright test -g "Auto Format"` |
@@ -270,7 +270,9 @@ it from the public code (see [`.github/workflows`](.github/workflows)):
 - **test.yaml**: runs `scripts/test.sh` on every push to `main` and every
   pull request, and daily.
 - **test-slow.yaml**: runs the real-engine tests on the Logix Engine release
-  the remote config names, daily and on demand; green before every promotion.
+  the remote config names, and the app test (**app-test.yaml**: the real app,
+  without a board), daily and on demand; green before every promotion. A failed
+  app test's run keeps pictures of the app and its logs.
 - **build-pre-release.yaml**: builds the installer, scans it for viruses
   and publishes it as a dated pre-release, on every push to `main`, daily,
   and on demand.

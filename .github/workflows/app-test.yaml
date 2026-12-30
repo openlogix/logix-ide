@@ -1,0 +1,79 @@
+# The app test (scripts/test-app.sh): starts the real Logix IDE, with the real
+# Logix Engine and FPGA tools, clicks through it and checks what it does, on
+# macOS, Windows and Linux, without a board. The other UI tests (the test
+# workflow) run the screens in a browser with a simulated engine, so they miss
+# what goes wrong only in the real app.
+#
+# A part of test-slow, which runs it daily and before promotions, or alone by
+# hand (its only-app-test choice). Not on pull requests: it builds the app and
+# downloads the FPGA tools.
+
+name: app-test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  app-test:
+    name: app-test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Keep LF line endings
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      # What Tauri needs to build, a screen with no monitor (Xvfb) and a
+      # window manager, which gives windows their focus and size.
+      - name: Install the Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb openbox dbus-x11 lsof
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Run the app test
+        if: runner.os != 'Linux'
+        run: scripts/test-app.sh
+
+      - name: Run the app test on a virtual screen
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" dbus-run-session -- bash -c 'openbox & scripts/test-app.sh'
+
+      # A picture of each window the test looked at, the last one where it
+      # failed, and the logs.
+      - name: Keep the pictures and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-test-${{ matrix.os }}
+          path: |
+            src-tauri/target/app-test/results/
+            src-tauri/target/app-test/home/logs/
+          if-no-files-found: ignore
+          retention-days: 7

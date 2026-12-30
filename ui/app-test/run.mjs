@@ -27,11 +27,13 @@ for (const name of PACKAGES) {
   else cpSync(from, to, { recursive: true, verbatimSymlinks: true });
 }
 // The rest starts new each time.
-// Its own name, by which macOS keeps a web view's storage (such as Line
-// buffer's choice): apart from other builds', and new for each start.
-const program = `${work}/logix-ide-app-test`;
+// A web view's storage (such as Line buffer's choice) apart from other
+// builds', and new for each start. macOS keeps it by the program's name;
+// Windows and Linux in the folder a variable gives.
+const program = `${work}/logix-ide-app-test${process.platform === "win32" ? ".exe" : ""}`;
 copyFileSync(binary, program);
-const storage = `${homedir()}/Library/WebKit/logix-ide-app-test`;
+const storage = process.platform === "darwin" ? `${homedir()}/Library/WebKit/logix-ide-app-test` : `${work}/web-storage`;
+const storageEnv = { win32: { WEBVIEW2_USER_DATA_FOLDER: storage }, linux: { XDG_DATA_HOME: storage } }[process.platform] ?? {};
 for (const folder of [
   `${home}/_scratch`, `${home}/logs`, projects,
   results,
@@ -66,9 +68,10 @@ async function run(title, folder, list, lastBoard) {
   console.log(`\n${title}`);
   mkdirSync(`${results}/${folder}`);
   writeFileSync(`${home}/settings.json`, JSON.stringify({ projectsDir: projects, lastBoard }));
-  rmSync(storage, { recursive: true, force: true });
+  // On Windows its processes may hold it a moment after the last copy.
+  rmSync(storage, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   const started = Date.now();
-  const app = await App.start({ binary: program, home, folder: `${results}/${folder}`, env: { LOGIX_IDE_CHANNEL: "dev", LOGIX_IDE_DEV_REMOTE_CONFIG: config } });
+  const app = await App.start({ binary: program, home, folder: `${results}/${folder}`, env: { ...storageEnv, LOGIX_IDE_CHANNEL: "dev", LOGIX_IDE_DEV_REMOTE_CONFIG: config } });
   try {
     for (const [name, step] of list) {
       const t = Date.now();

@@ -34,7 +34,7 @@ export class App {
     app.#base = `http://127.0.0.1:${port}`;
     const all = { ...process.env, ...env, LOGIX_IDE_HOME: home, TAURI_WEBDRIVER_PORT: String(port) };
     // As an app started from Finder, which has none of them (scripts/run.sh).
-    for (const name of ["LANG", "LC_ALL", "LC_CTYPE"]) delete all[name];
+    if (process.platform === "darwin") for (const name of ["LANG", "LC_ALL", "LC_CTYPE"]) delete all[name];
     const log = openSync(`${folder}/app.log`, "a");
     app.#process = spawn(binary, [], { env: all, stdio: ["ignore", log, log] });
     app.#process.on("error", () => {});
@@ -64,10 +64,17 @@ export class App {
 
   /** Other computers must not reach the control. */
   #checkLocalOnly(port) {
-    if (process.platform === "win32") return;
-    const out = execFileSync("lsof", ["-nP", "-a", "-p", String(this.#process.pid), `-iTCP:${port}`, "-sTCP:LISTEN", "-Fn"]).toString();
-    const names = out.split("\n").filter((l) => l.startsWith("n"));
-    if (names.length !== 1 || names[0] !== `n127.0.0.1:${port}`) {
+    const pid = String(this.#process.pid);
+    let names;
+    if (process.platform === "win32") {
+      // Protocol, local address, foreign address, state, process ID.
+      const rows = execFileSync("netstat", ["-ano"]).toString().split(/\r?\n/).map((l) => l.trim().split(/\s+/));
+      names = rows.filter((r) => r[0] === "TCP" && r[1].endsWith(`:${port}`) && r[3] === "LISTENING" && r[4] === pid).map((r) => r[1]);
+    } else {
+      const out = execFileSync("lsof", ["-nP", "-a", "-p", pid, `-iTCP:${port}`, "-sTCP:LISTEN", "-Fn"]).toString();
+      names = out.split("\n").filter((l) => l.startsWith("n")).map((l) => l.slice(1));
+    }
+    if (names.length !== 1 || names[0] !== `127.0.0.1:${port}`) {
       throw new Error(`the control listens beyond this computer: ${names.join(" ")}`);
     }
   }

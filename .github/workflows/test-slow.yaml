@@ -15,6 +15,11 @@ name: test-slow
 
 on:
   workflow_dispatch:
+    inputs:
+      only-app-test:
+        description: Only the app test (the real Logix IDE, without a board)
+        type: boolean
+        default: false
   schedule:
     # Daily at 10:00 UTC, after the pre-release builds' daily run (which
     # GitHub starts hours late, at about 06:00 to 07:30 UTC), so dev tests
@@ -34,9 +39,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The real app, clicked through on each platform (scripts/test-app.sh).
+  app-test:
+    uses: ./.github/workflows/app-test.yaml
+
   # The channels the tests run on, as in the test workflow: one per config
   # file in the newest version folder.
   channels:
+    if: ${{ !inputs.only-app-test }}
     runs-on: ubuntu-latest
     outputs:
       channels: ${{ steps.list.outputs.channels }}

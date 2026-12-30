@@ -7,12 +7,10 @@ compile_error!("test-control is for development builds only, never a release");
 /// Adds the WebDriver server, on 127.0.0.1 only, whose port
 /// `TAURI_WEBDRIVER_PORT` gives.
 pub fn add(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
-    let builder = builder
-        .plugin(tauri_plugin_webdriver::init())
-        .plugin(menu_items());
-    #[cfg(target_os = "macos")]
-    let builder = builder.plugin(keep_going());
     builder
+        .plugin(tauri_plugin_webdriver::init())
+        .plugin(menu_items())
+        .plugin(keep_going())
 }
 
 /// Keeps the copy from ever becoming the app in front (macOS's "prohibited"
@@ -28,32 +26,38 @@ pub fn stay_behind(app: &mut tauri::App) {
 ///
 /// - Its pages are told they have the focus, since Logix IDE looks for boards
 ///   and ports only then.
-/// - They keep drawing. macOS stops a page's drawing and timers while other
+/// - On macOS, they keep drawing. It stops a page's drawing and timers while other
 ///   windows cover it, and then the pictures are wrong (the editor's line
 ///   numbers beside the wrong lines). WebKit's own switch for tests keeps
 ///   them going.
-#[cfg(target_os = "macos")]
 fn keep_going() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    use objc2::{msg_send, runtime::AnyObject, sel};
     tauri::plugin::Builder::new("test-control")
         .js_init_script("document.hasFocus = () => true;")
-        .on_webview_ready(|webview| {
-            let _ = webview.with_webview(|w| {
-                // SAFETY: `inner` is the window's WKWebView, on the main
-                // thread; the method, which isn't public, is called only if
-                // it's there, and takes a BOOL.
-                unsafe {
-                    let view = &*w.inner().cast::<AnyObject>();
-                    let there: bool = msg_send![view, respondsToSelector: sel!(_setWindowOcclusionDetectionEnabled:)];
-                    if there {
-                        let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: false];
-                    } else {
-                        crate::log!("Test control: a covered window stops drawing");
-                    }
-                }
-            });
+        .on_webview_ready(|_webview| {
+            #[cfg(target_os = "macos")]
+            draw_while_covered(&_webview);
         })
         .build()
+}
+
+#[cfg(target_os = "macos")]
+fn draw_while_covered(webview: &tauri::Webview) {
+    use objc2::{msg_send, runtime::AnyObject, sel};
+    let _ = webview.with_webview(|w| {
+        // SAFETY: `inner` is the window's WKWebView, on the main
+        // thread; the method, which isn't public, is called only if
+        // it's there, and takes a BOOL.
+        unsafe {
+            let view = &*w.inner().cast::<AnyObject>();
+            let there: bool =
+                msg_send![view, respondsToSelector: sel!(_setWindowOcclusionDetectionEnabled:)];
+            if there {
+                let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: false];
+            } else {
+                crate::log!("Test control: a covered window stops drawing");
+            }
+        }
+    });
 }
 
 /// A `test-menu` event chooses the menu item it names, as a click on it in
