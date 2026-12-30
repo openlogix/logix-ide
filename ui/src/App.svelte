@@ -1971,7 +1971,7 @@
         // Only the project's checks failed (its clocks, or its warnings,
         // treated as errors): the design built, so its report shows.
         const checksFailed = outcome.action === "fix_clocks" || outcome.action === "fix_warnings";
-        if ((outcome.ok || checksFailed) && outcome.report.text) {
+        if ((outcome.ok || checksFailed) && outcome.report.lines.length) {
           log("", ...outputReport(outcome.report));
           const links: OutputLink[] = [{ text: "Board Utilization", opens: "report" }];
           if (checksFailed) links.push({ text: "Project Settings", opens: "settings" });

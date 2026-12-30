@@ -64,7 +64,7 @@ fn failed(e: anyhow::Error, what: &str) -> anyhow::Error {
 fn engine_failed(name: &str, error: &Value, what: &str) -> anyhow::Error {
     let message = error["message"].as_str().unwrap_or("unknown error");
     let mut shown = format!("{what} {}", sentence(message));
-    if let Some(fix) = error["action"]["description"].as_str() {
+    if let Some(fix) = error["action"]["for_people"].as_str() {
         shown = format!("{shown} {}", sentence(fix));
     }
     tool_error(name, error).context(shown)
@@ -764,7 +764,7 @@ mod tests {
         let error = serde_json::json!({
             "category": "setup",
             "message": "Can't read the engine's remote config: there's no assign.jsonc",
-            "action": {"code": "download_packages", "description": "Retry later."},
+            "action": {"code": "download_packages", "description": "Retry later.", "for_people": "Retry later."},
         });
         let e = super::engine_failed("check_updates", &error, super::MSG_PACKAGES);
         assert_eq!(

@@ -147,7 +147,7 @@ describe("build report in the status", () => {
           clocks: [],
           clockCheck: "off",
           unusedClocks: [],
-          text: "",
+          lines: [],
           // The engine's one-line report, shown as it words it.
           summaryLine: "Uses 0.4% of logic cells.",
         },

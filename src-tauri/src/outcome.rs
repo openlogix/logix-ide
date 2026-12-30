@@ -187,11 +187,19 @@ pub struct BuildReport {
     pub clock_check: String,
     /// Clocks the project has targets for that aren't in the design.
     pub unused_clocks: Vec<String>,
-    /// The engine's report for people (`report`), a line each, for the
-    /// output pane.
-    pub text: String,
+    /// The engine's report for people (`report_lines`), for the output pane.
+    pub lines: Vec<ReportLine>,
     /// The engine's one-line report (`report_summary`), for the status bar.
     pub summary_line: String,
+}
+
+/// One line of the build's report, as the engine words it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ReportLine {
+    pub text: String,
+    /// `error` or `warning` for what people should notice, such as a clock
+    /// too slow for its target; else `info`.
+    pub level: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

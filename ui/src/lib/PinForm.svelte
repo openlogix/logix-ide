@@ -264,7 +264,7 @@
   let search = $state("");
   const current = $derived(open ? (file?.entries.find((e) => e.port === open!.port) ?? null) : null);
   const used = $derived(usedPins(file, open?.port ?? ""));
-  const found = $derived(pins ? findPins(pins.groups, search) : []);
+  const found = $derived(pins ? findPins(pins, search) : []);
   const infoOf = $derived(new Map(pins?.pins.map((p) => [p.pin, p])));
   $effect(() => onClosePopups(() => close(false)));
 
@@ -390,14 +390,14 @@
     );
   });
   const boardVoltage = $derived(
-    pins?.settings.io_standards.find((s) => s.plain && s.value === boardStandard)?.text.replace(" V", ""),
+    pins?.settings.io_standards.find((s) => s.plain && s.value === boardStandard)?.text,
   );
   const supplies = $derived(
     options(
       "Not set",
       (pins?.settings.bank_voltages ?? []).map((v) => ({
         value: v.value,
-        text: v.text + (v.value === boardVoltage ? " (as on the board)" : ""),
+        text: v.text + (v.text === boardVoltage ? " (as on the board)" : ""),
       })),
       current?.bank_voltage,
     ),

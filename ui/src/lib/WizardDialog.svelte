@@ -30,7 +30,6 @@
   import ModuleSymbol from "./ModuleSymbol.svelte";
   import ComboField from "./ComboField.svelte";
   import { textMenu } from "./textMenu";
-  import { modulePorts } from "./modulePorts";
   import { groupPrefix, splitAt } from "./wizardNames";
   import { codeHover } from "./codeHover";
   import type { HoverIn, NameInCode } from "./hover";
@@ -301,7 +300,7 @@
 
   /** The code shown: the last that worked while a value is refused. */
   const code = $derived((output ?? shown)?.module_text ?? "");
-  const ports = $derived(modulePorts(code));
+  const ports = $derived((output ?? shown)?.ports ?? []);
   /**
    * The module's name as the form has it now, and when editing, the name
    * the code had: the title shows both when they differ, "UART Wizard:
@@ -342,7 +341,7 @@
     }
     return parts.join(" ");
   });
-  const moduleName = $derived(/\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)/.exec(code)?.[1] ?? "");
+  const moduleName = $derived(/^\s*module\s+([A-Za-z_][A-Za-z0-9_$]*)/m.exec(code)?.[1] ?? "");
 
   /**
    * A number with suggestions and no arrows (the user's decision,

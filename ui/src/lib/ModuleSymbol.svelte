@@ -10,7 +10,7 @@
   ports before the first group, such as the clock, have neither.
 -->
 <script lang="ts">
-  import type { ModulePort } from "./modulePorts";
+  import type { ModulePort } from "./backend";
 
   let { name, ports }: { name: string; ports: ModulePort[] } = $props();
 
@@ -35,7 +35,7 @@
     return ctx.measureText(text).width;
   }
 
-  const label = (p: ModulePort) => p.name + p.range;
+  const label = (p: ModulePort) => p.name + (p.range ?? "");
   /** A port's hover text, such as "input tx_data[7:0]: The byte to send".
    * One string: Svelte drops the space between two {expressions} in SVG. */
   function tip(p: ModulePort): string {
@@ -50,7 +50,7 @@
       Math.max(
         PAD + leftW + (left.length && right.length ? GAP : 0) + rightW + PAD,
         width(name, true) + 2 * PAD,
-        ...ports.map((p) => (width(p.group) * HEADING_SIZE) / FONT_SIZE + 2 * PAD),
+        ...ports.map((p) => (width(p.group ?? "") * HEADING_SIZE) / FONT_SIZE + 2 * PAD),
         96,
       ),
     ),
@@ -68,7 +68,7 @@
   const layout = $derived.by(() => {
     const sections: Section[] = [];
     let y = TOP;
-    for (const group of new Set(ports.map((p) => p.group))) {
+    for (const group of new Set(ports.map((p) => p.group ?? ""))) {
       let line: number | null = null;
       if (group) {
         line = y + (sections.length ? LINE : 1); // Close under the name's band.
@@ -78,8 +78,8 @@
         name: group,
         line,
         top: y,
-        left: left.filter((p) => p.group === group),
-        right: right.filter((p) => p.group === group),
+        left: left.filter((p) => (p.group ?? "") === group),
+        right: right.filter((p) => (p.group ?? "") === group),
       };
       sections.push(section);
       y += Math.max(section.left.length, section.right.length) * ROW;

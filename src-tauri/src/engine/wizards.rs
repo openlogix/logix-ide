@@ -209,6 +209,9 @@ pub struct WizardOutput {
     /// The code without its marks and values, which the dialog shows.
     #[serde(default)]
     pub module_text: String,
+    /// The module's ports, for the dialog's symbol.
+    #[serde(default)]
+    pub ports: Vec<ModulePort>,
 }
 
 /// The Wizards for `board` (with the variant chosen, and the project's own
@@ -283,6 +286,9 @@ pub struct ModulePort {
     pub range: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub comment: String,
+    /// The group of ports it's in, such as "SD card"; empty before the first.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
 }
 
 /// One module of the project's Wizards file, `wizards.sv`.
@@ -488,7 +494,8 @@ mod tests {
             "better_values": [
                 {"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}
             ],
-            "module_name": "pll_48mhz", "module_text": "module pll;\nendmodule"
+            "module_name": "pll_48mhz", "module_text": "module pll;\nendmodule",
+            "ports": [{"name": "d", "direction": "inout", "width": 4, "range": "[3:0]", "group": "SD card"}]
         }))
         .unwrap();
         assert_eq!(out.file.as_deref(), Some("pll.v"));
@@ -506,6 +513,8 @@ mod tests {
         // the code without its marks.
         assert_eq!(to_ui["module_name"], "pll_48mhz");
         assert_eq!(to_ui["module_text"], "module pll;\nendmodule");
+        // The symbol draws the ports in their groups.
+        assert_eq!(to_ui["ports"][0]["group"], "SD card");
         // An engine without versions: the first.
         assert_eq!(list.wizards[0].version, 1);
         let code: WizardCode = serde_json::from_value(json!({
