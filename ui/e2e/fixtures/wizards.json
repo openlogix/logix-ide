@@ -4011,7 +4011,79 @@
    }
   ],
   "module_name": "uart_115200",
-  "module_text": "// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    // Send\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    // Receive\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule"
+  "module_text": "// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    // Send\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    // Receive\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule",
+  "ports": [
+   {
+    "name": "clk",
+    "direction": "input",
+    "width": 1,
+    "comment": "12 MHz"
+   },
+   {
+    "name": "reset",
+    "direction": "input",
+    "width": 1,
+    "comment": "1: stop, drop what it holds"
+   },
+   {
+    "name": "tx_data",
+    "direction": "input",
+    "width": 8,
+    "range": "[7:0]",
+    "comment": "The byte to send",
+    "group": "Send"
+   },
+   {
+    "name": "tx_valid",
+    "direction": "input",
+    "width": 1,
+    "comment": "1: send tx_data, if tx_ready",
+    "group": "Send"
+   },
+   {
+    "name": "tx_ready",
+    "direction": "output",
+    "width": 1,
+    "comment": "1: it can take a byte",
+    "group": "Send"
+   },
+   {
+    "name": "tx",
+    "direction": "output",
+    "width": 1,
+    "comment": "The serial line out",
+    "group": "Send"
+   },
+   {
+    "name": "rx",
+    "direction": "input",
+    "width": 1,
+    "comment": "The serial line in",
+    "group": "Receive"
+   },
+   {
+    "name": "rx_data",
+    "direction": "output",
+    "width": 8,
+    "range": "[7:0]",
+    "comment": "The last byte received",
+    "group": "Receive"
+   },
+   {
+    "name": "rx_valid",
+    "direction": "output",
+    "width": 1,
+    "comment": "1 for a cycle when a byte arrives",
+    "group": "Receive"
+   },
+   {
+    "name": "rx_error",
+    "direction": "output",
+    "width": 1,
+    "comment": "1 for a cycle: no stop bit",
+    "group": "Receive"
+   }
+  ]
  },
  "wizards_file": {
   "text": "// This project's Wizard modules, each made by its Wizard (Open Logix Wizards).\n// To change a module, open it in its Wizard; a module that is off isn't built.\n\n// ---- Begin Open Logix Wizard ----\n// To change this code, open it in its Wizard again, with the values below.\n// {\n//   \"wizard\": \"uart\",\n//   \"version\": 4,\n//   \"parameters\": {\n//     \"module_name\": \"uart_115200\",\n//     \"clock_mode\": \"hard_coded\",\n//     \"clock_mhz\": 12,\n//     \"baud_mode\": \"hard_coded\",\n//     \"baud\": 115200,\n//     \"parts\": \"both\",\n//     \"tx_fifo\": \"none\",\n//     \"rx_fifo\": \"none\"\n//   }\n// }\n// UART: a transmitter and a receiver at 115200 baud, 8N1.\n// - 8N1 is 8 data bits, no parity and 1 stop bit.\n// - Each bit lasts 104 cycles of the 12 MHz clock.\n// - That makes 115384.6 baud, 0.16% fast.\n// - tx_valid sends tx_data in a cycle when tx_ready is 1.\n// - tx_ready is 0 while a byte is sent, and tx_valid is ignored then.\n// - rx_valid is 1 for a cycle when rx_data gets a byte: take it then.\n// - rx_data keeps the byte until the next one replaces it.\n// - A byte without its stop bit is dropped: rx_error is 1 for a cycle.\n// - It has no parity bit and no flow control (RTS and CTS).\n// - While reset is 1, it stops, and a byte being sent or received is lost.\n// - tx is 1 during reset, as when the line rests.\n// - Reset sets rx_data to 0.\nmodule uart_115200 (\n    input  wire       clk,              // 12 MHz\n    input  wire       reset,            // 1: stop, drop what it holds\n    // Send\n    input  wire [7:0] tx_data,          // The byte to send\n    input  wire       tx_valid,         // 1: send tx_data, if tx_ready\n    output wire       tx_ready,         // 1: it can take a byte\n    output wire       tx,               // The serial line out\n    // Receive\n    input  wire       rx,               // The serial line in\n    output reg  [7:0] rx_data = 8'd0,   // The last byte received\n    output reg        rx_valid = 1'b0,  // 1 for a cycle when a byte arrives\n    output reg        rx_error = 1'b0   // 1 for a cycle: no stop bit\n);\n\n  // Transmitter: a start bit (0), 8 data bits from bit 0, then a stop bit (1).\n  // The line rests at 1.\n  reg [9:0] tx_bits = 10'd0;  // The bits to send, the next at bit 0\n  reg [3:0] tx_left = 4'd0;  // The bits left to send\n  reg tx_busy = 1'b0;  // 1 while bits are left\n  reg [6:0] tx_cycle = 7'd0;  // Cycles into the bit being sent\n  assign tx_ready = !tx_busy;\n  assign tx = tx_ready ? 1'b1 : tx_bits[0];\n  always @(posedge clk) begin\n    if (reset) begin\n      tx_bits  <= 10'd0;\n      tx_left  <= 4'd0;\n      tx_busy  <= 1'b0;\n      tx_cycle <= 7'd0;\n    end else if (tx_ready) begin\n      if (tx_valid) begin\n        // {} joins bits: the stop bit, the byte, then the start bit at bit 0.\n        tx_bits  <= {1'b1, tx_data, 1'b0};\n        tx_left  <= 4'd10;\n        tx_busy  <= 1'b1;\n        tx_cycle <= 7'd0;\n      end\n    end else if (tx_cycle == 7'd103) begin\n      tx_bits  <= tx_bits >> 1;\n      tx_left  <= tx_left - 4'd1;\n      tx_busy  <= tx_left != 4'd1;\n      tx_cycle <= 7'd0;\n    end else begin\n      tx_cycle <= tx_cycle + 7'd1;\n    end\n  end\n\n  // Receiver: it finds a start bit by the line's fall.\n  // Then it reads each bit in its middle.\n  // rx_low is rx, inverted, shifted in each cycle.\n  // Its bit 1 has gone through two flip-flops: it has settled in step with clk.\n  // Its bit 2 is bit 1's value a cycle before.\n  // All 0 while the line rests at 1.\n  reg [2:0] rx_low = 3'd0;\n  wire low = rx_low[1];  // 1 while the line is low\n  reg [3:0] rx_left = 4'd0;  // The bits left to read: 10 at the start bit\n  reg [6:0] rx_wait = 7'd0;  // Cycles to the next bit's middle\n  reg [7:0] rx_bits = 8'd0;  // The data bits read, each in at bit 7\n  always @(posedge clk) begin\n    rx_low   <= {rx_low[1:0], !rx};\n    rx_valid <= 1'b0;\n    rx_error <= 1'b0;\n    if (reset) begin\n      // The last assignment in a cycle wins: these override the ones above.\n      rx_low  <= 3'd0;\n      rx_left <= 4'd0;\n      rx_wait <= 7'd0;\n      rx_bits <= 8'd0;\n      rx_data <= 8'd0;\n    end else if (rx_left == 4'd0) begin\n      if (low && !rx_low[2]) begin\n        rx_left <= 4'd10;\n        rx_wait <= 7'd51;\n      end\n    end else if (rx_wait != 7'd0) begin\n      rx_wait <= rx_wait - 7'd1;\n    end else begin\n      rx_wait <= 7'd103;\n      rx_left <= rx_left - 4'd1;\n      if (rx_left == 4'd10) begin\n        if (!low) rx_left <= 4'd0;  // A glitch, not a start bit\n      end else if (rx_left != 4'd1) begin\n        rx_bits <= {!low, rx_bits[7:1]};\n      end else if (low) begin\n        rx_error <= 1'b1;  // No stop bit\n      end else begin\n        rx_data  <= rx_bits;\n        rx_valid <= 1'b1;\n      end\n    end\n  end\nendmodule\n// ---- End Open Logix Wizard (#3703) ----\n",
@@ -4092,50 +4164,58 @@
       "direction": "input",
       "width": 8,
       "range": "[7:0]",
-      "comment": "The byte to send"
+      "comment": "The byte to send",
+      "group": "Send"
      },
      {
       "name": "tx_valid",
       "direction": "input",
       "width": 1,
-      "comment": "1: send tx_data, if tx_ready"
+      "comment": "1: send tx_data, if tx_ready",
+      "group": "Send"
      },
      {
       "name": "tx_ready",
       "direction": "output",
       "width": 1,
-      "comment": "1: it can take a byte"
+      "comment": "1: it can take a byte",
+      "group": "Send"
      },
      {
       "name": "tx",
       "direction": "output",
       "width": 1,
-      "comment": "The serial line out"
+      "comment": "The serial line out",
+      "group": "Send"
      },
      {
       "name": "rx",
       "direction": "input",
       "width": 1,
-      "comment": "The serial line in"
+      "comment": "The serial line in",
+      "group": "Receive"
      },
      {
       "name": "rx_data",
       "direction": "output",
       "width": 8,
       "range": "[7:0]",
-      "comment": "The last byte received"
+      "comment": "The last byte received",
+      "group": "Receive"
      },
      {
       "name": "rx_valid",
       "direction": "output",
       "width": 1,
-      "comment": "1 for a cycle when a byte arrives"
+      "comment": "1 for a cycle when a byte arrives",
+      "group": "Receive"
      },
      {
       "name": "rx_error",
       "direction": "output",
       "width": 1,
-      "comment": "1 for a cycle: no stop bit"
+      "comment": "1 for a cycle: no stop bit",
+      "group": "Receive"
      }
     ]
    }

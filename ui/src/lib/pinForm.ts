@@ -112,15 +112,17 @@ export function usedPins(file: PinFile | null, port: string): Map<string, string
 /**
  * The groups that match the search, a list's or a flow's with only their
  * matching pins; a connector stays whole. "pmod2" finds PMOD 2, and "35"
- * the pin 35 and what has 35 in its name.
+ * the pin 35 and what has 35 in its name. A group of pins the board uses
+ * for nothing (no `places`) is searched by their numbers alone.
  */
-export function findPins(groups: PinGroup[], search: string): PinGroup[] {
+export function findPins(board: BoardPins, search: string): PinGroup[] {
   const plain = (s: string) => s.toLowerCase().replace(/\s+/g, "");
   const q = plain(search);
-  if (!q) return groups;
+  if (!q) return board.groups;
+  const used = new Set(board.pins.filter((p) => p.places.length).map((p) => p.pin));
   const out: PinGroup[] = [];
-  for (const g of groups) {
-    const other = g.title.startsWith("Other pins");
+  for (const g of board.groups) {
+    const other = !g.pins.some((p) => used.has(p.pin));
     const pins = g.pins.filter(
       (p) =>
         p.pin.toLowerCase() === q ||

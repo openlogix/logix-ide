@@ -18,7 +18,7 @@ use super::client::{CallOptions, Engine, OutputKind, OutputLevel, OutputLine, To
 use super::phase_sink;
 use crate::build_settings::BuildSettings;
 use crate::outcome::{
-    BuildReport, Clock, Diagnostic, Resource, Severity, Task, TaskEvent, TaskOutcome,
+    BuildReport, Clock, Diagnostic, ReportLine, Resource, Severity, Task, TaskEvent, TaskOutcome,
     TestbenchResult,
 };
 use crate::project;
@@ -825,38 +825,18 @@ fn is_cancelled(error: &Value) -> bool {
     error["category"] == "cancelled"
 }
 
-/// The engine error's message, with its suggested action when there is
-/// one (e.g. "No Alhambra II is connected. Connect the Alhambra II by USB,
+/// The engine error's message, with its suggested action, in its words for
+/// people, when there is one (e.g. "No Alhambra II is connected. Connect the Alhambra II by USB,
 /// then retry.").
 fn message(error: &Value) -> String {
     let message = error["message"].as_str().unwrap_or("Unknown error.");
-    if error["action"]["code"] == "download_packages" {
-        return format!("{message} {}", download_hint(error));
-    }
     if error["action"]["code"] == FIX_CLOCKS || error["action"]["code"] == FIX_WARNINGS {
         return format!("{message} See Project > Project Settings.");
     }
-    // What to do, for people: the action's description is for AI agents,
-    // such as which tool to call.
-    if let Some(fix) = error["data"]["fix"].as_str() {
-        return format!("{message} {fix}");
-    }
-    match error["action"]["description"].as_str() {
+    match error["action"]["for_people"].as_str() {
         Some(action) => format!("{message} {action}"),
         None => message.to_string(),
     }
-}
-
-/// The hint for a damaged package (action `download_packages`). The
-/// engine's own ("Download the logix-core package again, which may be
-/// damaged.") is for agents, who call a tool; here the engine has already
-/// forgotten the package, so doing the same again downloads it again.
-/// The package is the error's `data.package` when the engine names one.
-fn download_hint(error: &Value) -> String {
-    let package = error["data"]["package"]
-        .as_str()
-        .unwrap_or("One of Logix Engine's packages");
-    format!("{package} may be damaged. Do the same again (such as Build), and Logix IDE downloads it again.")
 }
 
 /// Records a failed step: the error's diagnostics, or else its message as
@@ -982,14 +962,27 @@ fn report(build: &Value) -> BuildReport {
                 .collect()
         })
         .unwrap_or_default();
-    let text = |key: &str| build[key].as_str().unwrap_or_default().to_string();
+    let lines = build["report_lines"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|l| {
+            Some(ReportLine {
+                text: l["text"].as_str()?.to_string(),
+                level: l["level"].as_str().unwrap_or("info").to_string(),
+            })
+        })
+        .collect();
     BuildReport {
         resources,
         clocks,
         clock_check: build["clock_check"].as_str().unwrap_or("off").to_string(),
         unused_clocks: strings(&build["unused_clocks"]),
-        text: text("report"),
-        summary_line: text("report_summary"),
+        lines,
+        summary_line: build["report_summary"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string(),
     }
 }
 
@@ -1116,10 +1109,10 @@ mod tests {
     }
 
     #[test]
-    fn a_fix_for_people_replaces_the_agents_action() {
+    fn shows_the_action_in_its_words_for_people() {
         let error = json!({"message": "The UPduino v3.1 was found but can't be opened.",
-            "action": {"code": "install_drivers", "description": "Install it with install_driver (ask the user first)."},
-            "data": {"fix": "It needs its driver first, so it can be programmed."}});
+            "action": {"code": "install_drivers", "description": "Install it with install_driver (ask the user first).",
+                       "for_people": "It needs its driver first, so it can be programmed."}});
         assert_eq!(
             message(&error),
             "The UPduino v3.1 was found but can't be opened. It needs its driver first, so it can be programmed."
@@ -1255,7 +1248,10 @@ mod tests {
             ],
             "clock_check": "passed",
             "unused_clocks": [],
-            "report": "The design uses 27 of 7680 logic cells (0.4%).",
+            "report_lines": [
+                {"text": "The design uses 27 of 7680 logic cells (0.4%).", "level": "info"},
+                {"text": "Clock sys_clk: max 194.4 MHz.", "level": "warning", "clock": "sys_clk"}
+            ],
             "report_summary": "Uses 0.4% of logic cells."
         });
         let r = report(&build);
@@ -1294,7 +1290,13 @@ mod tests {
                 result: Some("ok".into()),
             }]
         );
-        assert_eq!(r.text, "The design uses 27 of 7680 logic cells (0.4%).");
+        assert_eq!(
+            serde_json::to_value(&r.lines).unwrap(),
+            json!([
+                {"text": "The design uses 27 of 7680 logic cells (0.4%).", "level": "info"},
+                {"text": "Clock sys_clk: max 194.4 MHz.", "level": "warning"}
+            ])
+        );
         assert_eq!(r.summary_line, "Uses 0.4% of logic cells.");
     }
 
@@ -1322,29 +1324,13 @@ mod tests {
         let e = json!({
             "category": "setup",
             "message": "No Alhambra II is connected.",
-            "action": {"code": "connect_board", "description": "Connect the Alhambra II by USB, then retry."},
+            "action": {"code": "connect_board", "description": "Connect the Alhambra II by USB, then retry.",
+                       "for_people": "Connect the Alhambra II by USB, then retry."},
             "diagnostics": []
         });
         failed(&mut outcome, &e, &|l| lines.lock().unwrap().push(l));
         assert!(!outcome.ok);
         assert_eq!(outcome.action.as_deref(), Some("connect_board"));
-        // A damaged package: Logix IDE's hint, not the engine's.
-        let damaged = |data: Value| {
-            message(&json!({
-                "category": "setup",
-                "message": "Can't start yosys.",
-                "action": {"code": "download_packages", "description": "Download the logix-core package again."},
-                "data": data
-            }))
-        };
-        assert_eq!(
-            damaged(json!({"package": "logix-core"})),
-            "Can't start yosys. logix-core may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
-        );
-        assert_eq!(
-            damaged(json!({})),
-            "Can't start yosys. One of Logix Engine's packages may be damaged. Do the same again (such as Build), and Logix IDE downloads it again."
-        );
         assert!(outcome.uart_ports.is_empty());
         // Debug's choose_debug_uart: the ports on the debugger's UART pins.
         let mut debug = outcome.clone();
@@ -1691,6 +1677,7 @@ mod tests {
         // Auto Format: a messy file is formatted, a broken one reports
         // where the problem is.
         let format_dir = tmp.path().join("format");
+        let style = crate::build_settings::BuildSettings::default().format_style();
         std::fs::create_dir_all(&format_dir).unwrap();
         let messy = format_dir.join("alu.v");
         std::fs::write(
@@ -1699,7 +1686,7 @@ mod tests {
         )
         .unwrap();
         let ok =
-            super::super::format_file(&engine, &format_dir, "alu.v", &[], |l| println!("{l:?}"))
+            super::super::format_file(&engine, &format_dir, "alu.v", style, |l| println!("{l:?}"))
                 .await
                 .unwrap();
         assert!(ok.ok);
@@ -1712,7 +1699,7 @@ mod tests {
         )
         .unwrap();
         let bad =
-            super::super::format_file(&engine, &format_dir, "bad.v", &[], |l| println!("{l:?}"))
+            super::super::format_file(&engine, &format_dir, "bad.v", style, |l| println!("{l:?}"))
                 .await
                 .unwrap();
         println!("{bad:?}");

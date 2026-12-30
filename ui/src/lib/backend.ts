@@ -580,8 +580,11 @@ export interface BuildReport {
   clockCheck: "off" | "passed" | "failed" | "skipped";
   /** Clocks the project has targets for that aren't in the design. */
   unusedClocks: string[];
-  /** The engine's report for people (`report`), a line each. */
-  text: string;
+  /**
+   * The engine's report for people (`report_lines`): `level` marks what
+   * people should notice, such as a clock too slow for its target.
+   */
+  lines: { text: string; level: "error" | "warning" | "info" }[];
   /** The engine's one-line report (`report_summary`), for the status bar. */
   summaryLine: string;
 }
@@ -1223,6 +1226,22 @@ export interface WizardOutput {
   module_name?: string;
   /** The code without its marks and values, which the dialog shows. */
   module_text: string;
+  /** The module's ports, for the dialog's symbol. */
+  ports: ModulePort[];
+}
+
+/** One port of a Wizard's module, as Logix Engine reads it from the code. */
+export interface ModulePort {
+  name: string;
+  direction: "input" | "output" | "inout";
+  /** In bits; 0 when its range isn't plain numbers. */
+  width: number;
+  /** Its range as written, such as "[7:0]"; none for one bit. */
+  range?: string;
+  /** The comment after it. */
+  comment?: string;
+  /** The group of ports it's in, such as "SD card"; none before the first. */
+  group?: string;
 }
 
 /** The name of a project's Wizards file: every Wizard module, as marked blocks. */
@@ -1241,7 +1260,7 @@ export interface WizardModule {
   /** Its values, for people. */
   values: { id: string; label: string; text: string }[];
   summary: string;
-  ports: { name: string; direction: string; width: number; range?: string; comment?: string }[];
+  ports: ModulePort[];
 }
 
 /** The Wizards file after an edit: its new text and modules. */

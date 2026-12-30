@@ -20,7 +20,11 @@ const pins: BoardPins = {
   pins: [
     { pin: "35", places: ["Clock, 12 MHz"] },
     { pin: "10", places: ["LED 0", "PMOD 1, pin 1"] },
+    { pin: "11", places: ["LED 1"] },
+    { pin: "3", places: ["PMOD 2, pin 1"] },
+    { pin: "46", places: ["PMOD 2, pin 2"] },
     { pin: "13", places: [] },
+    { pin: "36", places: [] },
   ],
   settings: { settings: [], io_standards: [], pulls: [], global_clocks: [], bank_voltages: [] },
 };
@@ -61,7 +65,7 @@ describe("the pin form's rows", () => {
 });
 
 describe("the pin list", () => {
-  const found = (q: string) => findPins(pins.groups, q).map((g) => [g.title, g.pins.map((p) => p.pin)]);
+  const found = (q: string) => findPins(pins, q).map((g) => [g.title, g.pins.map((p) => p.pin)]);
   it("finds a pin by its name, its connector or its number", () => {
     expect(found("led 1")).toEqual([["LEDs", ["11"]]]);
     expect(found("pmod2")).toEqual([["PMOD 2", ["3", "46"]]]);
@@ -71,8 +75,8 @@ describe("the pin list", () => {
     expect(found(" ")).toHaveLength(4);
   });
   it("picks the exact pin on Enter, else the first", () => {
-    expect(firstPin(findPins(pins.groups, "46"), "46")).toBe("46");
-    expect(firstPin(findPins(pins.groups, "led"), "led")).toBe("10");
+    expect(firstPin(findPins(pins, "46"), "46")).toBe("46");
+    expect(firstPin(findPins(pins, "led"), "led")).toBe("10");
     expect(firstPin([], "x")).toBeNull();
   });
   it("names a pin by its main place", () => {

@@ -68,37 +68,17 @@ export function resultText(c: ReportClock): string {
 
 const red = (line: string) => `\x1b[31m${line}\x1b[0m`;
 
-/** A clock's target in a sentence, as in the engine's line of a checked one. */
-function targetText(c: ReportClock): string {
-  const mhz = (n: number | null) => `${Math.round((n ?? 0) * 100) / 100} MHz`;
-  const margin = c.marginPercent === 0 ? "" : ` + ${c.marginPercent}% = ${mhz(c.requiredMhz)}`;
-  return `target ${mhz(c.targetMhz)}${margin}`;
-}
-
 /** Whether a clock can't reach its target with the margin, checked or not. */
 export function isTooSlow(c: ReportClock): boolean {
   return c.requiredMhz !== null && c.maxMhz < c.requiredMhz;
 }
 
 /**
- * The engine's report for the output pane, a line each: in red, the clocks
- * that failed the check and, with the check off, those too slow for their
- * target, which the engine's line leaves out then.
+ * The engine's report for the output pane, a line each: in red, what it
+ * marks, such as the clocks too slow for their target.
  */
 export function outputReport(report: BuildReport): string[] {
-  const failed = [
-    ...report.clocks.filter((c) => c.result && c.result !== "ok").map((c) => c.name),
-    ...report.unusedClocks,
-  ].map((name) => `Clock ${name}:`);
-  return report.text
-    .split("\n")
-    .map((line) => {
-      if (failed.some((f) => line.startsWith(f))) return red(line);
-      const slow =
-        report.clockCheck === "off" &&
-        report.clocks.find((c) => isTooSlow(c) && line.startsWith(`Clock ${c.name}:`));
-      return slow ? red(`${line.replace(/\.$/, "")}, ${targetText(slow)}.`) : line;
-    });
+  return report.lines.map((l) => (l.level === "info" ? l.text : red(l.text)));
 }
 
 export function mhzText(mhz: number): string {

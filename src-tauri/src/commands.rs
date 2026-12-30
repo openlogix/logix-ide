@@ -2083,7 +2083,7 @@ pub async fn format_file(
         &engine,
         &dir,
         &name,
-        &settings.verible_options(),
+        settings.format_style(),
         console_events(&app),
     )
     .await

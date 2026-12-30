@@ -144,6 +144,19 @@
   ],
   "clockCheck": "off",
   "unusedClocks": [],
-  "text": "The design uses 27 of 5280 logic cells (1%).\nThe design uses 1 of 39 I/O pins (3%).\nClock clk: max 79.7 MHz.",
+  "lines": [
+    {
+      "text": "The design uses 27 of 5280 logic cells (1%).",
+      "level": "info"
+    },
+    {
+      "text": "The design uses 1 of 39 I/O pins (3%).",
+      "level": "info"
+    },
+    {
+      "text": "Clock clk: max 79.7 MHz.",
+      "level": "info"
+    }
+  ],
   "summaryLine": "Uses 1% of logic cells."
 }

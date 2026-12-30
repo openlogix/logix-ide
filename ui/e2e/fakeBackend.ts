@@ -1005,17 +1005,34 @@ function fakeClockCheck(
   });
   const unusedClocks = Object.keys(settings.clocks).filter((n) => !clocks.some((c) => c.name === n));
   const checked: Real.BuildReport = { ...report, clocks, unusedClocks };
-  if (!check) return { ...checked, clockCheck: settings.checkClocks ? "skipped" : "off" };
-  const lines = [
-    ...report.text.split("\n").filter((l) => !l.startsWith("Clock ")),
-    ...clocks.map((c) =>
-      c.requiredMhz === null
-        ? `Clock ${c.name}: max ${c.maxMhz.toFixed(1)} MHz. Speed required.`
-        : `Clock ${c.name}: max ${c.maxMhz.toFixed(1)} MHz, target ${c.targetMhz} MHz + ${c.marginPercent}% = ${+c.requiredMhz.toFixed(1)} MHz. ${c.result === "ok" ? "OK." : "Too slow."}`,
-    ),
-    ...unusedClocks.map((n) => `Clock ${n}: not in the design, whose clocks are ${clocks.map((c) => c.name).join(", ")}.`),
+  type Line = Real.BuildReport["lines"][number];
+  const others = report.lines.filter((l) => !l.text.startsWith("Clock "));
+  const max = (c: Real.BuildReport["clocks"][number]) => `Clock ${c.name}: max ${c.maxMhz.toFixed(1)} MHz`;
+  const target = (c: Real.BuildReport["clocks"][number]) =>
+    `, target ${c.targetMhz} MHz + ${c.marginPercent}% = ${+(c.requiredMhz ?? 0).toFixed(1)} MHz`;
+  if (!check) {
+    const slow = (c: Real.BuildReport["clocks"][number]) =>
+      !settings.checkClocks && c.requiredMhz !== null && c.maxMhz < c.requiredMhz;
+    const lines = clocks.map((c): Line =>
+      slow(c) ? { text: `${max(c)}${target(c)}.`, level: "warning" } : { text: `${max(c)}.`, level: "info" },
+    );
+    return { ...checked, lines: [...others, ...lines], clockCheck: settings.checkClocks ? "skipped" : "off" };
+  }
+  const lines: Line[] = [
+    ...others,
+    ...clocks.map((c): Line => ({
+      text:
+        c.requiredMhz === null
+          ? `${max(c)}. Speed required.`
+          : `${max(c)}${target(c)}. ${c.result === "ok" ? "OK." : "Too slow."}`,
+      level: c.result === "ok" ? "info" : "error",
+    })),
+    ...unusedClocks.map((n): Line => ({
+      text: `Clock ${n}: not in the design, whose clocks are ${clocks.map((c) => c.name).join(", ")}.`,
+      level: "error",
+    })),
   ];
-  return { ...checked, text: lines.join("\n"), clockCheck: failedClocks(checked) ? "failed" : "passed" };
+  return { ...checked, lines, clockCheck: failedClocks(checked) ? "failed" : "passed" };
 }
 
 /** The ports of a design's main module, as Logix Engine's list_ports gives
@@ -1839,6 +1856,11 @@ export const backend: typeof Real.backend = {
       warnings: [],
       ...(fake.wizardSuggestsNames ? { module_name: `pll_${output}mhz` } : {}),
       module_text: code.join("\n"),
+      ports: [
+        { name: "clock_in", direction: "input", width: 1, comment: "The board's clock." },
+        { name: "clock_out", direction: "output", width: 1 },
+        { name: "locked", direction: "output", width: 1 },
+      ],
     };
   },
   // The Wizards file, as Logix Engine's edit_wizards_file does it, on the
@@ -2224,7 +2246,7 @@ function fakeEditWizardsFile(
       summary: known ? `${json.parameters.input_mhz} MHz → ${json.parameters.output_mhz} MHz` : "",
       ports: blockLines(sp).flatMap((l) => {
         const m = /^\s*(input|output|inout)\s+(\w+)/.exec(l);
-        return m ? [{ name: m[2], direction: m[1], width: 1 }] : [];
+        return m ? [{ name: m[2], direction: m[1] as Real.ModulePort["direction"], width: 1 }] : [];
       }),
     };
   });

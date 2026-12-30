@@ -95,6 +95,14 @@ pub struct BuildSettings {
     pub problem: Option<String>,
 }
 
+/// How Auto Format lays the code out (`format`'s fields).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FormatStyle {
+    /// The spaces per level; None for the engine's usual.
+    pub indentation: Option<u32>,
+    pub line_length: u32,
+}
+
 impl BuildSettings {
     pub fn read(file: &DocumentMut) -> Self {
         let mut s = Self::default();
@@ -381,21 +389,13 @@ impl BuildSettings {
             .into()
     }
 
-    /// `format`'s `verible_options`.
-    pub fn verible_options(&self) -> Vec<String> {
-        let mut options = Vec::new();
-        if let Some(n) = self.indentation {
-            options.push(format!("--indentation_spaces={n}"));
-            // The ports and wrapped lines, 4 spaces in unless the levels
-            // are wider.
-            if n > 4 {
-                options.push(format!("--wrap_spaces={n}"));
-            }
+    /// The project's style, for the engine's `format`.
+    pub fn format_style(&self) -> FormatStyle {
+        FormatStyle {
+            indentation: self.indentation,
+            // Always: the engine's own default is 100.
+            line_length: self.line_length.unwrap_or(DEFAULT_LINE_LENGTH),
         }
-        // Always: Verible's own default is 100.
-        let length = self.line_length.unwrap_or(DEFAULT_LINE_LENGTH);
-        options.push(format!("--column_limit={length}"));
-        options
     }
 
     /// The options of `[build]` that are off by default, by their name in
@@ -706,24 +706,18 @@ WIDTH = 8 # bits
         );
         assert_eq!(sample().defines(), json!({"WIDTH": "8", "USE_PLL": ""}));
         assert_eq!(
-            BuildSettings::default().verible_options(),
-            ["--column_limit=80"]
+            BuildSettings::default().format_style(),
+            FormatStyle {
+                indentation: None,
+                line_length: 80
+            }
         );
         assert_eq!(
-            sample().verible_options(),
-            ["--indentation_spaces=4", "--column_limit=120"]
-        );
-        let wide = BuildSettings {
-            indentation: Some(8),
-            ..Default::default()
-        };
-        assert_eq!(
-            wide.verible_options(),
-            [
-                "--indentation_spaces=8",
-                "--wrap_spaces=8",
-                "--column_limit=80"
-            ]
+            sample().format_style(),
+            FormatStyle {
+                indentation: Some(4),
+                line_length: 120
+            }
         );
     }
 

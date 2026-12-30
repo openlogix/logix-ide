@@ -133,9 +133,23 @@ export const steps = [
     has(output, "target 500 MHz + 20% = 600 MHz. Too slow.");
     has(output, "Build failed: 1 clock didn't pass the clock check.");
     await app.picture("too-slow");
-    // Back through the output's link; DSP blocks on, for the engine to take.
-    await app.click(`//a[normalize-space(.)="Project Settings"]`);
-    await app.until("the board's clock", () => !!document.querySelector("input.mhz"));
+    // Back through the output's link. With the check off, the build passes
+    // and its output still marks the clock.
+    const settings = async (link) => {
+      await app.click(`//a[normalize-space(.)="${link}"]`);
+      if (link !== "Project Settings") await app.click(`${DIALOG}//button[normalize-space(.)="Set clock targets"]`);
+      await app.until("the board's clock", () => !!document.querySelector("input.mhz"));
+    };
+    await settings("Project Settings");
+    await app.click(checkbox("Check clock speeds"));
+    await app.click(ok);
+    const unchecked = await app.task(() => app.click(TOOLBAR("Verify")));
+    has(unchecked, "target 500 MHz + 20% = 600 MHz.");
+    has(unchecked, "Build succeeded");
+    await app.picture("too-slow-unchecked");
+    // The check on again, and DSP blocks, for the engine to take.
+    await settings("Board Utilization");
+    await app.click(checkbox("Check clock speeds"));
     // An empty target is the speed of the board's clock.
     await set("");
     await app.click(checkbox("Use DSP blocks"));
@@ -420,6 +434,12 @@ export const steps = [
     await app.until("an empty design", () => document.querySelector(".console")?.innerText.includes("New project."));
     await sleep(500);
     await app.menu("wizard:uart");
+    // Its symbol, with the ports in their groups.
+    await app.until("the module's symbol", () => {
+      const texts = [...document.querySelectorAll("[role=dialog] svg text")].map((x) => x.textContent);
+      return ["Send", "Receive", "tx_data[7:0]", "rx_valid"].every((w) => texts.includes(w));
+    }, 20);
+    await app.picture("uart-wizard");
     await app.click(`${DIALOG}//button[contains(@class, "primary")]`, 20);
     await app.until("the Code Wizards page", () => document.querySelector('[aria-label="Code Wizards"]')?.innerText.includes("uart"));
     await app.picture("code-wizards");
