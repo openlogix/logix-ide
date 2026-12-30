@@ -30,13 +30,13 @@ module main_tb;
   initial begin
     $dumpvars(0, main_tb);
 
-    #1 `EXPECT_EQ(led, 6'b000000)  // All off.
+    #1 `EXPECT_EQ(led, 6'b111111)  // All off (lit when 0).
 
     repeat (`TB_BLINKS) begin
       cycles(2 * `OFF_MS);
-      #1 `EXPECT_EQ(led, 6'b000001)  // LED 0 lit.
+      #1 `EXPECT_EQ(led, 6'b111110)  // LED 0 lit.
       cycles(2 * `ON_MS);
-      #1 `EXPECT_EQ(led, 6'b000000)  // Off again.
+      #1 `EXPECT_EQ(led, 6'b111111)  // Off again.
 
 `ifdef TB_VERBOSE
       $display("One blink checked.");

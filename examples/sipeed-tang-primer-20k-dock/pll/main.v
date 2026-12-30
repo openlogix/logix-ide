@@ -22,7 +22,7 @@ module main #(
   parameter CLOCKS_PER_BLINK = 24_000_000
 ) (
   input clk,         // 27 MHz clock.
-  output [5:0] led   // 6 LEDs, lit when 1.
+  output [5:0] led   // 6 LEDs, lit when 0.
 );
 
   // The PLL, made by the PLL Wizard (wizards.sv): clk_pll is a 24 MHz clock
@@ -69,7 +69,8 @@ module main #(
     end
   end
 
-  // LED 0 is lit while blink is 1; the others stay off.
-  assign led = {5'b00000, blink};
+  // LED 0 is lit while blink is 1. The LEDs light at 0, so blink is inverted,
+  // and the others stay off at 1.
+  assign led = {5'b11111, !blink};
 
 endmodule

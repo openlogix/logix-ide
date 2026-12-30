@@ -34,23 +34,23 @@ module main_tb;
 
     // The LED is off at first, and the PLL isn't locked.
     #1;
-    `EXPECT_EQ(led, 6'b000000)
+    `EXPECT_EQ(led, 6'b111111)
     `EXPECT_EQ(dut.pll_locked, 1'b0)
 
     // Wait for the PLL to lock. The LED is still off.
     wait (dut.pll_locked);
     #1;
-    `EXPECT_EQ(led, 6'b000000)
+    `EXPECT_EQ(led, 6'b111111)
 
     // The LED is on after 8 cycles of the PLL's clock.
     repeat (8) @(posedge dut.clk_pll);
     #1;
-    `EXPECT_EQ(led, 6'b000001)
+    `EXPECT_EQ(led, 6'b111110)
 
     // Off again after 16.
     repeat (8) @(posedge dut.clk_pll);
     #1;
-    `EXPECT_EQ(led, 6'b000000)
+    `EXPECT_EQ(led, 6'b111111)
 
     // Add your own checks here.
 
