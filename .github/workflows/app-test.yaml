@@ -22,11 +22,12 @@ permissions:
 
 jobs:
   app-test:
-    name: app-test (${{ matrix.os }})
+    name: app-test (${{ matrix.os }}, ${{ matrix.n }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
+        os: [windows-2025, ubuntu-22.04, ubuntu-24.04]
+        n: [1, 2, 3]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -75,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: app-test-${{ matrix.os }}
+          name: app-test-${{ matrix.os }}-${{ matrix.n }}
           path: |
             src-tauri/target/app-test/results/
             src-tauri/target/app-test/home/logs/

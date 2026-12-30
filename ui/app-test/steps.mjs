@@ -46,6 +46,7 @@ const undo = (app) =>
 /** Chooses a port's pin in the pin file's form: the first pin the search finds. */
 async function choosePin(app, port, search, label) {
   await app.click(`//button[@aria-label="Pin of ${port}"]`);
+  await app.until("the pin search", () => !!document.querySelector('[aria-label="Find a pin"]'));
   await app.page((text) => {
     const field = document.querySelector('[aria-label="Find a pin"]');
     field.focus();
@@ -67,14 +68,16 @@ async function pinForm(app, says) {
 const pinFormSays = (app, says) =>
   app.until(says, (s) => document.querySelector('.pin-bar [role=status]')?.innerText.includes(s), 60, says);
 
-/** Sets a macro's value in the open Project Settings window. */
-const setMacro = (app, name, value) =>
-  app.page(([n, v]) => {
+/** Sets a macro's value in the Project Settings window, once it's open. */
+async function setMacro(app, name, value) {
+  await app.until(`the macro ${name}`, (n) => [...document.querySelectorAll("input.macro-name")].some((f) => f.value === n), 15, name);
+  await app.page(([n, v]) => {
     const row = [...document.querySelectorAll(".macro")].find((r) => r.querySelector("input.macro-name").value === n);
     const field = row.querySelector("input.macro-value");
     field.value = v;
     field.dispatchEvent(new Event("input", { bubbles: true }));
   }, [name, value]);
+}
 
 export const steps = [
   ["Starts ready, with no errors", async (app) => {
@@ -132,7 +135,8 @@ export const steps = [
     await app.picture("too-slow");
     // Back through the output's link; DSP blocks on, for the engine to take.
     await app.click(`//a[normalize-space(.)="Project Settings"]`);
-    // An empty target is the board's clock's speed.
+    await app.until("the board's clock", () => !!document.querySelector("input.mhz"));
+    // An empty target is the speed of the board's clock.
     await set("");
     await app.click(checkbox("Use DSP blocks"));
     await app.click(ok);
@@ -167,18 +171,19 @@ export const steps = [
       field.value = v;
       field.dispatchEvent(new Event("input", { bubbles: true }));
     }, label, text);
-    const count = () => app.page(() => document.querySelector(".search .count").textContent);
-    const status = () => app.page(() => document.querySelector(".status-text").textContent);
+    const says = (where) => (text) => app.until(text, ([w, x]) => document.querySelector(w)?.textContent.includes(x), 15, [where, text]);
+    const count = says(".search .count");
+    const status = says(".status-text");
     await app.menu("replace-in-files");
     await app.until("the search", () => !!document.querySelector(".search"));
     await app.click(`//button[@aria-label="Whole word"]`);
     await type("Text to find", "clk");
     await type("Replace with", "clock_in");
-    has(await count(), "found in 3 files");
+    await count("found in 3 files");
     await app.picture("find");
     await app.click(button("Replace All"));
-    has(await count(), "Not found");
-    has(await status(), "in 3 files.");
+    await count("Not found");
+    await status("in 3 files.");
     // The design, its testbench and its pin file still fit together.
     // From the Output tab: with the search in view, Clear empties the search.
     await app.click(`//button[@role="tab"][normalize-space(.)="Output"]`);
@@ -187,9 +192,9 @@ export const steps = [
     check(await app.page(() => !!document.querySelector(".status-bar.ok")), "the tests failed");
     await app.menu("replace-in-files");
     await app.click(button("Undo"));
-    has(await status(), "Undid the replacement in 3 files.");
+    await status("Undid the replacement in 3 files.");
     await type("Text to find", "clock_in");
-    has(await count(), "Not found");
+    await count("Not found");
     await app.click(`//button[@aria-label="Close Find"]`);
   }],
   ["Rename a port in every file, build it, and undo it", async (app) => {
@@ -272,6 +277,7 @@ export const steps = [
   ["Auto Format uses the project's indentation", async (app) => {
     const set = async (spaces) => {
       await app.menu("project-settings");
+      await app.until("the indentation", () => !!document.querySelector(".style select"));
       await app.page((n) => {
         const menu = [...document.querySelectorAll(".style select")][0];
         menu.value = [...menu.options].find((o) => o.text.startsWith(`${n} `)).value;
