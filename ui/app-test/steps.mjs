@@ -391,9 +391,6 @@ export const steps = [
     await app.until("the instantiation", () => document.querySelector('[aria-label="Instantiation"]')?.innerText.includes(".tick"));
     // The mouse on .tick, a port, in the instantiation.
     await app.page(() => {
-      window.__d = [];
-      for (const n of ["mousemove", "scroll", "blur", "mousedown", "keydown"]) window.addEventListener(n, (e) => window.__d.push([Math.round(performance.now()), n, e.isTrusted, e.clientX, e.clientY, e.buttons, e.target?.className ?? "w"].join(" ")), true);
-      new MutationObserver((l) => l.forEach((m) => [...m.addedNodes].forEach((x) => window.__d.push(Math.round(performance.now()) + " added " + x.className)))).observe(document.body, { childList: true });
       const text = document.querySelector('[aria-label="Instantiation"]').firstChild;
       const range = document.createRange();
       const at = text.data.indexOf(".tick") + 1;
@@ -401,12 +398,8 @@ export const steps = [
       range.setEnd(text, at + 4);
       const r = range.getBoundingClientRect();
       const mouse = { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, bubbles: true };
-      const c = document.caretRangeFromPoint?.(mouse.clientX, mouse.clientY);
-      window.__d.push(`caret ${c?.startContainer?.nodeName} ${c?.startContainer?.parentElement?.className} ${c?.startOffset} at ${at} rect ${r.x} ${r.y} ${r.width} ${r.height}`);
       text.parentElement.dispatchEvent(new MouseEvent("mousemove", mouse));
     });
-    await sleep(2500);
-    console.log(JSON.stringify(await app.page(() => window.__d), null, 1));
     await app.until("its declaration", () => document.querySelector(".code-hover pre")?.innerText.includes("output reg tick"));
     // Its fade-in waits while the test's window is behind others.
     await app.page(() => document.getAnimations().forEach((a) => a.finish()));

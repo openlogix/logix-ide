@@ -581,7 +581,16 @@ pub fn enclosing_project(path: &Path) -> Option<PathBuf> {
 /// has its folder in `~/Documents/OpenLogix/`, in the OS's capitalization
 /// (the website repo's `CLAUDE.md`, Folder names).
 pub fn builtin_projects_root() -> Option<PathBuf> {
-    dirs::document_dir().map(|d| d.join("OpenLogix").join("IDE"))
+    projects_root_in(dirs::document_dir(), dirs::home_dir())
+}
+
+/// Linux names no Documents folder where nothing set up the user's folders
+/// (`xdg-user-dirs`), such as on a minimal desktop: then `~/Documents`,
+/// since without one Logix IDE could read none of its settings.
+fn projects_root_in(documents: Option<PathBuf>, home: Option<PathBuf>) -> Option<PathBuf> {
+    documents
+        .or_else(|| home.map(|h| h.join("Documents")))
+        .map(|d| d.join("OpenLogix").join("IDE"))
 }
 
 /// Where new projects go: the folder chosen in Settings, or else the
@@ -758,6 +767,22 @@ fn copy_recursive(from: &Path, to: &Path, mode: CopyMode) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn projects_root_without_a_documents_folder() {
+        let (home, docs) = (
+            PathBuf::from("/home/me"),
+            PathBuf::from("/home/me/Dokumente"),
+        );
+        assert_eq!(
+            projects_root_in(Some(docs.clone()), Some(home.clone())),
+            Some(docs.join("OpenLogix/IDE"))
+        );
+        assert_eq!(
+            projects_root_in(None, Some(home.clone())),
+            Some(home.join("Documents/OpenLogix/IDE"))
+        );
+    }
+
     #[test]
     fn reads_files_and_settings_changed_on_disk() {
         let tmp = tempfile::tempdir().unwrap();
