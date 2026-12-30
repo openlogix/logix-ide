@@ -123,11 +123,13 @@ Blinky opens as a new project. Its files are in tabs above the editor:
 Click **Verify** ![Verify button](images/icon-verify.png){ .toolbar-icon },
 the first button in the toolbar. Logix IDE checks the design for common
 errors and builds it. The status bar then says how much of the FPGA the
-design uses and how fast its clock can run:
+design uses:
 
 ```
 Build succeeded in 1.2 s. Uses 1% of logic cells.
 ```
+
+The output also says how fast the design's clock can run.
 
 If there's an error, Logix IDE marks its line in the editor, the status
 bar says **Build failed.** and the output says what's wrong; hover over the
@@ -321,6 +323,7 @@ The settings are:
 - **Show lint warnings on Verify**: turn it off to skip the design check.
 - **Check code while typing**: mark syntax errors as you type.
 - **Show info when hovering**: show how a name is declared when you hover over it.
+  It works only while **Check code while typing** is on.
 - **Save changes automatically**: on by default; once a project is saved,
   your changes are saved as you work.
 

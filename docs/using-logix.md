@@ -1084,7 +1084,8 @@ steps; the **✕** hides the banner for a week, or until you check for updates.
 1. **Show info when hovering**: hovering over a name shows how it's
     declared, such as `localparam [4:0] LAST = LENGTH - 1`, and its comment's first sentence. Click
     the name there to go to its declaration. It
-    works for every name your project declares, and in the code Code Wizards make. On by default.
+    works for every name your project declares, and in the code Code Wizards make. On by default,
+    and only while **Check code while typing** is on.
 
 ## Keyboard shortcuts
 
