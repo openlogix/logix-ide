@@ -4,30 +4,25 @@
 # workflow) run the screens in a browser with a simulated engine, so they miss
 # what goes wrong only in the real app.
 #
-# Part of test-slow, which runs it daily and before promotions; by hand here,
-# to run it alone. Not on pull requests: it builds the app and downloads the
-# FPGA tools.
+# A part of test-slow, which runs it daily and before promotions, or alone by
+# hand (its only-app-test choice). Not on pull requests: it builds the app and
+# downloads the FPGA tools.
 
 name: app-test
 
 on:
   workflow_call:
-  workflow_dispatch:
-  # TEMPORARY, while it's being made to pass.
-  push:
-    branches: [app-test-ci]
 
 permissions:
   contents: read
 
 jobs:
   app-test:
-    name: app-test (${{ matrix.os }}, ${{ matrix.n }})
+    name: app-test (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-22.04, ubuntu-24.04]
-        n: [1, 2, 3]
+        os: [macos-26, windows-2025, ubuntu-22.04, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -76,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: app-test-${{ matrix.os }}-${{ matrix.n }}
+          name: app-test-${{ matrix.os }}
           path: |
             src-tauri/target/app-test/results/
             src-tauri/target/app-test/home/logs/
