@@ -4624,6 +4624,48 @@ test("The Wizard dialog shows the module's timing as a table, for a Wizard that 
   await expect(table.locator("td.on")).toHaveText(["1", "#1"]);
 });
 
+test("The Wizard dialog's header says there's an error or a warning, and a click goes to it", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await start(page);
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: /PLL Wizard/ });
+  await expect(dialog.getByRole("table", { name: "Results" })).toBeVisible();
+  const badge = dialog.locator("header .problem-badge");
+  await expect(badge).toHaveCount(0);
+  const setWarnings = (warnings: string[]) =>
+    page.evaluate((w) => {
+      (window as unknown as { __fake: { wizardWarnings: string[] } }).__fake.wizardWarnings = w;
+    }, warnings);
+  const headerHeight = async () => (await dialog.locator("header").boundingBox())!.height;
+  const height = await headerHeight();
+
+  await setWarnings(["No DSP blocks."]);
+  await dialog.locator("#wizard-output_mhz").fill("50");
+  await expect(badge).toHaveText("⚠ 1 warning");
+  await expect(badge).toHaveAttribute("title", "No DSP blocks.");
+  expect(await headerHeight()).toBe(height);
+  const warning = dialog.locator(".body").getByText("No DSP blocks.");
+  await expect(warning).not.toBeInViewport();
+  await badge.click();
+  await expect(warning).toBeInViewport();
+
+  await setWarnings(["No DSP blocks.", "Slow."]);
+  await dialog.locator("#wizard-output_mhz").fill("51");
+  await expect(badge).toHaveText("⚠ 2 warnings");
+
+  // A refused value: the error, not the warnings of the last answer.
+  await dialog.locator("#wizard-output_mhz").fill("0");
+  await expect(badge).toHaveText("⚠ Error");
+  await expect(badge).toHaveAttribute("title", /more than 0 MHz/);
+  await badge.click();
+  await expect(dialog.getByRole("alert")).toBeInViewport();
+
+  await setWarnings([]);
+  await dialog.locator("#wizard-output_mhz").fill("50");
+  await expect(badge).toHaveCount(0);
+});
+
 test("The Wizard dialog's symbol is midway along the form, with the results across the dialog under both", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
