@@ -127,6 +127,8 @@
     };
   }
   /** The status line: what the last action did, red for a problem (cleared by the next change). */
+  /** The height of the form's fields, without the results under them. */
+  let fieldsHeight = $state(0);
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
   /**
@@ -501,11 +503,14 @@
     <div class="body">
       <div class="top">
       <div class="symbol-pane" class:faded={!output}>
-        {#if ports.length}
-          <ModuleSymbol name={moduleName} {ports} />
-        {/if}
+        <div class="symbol-place" style:min-height="{fieldsHeight}px">
+          {#if ports.length}
+            <ModuleSymbol name={moduleName} {ports} />
+          {/if}
+        </div>
       </div>
       <div class="rows">
+        <div class="fields" bind:clientHeight={fieldsHeight}>
         {#each rows as p, i (p.id)}
           {@const mode = modeOf(p)}
           <!-- A group's name, above the first of its fields shown. -->
@@ -615,6 +620,7 @@
             {#if unitOf(p) && (isShown(p) || mode)}<span class="muted">{unitOf(p)}</span>{/if}
           </div>
         {/each}
+        </div>
         {#if error}
           <!-- A refused value: its reason in the results' place, so the
                layout stays as it was. -->
@@ -752,15 +758,23 @@
     /* Room between the description above and the code below. */
     padding: 36px 20px 28px;
   }
+  /* Its line goes down to the end of the results (the user's request,
+     2026-12-30). */
   .symbol-pane {
-    display: flex;
-    justify-content: center;
+    align-self: stretch;
     padding: 8px 16px 8px 0;
     border-right: 1px solid var(--border);
     min-height: 120px;
   }
+  /* As tall as the form's fields, so the symbol is midway along them (the
+     user's request, 2026-12-30); a taller symbol starts at the top. */
+  .symbol-place {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   /* While a value is refused: the last symbol, faded. */
-  .symbol-pane.faded {
+  .symbol-pane.faded .symbol-place {
     opacity: 0.4;
   }
   .switch {
@@ -821,7 +835,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 8px 0 0;
+    margin: 22px 0 0; /* Apart from the group before (the user's request, 2026-12-30). */
     font-size: 12px;
     font-weight: 600;
     color: var(--muted);
@@ -831,15 +845,25 @@
     flex: 1;
     border-top: 1px solid var(--border);
   }
-  .rows > label {
+  /* The fields, in the same two columns as the results under them. */
+  .fields {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: max-content 1fr; /* Without subgrid. */
+    grid-template-columns: subgrid;
+    align-items: center;
+    row-gap: 10px;
+  }
+  .fields > label {
     font-size: 13px;
   }
   .label,
   .results {
     align-self: start;
     font-size: 13px;
-    /* Space between what you ask for and what you get. */
-    margin-top: 28px;
+    /* Space between what you ask for and what you get, more than between
+       groups of fields (the user's request, 2026-12-30). */
+    margin-top: 46px;
   }
   /* Two columns: the label, and the value with its unit right after
      it, every value starting at the same place. */

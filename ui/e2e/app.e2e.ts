@@ -4608,6 +4608,27 @@ test("The Wizard dialog shows a group's name above its first field", async ({ pa
   expect(await top(heading)).toBeLessThan(await top(dialog.getByLabel("Settle:", { exact: true })));
 });
 
+test("The Wizard dialog's symbol is midway along the fields, and the line beside it goes to the end of the results", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { wizardModes: boolean } }).__fake.wizardModes = true;
+  });
+  await chooseBoard(page, "iCEBreaker");
+  await chooseBoard(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: /PLL Wizard/ });
+  await expect(dialog.getByRole("table", { name: "Results" })).toBeVisible();
+  // One frame for all four: the dialog grows when its results come.
+  const gaps = () =>
+    page.evaluate(() => {
+      const box = (q: string) => document.querySelector(q)!.getBoundingClientRect();
+      const [pane, symbol, fields, form] = [".symbol-pane", "svg.symbol", ".fields", ".dialog .rows"].map(box);
+      const middle = (b: DOMRect) => (b.top + b.bottom) / 2;
+      return Math.max(Math.abs(middle(symbol) - middle(fields)), Math.abs(pane.bottom - form.bottom));
+    });
+  await expect.poll(gaps).toBeLessThan(2);
+});
+
 test("The Wizard dialog's module name follows the Wizard's suggestion until it's typed", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
