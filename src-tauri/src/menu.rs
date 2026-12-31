@@ -85,6 +85,9 @@ pub const REPLACE: &str = "replace";
 pub const FIND_IN_FILES: &str = "find-in-files";
 pub const REPLACE_IN_FILES: &str = "replace-in-files";
 pub const TOGGLE_COMMENT: &str = "toggle-comment";
+/// Edit > Undo and Redo (undo_items): the UI undoes in what has the focus.
+pub const UNDO: &str = "undo";
+pub const REDO: &str = "redo";
 /// Edit > Select All: the UI selects all of what has the focus (editor,
 /// output pane, or a text field), not the whole window.
 pub const SELECT_ALL: &str = "select-all";
@@ -207,6 +210,8 @@ const FOR_UI: &[&str] = &[
     FIND_IN_FILES,
     REPLACE_IN_FILES,
     TOGGLE_COMMENT,
+    UNDO,
+    REDO,
     SELECT_ALL,
     TEXT_SELECT_ALL,
     TEXT_COPY,
@@ -631,9 +636,9 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     // Standard edit items; without them copy/paste shortcuts don't work in
     // the web view on macOS.
     let [cut, copy, paste] = edit_commands::items(app)?;
+    let [undo, redo] = edit_commands::undo_items(app)?;
     let edit = SubmenuBuilder::new(app, "Edit")
-        .undo()
-        .redo()
+        .items(&[&undo, &redo])
         .separator()
         .items(&[&cut, &copy, &paste])
         .item(&item(SELECT_ALL, "Select All", "CmdOrCtrl+A")?)
@@ -868,6 +873,8 @@ pub fn shows_in_main(id: &str) -> bool {
             | SIMULATE_THIS_TEST
             | SHOW_DIAGRAM
             | SHOW_MODULE_DIAGRAM
+            | UNDO
+            | REDO
             | SELECT_ALL
             | TOGGLE_COMMENT
             | GO_TO_DEFINITION
@@ -901,6 +908,13 @@ pub fn on_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
                 "document.body.dispatchEvent(new KeyboardEvent('keydown', \
                  { key: 'f', metaKey: true, bubbles: true, cancelable: true }))",
             );
+            return;
+        }
+    }
+    // Undo and Redo in front of another window are for its text fields.
+    if matches!(id, UNDO | REDO) {
+        if let Some(window) = other_window_in_front(app) {
+            let _ = window.eval(format!("document.execCommand('{id}')"));
             return;
         }
     }
@@ -1316,6 +1330,8 @@ mod tests {
             SIMULATE,
             SHOW_DIAGRAM,
             SHOW_MODULE_DIAGRAM,
+            UNDO,
+            REDO,
             SELECT_ALL,
             TOGGLE_COMMENT,
             SHOW_DEBUGGER_WINDOW,

@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { Compartment, EditorState, MapMode, StateEffect, StateField } from "@codemirror/state";
+  import { Compartment, EditorState, MapMode, Prec, StateEffect, StateField } from "@codemirror/state";
   import {
     crosshairCursor,
     Decoration,
@@ -110,6 +110,7 @@
 
   const themeSlot = new Compartment();
   const indentSlot = new Compartment();
+  const readOnlySlot = new Compartment();
   /** The language server connection of each Verilog document. */
   const lspSlot = new Compartment();
 
@@ -303,6 +304,17 @@
     lineNumbers(),
     highlightActiveLineGutter(),
     highlightSpecialChars(),
+    // WebKit undoes a text field's typing, such as Find's, and then asks the
+    // editor to undo too, which changed the code unseen.
+    Prec.highest(
+      EditorView.domEventHandlers({
+        beforeinput(e, view) {
+          if (!/^history(Undo|Redo)$/.test(e.inputType) || view.hasFocus) return false;
+          e.preventDefault();
+          return true;
+        },
+      }),
+    ),
     history(),
     drawSelection(),
     dropCursor(),
@@ -351,7 +363,7 @@
         indentSlot.of(currentIndent()),
         // The Wizards file is changed on its Wizards page, through Logix
         // Engine, and its tab never shows its text: read only.
-        EditorState.readOnly.of(file === WIZARDS_FILE),
+        readOnlySlot.of(EditorState.readOnly.of(file === WIZARDS_FILE)),
         // Tab indents the line (or the selected lines) and Shift+Tab
         // un-indents, as in most code editors (the user's choice,
         // 2026-11-18). Escape, then Tab, still leaves the editor.
@@ -635,9 +647,18 @@
   }
 
   /** Undoes or redoes an edit of the shown file, for a page shown in the
-   *  editor's place (the pin form). False when there's none. */
+   *  editor's place (the pin form, the Code Wizards page). False when there's
+   *  none. */
   export function undoEdit(back: boolean): boolean {
-    return view ? (back ? cmUndo : cmRedo)(view) : false;
+    if (!view) return false;
+    // CodeMirror undoes nothing in a read-only file, as the Wizards file is.
+    const readOnly = view.state.readOnly;
+    const setReadOnly = (on: boolean) =>
+      view?.dispatch({ effects: readOnlySlot.reconfigure(EditorState.readOnly.of(on)) });
+    if (readOnly) setReadOnly(false);
+    const done = (back ? cmUndo : cmRedo)(view);
+    if (readOnly) setReadOnly(true);
+    return done;
   }
 
   /** Selects the whole open file. */
@@ -675,13 +696,14 @@
     void projectDir;
     stashShown();
     for (const [name, state] of docs) {
-      docs.set(
-        name,
-        state.update({ effects: lspSlot.reconfigure(lspExtension(name)) }).state,
-      );
+      const effects = lspSlot.reconfigure(lspExtension(name));
+      // The shown one in place: a new state for the view (setState) moved
+      // the text when it was scrolled down.
+      if (view && name === shown) {
+        view.dispatch({ effects });
+        docs.set(name, view.state);
+      } else docs.set(name, state.update({ effects }).state);
     }
-    const state = shown !== null ? docs.get(shown) : undefined;
-    if (view && state) view.setState(state);
     syncLsp();
   });
 
@@ -699,6 +721,19 @@
 
   onMount(() => {
     view = new EditorView({ parent: host });
+    // WebKit scrolls to the old cursor when the editor gets the focus, also
+    // with preventScroll, so a click after scrolling landed elsewhere (the
+    // user's report, 2026-12-31).
+    const { contentDOM, scrollDOM } = view;
+    const focus = contentDOM.focus.bind(contentDOM);
+    contentDOM.focus = (options) => {
+      const { scrollTop, scrollLeft } = scrollDOM;
+      focus(options);
+      if (options?.preventScroll) {
+        scrollDOM.scrollTop = scrollTop;
+        scrollDOM.scrollLeft = scrollLeft;
+      }
+    };
     return () => {
       view?.destroy();
       view = null;
