@@ -715,7 +715,7 @@ test("wizards", async ({ page }) => {
   await page.mouse.move(0, 0);
   await page.setViewportSize({ width: 1100, height: 800 });
   await numbered(page, "wizard", [
-    [dialog.locator(".symbol-pane"), [0.5, 1.12]],
+    [dialog.locator(".symbol-pane"), [0.06, 0.5]],
     [dialog.getByLabel("Module name:"), "after", { x: 3 }],
     [dialog.locator(".rows"), [0.92, 0.5]],
     [dialog.getByRole("table", { name: "Results" }), "end", { x: 3 }],

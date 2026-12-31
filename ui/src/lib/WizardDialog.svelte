@@ -128,8 +128,6 @@
     };
   }
   /** The status line: what the last action did, red for a problem (cleared by the next change). */
-  /** The height of the form's fields, without the results under them. */
-  let fieldsHeight = $state(0);
   type Status = { text: string; error?: boolean };
   let status = $state<Status | null>(null);
   /**
@@ -504,14 +502,14 @@
     <div class="body">
       <div class="top">
       <div class="symbol-pane" class:faded={!output}>
-        <div class="symbol-place" style:min-height="{fieldsHeight}px">
+        <div class="symbol-place">
           {#if ports.length}
             <ModuleSymbol name={moduleName} {ports} />
           {/if}
         </div>
       </div>
       <div class="rows">
-        <div class="fields" bind:clientHeight={fieldsHeight}>
+        <div class="fields">
         {#each rows as p, i (p.id)}
           {@const mode = modeOf(p)}
           <!-- A group's name, above the first of its fields shown. -->
@@ -622,19 +620,23 @@
           </div>
         {/each}
         </div>
-        {#if error}
-          <!-- A refused value: its reason in the results' place, so the
-               layout stays as it was. -->
-          <span class="label">Results:</span>
+      </div>
+      </div>
+      {#if error}
+        <!-- A refused value: its reason in the results' place, so the
+             layout stays as it was. -->
+        <section class="part">
+          <h3 class="field-group">Results</h3>
           <div class="results error-text" role="alert">{error}</div>
-        {:else if (output ?? shown)?.results.length}
-          <!-- A small table, aligned with the parameters: a row per
-               result, its label, then its value, every value starting at
-               the same place, with its unit right after it. A result the
-               Wizard emphasizes (such as a frequency other than the one
-               asked for) stands out: its number and unit, not its label.
-               -->
-          <span class="label">Results:</span>
+        </section>
+      {:else if (output ?? shown)?.results.length}
+        <!-- A small table under the form: a row per result, its label, then
+             its value, every value starting at the same place, with its unit
+             right after it. A result the Wizard emphasizes (such as a
+             frequency other than the one asked for) stands out: its number
+             and unit, not its label. -->
+        <section class="part">
+          <h3 class="field-group">Results</h3>
           <div class="results" role="table" aria-label="Results" tabindex="-1" bind:this={resultsTable}>
             {#each (output ?? shown)!.results as r (r.id)}
               <div class="result" role="row">
@@ -661,16 +663,15 @@
               </div>
             {/each}
           </div>
-        {/if}
-      </div>
-      </div>
+        </section>
+      {/if}
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}
       <!-- The last one, faded, while a value is refused, so the code below
            stays in place. -->
       {#if (output ?? shown)?.timing?.length}
-        <section class="timing" class:faded={!output}>
+        <section class="part" class:faded={!output}>
           <h3 class="field-group">Timing</h3>
           <TimingTable rows={(output ?? shown)!.timing!} />
         </section>
@@ -764,22 +765,21 @@
     grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
     align-items: start;
     gap: 0;
-    /* Room between the description above and the code below. */
-    padding: 36px 20px 28px;
+    /* Room between the description above and the results below. */
+    padding: 36px 20px 12px;
   }
-  /* Its line goes down to the end of the results (the user's request,
-     2026-12-30). */
+  /* As tall as the form, with its line, and the symbol midway along it (the
+     user's requests, 2026-12-30). */
   .symbol-pane {
     align-self: stretch;
+    display: grid;
+    align-items: center;
     padding: 8px 16px 8px 0;
     border-right: 1px solid var(--border);
     min-height: 120px;
   }
-  /* As tall as the form's fields, so the symbol is midway along them (the
-     user's request, 2026-12-30); a taller symbol starts at the top. */
   .symbol-place {
     display: flex;
-    align-items: center;
     justify-content: center;
   }
   /* While a value is refused: the last symbol, faded. */
@@ -836,7 +836,7 @@
     grid-template-columns: max-content 1fr;
     align-items: center;
     gap: 10px 16px;
-    padding: 8px 0 14px 20px;
+    padding: 8px 0 8px 20px;
   }
   /* A group of fields: its name, then a thin line to the form's edge. */
   .field-group {
@@ -854,7 +854,7 @@
     flex: 1;
     border-top: 1px solid var(--border);
   }
-  /* The fields, in the same two columns as the results under them. */
+  /* The fields, in the form's two columns. */
   .fields {
     grid-column: 1 / -1;
     display: grid;
@@ -866,13 +866,8 @@
   .fields > label {
     font-size: 13px;
   }
-  .label,
   .results {
-    align-self: start;
     font-size: 13px;
-    /* Space between what you ask for and what you get, more than between
-       groups of fields (the user's request, 2026-12-30). */
-    margin-top: 46px;
   }
   /* Two columns: the label, and the value with its unit right after
      it, every value starting at the same place. */
@@ -1036,13 +1031,15 @@
   .about.editing {
     margin-top: 6px;
   }
-  .timing {
+  /* The results and the timing: each across the whole dialog, under its name
+     and a line (the user's request, 2026-12-30). */
+  .part {
     margin: 0 20px 28px;
   }
-  .timing .field-group {
-    margin: 0 0 8px;
+  .part .field-group {
+    margin: 0 0 16px; /* The user's request, 2026-12-30: more below than before. */
   }
-  .timing.faded {
+  .part.faded {
     opacity: 0.4;
   }
   .error,
