@@ -5,13 +5,16 @@
   result), stands out from a 0 and from an empty one, where the value
   doesn't matter. A row named clock, the first, has the cycles' own numbers,
   with "…" where the Wizard skips some. It scrolls sideways when it's wider
-  than its place.
+  than its place. Each number is at its slot's right end, where the rising
+  clock edge that ends the cycle is (the user's choice, 2026-12-30).
 -->
 <script lang="ts">
   import type { WizardOutput } from "./backend";
 
   let { rows }: { rows: NonNullable<WizardOutput["timing"]> } = $props();
   const SKIPPED = "…";
+  const CLOCK_HELP =
+    "Each cycle ends with a rising clock edge. Inputs are read at that edge, and outputs change right after it.";
   const clock = $derived(rows[0]?.signal === "clock" ? rows[0].values : null);
   const signals = $derived(clock ? rows.slice(1) : rows);
   const cycles = $derived(
@@ -23,8 +26,8 @@
   <table aria-label="Timing">
     <thead>
       <tr>
-        <th scope="row">clock</th>
-        {#each cycles as c, i (i)}<th scope="col">{c}</th>{/each}
+        <th scope="row" title={CLOCK_HELP}>clock</th>
+        {#each cycles as c, i (i)}<th scope="col" class:skipped={c === SKIPPED} title={CLOCK_HELP}>{c}</th>{/each}
       </tr>
     </thead>
     <tbody>
@@ -67,6 +70,10 @@
     padding: 0 4px;
     text-align: center;
     border-radius: 3px;
+  }
+  th[scope="col"]:not(.skipped) {
+    padding-right: 1px;
+    text-align: right;
   }
   td {
     color: var(--muted);
