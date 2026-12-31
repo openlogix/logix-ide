@@ -713,7 +713,7 @@ test("wizards", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: /UART Wizard/ });
   await expect(dialog.getByLabel("Generated code")).toContainText("module uart");
   await page.mouse.move(0, 0);
-  await page.setViewportSize({ width: 1100, height: 1180 });
+  await page.setViewportSize({ width: 1100, height: 1200 });
   await numbered(page, "wizard", [
     [dialog.locator(".symbol-pane"), [0.06, 0.5]],
     [dialog.getByLabel("Module name:"), "after", { x: 3 }],

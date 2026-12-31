@@ -1090,7 +1090,7 @@
     font-weight: 600;
   }
   .part :global(.scroll + h4) {
-    margin-top: 16px;
+    margin-top: 36px; /* The user's request, 2026-12-30: the tables well apart. */
   }
   .part.faded {
     opacity: 0.4;
