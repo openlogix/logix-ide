@@ -3,13 +3,20 @@
   clock cycle, numbered on top, from the Wizard's own rows (run_wizard's
   timing). A cell with a 1 or a mark, such as #1 (the first number, or its
   result), stands out from a 0 and from an empty one, where the value
-  doesn't matter. It scrolls sideways when it's wider than its place.
+  doesn't matter. A row named clock, the first, has the cycles' own numbers,
+  with "…" where the Wizard skips some. It scrolls sideways when it's wider
+  than its place.
 -->
 <script lang="ts">
   import type { WizardOutput } from "./backend";
 
   let { rows }: { rows: NonNullable<WizardOutput["timing"]> } = $props();
-  const cycles = $derived(Math.max(0, ...rows.map((r) => r.values.length)));
+  const SKIPPED = "…";
+  const clock = $derived(rows[0]?.signal === "clock" ? rows[0].values : null);
+  const signals = $derived(clock ? rows.slice(1) : rows);
+  const cycles = $derived(
+    clock ?? Array.from({ length: Math.max(0, ...rows.map((r) => r.values.length)) }, (_, i) => String(i + 1)),
+  );
 </script>
 
 <div class="scroll">
@@ -17,14 +24,14 @@
     <thead>
       <tr>
         <th scope="row">clock</th>
-        {#each { length: cycles } as _, i (i)}<th scope="col">{i + 1}</th>{/each}
+        {#each cycles as c, i (i)}<th scope="col">{c}</th>{/each}
       </tr>
     </thead>
     <tbody>
-      {#each rows as r (r.signal)}
+      {#each signals as r (r.signal)}
         <tr>
           <th scope="row">{r.signal}</th>
-          {#each r.values as v, i (i)}<td class:on={v !== "" && v !== "0"}>{v}</td>{/each}
+          {#each r.values as v, i (i)}<td class:on={v !== "" && v !== "0" && v !== SKIPPED} class:skipped={v === SKIPPED}>{v}</td>{/each}
         </tr>
       {/each}
     </tbody>
@@ -64,6 +71,9 @@
   td {
     color: var(--muted);
     background: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  }
+  td.skipped {
+    background: none;
   }
   td.on {
     color: var(--fg);
