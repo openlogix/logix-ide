@@ -1,0 +1,6 @@
+# Logix IDE project settings.
+board = "arty-a7-35t"
+summary = "Prints a picture of the Mandelbrot set as text, worked out with a multiplier made by the Multiplier Wizard."
+
+[clocks]
+check = true

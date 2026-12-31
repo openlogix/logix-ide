@@ -78,9 +78,8 @@ Inputs):
 ## Boards that lose their serial port
 
 An example that needs the board's serial port (`serial`, `serial-plot`,
-`random-dice`, `sd-card`, `debugger-demo`, `forth-engine`) is only for
-boards where it works smoothly on macOS,
-Windows and Linux. Boards that use one single-channel FTDI chip (FT232H or
+`random-dice`, `mandelbrot`, `sd-card`, `debugger-demo`, `forth-engine`) is
+only for boards where it works smoothly on macOS, Windows and Linux. Boards that use one single-channel FTDI chip (FT232H or
 FT231X) for both programming and the serial port get none of them: on
 Windows the port is gone while the WinUSB driver, which uploading needs, is
 installed, and with iceprog on Linux it's gone after each upload until the
@@ -90,7 +89,10 @@ users' own designs.
 
 `serial` and `serial-plot` need the same from a board, so a board has both
 or neither (the user's rule, 2026-12-27; a test in `examples.rs` checks it).
-`random-dice` is on every one of them too (the user's request, 2026-12-28).
+`random-dice` is on every one of them too (the user's request, 2026-12-28),
+and so is `mandelbrot`, the Multiplier Wizard's example (2026-12-30), but on
+two boards whose FPGAs have no DSP blocks: a multiplier in logic is too slow
+for the Alchitry Cu's 100 MHz clock, and too large for the Tang Nano.
 The ECP5 Evaluation Board has neither: its clock and its serial port reach
 the FPGA only after a jumper is moved and two resistors are soldered.
 

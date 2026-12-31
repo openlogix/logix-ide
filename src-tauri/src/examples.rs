@@ -284,6 +284,7 @@ mod tests {
             "serial",
             "serial-plot",
             "random-dice",
+            "mandelbrot",
             "sd-card",
             "debugger-demo",
             "forth-engine",
@@ -301,7 +302,10 @@ mod tests {
     /// `serial` and `serial-plot` need the same from a board, its serial port,
     /// so a board has both or neither (the user's rule, 2026-12-27).
     /// `random-dice` is on every one of them too (the user's request,
-    /// 2026-12-28).
+    /// 2026-12-28), and so is `mandelbrot`, the Multiplier Wizard's example,
+    /// but on two whose FPGAs have no DSP blocks: a multiplier built in logic
+    /// is too slow for the Alchitry Cu's 100 MHz clock, and too large for the
+    /// Tang Nano.
     #[test]
     fn serial_and_serial_plot_are_on_the_same_boards() {
         let boards = |name: &str| {
@@ -315,6 +319,9 @@ mod tests {
         };
         assert_eq!(boards("serial"), boards("serial-plot"));
         assert_eq!(boards("serial"), boards("random-dice"));
+        let mut multiplier_fits = boards("serial");
+        multiplier_fits.retain(|b| b != "alchitry-cu" && b != "sipeed-tang-nano");
+        assert_eq!(multiplier_fits, boards("mandelbrot"));
     }
 
     /// `sd-card` only reads the card, never writes to it (the user's decision,

@@ -850,6 +850,7 @@
      {
       "id": "init_file",
       "label": "Start file",
+      "group": "Starting words",
       "type": "text",
       "default": "",
       "help": "Optional: a file in the project, such as data.hex, with the words the RAM starts with. Empty: every word starts at 0."
@@ -857,6 +858,7 @@
      {
       "id": "file_format",
       "label": "File format",
+      "group": "Starting words",
       "type": "choice",
       "default": "hex",
       "choices": [
@@ -1004,6 +1006,7 @@
      {
       "id": "data_file",
       "label": "Data file",
+      "group": "Words",
       "type": "text",
       "default": "rom.hex",
       "help": "The file in the project with the ROM's words, one per line."
@@ -1011,6 +1014,7 @@
      {
       "id": "file_format",
       "label": "File format",
+      "group": "Words",
       "type": "choice",
       "default": "hex",
       "choices": [
@@ -1333,6 +1337,7 @@
      {
       "id": "inputs_mode",
       "label": "Inputs as",
+      "group": "Buttons",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -1355,6 +1360,7 @@
      {
       "id": "inputs",
       "label": "Inputs",
+      "group": "Buttons",
       "type": "number",
       "min": 1.0,
       "max": 32.0,
@@ -1370,6 +1376,7 @@
      {
       "id": "active",
       "label": "Pressed level",
+      "group": "Buttons",
       "type": "choice",
       "default": "low",
       "choices": [
@@ -1389,6 +1396,7 @@
      {
       "id": "time_ms_mode",
       "label": "Debounce time as",
+      "group": "Buttons",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -1411,6 +1419,7 @@
      {
       "id": "time_ms",
       "label": "Debounce time",
+      "group": "Buttons",
       "type": "number",
       "unit": "ms",
       "min": 0.1,
@@ -1428,6 +1437,7 @@
      {
       "id": "pressed",
       "label": "Pressed state",
+      "group": "Outputs",
       "type": "boolean",
       "default": true,
       "help": "Adds pressed, 1 while a button is pressed. At least one of the three outputs is needed."
@@ -1435,6 +1445,7 @@
      {
       "id": "on_press",
       "label": "Pressed event",
+      "group": "Outputs",
       "type": "boolean",
       "default": false,
       "help": "Adds on_press, 1 for one clock cycle when a button is pressed. At least one of the three outputs is needed."
@@ -1442,6 +1453,7 @@
      {
       "id": "on_release",
       "label": "Released event",
+      "group": "Outputs",
       "type": "boolean",
       "default": false,
       "help": "Adds on_release, 1 for one clock cycle when a button is released. At least one of the three outputs is needed."
@@ -1712,6 +1724,7 @@
      {
       "id": "bits_mode",
       "label": "Duty bits as",
+      "group": "Duty",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -1734,6 +1747,7 @@
      {
       "id": "bits",
       "label": "Duty bits",
+      "group": "Duty",
       "type": "number",
       "unit": "bits",
       "min": 1.0,
@@ -1750,6 +1764,7 @@
      {
       "id": "dimming",
       "label": "Dimming",
+      "group": "Duty",
       "type": "choice",
       "default": "none",
       "choices": [
@@ -1789,6 +1804,7 @@
      {
       "id": "channels",
       "label": "Channels",
+      "group": "Outputs",
       "type": "number",
       "min": 1.0,
       "max": 32.0,
@@ -1798,6 +1814,7 @@
      {
       "id": "active",
       "label": "Active",
+      "group": "Outputs",
       "type": "choice",
       "default": "high",
       "choices": [
@@ -1862,6 +1879,7 @@
      {
       "id": "bits",
       "label": "Brightness bits",
+      "group": "Brightness",
       "type": "number",
       "min": 1.0,
       "max": 8.0,
@@ -1871,6 +1889,7 @@
      {
       "id": "dimming",
       "label": "Dimming",
+      "group": "Brightness",
       "type": "choice",
       "default": "none",
       "choices": [
@@ -1910,6 +1929,7 @@
      {
       "id": "current",
       "label": "Current limit",
+      "group": "LED",
       "type": "choice",
       "default": "ma2",
       "choices": [
@@ -1945,6 +1965,7 @@
      {
       "id": "active",
       "label": "Colors",
+      "group": "LED",
       "type": "choice",
       "default": "low",
       "choices": [
@@ -2177,6 +2198,7 @@
      {
       "id": "segments_active",
       "label": "Segments",
+      "group": "Active levels",
       "type": "choice",
       "default": "low",
       "choices": [
@@ -2195,6 +2217,7 @@
      {
       "id": "digits_active",
       "label": "Digits",
+      "group": "Active levels",
       "type": "choice",
       "default": "low",
       "choices": [
@@ -2527,6 +2550,7 @@
      {
       "id": "sck_mode",
       "label": "SCK frequency as",
+      "group": "SPI bus",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -2549,6 +2573,7 @@
      {
       "id": "sck_hz",
       "label": "SCK frequency",
+      "group": "SPI bus",
       "type": "number",
       "unit": "Hz",
       "min": 1.0,
@@ -2601,6 +2626,7 @@
      {
       "id": "mode",
       "label": "Mode",
+      "group": "SPI bus",
       "type": "choice",
       "default": "mode0",
       "choices": [
@@ -2630,6 +2656,7 @@
      {
       "id": "bits_mode",
       "label": "Bits per transfer as",
+      "group": "Transfers",
       "type": "choice",
       "default": "hard_coded",
       "choices": [
@@ -2652,6 +2679,7 @@
      {
       "id": "bits",
       "label": "Bits per transfer",
+      "group": "Transfers",
       "type": "number",
       "min": 2.0,
       "max": 64.0,
@@ -2667,6 +2695,7 @@
      {
       "id": "order",
       "label": "Bit order",
+      "group": "Transfers",
       "type": "choice",
       "default": "msb_first",
       "choices": [
@@ -2847,6 +2876,7 @@
      {
       "id": "tx_fifo",
       "label": "TX FIFO",
+      "group": "FIFOs",
       "type": "choice",
       "default": "none",
       "choices": [
@@ -2907,6 +2937,7 @@
      {
       "id": "rx_fifo",
       "label": "RX FIFO",
+      "group": "FIFOs",
       "type": "choice",
       "default": "none",
       "choices": [
@@ -3350,6 +3381,7 @@
      {
       "id": "bits",
       "label": "Sample bits",
+      "group": "Sine wave",
       "type": "number",
       "min": 2.0,
       "max": 16.0,
@@ -3359,6 +3391,7 @@
      {
       "id": "table",
       "label": "Table samples",
+      "group": "Sine wave",
       "type": "choice",
       "default": "t8",
       "choices": [
@@ -3396,6 +3429,7 @@
      {
       "id": "phase_bits",
       "label": "Phase bits",
+      "group": "Sine wave",
       "type": "number",
       "min": 8.0,
       "max": 48.0,
@@ -3405,6 +3439,7 @@
      {
       "id": "output",
       "label": "Output",
+      "group": "Sine wave",
       "type": "choice",
       "default": "unsigned",
       "choices": [
@@ -3547,9 +3582,9 @@
    {
     "id": "dsp",
     "name": "Multiplier Wizard",
-    "description": "Multiplies two numbers each clock cycle in the FPGA's DSP blocks, with the registers they hold, the way each family needs.",
+    "description": "Multiplies two numbers in the FPGA's DSP blocks, and can add, subtract or accumulate, with the latency and clock speed you choose.",
     "group": "math",
-    "version": 3,
+    "version": 4,
     "available": true,
     "parameters": [
      {
@@ -3557,13 +3592,95 @@
       "label": "Module name",
       "type": "net",
       "default": "multiplier",
-      "help": "The module's name, and its file's. The Wizard suggests one that says its sizes, such as multiplier_16x16; with a size as a parameter, multiplier."
+      "help": "The module's name, and its file's. The Wizard suggests one that says what it does, such as multiplier_16x16."
      },
      {
-      "id": "width_a_mode",
-      "label": "Width A as",
+      "id": "operation",
+      "label": "Operation",
       "type": "choice",
-      "default": "hard_coded",
+      "default": "multiply",
+      "choices": [
+       {
+        "value": "multiply",
+        "label": "A × B"
+       },
+       {
+        "value": "multiply_add",
+        "label": "A × B + C"
+       },
+       {
+        "value": "multiply_subtract",
+        "label": "A × B − C"
+       },
+       {
+        "value": "accumulate",
+        "label": "Accumulate A × B",
+        "help": "Adds each product to a running total."
+       }
+      ]
+     },
+     {
+      "id": "accumulator_bits",
+      "label": "Accumulator bits",
+      "type": "number",
+      "min": 4.0,
+      "max": 80.0,
+      "default": 48,
+      "help": "Bits of the running total: each bit more than the product has doubles how many products fit.",
+      "shown_when": {
+       "operation": [
+        "accumulate"
+       ]
+      }
+     },
+     {
+      "id": "optimize",
+      "label": "Optimize for",
+      "type": "choice",
+      "default": "balanced",
+      "choices": [
+       {
+        "value": "latency",
+        "label": "Latency",
+        "help": "The result comes in the fewest clock cycles, but the clock can't be as fast."
+       },
+       {
+        "value": "balanced",
+        "label": "Balanced",
+        "help": "A latency of a few clock cycles, for a faster clock."
+       },
+       {
+        "value": "clock_speed",
+        "label": "Clock speed",
+        "help": "The fastest clock, and so the highest throughput, with a latency of more clock cycles."
+       },
+       {
+        "value": "utilization",
+        "label": "Utilization",
+        "help": "The fewest DSP blocks: one is used several times, so a new multiply may start only every few clock cycles. It always has the handshake."
+       }
+      ]
+     },
+     {
+      "id": "handshake",
+      "label": "Handshake",
+      "type": "boolean",
+      "default": false,
+      "help": "Adds the input valid, which is 1 when the module's other inputs are to be taken, and the output p_valid, which is 1 when their result is out. Off: a new multiply starts at every clock cycle. Always on with Optimize for Utilization, where ready also says when the module can take inputs.",
+      "shown_when": {
+       "optimize": [
+        "latency",
+        "balanced",
+        "clock_speed"
+       ]
+      }
+     },
+     {
+      "id": "a_mode",
+      "label": "A as",
+      "group": "Number A",
+      "type": "choice",
+      "default": "port",
       "choices": [
        {
         "value": "hard_coded",
@@ -3576,31 +3693,80 @@
        {
         "value": "required",
         "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
        }
       ],
-      "help": "Hard-coded: built into the module. Optional param: WIDTH_A, a parameter with this default. Required param: WIDTH_A, which each instantiation sets.",
-      "mode_for": "width_a"
+      "help": "Port: a, an input. Hard-coded: a fixed number. Optional param: A, a parameter with this default. Required param: A, which each instantiation sets.",
+      "mode_for": "a"
+     },
+     {
+      "id": "a",
+      "label": "A",
+      "group": "Number A",
+      "type": "number",
+      "min": -2147483648.0,
+      "max": 4294967295.0,
+      "default": 10,
+      "help": "The fixed number B is multiplied by.",
+      "shown_when": {
+       "a_mode": [
+        "hard_coded",
+        "optional"
+       ]
+      }
      },
      {
       "id": "width_a",
-      "label": "Width A",
+      "label": "A width",
+      "group": "Number A",
       "type": "number",
+      "unit": "bits",
       "min": 2.0,
-      "max": 18.0,
+      "max": 32.0,
       "default": 16,
-      "help": "Bits of the first number. The DSP blocks take up to 18 (16 on iCE40).",
+      "help": "The width of A.",
       "shown_when": {
-       "width_a_mode": [
-        "hard_coded",
-        "optional"
+       "a_mode": [
+        "port",
+        "optional",
+        "required"
        ]
       }
      },
      {
-      "id": "width_b_mode",
-      "label": "Width B as",
+      "id": "a_signed",
+      "label": "A signed",
+      "group": "Number A",
       "type": "choice",
-      "default": "hard_coded",
+      "default": "no",
+      "choices": [
+       {
+        "value": "no",
+        "label": "No"
+       },
+       {
+        "value": "yes",
+        "label": "Yes"
+       }
+      ],
+      "help": "Yes: A can be below 0 (two's complement).",
+      "shown_when": {
+       "a_mode": [
+        "port",
+        "optional",
+        "required"
+       ]
+      }
+     },
+     {
+      "id": "b_mode",
+      "label": "B as",
+      "group": "Number B",
+      "type": "choice",
+      "default": "port",
       "choices": [
        {
         "value": "hard_coded",
@@ -3613,49 +3779,186 @@
        {
         "value": "required",
         "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
        }
       ],
-      "help": "Hard-coded: built into the module. Optional param: WIDTH_B, a parameter with this default. Required param: WIDTH_B, which each instantiation sets.",
-      "mode_for": "width_b"
+      "help": "Port: b, an input. Hard-coded: a fixed number. Optional param: B, a parameter with this default. Required param: B, which each instantiation sets.",
+      "mode_for": "b"
      },
      {
-      "id": "width_b",
-      "label": "Width B",
+      "id": "b",
+      "label": "B",
+      "group": "Number B",
       "type": "number",
-      "min": 2.0,
-      "max": 18.0,
-      "default": 16,
-      "help": "Bits of the second number.",
+      "min": -2147483648.0,
+      "max": 4294967295.0,
+      "default": 10,
+      "help": "The fixed number A is multiplied by.",
       "shown_when": {
-       "width_b_mode": [
+       "b_mode": [
         "hard_coded",
         "optional"
        ]
       }
      },
      {
-      "id": "numbers",
-      "label": "Numbers",
+      "id": "width_b",
+      "label": "B width",
+      "group": "Number B",
+      "type": "number",
+      "unit": "bits",
+      "min": 2.0,
+      "max": 32.0,
+      "default": 16,
+      "help": "The width of B.",
+      "shown_when": {
+       "b_mode": [
+        "port",
+        "optional",
+        "required"
+       ]
+      }
+     },
+     {
+      "id": "b_signed",
+      "label": "B signed",
+      "group": "Number B",
       "type": "choice",
-      "default": "unsigned",
+      "default": "no",
       "choices": [
        {
-        "value": "unsigned",
-        "label": "Unsigned",
-        "help": "0 and up."
+        "value": "no",
+        "label": "No"
        },
        {
-        "value": "signed",
-        "label": "Signed",
-        "help": "Two's complement."
+        "value": "yes",
+        "label": "Yes"
        }
-      ]
+      ],
+      "help": "Yes: B can be below 0 (two's complement).",
+      "shown_when": {
+       "b_mode": [
+        "port",
+        "optional",
+        "required"
+       ]
+      }
+     },
+     {
+      "id": "c_mode",
+      "label": "C as",
+      "group": "Number C",
+      "type": "choice",
+      "default": "port",
+      "choices": [
+       {
+        "value": "hard_coded",
+        "label": "Hard-coded"
+       },
+       {
+        "value": "optional",
+        "label": "Optional param"
+       },
+       {
+        "value": "required",
+        "label": "Required param"
+       },
+       {
+        "value": "port",
+        "label": "Port"
+       }
+      ],
+      "help": "Port: c, an input. Hard-coded: a fixed number. Optional param: C, a parameter with this default. Required param: C, which each instantiation sets.",
+      "shown_when": {
+       "operation": [
+        "multiply_add",
+        "multiply_subtract"
+       ]
+      },
+      "mode_for": "c"
+     },
+     {
+      "id": "c",
+      "label": "C",
+      "group": "Number C",
+      "type": "number",
+      "min": -9007199254740991.0,
+      "max": 9007199254740991.0,
+      "default": 100,
+      "help": "The fixed number added or subtracted.",
+      "shown_when": {
+       "c_mode": [
+        "hard_coded",
+        "optional"
+       ],
+       "operation": [
+        "multiply_add",
+        "multiply_subtract"
+       ]
+      }
+     },
+     {
+      "id": "width_c",
+      "label": "C width",
+      "group": "Number C",
+      "type": "number",
+      "unit": "bits",
+      "min": 2.0,
+      "max": 64.0,
+      "default": 32,
+      "help": "The width of C.",
+      "shown_when": {
+       "c_mode": [
+        "port",
+        "optional",
+        "required"
+       ],
+       "operation": [
+        "multiply_add",
+        "multiply_subtract"
+       ]
+      }
+     },
+     {
+      "id": "c_signed",
+      "label": "C signed",
+      "group": "Number C",
+      "type": "choice",
+      "default": "no",
+      "choices": [
+       {
+        "value": "no",
+        "label": "No"
+       },
+       {
+        "value": "yes",
+        "label": "Yes"
+       }
+      ],
+      "help": "Yes: C can be below 0 (two's complement).",
+      "shown_when": {
+       "c_mode": [
+        "port",
+        "optional",
+        "required"
+       ],
+       "operation": [
+        "multiply_add",
+        "multiply_subtract"
+       ]
+      }
      }
     ],
     "ai_hints": [
-     "Write a * b in plain code for other uses: this Wizard is for a multiply in a DSP block.",
-     "On iCE40 it places SB_MAC16 by hand (the build doesn't infer it); yosys does elsewhere.",
-     "The product comes 2 cycles after A and B; a new multiply can start every cycle.",
+     "Write a * b in plain code for a small or slow multiply: this Wizard is for DSP blocks.",
+     "On iCE40 it places the DSP blocks itself, whatever the project's DSP setting.",
+     "results give the latency and how often a new multiply starts: match your logic to them.",
+     "For a fixed number, set a_mode, b_mode or c_mode to hard_coded, and give a, b or c.",
+     "With handshake, a pair is taken at an edge where valid (and ready, if any) is 1.",
+     "Optimize for utilization always has the handshake; ready says when the block is free.",
      "Add text to the Wizards file (edit_wizards_file); paste instantiation where it's used."
     ]
    },

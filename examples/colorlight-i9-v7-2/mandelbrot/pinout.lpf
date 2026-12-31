@@ -1,0 +1,10 @@
+# Pins of ColorLight-i9 v7.2 used by main.v.
+
+# clk: 25 MHz clock.
+LOCATE COMP "clk" SITE "P3";
+IOBUF PORT "clk" IO_TYPE=LVCMOS33;
+FREQUENCY PORT "clk" 25 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "J17";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;

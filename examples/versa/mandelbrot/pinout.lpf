@@ -1,0 +1,10 @@
+# Pins of ECP5 Versa used by main.v.
+
+# clk: 100 MHz clock.
+LOCATE COMP "clk" SITE "P3";
+IOBUF PORT "clk" IO_TYPE=LVDS;
+FREQUENCY PORT "clk" 100 MHZ;
+
+# uart: the USB serial port.
+LOCATE COMP "uart_tx" SITE "A11";
+IOBUF PORT "uart_tx" IO_TYPE=LVCMOS33;

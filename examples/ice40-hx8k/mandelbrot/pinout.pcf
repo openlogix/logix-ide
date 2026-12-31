@@ -1,0 +1,7 @@
+# Pins of iCE40-HX8K Breakout Board used by main.v.
+
+# clk: 12 MHz clock.
+set_io clk J3
+
+# uart: the USB serial port.
+set_io uart_tx B12
