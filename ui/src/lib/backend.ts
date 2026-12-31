@@ -1229,7 +1229,7 @@ export interface WizardOutput {
    * per clock cycle ("0", "1", a mark such as "#1", or "" where it doesn't
    * matter), as many in each row. Only from Wizards that give it.
    */
-  timing?: { signal: string; values: string[] }[];
+  timing?: { group?: string; signal: string; values: string[] }[];
   warnings: string[];
   /**
    * The module name the Wizard suggests for these values, such as

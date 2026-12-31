@@ -226,6 +226,11 @@ nearby** lists a few close ones that it can: click one to use it.
     far it is from the one you asked for. An error or a warning shows here
     too, and a short note at the top of the window, such as **1 warning**,
     takes you to it.
+1. **Timing**: how the module's signals follow each other, a column per clock
+    cycle, with **…** where cycles are skipped. Here **Send** shows a byte
+    going out, and **Receive** one coming in. Inputs are read at the rising
+    clock edge that ends a cycle, and outputs change right after it. Code
+    Wizards whose timing doesn't fit in a small table have none.
 1. **The code**, which follows your values as you type. Right-click it for
     **Select All**, which selects it all, and **Copy**, which copies what
     you've selected.
@@ -249,12 +254,8 @@ and says so.
 
 ![The Multiplier Wizard: the module's block, the values in groups, the results, and the timing table](images/wizard-multiplier.png)
 
-Below the results, **Timing** shows how the module's signals follow each
-other, a column per clock cycle. Here **#1** is the first pair of numbers in
-the row of **a, b**, and their product in the row of **p**, two cycles later.
-Inputs are read at the rising clock edge that ends a cycle, and outputs
-change right after it. Other Code Wizards whose timing fits in a small table
-have one too, such as those for a FIFO, a RAM and a counter.
+In **Timing**, **#1** is the first pair of numbers in the row of **a, b**, and
+their product in the row of **p**, two cycles later.
 
 To see it in a design, open your board's **mandelbrot** example, if it has
 one: it draws a picture of the Mandelbrot set as text in the

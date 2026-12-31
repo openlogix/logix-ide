@@ -4639,6 +4639,25 @@ test("The Wizard dialog shows the module's timing as a table, for a Wizard that 
   await expect(table.getByText("clock", { exact: true })).toHaveAttribute("title", /ends with a rising clock edge/);
 });
 
+test("The Wizard dialog has a timing table for each part of the module", async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { wizardTiming: string } }).__fake.wizardTiming = "groups";
+  });
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: /PLL Wizard/ });
+  // Each under its name, with its own cycles.
+  await expect(dialog.locator(".part h4")).toHaveText(["Send", "Receive"]);
+  await expect(dialog.getByRole("table", { name: "Timing: Send" }).getByRole("row")).toHaveText([
+    /^clock\s*1\s*…\s*9$/,
+    /^tx\s*start\s*…\s*1$/,
+  ]);
+  await expect(dialog.getByRole("table", { name: "Timing: Receive" }).getByRole("row")).toHaveText([
+    /^clock\s*1\s*2$/,
+    /^rx\s*start\s*bit 0$/,
+  ]);
+});
+
 test("The Wizard dialog's header says there's an error or a warning, and a click goes to it", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 420 });
   await start(page);
