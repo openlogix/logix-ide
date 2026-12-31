@@ -4624,7 +4624,7 @@ test("The Wizard dialog shows the module's timing as a table, for a Wizard that 
   await expect(table.locator("td.on")).toHaveText(["1", "#1"]);
 });
 
-test("The Wizard dialog's symbol is midway along the fields, and the line beside it goes to the end of the results", async ({ page }) => {
+test("The Wizard dialog's symbol is midway along the form, with the results across the dialog under both", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
     (window as unknown as { __fake: { wizardModes: boolean } }).__fake.wizardModes = true;
@@ -4643,6 +4643,15 @@ test("The Wizard dialog's symbol is midway along the fields, and the line beside
       return Math.max(Math.abs(middle(symbol) - middle(fields)), Math.abs(pane.bottom - form.bottom));
     });
   await expect.poll(gaps).toBeLessThan(2);
+  // The results start at the symbol's side, below the line between the two.
+  const [results, pane] = await page.evaluate(() =>
+    [".results", ".symbol-pane"].map((q) => {
+      const b = document.querySelector(q)!.getBoundingClientRect();
+      return { left: b.left, top: b.top, bottom: b.bottom };
+    }),
+  );
+  expect(Math.abs(results.left - pane.left)).toBeLessThan(1);
+  expect(results.top).toBeGreaterThan(pane.bottom);
 });
 
 test("The Wizard dialog's module name follows the Wizard's suggestion until it's typed", async ({ page }) => {
