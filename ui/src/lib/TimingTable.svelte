@@ -11,7 +11,8 @@
 <script lang="ts">
   import type { WizardOutput } from "./backend";
 
-  let { rows }: { rows: NonNullable<WizardOutput["timing"]> } = $props();
+  // name: the part of the module it's for, such as Send, if any.
+  let { rows, name = "" }: { rows: NonNullable<WizardOutput["timing"]>; name?: string } = $props();
   const SKIPPED = "…";
   const CLOCK_HELP =
     "Each cycle ends with a rising clock edge. Inputs are read at that edge, and outputs change right after it.";
@@ -23,7 +24,7 @@
 </script>
 
 <div class="scroll">
-  <table aria-label="Timing">
+  <table aria-label={name ? `Timing: ${name}` : "Timing"}>
     <thead>
       <tr>
         <th scope="row" title={CLOCK_HELP}>clock</th>

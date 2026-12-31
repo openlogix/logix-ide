@@ -225,6 +225,9 @@ pub struct WizardOutput {
 /// A signal's row in a module's timing: a value per clock cycle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WizardTimingRow {
+    /// The part of the module it's for, such as Send: a table of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     pub signal: String,
     pub values: Vec<String>,
 }
@@ -509,7 +512,10 @@ mod tests {
                 {"id": "output_mhz", "label": "You get", "value": 48.5, "unit": "MHz", "emphasize": true},
                 {"id": "vco_mhz", "label": "VCO", "value": 776.0, "unit": "MHz"}
             ],
-            "timing": [{"signal": "a, b", "values": ["#1", ""]}],
+            "timing": [
+                {"signal": "a, b", "values": ["#1", ""]},
+                {"group": "Send", "signal": "tx", "values": ["1"]}
+            ],
             "better_values": [
                 {"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}
             ],
@@ -525,7 +531,10 @@ mod tests {
         assert_eq!(to_ui["results"][0]["emphasize"], true);
         assert_eq!(
             to_ui["timing"],
-            json!([{"signal": "a, b", "values": ["#1", ""]}])
+            json!([
+                {"signal": "a, b", "values": ["#1", ""]},
+                {"group": "Send", "signal": "tx", "values": ["1"]}
+            ])
         );
         assert_eq!(
             to_ui["better_values"],

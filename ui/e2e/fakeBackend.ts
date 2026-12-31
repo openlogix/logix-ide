@@ -438,7 +438,7 @@ const fake = {
   /** Whether the fake's Output has a mode (fixed, optional or required), as the FIFO's Width has. */
   wizardModes: false,
   /** The PLL Wizard gives its module's timing too: every cycle, or some skipped. */
-  wizardTiming: false as boolean | "skips",
+  wizardTiming: false as boolean | "skips" | "groups",
   /** The PLL Wizard's warnings. */
   wizardWarnings: [] as string[],
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
@@ -1807,12 +1807,14 @@ export const backend: typeof Real.backend = {
   // One PLL Wizard, as Logix Engine's: unavailable on boards without a PLL
   // (here the Alhambra II, as a stand-in).
   // With `?wizards=real`, for the docs' screenshots: Logix Engine's real
-  // Wizards and the UART Wizard's code (see e2e/fixtures/README.md).
+  // Wizards and the UART and Multiplier Wizards' code (see
+  // e2e/fixtures/README.md).
   getWizards: async (board) =>
     useRealWizards() ? (realWizards.wizards as Real.WizardList) : fakeWizards(board),
   runWizard: async (wizard, board, _variant, _folder, _saved, parameters) => {
     fake.wizardRuns.push({ wizard, board, parameters });
     if (useRealWizards() && wizard === "uart") return realWizards.uart as Real.WizardOutput;
+    if (useRealWizards() && wizard === "dsp") return realWizards.multiplier as Real.WizardOutput;
     // As Logix Engine: defaults for the rest, and a field its shown_when
     // hides left out of the values (and so of the marks).
     const all = fakeWizards(board).wizards[0].parameters;
@@ -1859,6 +1861,14 @@ export const backend: typeof Real.backend = {
         : { better_values: [{ parameter: "output_mhz", label: "Exact nearby", values: [99, 100.5, 102], unit: "MHz" }] }),
       ...(fake.wizardTiming === "skips"
         ? { timing: [{ signal: "clock", values: ["1", "2", "…", "16", "17"] }, { signal: "reset", values: ["0", "1", "…", "1", "0"] }] }
+        : fake.wizardTiming === "groups"
+        ? {
+            timing: [
+              { group: "Send", signal: "clock", values: ["1", "…", "9"] },
+              { group: "Send", signal: "tx", values: ["start", "…", "1"] },
+              { group: "Receive", signal: "rx", values: ["start", "bit 0"] },
+            ],
+          }
         : fake.wizardTiming
         ? { timing: [{ signal: "enable", values: ["1", "0", "0"] }, { signal: "a, b", values: ["#1", "", ""] }] }
         : {}),

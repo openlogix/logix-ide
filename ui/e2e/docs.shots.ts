@@ -713,12 +713,13 @@ test("wizards", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: /UART Wizard/ });
   await expect(dialog.getByLabel("Generated code")).toContainText("module uart");
   await page.mouse.move(0, 0);
-  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.setViewportSize({ width: 1100, height: 1180 });
   await numbered(page, "wizard", [
     [dialog.locator(".symbol-pane"), [0.06, 0.5]],
     [dialog.getByLabel("Module name:"), "after", { x: 3 }],
     [dialog.locator(".rows"), [0.92, 0.5]],
     [dialog.getByRole("table", { name: "Results" }), "end", { x: 3 }],
+    [dialog.getByRole("table", { name: "Timing: Send" }), "end", { x: 3 }],
     [dialog.getByLabel("Generated code"), "corner", { x: 3 }],
     [dialog.getByRole("button", { name: "Close" }).last(), "before"],
   ], dialog);
@@ -745,6 +746,20 @@ test("wizards", async ({ page }) => {
     [row.getByRole("button", { name: "Duplicate" }), under, { y: 6 }],
     [row.getByRole("button", { name: "Delete" }), under, { y: 6 }],
   ], { ...whole, height: line.y + line.height + 48 - whole.y });
+});
+
+test("multiplier wizard", async ({ page }) => {
+  // The Multiplier Wizard with its default values: fields in groups, and the
+  // module's timing.
+  await startWithBoard(page, "?wizards=real");
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  await page.getByRole("button", { name: "Add a Wizard module" }).click();
+  await page.locator(".toolbar .add-menu").getByRole("menuitem", { name: "Math" }).hover();
+  await page.getByRole("menu", { name: "Math" }).getByRole("menuitem", { name: "Multiplier…" }).click();
+  const dialog = page.getByRole("dialog", { name: /Multiplier Wizard/ });
+  await expect(dialog.getByRole("table", { name: "Timing" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await dialog.screenshot({ path: `${IMAGES}/wizard-multiplier.png` });
 });
 
 test("toolbar icons", async ({ page }) => {

@@ -474,6 +474,18 @@
       onClose();
     }
   }
+
+  /** The timing's rows by part, such as Send and Receive: a table for each. */
+  function timingParts(rows: NonNullable<WizardOutput["timing"]>) {
+    const parts: { name: string; rows: typeof rows }[] = [];
+    for (const r of rows) {
+      const name = r.group ?? "";
+      const last = parts[parts.length - 1];
+      if (last?.name === name) last.rows.push(r);
+      else parts.push({ name, rows: [r] });
+    }
+    return parts;
+  }
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -702,7 +714,10 @@
       {#if (output ?? shown)?.timing?.length}
         <section class="part" class:faded={!output}>
           <h3 class="field-group">Timing</h3>
-          <TimingTable rows={(output ?? shown)!.timing!} />
+          {#each timingParts((output ?? shown)!.timing!) as part (part.name)}
+            {#if part.name}<h4>{part.name}</h4>{/if}
+            <TimingTable name={part.name} rows={part.rows} />
+          {/each}
         </section>
       {/if}
       <!-- Empty while a value is refused, at the last code's size. -->
@@ -1067,6 +1082,15 @@
   }
   .part .field-group {
     margin: 0 0 16px; /* The user's request, 2026-12-30: more below than before. */
+  }
+  /* A part of the module, such as Send, over its own timing table. */
+  .part h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .part :global(.scroll + h4) {
+    margin-top: 16px;
   }
   .part.faded {
     opacity: 0.4;
