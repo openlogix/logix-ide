@@ -28,6 +28,7 @@
   import { wordHighlight } from "./wordHighlight";
   import CodeSearch from "./CodeSearch.svelte";
   import ModuleSymbol from "./ModuleSymbol.svelte";
+  import TimingTable from "./TimingTable.svelte";
   import ComboField from "./ComboField.svelte";
   import { textMenu } from "./textMenu";
   import { groupPrefix, splitAt } from "./wizardNames";
@@ -666,6 +667,14 @@
       {#each output?.warnings ?? [] as w, i (i)}
         <p class="warning">{w}</p>
       {/each}
+      <!-- The last one, faded, while a value is refused, so the code below
+           stays in place. -->
+      {#if (output ?? shown)?.timing?.length}
+        <section class="timing" class:faded={!output}>
+          <h3 class="field-group">Timing</h3>
+          <TimingTable rows={(output ?? shown)!.timing!} />
+        </section>
+      {/if}
       <!-- Empty while a value is refused, at the last code's size. -->
       <pre
         class="text"
@@ -1026,6 +1035,15 @@
   }
   .about.editing {
     margin-top: 6px;
+  }
+  .timing {
+    margin: 0 20px 28px;
+  }
+  .timing .field-group {
+    margin: 0 0 8px;
+  }
+  .timing.faded {
+    opacity: 0.4;
   }
   .error,
   .warning {
