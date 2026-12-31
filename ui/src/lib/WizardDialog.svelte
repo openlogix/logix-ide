@@ -506,8 +506,12 @@
         {/if}
       </div>
       <div class="rows">
-        {#each rows as p (p.id)}
+        {#each rows as p, i (p.id)}
           {@const mode = modeOf(p)}
+          <!-- A group's name, above the first of its fields shown. -->
+          {#if p.group && p.group !== rows[i - 1]?.group}
+            <h3 class="field-group">{p.group}</h3>
+          {/if}
           <!-- Every field's name on the left, a checkbox's too. -->
           <label for="wizard-{isShown(p) ? p.id : mode?.id}" title={hoverText(p)}>{p.label}:</label>
           <div class="control">
@@ -810,6 +814,22 @@
     align-items: center;
     gap: 10px 16px;
     padding: 8px 0 14px 20px;
+  }
+  /* A group of fields: its name, then a thin line to the form's edge. */
+  .field-group {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .field-group::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--border);
   }
   .rows > label {
     font-size: 13px;

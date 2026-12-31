@@ -51,6 +51,10 @@ pub struct WizardParameter {
     pub max: Option<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<WizardChoice>,
+    /// The group of fields it's in, by its name for people (such as
+    /// Handshake), which the dialog shows above the group's first field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     /// The field shows only while each choice named has one of the values
     /// listed (such as the Clock Divider's Frequency, only when dividing
     /// by a frequency); the dialog leaves a hidden field out of the run.
@@ -436,7 +440,7 @@ mod tests {
                     "suggestions": [{"value": 12.0, "label": "clk"}, {"value": 25.0}],
                     "unit_when": [{"when": {"width": [8]}, "unit": "bytes"}]},
                    {"id": "width_mode", "label": "Width as", "type": "choice",
-                    "default": "hard_coded", "mode_for": "width",
+                    "default": "hard_coded", "mode_for": "width", "group": "Size",
                     "choices": [{"value": "hard_coded", "label": "Hard-coded"}]}]
             }]
         }))
@@ -456,6 +460,9 @@ mod tests {
         assert!(to_ui["wizards"][0]["parameters"][0]
             .get("mode_for")
             .is_none());
+        // And a field's group, for its heading.
+        assert_eq!(to_ui["wizards"][0]["parameters"][2]["group"], "Size");
+        assert!(to_ui["wizards"][0]["parameters"][0].get("group").is_none());
         // And a number's unit by other values.
         assert_eq!(
             to_ui["wizards"][0]["parameters"][1]["unit_when"],

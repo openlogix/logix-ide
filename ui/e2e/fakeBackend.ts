@@ -2103,6 +2103,8 @@ function fakeWizards(board: string) {
                 {
                   id: "settle_ms",
                   label: "Settle",
+                  // Only to test the groups of fields.
+                  group: "Timing",
                   type: "number" as const,
                   default: 2.5,
                   unit: "ms",
