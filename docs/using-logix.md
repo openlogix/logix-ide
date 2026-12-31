@@ -384,8 +384,9 @@ The **Verify** button ![Verify button](images/icon-verify.png){ .toolbar-icon }:
 1. checks the design for common mistakes (lint): warnings are shown in
    yellow and don't stop the build,
 2. builds it for the selected board,
-3. shows how much of the FPGA it uses and how fast each clock can run, with
-   a link to the details, [Board Utilization](#board-utilization).
+3. shows how much of the FPGA's main resources it uses and how fast each
+   clock can run, with a link to the full report,
+   [Board Utilization](#board-utilization).
 
 The **Upload** button ![Upload button](images/icon-upload.png){ .toolbar-icon } builds the design, shows the same summary, and
 programs the board. If several connected devices could be the board (for

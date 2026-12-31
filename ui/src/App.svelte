@@ -1973,9 +1973,11 @@
         const checksFailed = outcome.action === "fix_clocks" || outcome.action === "fix_warnings";
         if ((outcome.ok || checksFailed) && outcome.report.lines.length) {
           log("", ...outputReport(outcome.report));
-          const links: OutputLink[] = [{ text: "Board Utilization", opens: "report" }];
-          if (checksFailed) links.push({ text: "Project Settings", opens: "settings" });
-          logLinks(`Details: ${links.map((l) => l.text).join(", ")}`, links);
+          logLinks("Only the main resources are shown here. Full report: Board Utilization", [
+            { text: "Board Utilization", opens: "report" },
+          ]);
+          if (checksFailed)
+            logLinks("To change the checks: Project Settings", [{ text: "Project Settings", opens: "settings" }]);
         }
         // Not a debug build's, whose clocks the debugger slows down.
         if (task !== "debug") lastClocks = { board, clocks: outcome.report.clocks };

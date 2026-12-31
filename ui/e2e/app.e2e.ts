@@ -5813,7 +5813,7 @@ test("Project Settings: clock check, targets, DSP blocks and macros", async ({ p
   // After a build, the output's link leads to the report, and that to the
   // settings, where every clock is, though the check is off.
   await page.getByTitle(/^Verify/).click();
-  await expect(output(page)).toContainText("Details: Board Utilization");
+  await expect(output(page)).toContainText("Only the main resources are shown here. Full report: Board Utilization");
   await output(page).getByRole("link", { name: "Board Utilization" }).click();
   const report = page.getByRole("dialog", { name: "Board Utilization" });
   await report.getByRole("button", { name: "Set clock targets" }).click();
@@ -6173,7 +6173,7 @@ test("Project Settings lists a renamed clock by its new name", async ({ page }) 
   const dialog = page.getByRole("dialog", { name: "Project Settings" });
   const row = dialog.getByRole("table", { name: "Clocks" }).locator("tbody tr");
   await page.getByTitle(/^Verify/).click();
-  await expect(output(page)).toContainText("Details: Board Utilization");
+  await expect(output(page)).toContainText("Only the main resources are shown here. Full report: Board Utilization");
   await menu(page, "project-settings");
   await dialog.getByLabel("Target speed of clk in MHz").fill("70");
   await dialog.getByRole("button", { name: "OK" }).click();
