@@ -4608,6 +4608,22 @@ test("The Wizard dialog shows a group's name above its first field", async ({ pa
   expect(await top(heading)).toBeLessThan(await top(dialog.getByLabel("Settle:", { exact: true })));
 });
 
+test("The Wizard dialog shows the module's timing as a table, for a Wizard that gives it", async ({ page }) => {
+  await start(page);
+  await menu(page, "wizard:pll");
+  const dialog = page.getByRole("dialog", { name: /PLL Wizard/ });
+  const table = dialog.getByRole("table", { name: "Timing" });
+  await expect(dialog.getByRole("table", { name: "Results" })).toBeVisible();
+  await expect(table).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { wizardTiming: boolean } }).__fake.wizardTiming = true;
+  });
+  await dialog.locator("#wizard-output_mhz").fill("50");
+  await expect(table.getByRole("row")).toHaveText([/^clock\s*1\s*2\s*3$/, /^enable\s*1\s*0\s*0$/, /^a, b\s*#1$/]);
+  // What's there stands out: a 1 and a mark, not a 0 or an empty cell.
+  await expect(table.locator("td.on")).toHaveText(["1", "#1"]);
+});
+
 test("The Wizard dialog's symbol is midway along the fields, and the line beside it goes to the end of the results", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {

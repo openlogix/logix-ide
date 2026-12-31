@@ -204,6 +204,10 @@ pub struct WizardOutput {
     pub results: Vec<WizardResult>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub better_values: Vec<BetterValues>,
+    /// How the module's signals follow each other: a row per signal, for
+    /// the dialog's timing table.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timing: Vec<WizardTimingRow>,
     #[serde(default)]
     pub warnings: Vec<String>,
     /// The module name the Wizard suggests for these values, such as
@@ -216,6 +220,13 @@ pub struct WizardOutput {
     /// The module's ports, for the dialog's symbol.
     #[serde(default)]
     pub ports: Vec<ModulePort>,
+}
+
+/// A signal's row in a module's timing: a value per clock cycle.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WizardTimingRow {
+    pub signal: String,
+    pub values: Vec<String>,
 }
 
 /// The Wizards for `board` (with the variant chosen, and the project's own
@@ -498,6 +509,7 @@ mod tests {
                 {"id": "output_mhz", "label": "You get", "value": 48.5, "unit": "MHz", "emphasize": true},
                 {"id": "vco_mhz", "label": "VCO", "value": 776.0, "unit": "MHz"}
             ],
+            "timing": [{"signal": "a, b", "values": ["#1", ""]}],
             "better_values": [
                 {"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}
             ],
@@ -511,6 +523,10 @@ mod tests {
         assert!(out.results[0].emphasize && !out.results[1].emphasize);
         let to_ui = serde_json::to_value(&out).unwrap();
         assert_eq!(to_ui["results"][0]["emphasize"], true);
+        assert_eq!(
+            to_ui["timing"],
+            json!([{"signal": "a, b", "values": ["#1", ""]}])
+        );
         assert_eq!(
             to_ui["better_values"],
             json!([{"parameter": "output_mhz", "label": "Exact nearby", "values": [48, 49.5], "unit": "MHz"}])

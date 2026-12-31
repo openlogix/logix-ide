@@ -1,0 +1,72 @@
+<!--
+  A module's timing, for the Wizard dialog: a row per signal and a column per
+  clock cycle, numbered on top, from the Wizard's own rows (run_wizard's
+  timing). A cell with a 1 or a mark, such as #1 (the first number, or its
+  result), stands out from a 0 and from an empty one, where the value
+  doesn't matter. It scrolls sideways when it's wider than its place.
+-->
+<script lang="ts">
+  import type { WizardOutput } from "./backend";
+
+  let { rows }: { rows: NonNullable<WizardOutput["timing"]> } = $props();
+  const cycles = $derived(Math.max(0, ...rows.map((r) => r.values.length)));
+</script>
+
+<div class="scroll">
+  <table aria-label="Timing">
+    <thead>
+      <tr>
+        <th scope="row">clock</th>
+        {#each { length: cycles } as _, i (i)}<th scope="col">{i + 1}</th>{/each}
+      </tr>
+    </thead>
+    <tbody>
+      {#each rows as r (r.signal)}
+        <tr>
+          <th scope="row">{r.signal}</th>
+          {#each r.values as v, i (i)}<td class:on={v !== "" && v !== "0"}>{v}</td>{/each}
+        </tr>
+      {/each}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    border-collapse: separate;
+    border-spacing: 2px 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    font-weight: normal;
+    color: var(--muted);
+  }
+  th[scope="row"] {
+    padding-right: 10px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  tbody th[scope="row"] {
+    color: var(--fg);
+  }
+  th[scope="col"],
+  td {
+    min-width: 34px;
+    height: 20px;
+    padding: 0 4px;
+    text-align: center;
+    border-radius: 3px;
+  }
+  td {
+    color: var(--muted);
+    background: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  }
+  td.on {
+    color: var(--fg);
+    background: color-mix(in srgb, var(--accent) 24%, var(--bg));
+  }
+</style>
