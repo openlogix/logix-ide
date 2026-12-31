@@ -1140,7 +1140,6 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   const box = page.getByRole("dialog", { name: "Rename clk" });
   const field = page.getByLabel("New name");
   const status = page.locator(".status-text");
-  const undo = page.getByTitle("Undo the rename, in every file");
 
   // Not on a name: a keyword, a comment.
   await code.nth(1).click({ position: { x: 20, y: 5 } });
@@ -1211,10 +1210,10 @@ test("Rename changes a name in every file, and undoes it as one", async ({ page 
   await tab(page, "pinout.pcf").click();
   await expect(code.nth(0)).toHaveText("set_io clock 35");
 
-  // The status line's Undo takes all of it back.
-  await undo.click();
+  // Edit > Undo takes all of it back; the status bar has no button for it.
+  await expect(page.locator(".status-bar").getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await menu(page, "undo");
   await expect(status).toHaveText("Undid the rename of clk to clock.");
-  await expect(undo).toHaveCount(0);
   await expect(code.nth(0)).toHaveText("set_io clk 35");
   await tab(page, "main_tb.v").click();
   await expect(code.nth(0)).toHaveText("main dut(.clk(clk));");
@@ -5199,9 +5198,8 @@ test("Edit > Undo and Redo act on what has the focus, a rename in every file", a
   await page.getByLabel("New name").fill("osc");
   await page.keyboard.press("Enter");
   await expect(status).toContainText("Renamed clk to osc");
-  // Another command's message takes the status line's Undo away, not this one.
+  // Also after another command.
   await page.getByTitle(/^Verify/).click();
-  await expect(page.getByTitle("Undo the rename, in every file")).toHaveCount(0);
   await tab(page, "main.v").click();
   await menu(page, "undo");
   await expect(status).toHaveText("Undid the rename of clk to osc.");

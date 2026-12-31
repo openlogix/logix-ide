@@ -759,8 +759,7 @@ testbenches, in the pin file, in Debug's settings, in the saved waveform views
 and in **Project Settings…**' clocks. Comments don't change; the box says
 how many mention the name.
 
-**Undo**, in the status bar or **Edit > Undo**, takes the whole rename back, in
-every file.
+**Edit > Undo** takes the whole rename back, in every file.
 
 Some names can't be renamed, and the box says why: the design's top module,
 `main`, the names in a Code Wizard's module (change them on the

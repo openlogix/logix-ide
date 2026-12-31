@@ -860,7 +860,7 @@
   let status = $state.raw<{
     text: string;
     kind: "info" | "ok" | "error";
-    /** The rename it reports, which its Undo takes back. */
+    /** The rename it reports, which Undo in the pin file's form takes back. */
     renamed?: Renamed;
   } | null>(null);
   /**
@@ -2561,7 +2561,8 @@
         : { text: `Renamed ${r.name} to ${r.newName} again.`, kind: "ok", renamed: r };
   }
 
-  /** The status line's Undo: while the files are as its rename left them. */
+  /** The rename just made, while the files are as it left them: Undo in the
+   *  pin file's form takes it back, also one that isn't in the pin file. */
   const undoRename = $derived(
     project && !isBusy && status?.renamed && renames.filesAre(project.files, status.renamed, "after")
       ? status.renamed
@@ -5107,12 +5108,6 @@
               <span class="setup-detail">{setupDetail}</span>
             {/if}
             <progress value={downloadFraction ?? undefined} max="1"></progress>
-          {/if}
-          {#if undoRename}
-            <button
-              title="Undo the rename, in every file"
-              onclick={() => setRenamed(undoRename!, "before")}>Undo</button
-            >
           {/if}
           {#if !isBusy && status?.kind === "error"}
             <button class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => (status = null)}>×</button>
