@@ -1365,6 +1365,8 @@ export type MenuId =
   | "find-in-files"
   | "replace-in-files"
   | "toggle-comment"
+  | "undo"
+  | "redo"
   | "select-all"
   | "text-select-all"
   | "text-copy"

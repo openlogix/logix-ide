@@ -53,7 +53,7 @@
     type UartPort,
   } from "./lib/backend";
   import { EditorView } from "@codemirror/view";
-  import { selectAll as cmSelectAll } from "@codemirror/commands";
+  import { redo as cmRedo, selectAll as cmSelectAll, undo as cmUndo } from "@codemirror/commands";
   import Editor from "./lib/Editor.svelte";
   import RenameBox from "./lib/RenameBox.svelte";
   import * as renames from "./lib/rename";
@@ -2764,9 +2764,10 @@
     onEdit(pinFile, text);
   }
 
-  /** Undo and Redo of the pin file while its form hides the editor. */
-  function onPinUndoKey(e: KeyboardEvent) {
-    if (!pinFormShown || e.defaultPrevented || e.altKey) return;
+  /** The keys of Undo and Redo while the pin file's form or the Code Wizards
+   *  page hides the editor. */
+  function onUndoKey(e: KeyboardEvent) {
+    if (!(pinFormShown || (project && activeFile === WIZARDS_FILE)) || e.defaultPrevented || e.altKey) return;
     if (!(mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return;
     const key = e.key.toLowerCase();
     if (key !== "z" && !(key === "y" && !mac)) return;
@@ -2774,9 +2775,13 @@
     const at = document.activeElement;
     if (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) return;
     e.preventDefault();
-    const back = key === "z" && !e.shiftKey;
+    undoShown(key === "z" && !e.shiftKey);
+  }
+
+  /** Undoes or redoes in the file shown, also behind its form or page. */
+  function undoShown(back: boolean) {
     // A rename that isn't in the pin file (a port with no pin) is undone too.
-    if (back && undoRename && !undoRename.files.some((f) => f.file === pinFile)) {
+    if (back && pinFormShown && undoRename && !undoRename.files.some((f) => f.file === pinFile)) {
       setRenamed(undoRename, "before");
     } else if (!editor?.undoEdit(back)) {
       status = { text: back ? "Nothing to undo." : "Nothing to redo.", kind: "info" };
@@ -3854,8 +3859,8 @@
     // A command closes an open list or menu, which would cover what it
     // opens: opening the menu bar closed it already (onMenuOpened), but not
     // a shortcut. Not Select All, which may be for a list's search field,
-    // nor recents-changed, no command.
-    if (id !== "select-all" && id !== "recents-changed") closePopups();
+    // nor Undo and Redo, nor recents-changed, no command.
+    if (!["select-all", "undo", "redo"].includes(id) && id !== "recents-changed") closePopups();
     if ((OPENING.has(id) || id.startsWith("wizard:")) && !makeRoom()) return;
     const variantChoice = parseMenuId(id);
     if (variantChoice) {
@@ -3975,6 +3980,10 @@
       editor?.toggleComment();
       return;
     }
+    if (id === "undo" || id === "redo") {
+      undoRedo(id);
+      return;
+    }
     if (id === "select-all") {
       selectAll();
       return;
@@ -4046,6 +4055,8 @@
         | "find-in-files"
         | "replace-in-files"
         | "toggle-comment"
+        | "undo"
+        | "redo"
         | "select-all"
         | "text-select-all"
         | "text-copy"
@@ -4068,6 +4079,27 @@
     };
     // The task ids were handled above.
     exclusive(actions[id as keyof typeof actions]);
+  }
+
+  // ---- Undo and Redo ----
+
+  /**
+   * Edit > Undo and Redo, as their keys do in what has the focus: a text
+   * field, the Serial Monitor's message bar, or else the file shown. Nothing
+   * behind an open dialog.
+   */
+  function undoRedo(id: "undo" | "redo") {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+      document.execCommand(id);
+      return;
+    }
+    if (!project || document.querySelector('[aria-modal="true"], dialog[open]')) return;
+    // findFromDOM also looks inside, and with no focus that's the whole page.
+    const box = focused?.closest<HTMLElement>(".cm-editor");
+    const view = box ? EditorView.findFromDOM(box) : null;
+    if (view) (id === "undo" ? cmUndo : cmRedo)(view);
+    else undoShown(id === "undo");
   }
 
   // ---- Select All ----
@@ -4176,7 +4208,7 @@
      (something may take it from the menu right after it opens). -->
 <svelte:window
   onclick={() => (tabMenu = portMenu = null)}
-  onkeydown={(e) => (onFindKey(e), onPinUndoKey(e))}
+  onkeydown={(e) => (onFindKey(e), onUndoKey(e))}
   onkeydowncapture={(e) => {
     if ((tabMenu || portMenu) && e.key === "Escape") {
       e.preventDefault();

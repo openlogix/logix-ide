@@ -258,6 +258,12 @@ export const steps = [
     await app.until("the undo", () => document.querySelector(".status-text").textContent.startsWith("Undid"));
     has(await status(), "Undid the rename of clk to clock_in.");
     check((await text()) === before, "the text isn't as it was");
+    // The Edit menu's do the same.
+    await app.menu("redo");
+    await app.until("the menu's Redo", () => document.querySelector(".status-text").textContent === "Renamed clk to clock_in again.");
+    await app.menu("undo");
+    await app.until("the menu's Undo", () => document.querySelector(".status-text").textContent.startsWith("Undid"));
+    check((await text()) === before, "the text isn't as it was after the menu's Undo");
     has(await app.task(() => app.click(TOOLBAR("Verify"))), "Build succeeded");
   }],
   ["Project Settings: warnings as errors, and verbose tools", async (app) => {

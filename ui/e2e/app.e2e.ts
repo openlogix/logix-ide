@@ -583,7 +583,7 @@ test("picking the current board offers its examples too", async ({ page }) => {
   await expect(page.getByRole("option", { selected: true }).last()).toHaveText(/iCESugar v1\.5/);
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Examples" });
-  await expect(dialog.getByRole("heading")).toHaveText("Project options for board “iCESugar v1.5”");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Project options for board “iCESugar v1.5”");
   // The same board: keep the project, not "change" it.
   await expect(dialog.getByRole("button", { name: /^Change the board of/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: /^Keep the current project, with board “iCESugar v1.5”/ }).click();
@@ -706,7 +706,7 @@ test("changing the board offers project options: the current project first", asy
   });
   await pickBoard(page, "iCEBreaker");
   const dialog = page.getByRole("dialog", { name: "Examples" });
-  await expect(dialog.getByRole("heading")).toHaveText("Project options for board “iCEBreaker”");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Project options for board “iCEBreaker”");
   await expect(dialog.getByText("Recent projects", { exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: /counter/ })).toHaveCount(0);
   // Until a choice is made, the toolbar keeps the current board.
@@ -5136,6 +5136,100 @@ test("Wizards page: switches, Duplicate and Delete", async ({ page }) => {
   await expect(wizardsPage).toContainText("3 modules, 1 on");
   await rows.nth(1).getByRole("button", { name: "Delete" }).click();
   await expect(wizardsPage).toContainText("2 modules, 1 on");
+  // Edit > Undo brings it back, as the question says, and so do its keys.
+  await menu(page, "undo");
+  await expect(wizardsPage).toContainText("3 modules, 1 on");
+  await menu(page, "redo");
+  await expect(wizardsPage).toContainText("2 modules, 1 on");
+  await page.keyboard.press("ControlOrMeta+Z");
+  await expect(wizardsPage).toContainText("3 modules, 1 on");
+});
+
+test("A scrolled editor stays where it is when it's clicked, and when the project is saved", async ({ page }) => {
+  await start(page);
+  const editor = page.locator(".cm-content");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(Array.from({ length: 300 }, (_, i) => `  wire w${i};`).join("\n"));
+  await page.keyboard.press("ControlOrMeta+Home");
+  const top = () => page.evaluate(() => Math.round(document.querySelector(".cm-scroller")!.scrollTop));
+  const scroll = (to: number) =>
+    page.evaluate((to) => void (document.querySelector(".cm-scroller")!.scrollTop = to), to);
+  await expect(page.locator(".cm-activeLine")).toHaveText("  wire w0;");
+  await expect.poll(top).toBe(0);
+  // The project's first save gives it a folder, which the language server's
+  // addresses have.
+  await scroll(3000);
+  await expect(page.locator(".cm-line", { hasText: "wire w170;" })).toBeVisible();
+  await menu(page, "save");
+  await expect(page.locator(".status-text")).toContainText("Saved");
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(3000);
+  // The cursor is out of view, and the focus elsewhere.
+  for (const button of ["left", "right"] as const) {
+    await page.getByTitle(/^Verify/).focus();
+    await scroll(button === "left" ? 2000 : 4000);
+    await page.waitForTimeout(300);
+    const before = await top();
+    const box = (await page.locator(".cm-scroller").boundingBox())!;
+    await page.mouse.click(box.x + 200, box.y + 100, { button });
+    await page.waitForTimeout(300);
+    expect(await top()).toBe(before);
+  }
+});
+
+test("Edit > Undo and Redo act on what has the focus, a rename in every file", async ({ page }) => {
+  await start(page);
+  await pinsAsText(page);
+  const code = page.locator(".cm-line");
+  const status = page.locator(".status-text");
+  const write = async (file: string, text: string) => {
+    await tab(page, file).click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(text);
+  };
+  await write("pinout.pcf", "set_io clk 35");
+  await write("main_tb.v", "main dut(.clk(clk));");
+  await write("main.v", "module main(input clk, output led);\n  assign led = clk;\nendmodule");
+  // On the clk of set_io clk 35, as in the rename test.
+  await tab(page, "pinout.pcf").click();
+  await code.nth(0).click({ position: { x: 70, y: 5 } });
+  await menu(page, "rename");
+  await page.getByLabel("New name").fill("osc");
+  await page.keyboard.press("Enter");
+  await expect(status).toContainText("Renamed clk to osc");
+  // Another command's message takes the status line's Undo away, not this one.
+  await page.getByTitle(/^Verify/).click();
+  await expect(page.getByTitle("Undo the rename, in every file")).toHaveCount(0);
+  await tab(page, "main.v").click();
+  await menu(page, "undo");
+  await expect(status).toHaveText("Undid the rename of clk to osc.");
+  await expect(code.nth(1)).toHaveText("  assign led = clk;");
+  await menu(page, "redo");
+  await expect(status).toHaveText("Renamed clk to osc again.");
+  await tab(page, "pinout.pcf").click();
+  await expect(code.nth(0)).toHaveText("set_io osc 35");
+
+  // The pin file's form, where the editor is hidden.
+  await page.getByRole("button", { name: "Form", exact: true }).click();
+  await menu(page, "undo");
+  await expect(status).toHaveText("Undid the rename of clk to osc.");
+
+  // A text field's own typing, not the code behind it.
+  await tab(page, "main.v").click();
+  await menu(page, "find");
+  const field = page.getByRole("textbox", { name: "Find" });
+  await field.pressSequentially("led");
+  await menu(page, "undo");
+  await expect(field).not.toHaveValue("led");
+  await expect(code.nth(1)).toHaveText("  assign led = clk;");
+
+  // Nothing behind a dialog.
+  await menu(page, "settings");
+  await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "OK" }).focus();
+  await menu(page, "undo");
+  await expect(code.nth(1)).toHaveText("  assign led = clk;");
 });
 
 test("The Wizards page's Edit opens the Wizard with the module's values and replaces it", async ({ page }) => {
@@ -5646,7 +5740,7 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   // Two modules: pll, then pll_b.
   await menu(page, "wizard:pll");
   let dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
   await dialog.getByRole("button", { name: /^Add / }).click();
   await menu(page, "wizard:pll");
@@ -5657,7 +5751,7 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   );
   // The title follows the name field.
   await dialog.getByLabel("Module name:", { exact: true }).fill("pll_b");
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_b");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll_b");
   await expect(dialog.getByRole("status")).toHaveText("");
   await dialog.getByRole("button", { name: /^Add / }).click();
   await expect(rows).toHaveCount(2);
@@ -5665,24 +5759,24 @@ test("The Wizard dialog's title has the module name, and it warns of a rename an
   // Editing pll: the title says what it was once the name changes.
   await rows.nth(0).getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "PLL Wizard" });
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
   const name = dialog.getByLabel("Module name:", { exact: true });
   await name.fill("pll_c");
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_c (was pll)");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll_c (was pll)");
   await expect(dialog.getByRole("status")).toHaveText(
     "Update renames pll to pll_c: code that uses pll needs the new name.",
   );
   // Renamed onto pll_b, which is on: Update would turn it off.
   await name.fill("pll_b");
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll_b (was pll)");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll_b (was pll)");
   await expect(dialog.getByRole("status")).toHaveText(
     "Update renames pll to pll_b: code that uses pll needs the new name. " +
       "wizards.sv already has a module named pll_b, on: Update turns it off.",
   );
   // Back to its own name: nothing to warn of.
   await name.fill("pll");
-  await expect(dialog.getByRole("heading")).toHaveText("Clocks > PLL Wizard: pll");
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText("Clocks > PLL Wizard: pll");
   await expect(dialog.getByRole("status")).toHaveText("");
 });
 

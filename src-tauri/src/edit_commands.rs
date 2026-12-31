@@ -1,4 +1,5 @@
-//! Cut, Copy and Paste of the Edit menu and the editor's right-click menu.
+//! Cut, Copy and Paste of the Edit menu and the editor's right-click menu,
+//! and the Edit menu's Undo and Redo (undo_items).
 //!
 //! On macOS and Windows they are the system's own items. On Linux the menu
 //! library (muda) carries its items out by sending the window in front a
@@ -8,11 +9,11 @@
 //! would. The keys themselves (Ctrl+C) never go through the menu: the web
 //! view handles them, and the Serial Monitor sends Ctrl+C to the board.
 
+#[cfg(not(target_os = "windows"))]
+use tauri::menu::MenuItemBuilder;
 #[cfg(not(target_os = "linux"))]
-use tauri::{
-    menu::{MenuItemKind, PredefinedMenuItem},
-    Manager, Runtime,
-};
+use tauri::menu::PredefinedMenuItem;
+use tauri::{menu::MenuItemKind, Manager, Runtime};
 
 /// Cut, Copy and Paste, in this order.
 #[cfg(not(target_os = "linux"))]
@@ -22,6 +23,38 @@ pub fn items<R: Runtime, M: Manager<R>>(app: &M) -> tauri::Result<[MenuItemKind<
         MenuItemKind::Predefined(PredefinedMenuItem::copy(app, None)?),
         MenuItemKind::Predefined(PredefinedMenuItem::paste(app, None)?),
     ])
+}
+
+/// Edit > Undo and Redo, in this order. On macOS and Linux they're Logix
+/// IDE's own items, which the UI carries out (App.svelte, undoRedo): macOS's
+/// undo what the web view itself remembers, which has none of the editor's
+/// changes, so after a rename the menu's Undo did nothing (the user's report,
+/// 2026-12-31), and muda has none for Linux. Windows's send the page a real
+/// Ctrl+Z or Ctrl+Y.
+pub fn undo_items<R: Runtime, M: Manager<R>>(app: &M) -> tauri::Result<[MenuItemKind<R>; 2]> {
+    #[cfg(target_os = "windows")]
+    return Ok([
+        MenuItemKind::Predefined(PredefinedMenuItem::undo(app, None)?),
+        MenuItemKind::Predefined(PredefinedMenuItem::redo(app, None)?),
+    ]);
+    #[cfg(not(target_os = "windows"))]
+    {
+        let item = |id: &str, text: &str, key: &str| {
+            let item = MenuItemBuilder::with_id(id, text);
+            // On macOS the page gets the keys first. On Linux the menu bar
+            // would take them from it (show_shortcuts shows them).
+            let item = if cfg!(target_os = "macos") {
+                item.accelerator(key)
+            } else {
+                item
+            };
+            item.build(app).map(MenuItemKind::MenuItem)
+        };
+        Ok([
+            item(crate::menu::UNDO, "Undo", "Cmd+Z")?,
+            item(crate::menu::REDO, "Redo", "Cmd+Shift+Z")?,
+        ])
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -71,7 +104,9 @@ mod linux {
     }
 
     /// The items' texts and their shortcuts.
-    const SHORTCUTS: [(&str, Key, ModifierType); 9] = [
+    const SHORTCUTS: [(&str, Key, ModifierType); 11] = [
+        ("Undo", key::z, ModifierType::CONTROL_MASK),
+        ("Redo", key::y, ModifierType::CONTROL_MASK),
         ("Go to Definition", key::F12, ModifierType::empty()),
         ("Go Back", key::Left, ModifierType::MOD1_MASK),
         ("Go Forward", key::Right, ModifierType::MOD1_MASK),
