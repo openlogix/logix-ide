@@ -222,7 +222,9 @@ nearby** lists a few close ones that it can: click one to use it.
     highest and lowest: the next power of 2 for a value that must be one,
     such as a FIFO's depth.
 1. **Results**: what you actually get, such as the exact baud rate and how
-    far it is from the one you asked for.
+    far it is from the one you asked for. An error or a warning shows here
+    too, and a short note at the top of the window, such as **1 warning**,
+    takes you to it.
 1. **The code**, which follows your values as you type. Right-click it for
     **Select All**, which selects it all, and **Copy**, which copies what
     you've selected.

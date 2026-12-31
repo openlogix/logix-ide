@@ -439,6 +439,8 @@ const fake = {
   wizardModes: false,
   /** True: the PLL Wizard gives its module's timing too. */
   wizardTiming: false,
+  /** The PLL Wizard's warnings. */
+  wizardWarnings: [] as string[],
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
   /** The text System Info's Copy copied last (`copyText`). */
   copiedText: null as string | null,
@@ -1858,7 +1860,7 @@ export const backend: typeof Real.backend = {
       ...(fake.wizardTiming
         ? { timing: [{ signal: "enable", values: ["1", "0", "0"] }, { signal: "a, b", values: ["#1", "", ""] }] }
         : {}),
-      warnings: [],
+      warnings: [...fake.wizardWarnings],
       ...(fake.wizardSuggestsNames ? { module_name: `pll_${output}mhz` } : {}),
       module_text: code.join("\n"),
       ports: [

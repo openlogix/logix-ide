@@ -299,6 +299,26 @@
     return parts.length ? parts.join("\n\n") : undefined;
   }
 
+  /**
+   * A refused value or the module's warnings, short, for the header: their
+   * text is under the form, which may be scrolled out of view (the user's
+   * request, 2026-12-30). A click goes to it.
+   */
+  const problem = $derived.by(() => {
+    if (error) return { label: "Error", text: error, error: true };
+    const warnings = output?.warnings ?? [];
+    if (!warnings.length) return null;
+    return {
+      label: warnings.length === 1 ? "1 warning" : `${warnings.length} warnings`,
+      text: warnings.join("\n\n"),
+      error: false,
+    };
+  });
+  let bodyEl = $state<HTMLElement>();
+  function showProblem() {
+    bodyEl?.querySelector(".problem")?.scrollIntoView({ block: "center" });
+  }
+
   /** The code shown: the last that worked while a value is refused. */
   const code = $derived((output ?? shown)?.module_text ?? "");
   const ports = $derived((output ?? shown)?.ports ?? []);
@@ -478,6 +498,15 @@
           >{#if renamed}<span class="title-was">{" "}(was {editedName})</span>{/if}{:else}{wizard.name}{/if}
       </h2>
       <CodeSearch />
+      {#if problem}
+        <button
+          type="button"
+          class="problem-badge"
+          class:is-error={problem.error}
+          title={problem.text}
+          onclick={showProblem}><span aria-hidden="true">⚠</span> {problem.label}</button
+        >
+      {/if}
       <HelpButton screen="code-wizards" />
       <CloseButton onclick={onClose} />
     </header>
@@ -499,7 +528,7 @@
       <p class="error" role="alert">{wizard.reason}</p>
     {/if}
 
-    <div class="body">
+    <div class="body" bind:this={bodyEl}>
       <div class="top">
       <div class="symbol-pane" class:faded={!output}>
         <div class="symbol-place">
@@ -627,7 +656,7 @@
              layout stays as it was. -->
         <section class="part">
           <h3 class="field-group">Results</h3>
-          <div class="results error-text" role="alert">{error}</div>
+          <div class="results error-text problem" role="alert">{error}</div>
         </section>
       {:else if (output ?? shown)?.results.length}
         <!-- A small table under the form: a row per result, its label, then
@@ -666,7 +695,7 @@
         </section>
       {/if}
       {#each output?.warnings ?? [] as w, i (i)}
-        <p class="warning">{w}</p>
+        <p class="warning problem">{w}</p>
       {/each}
       <!-- The last one, faded, while a value is refused, so the code below
            stays in place. -->
@@ -1055,6 +1084,24 @@
     color: var(--error-mark);
     /* A Wizard's message may have line breaks. */
     white-space: pre-line;
+  }
+  /* The header's note of an error or warnings, which don't change its height. */
+  .problem-badge {
+    flex: none;
+    margin: -3px 12px -3px 14px;
+    padding: 2px 10px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid currentColor;
+    border-radius: 11px;
+    background: none;
+    color: var(--warning-mark);
+    cursor: pointer;
+  }
+  .problem-badge.is-error {
+    color: var(--error-mark);
   }
   .hidden {
     visibility: hidden;
