@@ -1131,6 +1131,12 @@ export interface WizardParameter {
   max?: number;
   choices?: { value: string; label: string; help?: string }[];
   /**
+   * The group of fields it's in, by its name for people (such as
+   * "Handshake"): the dialog shows it above the group's first field. A
+   * group's fields come one after the other, after those with none.
+   */
+  group?: string;
+  /**
    * When it's in the form: each key names a choice parameter before it,
    * with the values it's shown for. Hidden otherwise, and its value isn't
    * sent (the engine would ignore it).
