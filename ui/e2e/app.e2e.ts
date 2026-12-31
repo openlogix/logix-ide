@@ -4630,6 +4630,11 @@ test("The Wizard dialog shows the module's timing as a table, for a Wizard that 
   await dialog.locator("#wizard-output_mhz").fill("51");
   await expect(table.getByRole("row")).toHaveText([/^clock\s*1\s*2\s*…\s*16\s*17$/, /^reset\s*0\s*1\s*…\s*1\s*0$/]);
   await expect(table.locator("td.on")).toHaveText(["1", "1"]);
+
+  // The numbers are at their slots' right ends, where the clock edge is.
+  await expect(table.getByRole("columnheader", { name: "17" })).toHaveCSS("text-align", "right");
+  await expect(table.getByRole("columnheader", { name: "…" })).toHaveCSS("text-align", "center");
+  await expect(table.getByText("clock", { exact: true })).toHaveAttribute("title", /ends with a rising clock edge/);
 });
 
 test("The Wizard dialog's header says there's an error or a warning, and a click goes to it", async ({ page }) => {
