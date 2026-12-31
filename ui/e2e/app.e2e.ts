@@ -4602,7 +4602,9 @@ test("The Wizard dialog shows a group's name above its first field", async ({ pa
   await menu(page, "wizard:pll");
   const dialog = page.getByRole("dialog", { name: /PLL Wizard/ });
   const heading = dialog.getByRole("heading", { name: "Timing", exact: true });
-  await expect(dialog.locator(".field-group")).toHaveText(["Timing"]);
+  // The dialog grows, and moves, when its results come: measure after that.
+  await expect(dialog.getByRole("table", { name: "Results" })).toBeVisible();
+  await expect(dialog.locator(".fields .field-group")).toHaveText(["Timing"]);
   const top = async (l: ReturnType<typeof dialog.locator>) => (await l.boundingBox())!.y;
   expect(await top(heading)).toBeGreaterThan(await top(dialog.getByLabel("Taps:", { exact: true })));
   expect(await top(heading)).toBeLessThan(await top(dialog.getByLabel("Settle:", { exact: true })));
