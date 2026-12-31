@@ -31,7 +31,7 @@ its first start.
   time.
 - **Learn** from hundreds of examples for over 80 boards.
 - **See** your design as a diagram.
-- **Add** ready-made modules, such as a PLL or a UART, with Code Wizards.
+- **Add** ready-made modules, such as a PLL, a UART or a multiplier, with Code Wizards.
 - **Debug** the design on the board: watch and set its signals as it runs.
 - **Talk** to the design over the board's serial port in the Serial Monitor.
 

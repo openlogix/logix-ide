@@ -1807,12 +1807,14 @@ export const backend: typeof Real.backend = {
   // One PLL Wizard, as Logix Engine's: unavailable on boards without a PLL
   // (here the Alhambra II, as a stand-in).
   // With `?wizards=real`, for the docs' screenshots: Logix Engine's real
-  // Wizards and the UART Wizard's code (see e2e/fixtures/README.md).
+  // Wizards and the UART and Multiplier Wizards' code (see
+  // e2e/fixtures/README.md).
   getWizards: async (board) =>
     useRealWizards() ? (realWizards.wizards as Real.WizardList) : fakeWizards(board),
   runWizard: async (wizard, board, _variant, _folder, _saved, parameters) => {
     fake.wizardRuns.push({ wizard, board, parameters });
     if (useRealWizards() && wizard === "uart") return realWizards.uart as Real.WizardOutput;
+    if (useRealWizards() && wizard === "dsp") return realWizards.multiplier as Real.WizardOutput;
     // As Logix Engine: defaults for the rest, and a field its shown_when
     // hides left out of the values (and so of the marks).
     const all = fakeWizards(board).wizards[0].parameters;

@@ -220,7 +220,8 @@ nearby** lists a few close ones that it can: click one to use it.
     for and the numbers it can take. The arrows of a number, its own or the
     Up and Down keys, go to the next value it can take and stop at the
     highest and lowest: the next power of 2 for a value that must be one,
-    such as a FIFO's depth.
+    such as a FIFO's depth. A longer form has its values in groups, such as
+    **FIFOs** here.
 1. **Results**: what you actually get, such as the exact baud rate and how
     far it is from the one you asked for. An error or a warning shows here
     too, and a short note at the top of the window, such as **1 warning**,
@@ -236,6 +237,30 @@ project's `wizards.sv`, the one file that holds all its Wizard modules, and
 you use the module in your design by its ports. In the PLL Wizard, **In
 simulation** says what the code does when it's simulated, where the FPGA's
 PLL isn't there: by default it passes the input clock through.
+
+#### Multiplier Wizard
+
+The Multiplier Wizard, in the **Math** group, multiplies two numbers in the
+FPGA's DSP blocks, its built-in multipliers. It can also add or subtract a
+third number, or add up the products (**Operation**). **Optimize for** chooses
+between a result in few clock cycles, a fast clock and few DSP blocks. On an
+FPGA whose DSP blocks it can't use, it builds the multiplier from logic cells
+and says so.
+
+![The Multiplier Wizard: the module's block, the values in groups, the results, and the timing table](images/wizard-multiplier.png)
+
+Below the results, **Timing** shows how the module's signals follow each
+other, a column per clock cycle. Here **#1** is the first pair of numbers in
+the row of **a, b**, and their product in the row of **p**, two cycles later.
+Inputs are read at the rising clock edge that ends a cycle, and outputs
+change right after it. Other Code Wizards whose timing fits in a small table
+have one too, such as those for a FIFO, a RAM and a counter.
+
+To see it in a design, open your board's **mandelbrot** example, if it has
+one: it draws a picture of the Mandelbrot set as text in the
+[Serial Monitor](#serial-monitor), with one multiplier doing all the products.
+
+#### The Code Wizards page
 
 `wizards.sv`'s tab shows the **Code Wizards page**, with the project's
 modules by name. A module you've just added or updated is highlighted.
@@ -474,7 +499,10 @@ in Verify and Upload. It's off by default, and Debug ignores it.
 **Use DSP blocks for multiplication** makes `*` use the FPGA's
 built-in multipliers, which saves logic cells. It's shown only for FPGAs that
 have them. It's on by default, except on the iCE40 UltraPlus, which has only
-a few.
+a few. For more control over a multiplier, such as its speed, use the
+[Multiplier Wizard](#multiplier-wizard). On the iCE40 UltraPlus, its modules
+use the built-in multipliers with this setting off. Keep it off in a project
+that has one: with it on, the module's results come at the wrong time.
 
 **Verbose synthesis** and **Verbose place and route** show everything these
 two tools print, in the output pane, such as when you want to see what became

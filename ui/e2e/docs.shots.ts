@@ -747,6 +747,20 @@ test("wizards", async ({ page }) => {
   ], { ...whole, height: line.y + line.height + 48 - whole.y });
 });
 
+test("multiplier wizard", async ({ page }) => {
+  // The Multiplier Wizard with its default values: fields in groups, and the
+  // module's timing.
+  await startWithBoard(page, "?wizards=real");
+  await page.setViewportSize({ width: 1100, height: 1000 });
+  await page.getByRole("button", { name: "Add a Wizard module" }).click();
+  await page.locator(".toolbar .add-menu").getByRole("menuitem", { name: "Math" }).hover();
+  await page.getByRole("menu", { name: "Math" }).getByRole("menuitem", { name: "Multiplier…" }).click();
+  const dialog = page.getByRole("dialog", { name: /Multiplier Wizard/ });
+  await expect(dialog.getByRole("table", { name: "Timing" })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await dialog.screenshot({ path: `${IMAGES}/wizard-multiplier.png` });
+});
+
 test("toolbar icons", async ({ page }) => {
   // The toolbar buttons as small images for the docs text (icon-<name>.png),
   // taken from the real UI so they always match it: no toolbar color around
