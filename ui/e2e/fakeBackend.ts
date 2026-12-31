@@ -437,8 +437,8 @@ const fake = {
   wizardSuggestsNames: false,
   /** Whether the fake's Output has a mode (fixed, optional or required), as the FIFO's Width has. */
   wizardModes: false,
-  /** True: the PLL Wizard gives its module's timing too. */
-  wizardTiming: false,
+  /** The PLL Wizard gives its module's timing too: every cycle, or some skipped. */
+  wizardTiming: false as boolean | "skips",
   /** The PLL Wizard's warnings. */
   wizardWarnings: [] as string[],
   wizardRuns: [] as { wizard: string; board: string; parameters: Record<string, unknown> }[],
@@ -1857,7 +1857,9 @@ export const backend: typeof Real.backend = {
       ...(exact
         ? {}
         : { better_values: [{ parameter: "output_mhz", label: "Exact nearby", values: [99, 100.5, 102], unit: "MHz" }] }),
-      ...(fake.wizardTiming
+      ...(fake.wizardTiming === "skips"
+        ? { timing: [{ signal: "clock", values: ["1", "2", "…", "16", "17"] }, { signal: "reset", values: ["0", "1", "…", "1", "0"] }] }
+        : fake.wizardTiming
         ? { timing: [{ signal: "enable", values: ["1", "0", "0"] }, { signal: "a, b", values: ["#1", "", ""] }] }
         : {}),
       warnings: [...fake.wizardWarnings],

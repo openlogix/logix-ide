@@ -4622,6 +4622,14 @@ test("The Wizard dialog shows the module's timing as a table, for a Wizard that 
   await expect(table.getByRole("row")).toHaveText([/^clock\s*1\s*2\s*3$/, /^enable\s*1\s*0\s*0$/, /^a, b\s*#1$/]);
   // What's there stands out: a 1 and a mark, not a 0 or an empty cell.
   await expect(table.locator("td.on")).toHaveText(["1", "#1"]);
+
+  // With cycles skipped, the clock row has the cycles' own numbers.
+  await page.evaluate(() => {
+    (window as unknown as { __fake: { wizardTiming: string } }).__fake.wizardTiming = "skips";
+  });
+  await dialog.locator("#wizard-output_mhz").fill("51");
+  await expect(table.getByRole("row")).toHaveText([/^clock\s*1\s*2\s*…\s*16\s*17$/, /^reset\s*0\s*1\s*…\s*1\s*0$/]);
+  await expect(table.locator("td.on")).toHaveText(["1", "1"]);
 });
 
 test("The Wizard dialog's header says there's an error or a warning, and a click goes to it", async ({ page }) => {
