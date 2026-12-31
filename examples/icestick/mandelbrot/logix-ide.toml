@@ -1,0 +1,9 @@
+# Logix IDE project settings.
+board = "icestick"
+summary = "Prints a picture of the Mandelbrot set as text, worked out with a multiplier made by the Multiplier Wizard."
+notes = [
+  "Not yet tried on the board.",
+]
+
+[clocks]
+check = true
